@@ -176,11 +176,13 @@
   if (latestLink) {
     const datedProjects = Array.from(document.querySelectorAll('.project-card[data-published]'))
       .map(function (card) {
+        // Accepts a date (YYYY-MM-DD, treated as midnight UTC) or a full
+        // ISO timestamp with a time zone (YYYY-MM-DDTHH:MM[:SS]Z or ±HH:MM).
         const published = card.dataset.published;
-        const timestamp = Date.parse(published + 'T00:00:00Z');
-        if (!/^\d{4}-\d{2}-\d{2}$/.test(published) ||
-            Number.isNaN(timestamp) ||
-            new Date(timestamp).toISOString().slice(0, 10) !== published) {
+        const isDateOnly = /^\d{4}-\d{2}-\d{2}$/.test(published);
+        const isTimestamp = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2})?(Z|[+-]\d{2}:\d{2})$/.test(published);
+        const timestamp = Date.parse(isDateOnly ? published + 'T00:00:00Z' : published);
+        if ((!isDateOnly && !isTimestamp) || Number.isNaN(timestamp)) {
           console.error('Invalid data-published date on project card:', published, card);
           return null;
         }

@@ -206,6 +206,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
       This page requires JavaScript to display.
     </div>
   </noscript>
+<link rel="stylesheet" href="../../back-button.css"><script src="../../back-button.js" defer></script>
 </head>
 <body>
   <script>
@@ -215,17 +216,19 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
         const style = document.createElement("style");
         style.textContent = "html,body{min-height:100%;}body{display:flex;align-items:center;justify-content:center;min-height:100vh;margin:0;}x-dc{max-width:100%;}";
         document.head.appendChild(style);
+        // The bundler replaces the whole document, dropping the original <head>,
+        // so re-attach the shared Back button stylesheet here.
+        const sheet = document.createElement("link");
+        sheet.rel = "stylesheet";
+        sheet.href = "../../back-button.css";
+        document.head.appendChild(sheet);
         const link = document.createElement("a");
         link.id = "site-back-link";
+        link.className = "site-back";
         link.href = "../";
-        link.onclick = function () {
-          if (history.length > 1) {
-            history.back();
-            return false;
-          }
-        };
-        link.textContent = "Back";
-        link.style.cssText = "position:fixed;top:12px;left:12px;z-index:1000;padding:8px 14px;border:2px solid #0f172a;border-radius:999px;background:#0f172a;color:#f8fafc;font:700 14px/1.4 Arial,sans-serif;text-decoration:none";
+        link.setAttribute("aria-label", "Back");
+        link.style.cssText = "--site-back-bg:#0f172a;--site-back-fg:#f8fafc";
+        link.innerHTML = '<span class="site-back__icon" aria-hidden="true">&larr;</span><span class="site-back__label" aria-hidden="true">Back</span>';
         document.body.appendChild(link);
         observer.disconnect();
       });

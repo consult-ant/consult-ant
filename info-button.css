@@ -1,0 +1,102 @@
+/* Floating "i" button (top right) that opens a dialog about how the page was built.
+   At rest: a translucent circle; on hover or keyboard focus: fully opaque.
+   Theme the button with --site-info-bg / --site-info-fg on the button, and the
+   dialog with --site-info-panel / --site-info-fg / --site-info-edge on the dialog. */
+.site-info {
+  --site-info-bg: #111827;
+  --site-info-fg: #f8fafc;
+  position: fixed;
+  top: 12px;
+  right: 12px;
+  z-index: 2147483000;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  width: 44px;
+  height: 44px;
+  margin: 0;
+  padding: 0;
+  border: 2px solid var(--site-info-fg);
+  border-radius: 999px;
+  background: var(--site-info-bg);
+  color: var(--site-info-fg);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, .25);
+  font: italic 700 20px/1 Georgia, "Times New Roman", serif;
+  text-shadow: none;
+  cursor: pointer;
+  opacity: .45;
+  transition: opacity .2s ease;
+}
+
+.site-info:hover,
+.site-info:focus-visible,
+.site-info[aria-expanded="true"] { opacity: 1; }
+
+.site-info:focus-visible {
+  outline: 3px solid #38bdf8;
+  outline-offset: 3px;
+}
+
+.site-info-dialog {
+  --site-info-panel: #111827;
+  --site-info-fg: #f8fafc;
+  --site-info-edge: #94a3b8;
+  box-sizing: border-box;
+  width: min(92vw, 400px);
+  margin: auto;
+  padding: 20px 22px 18px;
+  border: 2px solid var(--site-info-edge);
+  border-radius: 10px;
+  background: var(--site-info-panel);
+  color: var(--site-info-fg);
+  box-shadow: 0 18px 40px rgba(0, 0, 0, .45);
+  font: 400 16px/1.45 system-ui, -apple-system, "Segoe UI", Arial, sans-serif;
+}
+
+.site-info-dialog::backdrop { background: rgba(0, 0, 0, .55); }
+
+.site-info-dialog h2 {
+  margin: 0 0 12px;
+  font-size: 1.15rem;
+  line-height: 1.25;
+}
+
+.site-info-dialog dl {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 6px 16px;
+  margin: 0 0 18px;
+}
+
+.site-info-dialog dt { font-weight: 700; }
+.site-info-dialog dd { margin: 0; }
+
+.site-info-dialog form { margin: 0; text-align: right; }
+
+.site-info-close {
+  min-height: 44px;
+  padding: 0 18px;
+  border: 2px solid var(--site-info-fg);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--site-info-fg);
+  font: 700 15px/1 system-ui, -apple-system, "Segoe UI", Arial, sans-serif;
+  cursor: pointer;
+}
+
+.site-info-close:hover { background: var(--site-info-fg); color: var(--site-info-close-hover, #111827); text-shadow: none; }
+
+.site-info-close:focus-visible {
+  outline: 3px solid #38bdf8;
+  outline-offset: 3px;
+}
+
+@media (max-width: 480px) {
+  .site-info-dialog dl { grid-template-columns: 1fr; gap: 2px; }
+  .site-info-dialog dd { margin-bottom: 8px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .site-info { transition: none; }
+}

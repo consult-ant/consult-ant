@@ -1,0 +1,321 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Is Final Fantasy VII the best Final Fantasy?</title>
+<link href="https://fonts.googleapis.com/css2?family=Saira+Semi+Condensed:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#fff;--bg:#03031a;--w1:#5a78e6;--w2:#0b0b7a;--w3:#02023c;--edge:#d4d8ec;--dim:#a9b4f0;--gold:#ffd84a;--hp:#7dffa0;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root{--bg:#010110}}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*,*::before,*::after{box-sizing:inherit}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Saira Semi Condensed","Trebuchet MS",Verdana,sans-serif;font-size:17px;line-height:1.45;text-shadow:1px 1px 0 #000}
+.wrap{max-width:980px;margin:0 auto;padding:14px;display:grid;gap:14px;grid-template-columns:1fr 210px;grid-template-areas:"view side"}
+.win{background:linear-gradient(180deg,var(--w1),var(--w2) 55%,var(--w3));border:2px solid var(--edge);border-radius:8px;box-shadow:0 0 0 2px #1a1a2a,inset 0 0 0 1px #8fa0f0,0 6px 14px #000a;padding:14px}
+#view{grid-area:view;min-width:0;overflow-y:auto}
+#bf{display:grid;align-content:center}#bf>.btn{justify-self:center}
+.side{grid-area:side;display:grid;gap:14px;align-content:start}
+h1{font-size:1.1rem;margin:0 0 8px;font-weight:600;color:var(--gold)}
+h2{font-size:1.25rem;margin:0 0 4px;font-weight:600}
+p{margin:.3rem 0 .8rem;color:#e6eaff}
+.note{font-size:.82rem;color:var(--dim)}
+ul{list-style:none;margin:0;padding:0}
+.menu button{all:unset;display:block;width:100%;padding:5px 6px 5px 30px;cursor:pointer;position:relative;font-size:1.15rem;border-radius:4px}
+.menu button:focus-visible,.chip:focus-visible,.orb:focus-visible{outline:2px solid var(--gold)}
+.menu button[aria-pressed=true]::before{content:"☞";position:absolute;left:4px;color:#fff;animation:bob .7s infinite alternate}
+@keyframes bob{to{transform:translateX(4px)}}
+.menu button:hover{background:#ffffff1f}
+.stat{display:flex;justify-content:space-between}
+.stat b{color:var(--hp);font-weight:600}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 12px}
+.chip{all:unset;cursor:pointer;padding:3px 10px;border:1px solid #8fa0f0;border-radius:14px;font-size:.95rem;background:#0a0a5a99}
+.chip:hover{background:#ffffff26}
+.chip[aria-pressed=true]{background:#fff;color:#0b0b7a;text-shadow:none}
+.split{display:grid;grid-template-columns:230px 1fr;gap:14px;align-items:center}
+.row{display:grid;grid-template-columns:100px 1fr 44px;gap:8px;align-items:center;margin:4px 0}
+.seg{display:flex;gap:3px}.seg i{flex:1;height:10px;background:#00002a;border:1px solid #6f7fd8}.seg i.on{background:linear-gradient(90deg,#9dffb8,#2fbf6a)}
+.limit{margin:10px 0;cursor:pointer;display:block;width:100%;text-align:left;all:unset;display:block;width:100%}
+.limit .name{display:flex;justify-content:space-between;font-size:1.05rem}
+.gauge{height:12px;background:#00002a;border:1px solid #8fa0f0;border-radius:3px;overflow:hidden;margin-top:2px}
+.gauge div{height:100%;width:0;background:linear-gradient(90deg,#ffe86a,#ff7a1a,#ff2e2e);transition:width .9s ease-out}
+.limit:focus-visible{outline:2px solid var(--gold)}
+.orbs{display:flex;gap:12px;margin:8px 0 14px;flex-wrap:wrap}
+.orb{all:unset;cursor:pointer;width:56px;height:56px;border-radius:50%;border:2px solid #fff;box-shadow:inset -6px -8px 14px #0006,0 0 0 2px #000;transition:transform .15s}
+.orb:hover{transform:scale(1.08)}.orb[aria-pressed=true]{transform:scale(1.2);box-shadow:inset -6px -8px 14px #0006,0 0 14px 4px #fff}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px}
+.tile{border:1px solid #8fa0f0;border-radius:6px;padding:10px;background:#0a0a5a88}
+.tile big{display:block;font-size:1.5rem;color:var(--gold);font-weight:600}
+.beats{margin-left:6px;padding-left:14px;position:relative}
+.beats.pv{margin-top:18px}.beats.pv::before{content:"";position:absolute;left:-2px;top:-18px;width:2px;height:calc(18px + .55em + 5px);background:#8fa0f0}
+.beats li{margin:0 0 9px;position:relative}
+.beats li::before{content:"";position:absolute;z-index:1;left:-20px;top:.55em;width:10px;height:10px;background:var(--gold);transform:rotate(45deg)}
+.beats li::after{content:"";position:absolute;z-index:0;left:-16px;top:calc(.55em + 5px);width:2px;height:calc(100% + 9px);background:#8fa0f0}
+.beats li:last-child::after{height:0}.beats.nx li:last-child::after{height:30px}
+.med{display:inline-grid;place-items:center;border-radius:50%;border:2px solid #fff;box-shadow:inset -4px -6px 10px #0007,0 0 0 2px #000;text-shadow:none;vertical-align:middle;margin-right:4px;flex:none}
+.head{display:flex;gap:12px;align-items:center;margin-bottom:6px}.med{overflow:hidden}.med svg{width:100%;height:100%;display:block}.head h2{margin:0}.beats{display:flow-root}.head>div{min-width:0}.head .bio{margin:2px 0 0;font-size:.95rem;line-height:1.35}
+svg{width:100%;height:auto;display:block}
+.foes{display:flex;gap:10px;margin:10px 0}.foe{all:unset;flex:1;padding:8px;border:1px solid #8fa0f0;border-radius:6px;background:#0a0a5a88;text-align:center}.foe:not(:disabled){cursor:pointer;box-shadow:0 0 0 2px var(--gold)}.foe:focus-visible{outline:2px solid var(--gold)}
+.win2{border:2px solid var(--edge);border-radius:6px;background:linear-gradient(180deg,#0b0b7a,#02023c);padding:8px 10px;margin:10px 0}
+.prow{display:grid;grid-template-columns:70px 80px 1fr;gap:8px;align-items:center;margin:3px 0}
+.cmd{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:8px 0}
+.btn{all:unset;cursor:pointer;padding:6px 18px;border:2px solid #fff;border-radius:6px;background:#0a0a5a}.btn:hover{background:#2a3ab0}.btn:focus-visible{outline:2px solid var(--gold)}
+.big{font-size:1.4rem;color:var(--gold)}.log{font-size:.95rem;color:#e6eaff;margin-top:8px;min-height:4.4em}.log li{margin:0}
+.stage{position:relative;aspect-ratio:16/9;overflow:hidden;border:2px solid var(--edge);border-radius:6px;background:#06081c;margin:10px 0}
+.bgs{position:absolute;inset:0;width:100%;height:100%}
+.stage .foes{position:absolute;left:5%;bottom:12%;width:42%;margin:0;gap:4%;align-items:flex-end}
+.stage .foe{padding:0;border:0;background:none;box-shadow:none;position:relative;flex:1;display:block}
+.stage .foe:not(:disabled){box-shadow:none;cursor:pointer}
+.stage .foe:not(:disabled) svg{filter:drop-shadow(0 0 5px #ffd84a)}
+.stage .foe:not(:disabled)::before,.hero.act::before{content:'▼';position:absolute;top:-6%;left:42%;color:var(--gold);animation:bob2 .6s infinite alternate;z-index:2}
+.foe:nth-child(2){margin-bottom:-8%}
+.foe .gauge{height:6px;margin-top:2px}
+.heroes{position:absolute;right:5%;bottom:10%;width:44%;display:flex;gap:6%;align-items:flex-end}
+.hero{flex:0 1 50%;position:relative}.hero:nth-child(2){margin-bottom:10%}
+.hero svg,.foe svg{display:block;width:100%;height:auto}
+.hero svg{transform:scaleX(-1)}
+.hero.ko{transform:rotate(-80deg) translateY(30%);opacity:.6}
+@keyframes bob2{to{transform:translateY(4px)}}
+@keyframes lunge{40%{transform:translateX(-55%)}100%{transform:none}}
+@keyframes elunge{40%{transform:translateX(55%)}100%{transform:none}}
+@keyframes shk{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+.lunge{animation:lunge .5s}.elunge{animation:elunge .5s}.hit,.hurt{animation:shk .4s}
+.hit svg{filter:brightness(3)}.hurt svg{filter:brightness(1.8) saturate(3)}.heal svg{filter:drop-shadow(0 0 8px #7dffa0) brightness(1.4)}
+#fx{position:absolute;inset:0;pointer-events:none}
+.pop{position:absolute;transform:translateX(-50%);font-weight:600;font-size:1.3rem;animation:rise 1s forwards;white-space:nowrap}
+.pdmg{color:#fff}.phurt{color:#ff7a7a}.pheal{color:#7dffa0}
+@keyframes rise{to{transform:translate(-50%,-34px);opacity:0}}
+.pop.boom{width:10px;height:10px;border:3px solid #ffd84a;border-radius:50%;animation:boom .6s forwards}
+@keyframes boom{from{transform:translateX(-50%) scale(1)}to{transform:translateX(-50%) scale(8);opacity:0}}
+.chip:disabled{opacity:.4;cursor:default}
+@media(max-width:720px){
+.wrap{grid-template-columns:1fr;grid-template-areas:"menu" "view" "info";padding:10px}
+.side{display:contents}.menu{grid-area:menu}.info{grid-area:info}
+.split{grid-template-columns:1fr}
+.menu ul{display:grid;grid-template-columns:1fr 1fr}
+#view{min-height:0}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+.lp{image-rendering:pixelated;display:block}.med .lp{width:100%;height:100%;object-fit:cover}.med .ph{display:block;width:100%;height:100%;object-fit:cover;background:#fff}
+.hero img,.foe img{display:block;width:100%;height:auto}.hero img,.foe img{transform:scaleX(-1)}
+.stage .foe:not(:disabled) img{filter:drop-shadow(0 0 5px #ffd84a)}
+.hit img{filter:brightness(3)}.hurt img{filter:brightness(1.8) saturate(3)}.heal img{filter:drop-shadow(0 0 8px #7dffa0) brightness(1.4)}
+.mdesc{border:1px solid #8fa0f0;border-radius:6px;padding:10px;background:#0a0a5a88;margin-top:4px}
+.ldesc{display:block;margin-top:6px;font-size:.95rem;opacity:.9}.ldesc[hidden]{display:none}
+.sl{display:grid;grid-template-columns:1fr 130px;gap:8px;align-items:center;margin:6px 0}.sl input{accent-color:#ffd84a;width:100%}
+.br{display:grid;grid-template-columns:96px 1fr 52px;gap:8px;align-items:center;margin:4px 0}.br b{color:var(--hp);font-weight:600;text-align:right}.br.ff7 span,.br.ff7 b{color:var(--gold)}.br.ff7 .gauge div{background:var(--gold)}.cheer{animation:hop .45s ease-out 3}@keyframes hop{40%{transform:translateY(-14%)}}.vsword{position:absolute;left:23%;top:4.5%;width:105%;margin:-52.5% 0 0 -52.5%;pointer-events:none;z-index:3;transform:scaleY(.5)}.vsword svg{display:block;width:100%;height:auto;transform-origin:45% 50%;animation:vspin .5s linear 6}@keyframes vspin{to{transform:rotate(360deg)}}@keyframes vfade{85%{opacity:1}to{opacity:0}}
+.ttl{max-width:980px;margin:0 auto;padding:14px 14px 0}.ttl-t{background:linear-gradient(180deg,var(--w1),var(--w2) 55%,var(--w3));border:2px solid var(--edge);border-radius:8px;box-shadow:0 0 0 2px #1a1a2a,inset 0 0 0 1px #8fa0f0,0 6px 14px #000a;padding:14px 16px;text-align:center;font-size:1.6rem;font-weight:600;letter-spacing:.02em;line-height:1.2}@media (max-width:720px){.ttl{padding:10px 10px 0}}@media (max-width:600px){.ttl-t{font-size:1.25rem}}
+.br .gauge{margin:0}.rk .gauge{height:var(--gh,12px)}.rk{position:absolute;left:0;right:0;top:0;height:var(--rh,26px);margin:0;transition:transform .7s cubic-bezier(.3,.7,.2,1)}.rk .gauge div{transition:width .7s ease-out}.br .gauge div{background:linear-gradient(90deg,#9dffb8,#2fbf6a)}
+</style><link rel="stylesheet" href="../../back-button.css"><script src="../../back-button.js" defer></script><link rel="stylesheet" href="../../info-button.css"><script src="../../info-button.js" defer></script>
+</head>
+<body>
+<header class="ttl"><a class="site-back" href="../index.html" aria-label="Back" style="--site-back-bg:#0b0b7a;--site-back-fg:#ffffff"><span class="site-back__icon" aria-hidden="true">&larr;</span><span class="site-back__label" aria-hidden="true">Back</span></a><div class="ttl-t">Is Final Fantasy 7 the best Final Fantasy?</div></header>
+<button type="button" class="site-info" aria-label="How this page was built" aria-haspopup="dialog" aria-controls="site-info-dialog" aria-expanded="false" style="--site-info-bg:#0b0b7a;--site-info-fg:#ffffff"><span aria-hidden="true">i</span></button>
+<dialog id="site-info-dialog" class="site-info-dialog" aria-labelledby="site-info-title" style="--site-info-panel:linear-gradient(180deg,#5a78e6,#0b0b7a 55%,#02023c);--site-info-fg:#ffffff;--site-info-edge:#d4d8ec">
+<h2 id="site-info-title">How this page was built</h2>
+<dl>
+<dt>Idea</dt><dd>From the mind of Ant</dd>
+<dt>Visual Design and Build</dt><dd>Claude</dd>
+<dt>FF7 Headshots</dt><dd>Gemini</dd>
+</dl>
+<form method="dialog"><button type="submit" class="site-info-close">Close</button></form>
+</dialog>
+<div class="wrap">
+<main id="view" class="win" aria-live="polite"></main>
+<div class="side">
+<nav class="win menu" aria-label="Main menu"><ul id="menu"></ul></nav>
+<div class="win info"><div class="stat"><span>Time</span><b id="clock">00:00:00</b></div><div class="stat"><span>Gil</span><b>7,777,777</b></div><div class="stat"><span>Location</span><b>Midgar</b></div><div class="stat"><span>Vibed By</span><b>Ant Pulley</b></div></div>
+</div></div>
+<script>
+var LP={};
+try{(function(){
+function hex(c){return '#'+('00000'+c.toString(16)).slice(-6)}
+function sh(c,f){return(Math.min(255,(c>>16&255)*f|0)<<16)|(Math.min(255,(c>>8&255)*f|0)<<8)|Math.min(255,(c&255)*f|0)}
+function mk(w,h,k,fn){var c=document.createElement('canvas');c.width=w+2;c.height=h+2;var x=c.getContext('2d');x.translate(1,1);
+function r(px,py,pw,ph,col){x.fillStyle=hex(col);x.fillRect(px,py,pw,ph)}fn(r);
+x.setTransform(1,0,0,1,0,0);var W=w+2,H=h+2,d=x.getImageData(0,0,W,H),s=d.data,q=x.createImageData(W,H);q.data.set(s);
+for(var j=0;j<H;j++)for(var i=0;i<W;i++){var p=(j*W+i)*4+3;if(s[p])continue;
+if((i>0&&s[p-4])||(i<W-1&&s[p+4])||(j>0&&s[p-W*4])||(j<H-1&&s[p+W*4])){q.data[p-3]=16;q.data[p-2]=14;q.data[p-1]=28;q.data[p]=255}}
+x.putImageData(q,0,0);var o=document.createElement('canvas');o.width=W*k;o.height=H*k;var y=o.getContext('2d');y.imageSmoothingEnabled=false;y.drawImage(c,0,0,W*k,H*k);return o.toDataURL()}
+var C=[
+{s:0xf6d3ac,h:0xefd048,st:'spike',c:0x2d45a0,e:0x35c8ff},
+{s:0x9a6540,h:0x1a1a1e,c:0x566a42,e:0x222222,vis:1,band:0xd93a3a},
+{s:0xf7d8bc,h:0x47291b,st:'long',c:0xf3f3f6,e:0x8a3e22},
+{s:0xf8dcc2,h:0x8c5a32,st:'long',c:0xea86a4,e:0x3fae6e,rib:0xf06a9a},
+{k:'b',s:0xf7834a,h:0x6a2a16,c:0x6a2a16,e:0x222222},
+{s:0xf6d6ba,h:0x34201a,st:'bob',c:0x43783f,e:0x5a3220,band:0xcfd7e6},
+{k:'b',cat:1,s:0x5a5a74,h:0xf4f1ee,c:0xffe27a,e:0x111111},
+{s:0xf2dbce,h:0x241628,st:'long',c:0x8a1e30,e:0xd22838,band:0xc91c38},
+{s:0xebc098,h:0xe6cf72,st:'short',c:0x94743f,e:0x4a3a28,gog:0x9cc4da}];
+function face(o){return mk(20,20,4,function(r){var S=o.s,D=sh(S,.82),H=o.h,b=o.k=='b',st=o.st,hl=sh(H,1.3);
+if(st=='long')r(3,3,14,16,H);if(st=='bob')r(3,3,14,10,H);if(b&&!o.cat)r(2,3,16,12,H);
+r(3,14,14,6,o.c);r(12,14,5,6,sh(o.c,.78));
+if(!b){r(8,12,4,3,D);r(5,3,10,10,S);r(4,5,12,6,S);r(14,5,1,7,D)}
+else{r(4,1,3,5,S);r(13,1,3,5,S);r(4,4,12,9,S);r(6,9,8,4,o.cat?0xf4f1ee:0xf2c8a0);r(9,9,2,2,0x201010)}
+var ex=b?[6,12]:[7,11];ex.forEach(function(X){r(X,7,2,2,0xffffff);r(X+(b?0:1),7,1,2,o.e)});
+if(!b)r(9,10,2,1,sh(S,.6));
+if(st=='spike'){r(4,2,12,4,H);r(3,1,2,3,H);r(6,0,2,3,H);r(9,0,3,2,H);r(12,0,2,3,H);r(15,1,2,3,H);r(5,5,4,2,H);r(10,5,5,2,H);r(8,2,2,1,hl)}
+if(st=='long'){r(4,2,12,4,H);r(5,5,10,1,H);r(3,5,2,13,H);r(15,5,2,13,H);r(6,3,3,1,hl)}
+if(st=='bob'){r(4,2,12,4,H);r(5,5,10,1,H);r(3,5,2,8,H);r(15,5,2,8,H);r(6,3,3,1,hl)}
+if(st=='short'){r(4,2,12,3,H);r(5,5,10,1,H);r(6,1,2,1,H);r(10,1,2,1,H);r(6,3,3,1,hl)}
+if(o.band&&!o.vis)r(4,4,12,1,o.band);
+if(o.vis){r(5,3,10,2,o.band);r(5,6,10,3,0x0d0d12);r(6,7,3,1,0x889aaa);r(7,11,6,3,0x17171a)}
+if(o.rib){r(5,1,4,3,o.rib);r(11,1,4,3,o.rib);r(9,2,2,2,sh(o.rib,.7))}
+if(o.gog){r(4,3,12,1,0x3d4450);r(5,2,4,3,o.gog);r(11,2,4,3,o.gog);r(6,3,2,1,0xe0f4ff);r(12,3,2,1,0xe0f4ff)}
+if(o.cat){r(6,1,8,2,0xffe27a);r(6,0,2,1,0xffe27a);r(9,0,2,1,0xffe27a);r(12,0,2,1,0xffe27a)}
+})}
+function cloudDraw(r){var Y=0xefd048,N=0x2d45a0,Nd=0x1a2a70;
+r(6,18,3,6,N);r(6,24,3,2,0x2a2230);
+r(9,25,4,7,0x2f3f86);r(14,25,4,7,0x2f3f86);r(8,31,5,2,0x4a3526);r(14,31,6,2,0x4a3526);
+r(8,17,10,8,N);r(15,17,3,8,Nd);r(8,24,10,1,0x3a2a1a);r(12,24,2,1,0xd4b050);r(5,16,5,3,0xb4bccd);r(5,16,5,1,0xe6ebf6);
+r(7,5,11,4,Y);r(5,6,3,4,Y);r(7,1,3,5,Y);r(11,0,3,6,Y);r(15,2,3,4,Y);r(18,5,2,3,Y);
+r(8,7,9,9,0xf6d3ac);r(16,8,1,7,0xd49a72);r(11,16,3,1,0xd49a72);
+r(8,8,4,2,Y);r(13,8,4,2,Y);r(11,11,2,2,0xffffff);r(12,11,1,2,0x35c8ff);r(14,11,2,2,0xffffff);r(15,11,1,2,0x35c8ff);r(13,14,2,1,0xa0603a);r(9,6,3,1,0xfff6b0);
+r(17,18,3,5,N);r(18,22,3,3,0x2a2230);
+for(var y=22;y>=1;y--){var X=19+Math.round((22-y)*.2);r(X,y,3,1,0xc8d0e0);r(X,y,1,1,0xffffff)}
+r(16,22,6,2,0x3a3a46)}
+function cloud(){return mk(28,34,5,cloudDraw)}
+function cloudV(){return mk(28,34,5,function(r){cloudDraw(function(x,y,w,h,c){if(x>=19||(x>=16&&y>=22)||(x>=17&&y>=17))return;r(x,y,w,h,c)});r(17,15,4,3,0x2d45a0);r(20,3,3,13,0x2d45a0);r(20,0,3,3,0x2a2230);r(20,0,3,1,0x4a3a50)})}
+function mp(){return mk(28,34,5,function(r){
+r(11,20,3,10,0x33446a);r(15,20,3,10,0x33446a);r(10,29,4,2,0x14141c);r(14,29,5,2,0x14141c);
+r(10,11,9,9,0x52648c);r(11,12,7,6,0x8a98b8);r(17,11,2,9,0x3a4a70);r(10,19,9,1,0x161a24);
+r(7,4,12,7,0x7e90b8);r(8,3,9,2,0x7e90b8);r(9,4,3,1,0xd4def6);r(5,7,10,3,0x0a0a1e);r(5,8,8,1,0xff4a4a);r(10,10,8,2,0x8a98b8);
+r(11,13,5,4,0x4a3424);r(1,15,14,3,0x3a3a46);r(1,15,14,1,0x8a8a9a);r(14,14,4,5,0x52648c);r(14,17,3,2,0x14141c);r(15,17,5,3,0x3a3a46)})}
+LP.face=C.map(face);LP.cloud=cloud();LP.cloudV=cloudV();LP.mp=mp();
+})()}catch(e){LP={}}
+</script>
+<script>
+const P=[
+["Cloud",76.5,75.5,45.5,68.5,3669,"Omnislash"],["Barret",70.5,63.5,39.5,76.5,4195.5,"Catastrophe"],["Tifa",68.5,63.5,53.5,63.5,3434,"Final Heaven"],
+["Aerith",57.5,80.5,43.5,61.5,3363.5,"Great Gospel"],["Red XIII",71.5,64.5,57.5,66.5,3829.5,"Cosmo Memory"],["Yuffie",63.5,66.5,54.5,59.5,3296,"All Creation"],
+["Cait Sith",59.5,68.5,43.5,57.5,4171,"Slots (random)"],["Vincent",57.5,68.5,43.5,57.5,3288.5,"Chaos"],["Cid",66.5,63.5,42.5,69.5,3787,"Highwind"]];
+const BIO=["Ex-SOLDIER turned mercenary who joins AVALANCHE for the pay. He carries the huge Buster Sword and a past he can’t quite piece together.","Leader of AVALANCHE, with a gun for a right arm. He fights Shinra to save the planet and to give his daughter Marlene a future.","Cloud’s childhood friend from Nibelheim. She runs the Seventh Heaven bar in Midgar and fights with her fists.","A flower seller from the Midgar slums and the last of the Cetra, the Ancients. She believes she can help save the planet.","A talking, flame-tailed beast from Cosmo Canyon. His real name is Nanaki, and he is young and curious despite his wise manner.","A teenage ninja from Wutai who joins the party mostly to steal materia, and stays for the adventure.","A fortune-telling cat who rides a giant mog. Cait Sith is secretly operated by Shinra employee Reeve.","A brooding former Turk who sleeps in a coffin in the Shinra Mansion. He is cursed with the monstrous Chaos inside him.","A foul-mouthed pilot and rocket engineer who never stopped dreaming of spaceflight. He flies the airship Highwind."];
+const AX=["Strength","Magic","Dexterity","Vitality","HP"];
+const MX=AX.map((_,k)=>Math.max(...P.map(p=>p[k+1])));
+const IC=[["⚔️","#4a7fd8"],["🔫","#7a5a3a"],["👊","#c44a4a"],["🌸","#3fae7a"],["🐺","#c0501e"],["🌀","#d8a82a"],["🐱","#d8a0c8"],["🦇","#6a2a5a"],["🚀","#4a8aa8"]];
+const gs=(id,st,v)=>`<linearGradient id='${id}' x1='0' y1='0' x2='${v?0:1}' y2='${v?1:0}'>${st.map((c,k)=>`<stop offset='${k/(st.length-1)}' stop-color='${c}'/>`).join('')}</linearGradient>`;
+function human(n,o){const hg=`<g fill='url(#hr${n})' stroke='${o.hd}' stroke-width='.5'>`;
+const eye=x=>`<ellipse cx='${x}' cy='34' rx='3.4' ry='2.1' fill='#f4efe9'/><circle cx='${x}' cy='34' r='1.9' fill='url(#ir${n})'/><circle cx='${x}' cy='34' r='.85' fill='#050505'/><circle cx='${x+.7}' cy='33.3' r='.55' fill='#fff'/><path d='M${x-3.6} 33.7Q${x} 30.6 ${x+3.6} 33.7' fill='none' stroke='${o.hd}' stroke-width='1' stroke-linecap='round'/>`;
+return `<defs>${gs('sk'+n,[o.sk,o.sh],1)}${gs('hr'+n,[o.hl,o.hr,o.hd],1)}${gs('cl'+n,[o.cl,o.cd],1)}<radialGradient id='bg${n}' cx='.35' cy='.3' r='.9'><stop offset='0' stop-color='${o.b1}'/><stop offset='1' stop-color='${o.b2}'/></radialGradient><linearGradient id='fs${n}' x1='0' y1='0' x2='1' y2='0'><stop offset='0' stop-color='#fff' stop-opacity='.2'/><stop offset='.55' stop-color='#fff' stop-opacity='0'/><stop offset='1' stop-color='#200' stop-opacity='.3'/></linearGradient><radialGradient id='ir${n}'><stop offset='0' stop-color='${o.ey}'/><stop offset='1' stop-color='#000' stop-opacity='.65'/></radialGradient></defs><circle cx='30' cy='30' r='40' fill='url(#bg${n})'/>${hg}${o.back||''}</g><path d='M4 60Q6 48 22 46L38 46Q54 48 56 60Z' fill='url(#cl${n})'/>${o.cx||''}<ellipse cx='30' cy='49' rx='8' ry='3' fill='#000' fill-opacity='.25'/><rect x='25' y='40' width='10' height='9' fill='url(#sk${n})'/><ellipse cx='17.6' cy='34' rx='2.2' ry='3.3' fill='${o.sh}'/><ellipse cx='42.4' cy='34' rx='2.2' ry='3.3' fill='${o.sh}'/><ellipse cx='30' cy='32' rx='12.5' ry='15' fill='url(#sk${n})'/><ellipse cx='30' cy='32' rx='12.5' ry='15' fill='url(#fs${n})'/><ellipse cx='22' cy='40' rx='3' ry='2' fill='#e0707a' fill-opacity='.22'/><ellipse cx='38' cy='40' rx='3' ry='2' fill='#e0707a' fill-opacity='.22'/>${eye(24)}${eye(36)}<path d='M20.2 29.6Q24 27.6 27.8 29M32.2 29Q36 27.6 39.8 29.6' fill='none' stroke='${o.hd}' stroke-width='1.2' stroke-linecap='round'/><path d='M30 35.5Q28.3 40.5 29.6 41.6Q30.4 42 31.2 41.6' fill='none' stroke='${o.sh}' stroke-width='.9' stroke-linecap='round'/><path d='M26.6 45.4Q30 47.6 33.4 45.4Q30 44.8 26.6 45.4Z' fill='#b4525e'/><path d='M26.6 45.4Q30 44.4 33.4 45.4' fill='none' stroke='#8a3a46' stroke-width='.5'/>${hg}${o.front||''}</g>${o.acc||''}`}
+const RED=`<defs><radialGradient id='bgR' cx='.35' cy='.3' r='.9'><stop offset='0' stop-color='#8a4a2a'/><stop offset='1' stop-color='#2a1410'/></radialGradient>${gs('frR',['#f7834a','#b8401a'],1)}${gs('mnR',['#6a2a16','#241008'],1)}</defs><circle cx='30' cy='30' r='40' fill='url(#bgR)'/><path d='M7 38L2 14L18 20L30 1L42 20L58 14L53 38Q42 52 30 52Q18 52 7 38Z' fill='url(#mnR)'/><path d='M12 26L11 5L26 16Z' fill='url(#frR)'/><path d='M48 26L49 5L34 16Z' fill='url(#frR)'/><path d='M14 22L14 10L22 17Z' fill='#6a2a16'/><path d='M46 22L46 10L38 17Z' fill='#6a2a16'/><path d='M10 30L8 48' stroke='#2a2a2a' stroke-width='.8'/><path d='M8 48L6 53L10.5 53Z' fill='#3ab4c8'/><circle cx='9.4' cy='37' r='1.3' fill='#e8c040'/><ellipse cx='30' cy='33' rx='15' ry='16' fill='url(#frR)'/><ellipse cx='30' cy='43' rx='9.5' ry='7.5' fill='#f6c298'/><path d='M26 38Q30 36 34 38Q30 42 26 38Z' fill='#2a1616'/><path d='M30 41V45Q27 47 25 45M30 45Q33 47 35 45' stroke='#5a2a2a' fill='none' stroke-width='.8'/><path d='M26 22L30 26L34 22' stroke='#8a2a10' fill='none' stroke-width='1'/><path d='M18 28Q22 25.6 26 27.4M34 27.4Q38 25.6 42 28' stroke='#7a2a10' fill='none' stroke-width='1.3' stroke-linecap='round'/><ellipse cx='22' cy='31.5' rx='3.3' ry='2.2' fill='#ffd45a'/><circle cx='22' cy='31.5' r='1.1' fill='#111'/><circle cx='22.7' cy='30.8' r='.5' fill='#fff'/><ellipse cx='38' cy='31.5' rx='3.3' ry='2.2' fill='#ffd45a'/><circle cx='38' cy='31.5' r='1.1' fill='#111'/><circle cx='38.7' cy='30.8' r='.5' fill='#fff'/>`;
+const CAIT=`<defs><radialGradient id='bgC' cx='.35' cy='.3' r='.9'><stop offset='0' stop-color='#a488e0'/><stop offset='1' stop-color='#241a4a'/></radialGradient>${gs('frC',['#5a5a74','#1e1e2c'],1)}${gs('gdC',['#ffe27a','#c8901a'],1)}</defs><circle cx='30' cy='30' r='40' fill='url(#bgC)'/><path d='M10 30L9 6L26 17Z' fill='url(#frC)'/><path d='M50 30L51 6L34 17Z' fill='url(#frC)'/><path d='M13 24L12.5 11L21 18Z' fill='#e89ab0'/><path d='M47 24L47.5 11L39 18Z' fill='#e89ab0'/><ellipse cx='30' cy='34' rx='17' ry='15.5' fill='url(#frC)'/><ellipse cx='30' cy='41' rx='12' ry='8.5' fill='#f4f1ee'/><ellipse cx='22.5' cy='32' rx='3.8' ry='3.4' fill='#fff'/><circle cx='23' cy='32.4' r='2' fill='#111'/><circle cx='23.6' cy='31.6' r='.7' fill='#fff'/><ellipse cx='37.5' cy='32' rx='3.8' ry='3.4' fill='#fff'/><circle cx='38' cy='32.4' r='2' fill='#111'/><circle cx='38.6' cy='31.6' r='.7' fill='#fff'/><ellipse cx='30' cy='38.4' rx='2.6' ry='1.9' fill='#ff7a9a'/><path d='M30 40V43Q27 46 24 44M30 43Q33 46 36 44' stroke='#444' fill='none' stroke-width='.8'/><path d='M10 37L19 39M10 42L19 42M50 37L41 39M50 42L41 42' stroke='#ddd' stroke-width='.6'/><polygon points='19,22 20,9 25,16 30,6 35,16 40,9 41,22' fill='url(#gdC)' stroke='#8a6410' stroke-width='.6'/><circle cx='30' cy='11' r='1.3' fill='#e03a5a'/>`;
+const FACE=[
+human(0,{sk:'#f6d3ac',sh:'#d49a72',hl:'#fff0a0',hr:'#efd048',hd:'#a8851c',ey:'#35c8ff',b1:'#7aa0ee',b2:'#1a2c66',cl:'#2d45a0',cd:'#141f52',front:`<polygon points='15,33 10,16 21,22 21,5 30,18 38,3 40,20 50,12 45,34 40,25 20,25'/><path d='M24 12L28 20M34 9L33 19M43 16L38 22' fill='none' stroke='#fff6b0' stroke-opacity='.6' stroke-width='.8'/>`,cx:`<circle cx='12' cy='53' r='6' fill='#b4bccd' stroke='#5a6478' stroke-width='.6'/>`,acc:`<path d='M22 46L26 53L30 48L34 53L38 46Z' fill='#141f52'/>`}),
+human(1,{sk:'#9a6540',sh:'#6a3f24',hl:'#2a2a2e',hr:'#1a1a1e',hd:'#0a0a0c',ey:'#3a2a1a',b1:'#9a7a58',b2:'#3a2a1a',cl:'#9a6540',cd:'#6a3f24',cx:`<path d='M12 60L17 48L24 47L24 60Z M48 60L43 48L36 47L36 60Z' fill='#3d4c2e'/>`,acc:`<path d='M17.4 24Q30 19.5 42.6 24L42.6 27.6Q30 23 17.4 27.6Z' fill='#d93a3a'/><rect x='18' y='31' width='11' height='6' rx='2.5' fill='#0d0d12'/><rect x='31' y='31' width='11' height='6' rx='2.5' fill='#0d0d12'/><path d='M29 33.4H31' stroke='#0d0d12'/><path d='M20 32.6L24.5 32' stroke='#9ab' stroke-opacity='.6'/><path d='M17.6 38Q18 52 30 52Q42 52 42.4 38Q40 44.5 30 44.5Q20 44.5 17.6 38Z' fill='#17171a'/><path d='M25 43.2Q30 40.8 35 43.2Q30 45.4 25 43.2Z' fill='#17171a'/>`}),
+human(2,{sk:'#f7d8bc',sh:'#d9a584',hl:'#7a5238',hr:'#47291b',hd:'#24120a',ey:'#8a3e22',b1:'#c06a7c',b2:'#4a1a2e',cl:'#f3f3f6',cd:'#b4b4c8',back:`<path d='M14 34Q9 4 30 4Q51 4 46 34L50 59Q30 52 10 59Z'/>`,front:`<path d='M17 30Q18 14 30 14Q42 14 43 30Q38 20 30 21Q24 20 17 30Z'/><path d='M17 30Q15.5 40 18 47L20.5 32Z'/><path d='M43 30Q44.5 40 42 47L39.5 32Z'/><path d='M24 15L22 24M30 14.5V21M36 15L38 24' fill='none' stroke='#9a6e4e' stroke-opacity='.5' stroke-width='.7'/>`}),
+human(3,{sk:'#f8dcc2',sh:'#dba98a',hl:'#c89260',hr:'#8c5a32',hd:'#4a2c14',ey:'#3fae6e',b1:'#7ac49a',b2:'#1e4a3a',cl:'#ea86a4',cd:'#b04a6e',back:`<path d='M14 34Q9 5 30 5Q51 5 46 34L48 57Q30 49 12 57Z'/><path d='M43 38Q51 47 46 58L41.5 56Q45.5 48 41.5 40Z'/>`,front:`<path d='M17 31Q17 13 30 13Q43 13 43 31Q39 21 33 21Q30 25 27 21Q21 21 17 31Z'/><path d='M23 14L22 23M37 14L38 23' fill='none' stroke='#dcaa78' stroke-opacity='.55' stroke-width='.7'/>`,acc:`<path d='M30 11Q23 3 21 9.5Q23 15 30 11Q37 15 39 9.5Q37 3 30 11Z' fill='#f06a9a' stroke='#b0386a' stroke-width='.4'/><circle cx='30' cy='11' r='1.6' fill='#c43a74'/>`}),
+RED,
+human(5,{sk:'#f6d6ba',sh:'#d8a482',hl:'#5c3c2a',hr:'#34201a',hd:'#180c08',ey:'#5a3220',b1:'#6ab0b0',b2:'#183a44',cl:'#43783f',cd:'#244a26',back:`<path d='M14.5 38Q9 8 30 8Q51 8 45.5 38L41 32L19 32Z'/>`,front:`<path d='M17 31Q19 15 30 15Q41 15 43 31Q37 22 30 24Q23 22 17 31Z'/>`,acc:`<path d='M16.5 21Q30 16 43.5 21L43.5 25Q30 20 16.5 25Z' fill='#cfd7e6' stroke='#7a869a' stroke-width='.4'/><rect x='25.5' y='18.4' width='9' height='5.4' rx='1' fill='#8b96ab' stroke='#5a6478' stroke-width='.4'/>`}),
+CAIT,
+human(7,{sk:'#f2dbce',sh:'#d3a994',hl:'#52405f',hr:'#241628',hd:'#0c060e',ey:'#d22838',b1:'#a0405a',b2:'#2a0a18',cl:'#8a1e30',cd:'#4a0e1a',cx:`<path d='M3 60L7 40L22 44L27 57Z M57 60L53 40L38 44L33 57Z' fill='#5a1020' stroke='#2a0610' stroke-width='.5'/>`,back:`<path d='M14 34Q9 5 30 5Q51 5 46 34L51 59Q30 48 9 59Z'/>`,front:`<path d='M17.5 30Q18 14 30 14Q42 14 42.5 30Q38 20 30 22Q22 20 17.5 30Z'/><path d='M23 15L22 24M37 15L38 24' fill='none' stroke='#7a6488' stroke-opacity='.5' stroke-width='.7'/>`,acc:`<path d='M17.4 22Q30 17 42.6 22L42.6 25.4Q30 20.4 17.4 25.4Z' fill='#c91c38'/>`}),
+human(8,{sk:'#ebc098',sh:'#c98e66',hl:'#fff2b0',hr:'#e6cf72',hd:'#9a7e28',ey:'#4a3a28',b1:'#7aaed0',b2:'#1a3850',cl:'#94743f',cd:'#5a4524',front:`<path d='M16.5 31Q13 8 30 8Q47 8 43.5 31Q41 20 36 19L30 22L24 19Q19 20 16.5 31Z'/><path d='M24 11L26 17M31 9L31 15M38 11L36 17' fill='none' stroke='#fff6c0' stroke-opacity='.6' stroke-width='.8'/>`,acc:`<path d='M17 17Q30 11.5 43 17' fill='none' stroke='#3d4450' stroke-width='1'/><rect x='17' y='13.5' width='11' height='7' rx='3.2' fill='#9cc4da' stroke='#3d4450'/><rect x='32' y='13.5' width='11' height='7' rx='3.2' fill='#9cc4da' stroke='#3d4450'/><path d='M20 15L24 14.5' stroke='#fff' stroke-opacity='.7'/><path d='M20 42Q30 52 40 42Q30 46 20 42Z' fill='#6a4a30' fill-opacity='.2'/><rect x='33' y='44.4' width='10' height='1.6' rx='.5' fill='#f4f4f0'/><rect x='42.6' y='44.4' width='1.6' height='1.6' fill='#f06a3a'/>`})];
+const PIC=["cloud","barrett","tifa","aeris","red","yuffie","cait_sith","vincent","cid"].map(n=>`img/${n}.jpg`);
+const med=(i,s)=>`<span class="med" aria-hidden="true" style="width:${s}px;height:${s}px;background:${IC[i][1]}">${PIC[i]?`<img class="ph" src="${PIC[i]}" alt="" loading="lazy">`:LP.face?`<img class="lp" src="${LP.face[i]}" alt="">`:`<svg viewBox="0 0 60 60">${FACE[i]}</svg>`}</span>`;
+const M=[["Magic","#2fbf5a","Green","Teach spells. Each level of AP unlocks stronger ones.",["Barrier","Comet","Contain","Destruct","Earth","Exit","Fire","Full Cure","Gravity","Heal","Ice","Lightning","Master Magic","Mystify","Poison","Restore","Revive","Seal","Shield","Time","Transform","Ultima"]],
+["Command","#e8c820","Yellow","Add a new action to the battle menu.",["Deathblow","Double Cut","Enemy Skill","Manipulate","Master Command","Mime","Morph","Sense","Slash All","Steal","Throw","W-Item","W-Magic","W-Summon"]],
+["Independent","#b04ad8","Purple","Passive boosts and abilities that work on their own.",["Chocobo Lure","Counter Attack","Cover","Enemy Away","Enemy Lure","Experience Plus","Gil Plus","HP ↔ MP","HP Plus","Long Range","Luck Plus","Magic Plus","Mega All","MP Plus","Pre-Emptive","Speed Plus","Underwater"]],
+["Support","#3a8cf0","Blue","Pair them with another materia to change how it behaves.",["Added Cut","Added Effect","All","Counter","Elemental","Final Attack","HP Absorb","Magic Counter","MP Absorb","MP Turbo","Quadra Magic","Sneak Attack","Steal as Well"]],
+["Summon","#e03a3a","Red","Call a creature to fight for you.",["Alexander","Bahamut","Bahamut ZERO","Choco/Mog","Hades","Ifrit","Kjata","Knights of the Round","Leviathan","Master Summon","Neo Bahamut","Odin","Phoenix","Ramuh","Shiva","Titan","Typoon"]]];
+const D={"Barrier":"Casts Barrier, MBarrier, Reflect and Wall to protect the party.","Comet":"Calls down meteors for non-elemental damage (Comet, Comet2).","Contain":"Powerful spells: Freeze, Break, Tornado and Flare.","Destruct":"Strips defences and can kill outright, with spells like Death and DeSpell.","Earth":"Earth-elemental Quake spells that shake the ground.","Exit":"Lets the party escape from a battle.","Fire":"Fire-elemental damage: Fire, Fire2 and Fire3.","Full Cure":"A strong healing spell that restores a large amount of HP.","Gravity":"Demi spells that crush a fraction of the target’s current HP.","Heal":"Clears status ailments (Esuna, Remedy).","Ice":"Ice-elemental damage: Ice, Ice2 and Ice3.","Lightning":"Lightning-elemental damage: Bolt, Bolt2 and Bolt3.","Master Magic":"Contains every Magic (green) spell in the game.","Mystify":"Clouds enemies’ minds, inflicting Confusion.","Poison":"Poison-elemental damage and the Bio spells.","Restore":"The Cure healing spells.","Revive":"Brings fallen allies back to life.","Seal":"Locks enemies down with spells such as Sleepel and Silence.","Shield":"Protective spells that raise the party’s defences.","Time":"Haste, Slow and Stop.","Transform":"Turns characters or enemies small or into a toad.","Ultima":"The most powerful non-elemental spell in the game.",
+"Deathblow":"Adds a command for an attack with a high chance of a critical hit.","Double Cut":"Adds a command that strikes twice (more at higher levels).","Enemy Skill":"Learn enemy abilities by surviving them, then use them yourself.","Manipulate":"Take control of an enemy and choose its action.","Master Command":"Contains every Command (yellow) ability in the game.","Mime":"Repeats the last action your party performed.","Morph":"Turns a weakened enemy into an item.","Sense":"Reveals an enemy’s level, HP and weaknesses.","Slash All":"Adds a slash that hits every enemy at once.","Steal":"Adds a command to steal items from enemies.","Throw":"Throw weapons and items at enemies from range.","W-Item":"Use two items in a single turn.","W-Magic":"Cast two spells in a single turn.","W-Summon":"Call a summon twice in a row.",
+"Chocobo Lure":"Attracts chocobos on the world map.","Counter Attack":"Strike back automatically when hit.","Cover":"Take hits for allies who are low on HP.","Enemy Away":"Fewer random encounters.","Enemy Lure":"More random encounters.","Experience Plus":"Earn extra EXP from battles.","Gil Plus":"Earn extra gil from battles.","HP ↔ MP":"Swaps your maximum HP and MP.","HP Plus":"Raises maximum HP.","Long Range":"Attack from the back row with no damage penalty.","Luck Plus":"Raises the Luck stat.","Magic Plus":"Raises the Magic stat.","Mega All":"Lets the attached ability hit every target.","MP Plus":"Raises maximum MP.","Pre-Emptive":"Makes it more likely your party strikes first.","Speed Plus":"Raises the Dexterity stat.","Underwater":"Lets you breathe and fight underwater.",
+"Added Cut":"Adds a physical slash to the action it is paired with.","Added Effect":"Gives your weapon or armour the status effect of the paired materia.","All":"Lets a paired spell or summon hit every target.","Counter":"Makes a paired command trigger as a counter when you’re hit.","Elemental":"Adds an element to your weapon, or resistance to your armour.","Final Attack":"Casts the paired materia when the wearer is knocked out.","HP Absorb":"Steals HP from damage you deal.","Magic Counter":"Casts the paired spell back when you’re hit.","MP Absorb":"Steals MP from damage you deal.","MP Turbo":"Boosts a spell’s power at extra MP cost.","Quadra Magic":"Casts the paired spell four times for the MP of one.","Sneak Attack":"Strengthens ambush and first-strike attacks.","Steal as Well":"Tries to steal an item whenever you attack.",
+"Alexander":"Holy Judgment: holy damage to every enemy.","Bahamut":"Megaflare: a blast of non-elemental damage.","Bahamut ZERO":"The strongest Bahamut, with devastating non-elemental damage.","Choco/Mog":"Calls a chocobo or moogle to help in battle.","Hades":"Black Cauldron: inflicts a pile of status ailments at once.","Ifrit":"Hellfire: fire damage to all enemies.","Kjata":"Tetra Disaster: fire, ice and lightning in one strike.","Knights of the Round":"Thirteen knights strike in a row for huge non-elemental damage.","Leviathan":"Tidal Wave: water damage to all enemies.","Master Summon":"Contains every Summon (red) materia in the game.","Neo Bahamut":"Giga Flare: heavy non-elemental damage.","Odin":"Gunge Lance: instantly kills enemies (bosses resist).","Phoenix":"Rebirth Flame: fire damage that also revives fallen allies.","Ramuh":"Judgment Bolt: lightning damage to all enemies.","Shiva":"Diamond Dust: ice damage to all enemies.","Titan":"Anger of the Land: earth damage to all enemies.","Typoon":"Calls a violent wind to batter the enemy."};
+const DL={"Cloud":"Cloud rushes the enemy and unleashes a long flurry of slashes.","Barret":"Barret fires a huge blast that hits every enemy.","Tifa":"Tifa chains devastating punches and kicks into a finishing blow.","Aerith":"Aerith’s prayer surrounds the party with a protective barrier.","Red XIII":"Red XIII draws on cosmic energy to strike all enemies.","Yuffie":"Yuffie throws a burst of energy that hits every enemy.","Cait Sith":"Spin the slot machine: the result is random, from ordinary to wild.","Vincent":"Vincent transforms into Chaos, a monstrous form with powerful attacks.","Cid":"Cid leaps skyward and drives his spear down on the enemy."};
+const S=[["Disc 1","Midgar to the Forgotten City",["Avalanche’s bombing mission opens the game in Midgar.","Escape to Kalm; Cloud tells his story.","Cosmo Canyon, Gold Saucer and the Temple of the Ancients.","The Forgotten City: the game’s most famous turning point."]],
+["Disc 2","The chase across the world",["The party heads north to Icicle Inn.","Sephiroth’s plan comes into focus.","Meteor is summoned; the Highwind takes to the sky."]],
+["Disc 3","Northern Crater and the final fight",["The world is racing the clock before Meteor lands.","Cloud’s past is rebuilt from the Lifestream.","Final battle with Sephiroth."]]];
+const F=[["Jan 31, 1997","Japanese release on PlayStation"],["3 discs","The original game shipped on three CDs"],["10 million+","Copies sold, per Square Enix"],["2020 and 2024","Remake and Rebirth continue the story"],["9","Playable characters in the original"],["83","Materia in the original, in 5 colours"]];
+const T=[["verdict","Verdict"],["sales","Sales"],["reviews","Reviews"],["remakes","Remakes"],["party","Party"],["materia","Materia"],["play","Play"]];
+let tab="verdict",sel=0,mat=0,mc=null,disc=0;
+const $=s=>document.querySelector(s),v=$("#view");
+$("#menu").innerHTML=T.map(t=>`<li><button data-t="${t[0]}" aria-pressed="false">${t[1]}</button></li>`).join("");
+$("#menu").onclick=e=>{const b=e.target.closest("button");if(b){tab=b.dataset.t;draw()}};
+function chips(){return `<div class="chips">${P.map((p,i)=>`<button class="chip" data-i="${i}" aria-pressed="${i==sel}">${med(i,30)}${p[0]}</button>`).join("")}</div>`}
+function radar(){const c=110,r=82,n=5,avg=AX.map((_,k)=>P.reduce((a,p)=>a+p[k+1],0)/P.length/MX[k]*5);
+const pt=(k,val)=>{const a=-Math.PI/2+k*2*Math.PI/n;return [c+Math.cos(a)*r*val/5,c+Math.sin(a)*r*val/5]};
+const poly=a=>a.map((x,k)=>pt(k,x).join(",")).join(" ");
+let g="";for(let l=1;l<=5;l++)g+=`<polygon points="${poly(Array(n).fill(l))}" fill="none" stroke="#8fa0f0" stroke-opacity=".5"/>`;
+const lab=AX.map((a,k)=>{const [x,y]=pt(k,6.1);return `<text x="${x}" y="${y+4}" text-anchor="middle" fill="#fff" font-size="12">${a}</text>`}).join("");
+return `<svg viewBox="0 0 220 220" role="img" aria-label="Stat radar for ${P[sel][0]}">${g}<polygon points="${poly(avg)}" fill="none" stroke="#a9b4f0" stroke-dasharray="4 3" stroke-width="2"/><polygon points="${poly(P[sel].slice(1,6).map((v,k)=>v/MX[k]*5))}" fill="#7dffa055" stroke="#7dffa0" stroke-width="2"/>${lab}</svg>`}
+const G=[["VII",15.1,92,5],["VIII",9.6,90,3],["IX",8.9,94,3],["X",8.7,92,4],["XII",7.7,92,3],["XIII",7.7,83,2],["XV",10,81,2],["XVI",3.5,87,1]];
+const SL=[["Sales","Lifetime copies"],["Reviews","Metacritic score"],["Staying power","Remakes and re-releases"]];
+let W=[1,1,1],PITCH=30;
+function rankHTML(){const t=W[0]+W[1]+W[2];if(!t)return `<p class="note">Turn at least one slider up.</p>`;
+const r=G.map(g=>[g[0],(W[0]*g[1]/15.1+W[1]*g[2]/94+W[2]*g[3]/5)/t]).sort((a,b)=>b[1]-a[1]);
+return `<p class="big">${r[0][0]=="VII"?"Final Fantasy VII takes the crown":"Final Fantasy "+r[0][0]+" takes the crown"}</p>`+r.map((x,i)=>`<div class="br${x[0]=="VII"?" ff7":""}"><span>${i+1}. FF ${x[0]}</span><div class="gauge"><div style="width:${x[1]*100}%;transition:none"></div></div><b>${Math.round(x[1]*100)}</b></div>`).join("")}
+function updRank(){const t=W[0]+W[1]+W[2],h=$("#hl");if(!h)return;if(!t){h.textContent="Turn at least one slider up.";return}
+const r=G.map(g=>[g[0],(W[0]*g[1]/15.1+W[1]*g[2]/94+W[2]*g[3]/5)/t]).sort((a,b)=>b[1]-a[1]);
+h.textContent=r[0][0]=="VII"?"Final Fantasy VII takes the crown":"Final Fantasy "+r[0][0]+" takes the crown";
+r.forEach((x,i)=>{const el=document.querySelector(`.rk[data-k="${x[0]}"]`);if(!el)return;el.style.transform=`translateY(${i*PITCH}px)`;el.children[0].textContent=`${i+1}. FF ${x[0]}`;el.querySelector(".gauge div").style.width=x[1]*100+"%";el.children[2].textContent=Math.round(x[1]*100)})}
+const verdict=()=>`<h1>The verdict</h1><p>Decide what “best” means. Weight sales, critic scores and staying power, and watch the ranking change.</p>${SL.map((x,i)=>`<label class="sl"><span>${x[0]} <span class="note">${x[1]}</span></span><input type="range" min="0" max="3" step="1" value="${W[i]}" data-w="${i}" aria-label="${x[0]} weight"></label>`).join("")}<div id="rank"><p class="big" id="hl"></p><div id="rows" style="position:relative;height:${G.length*PITCH}px">${G.map(g=>`<div class="br rk${g[0]=="VII"?" ff7":""}" data-k="${g[0]}"><span></span><div class="gauge"><div></div></div><b></b></div>`).join("")}</div></div><p class="note">Covers the single-player games with a Metacritic score (VII to XVI; XI and XIV are online, XI is excluded). Sales are rounded estimates; staying power is the author’s 1 to 5 rating of remakes, remasters and sequels.</p>`;
+const SA=[["I",2.1],["II",1.4],["III",3.9],["IV",3.5],["V",2.9],["VI",3.8],["VII",15.1],["VIII",9.6],["IX",8.9],["X",8.7],["XII",7.7],["XIII",7.7],["XV",10],["XVI",3.5]];
+const bars=(a,mx,mn,u)=>a.map(x=>`<div class="br${x[0]=="VII"?" ff7":""}"><span>FF ${x[0]}</span><div class="gauge"><div style="width:${(x[1]-mn)/(mx-mn)*100}%;transition:none"></div></div><b>${x[1]}${u}</b></div>`).join("");
+const sales=()=>`<h1>Sales</h1><p>Lifetime copies of each numbered single-player game, in millions. VII leads every game here, even with newer entries like XV and XVI.</p>${bars(SA,15.1,0,"M")}<p class="note">Approximate figures from public trackers and company statements, so treat them as rough. VII includes ports. XVI is its launch shipment. The whole series has passed 200 million copies.</p>`;
+const RV=[["IX",94],["VII",92],["X",92],["XII",92],["VIII",90],["XIII",83],["XV",81],["XVI",87]];
+const reviews=()=>`<h1>Reviews</h1><p>Metacritic scores for the games with one. VII sits in the top tier, but IX edges it, and Rebirth matches the best of them.</p>${bars(RV.slice().sort((a,b)=>b[1]-a[1]),100,70,"")}<h2>The remake era</h2>${bars([["VII Remake",87],["VII Rebirth",93]],100,70,"")}<p class="note">Bars start at 70 to show the differences. IV, V and VI came out before Metacritic. Scores are approximate; check Metacritic for the current numbers.</p>`;
+const RM=[["1997","The original arrives on PlayStation, later ported to PC, PS4 and Switch."],["2005 to 2007","The Compilation: Advent Children, Dirge of Cerberus and Crisis Core."],["Apr 2020","Remake rebuilds Midgar as a modern action RPG."],["Dec 2022","Crisis Core Reunion remasters the prequel."],["Feb 2024","Rebirth continues the story across the world."],["Next","A third part is in development."]];
+const remakes=()=>`<h1>Remakes</h1><p>No other numbered Final Fantasy has had this much done with it. I to VI got Pixel Remasters in 2021 and 2022, but only VII is being rebuilt from scratch as a multi-game project.</p><ul class="beats">${RM.map(b=>`<li><b>${b[0]}</b>: ${b[1]}</li>`).join("")}</ul>`;
+const views={verdict,sales,reviews,remakes,
+party(){const p=P[sel];return `<h1>Party</h1><p>Few games have a cast this recognisable. Cloud, Tifa, Barret and Sephiroth are still among gaming’s most iconic characters, each with a distinct look, personality and story.</p><div class="head">${med(sel,84)}<div><h2>${p[0]}</h2><p class="bio">${BIO[sel]}</p></div></div>${chips()}<div class="split">${radar()}<div>${AX.map((a,k)=>`<div class="row"><span>${a}</span><span class="seg">${[1,2,3,4,5].map(i=>`<i class="${i<=Math.round(p[k+1]/MX[k]*5)?"on":""}"></i>`).join("")}</span><b>${Math.round(p[k+1])}</b></div>`).join("")}</div></div><p class="note">Level 50 stats from the original game (Final Fantasy Wiki), shown as the midpoint of each stat’s possible range since growth is random. Each axis runs from 0 to the highest value in the party. The dashed line is the party average.</p>`},
+limit(){return `<h1>Limit</h1><p>Every character’s final limit break. Tap one to fill the gauge and read what it does.</p>${P.map((p,i)=>`<button class="limit" data-l="${i}"><span class="name"><span>${p[0]}</span><span>${p[6]}</span></span><div class="gauge"><div></div></div><span class="ldesc" hidden>${DL[p[0]]}</span></button>`).join("")}`},
+materia(){const m=M[mat];return `<h1>Materia</h1><p>One of the series’ most innovative magic systems. Instead of fixed spells, any character can equip any materia, so you mix and match to build your own party.</p><div class="orbs">${M.map((x,i)=>`<button class="orb" data-m="${i}" aria-pressed="${i==mat}" aria-label="${x[2]} materia" style="background:radial-gradient(circle at 35% 30%,#fff 0,${x[1]} 35%,#000 130%)"></button>`).join("")}</div><h2>${m[0]} <span class="note">(${m[2]}, ${m[4].length} materia)</span></h2><p>${m[3]}</p><div class="chips">${m[4].map(x=>`<button class="chip" data-mc="${x}" aria-pressed="${x==mc}">${x}</button>`).join("")}</div><div class="mdesc">${mc&&D[mc]?`<b>${mc}</b>: ${D[mc]}`:"Tap a materia to read what it does."}</div><p class="note">All 83 materia from the original game, grouped by colour.</p>`},
+story(){const d=S[disc];return `<h1>Story</h1><div class="chips">${S.map((x,i)=>`<button class="chip" data-d="${i}" aria-pressed="${i==disc}">${x[0]}</button>`).join("")}</div><h2>${d[1]}</h2><ul class="beats${disc>0?" pv":""}${disc<S.length-1?" nx":""}">${d[2].map(b=>`<li>${b}</li>`).join("")}</ul>`},
+records(){return `<h1>Records</h1><div class="tiles">${F.map(f=>`<div class="tile"><big>${f[0]}</big>${f[1]}</div>`).join("")}</div>`}};
+v.oninput=e=>{const d=e.target.dataset;if(d.w!==undefined){W[+d.w]=+e.target.value;updRank()}};
+function draw(){stopB();v.innerHTML=views[tab]();if(tab=="verdict")updRank();document.querySelectorAll("#menu button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.t==tab));if(tab=="play")initB()}
+v.onclick=e=>{const c=e.target.closest("[data-i],[data-l],[data-m],[data-d],[data-mc]");if(!c)return;const d=c.dataset;
+if(d.i!==undefined){sel=+d.i;draw()}else if(d.m!==undefined){mat=+d.m;mc=null;draw()}else if(d.mc!==undefined){mc=mc==d.mc?null:d.mc;draw()}else if(d.d!==undefined){disc=+d.d;draw()}
+else if(d.l!==undefined){const g=c.querySelector(".gauge div");g.style.transition="none";g.style.width="0";void g.offsetWidth;g.style.transition="";g.style.width="100%";const q=c.querySelector(".ldesc");q.hidden=!q.hidden}};
+let B=null,bt=null;const rnd=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
+function stopB(){clearInterval(bt);bt=null}
+views.play=()=>`<h1>Play</h1><p>The Active Time Battle system debuted in Final Fantasy IV, but VII changed how it looked and felt. Fights moved into 3D with sweeping camera angles, and the ticking gauges, limit breaks and summon animations made every turn feel cinematic.</p><p>A simplified recreation of the opening fight: Cloud against two Shinra MPs. Stats and damage are invented for this demo. Wait for a gauge to fill, then pick a command.</p><div id="bf"></div>`;
+function initB(){B=null;$("#bf").innerHTML=`<button class="btn" id="go">Start battle</button>`;
+$("#bf").onclick=e=>{const c=e.target.closest("button");if(!c||c.disabled)return;if(c.id=="go")return startB();if(!B||B.over)return;
+if(c.dataset.c=="a"){B.mode="tgt";renderB()}
+else if(c.dataset.c=="p"){const p=B.pc[B.act];p.hp=Math.min(p.mx,p.hp+100);B.pot--;p.g=0;B.act=null;B.mode=null;B.log.push(`${p.n} uses a Potion (+100 HP).`);renderB();fx('#h'+B.pc.indexOf(p),'heal',700);pop('#h'+B.pc.indexOf(p),'+100','pheal')}
+else if(c.dataset.e!==undefined&&B.mode=="tgt"){const p=B.pc[B.act],e=B.en[+c.dataset.e],d=rnd(p.a[0],p.a[1]);e.hp=Math.max(0,e.hp-d);p.g=0;B.act=null;B.mode=null;B.log.push(`${p.n} hits ${e.n} for ${d}.`+(e.hp?"":" Defeated!"));if(!B.en.some(x=>x.hp>0)){B.over="win";stopB()}renderB();const pi=B.pc.indexOf(p),ei=B.en.indexOf(e);fx('#h'+pi,'lunge',500);fx('#e'+ei,'hit',400);pop('#e'+ei,d,'pdmg');if(!e.hp)pop('#e'+ei,'','boom');if(B.over=="win")setTimeout(cheer,650)}}}
+const SPR={
+cloud:`<svg viewBox='-6 -16 82 108' aria-hidden='true'><defs>${gs('cSk',['#f8d8b2','#d29a70'],0)}${gs('cHr',['#fff0a0','#efd048','#b8921f'],1)}${gs('cNv',['#3a52b0','#162052'],1)}${gs('cPt',['#2f3f86','#121a44'],1)}${gs('cMt',['#e6ebf6','#8b96ad'],1)}${gs('cBl',['#8e99b0','#f2f5fc','#7c869e'],0)}${gs('cBt',['#4a3526','#1c120c'],1)}${gs('cArm',['#f8d8b2','#c88e66'],0)}</defs><ellipse cx='30' cy='85' rx='21' ry='3.6' fill='#000' fill-opacity='.35'/><g transform='rotate(14 50 60)'><path d='M45 -12L55 -12L56.5 58L43.5 58Z' fill='url(#cBl)' stroke='#59627a' stroke-width='.6'/><path d='M49.8 -8V54' stroke='#59627a' stroke-opacity='.55'/><rect x='40.5' y='58' width='19' height='4.5' rx='1.2' fill='#3a3a46' stroke='#1c1c24' stroke-width='.5'/><rect x='47' y='62.5' width='6' height='14' fill='#6b3d1e'/><path d='M47 66H53M47 70H53M47 74H53' stroke='#3a200e' stroke-width='.8'/></g><path d='M22.5 56L21.5 80H30.5L31.5 56Z' fill='url(#cPt)'/><path d='M30.5 56L31 80H39.5L40.5 56Z' fill='url(#cPt)'/><path d='M20 78H31.5V84.5H18.5Z' fill='url(#cBt)'/><path d='M30.5 78H41V84.5H29.5Z' fill='url(#cBt)'/><path d='M19 83.5H31M30 83.5H41' stroke='#8a6a50' stroke-opacity='.5'/><path d='M19 35Q30 31 42 35L44 57H17Z' fill='url(#cNv)'/><path d='M24 36L26 56M36 36L35 56' stroke='#fff' stroke-opacity='.08'/><rect x='17' y='52' width='27' height='4.5' fill='#3a2a1a'/><rect x='27.5' y='51.5' width='6' height='5.5' rx='.8' fill='#d4b050' stroke='#8a6a20' stroke-width='.5'/><path d='M17 37Q12 46 14 56L19 56Q19 46 21 40Z' fill='url(#cArm)'/><rect x='13' y='54' width='7' height='6' rx='2' fill='#2a2230'/><path d='M40 37Q50 40 51 54L46.5 56Q46 46 39 43Z' fill='url(#cArm)'/><rect x='46' y='55' width='8.5' height='7' rx='2' fill='#2a2230'/><ellipse cx='18.5' cy='37' rx='7.5' ry='5.5' fill='url(#cMt)' stroke='#59627a' stroke-width='.6'/><path d='M14 34Q18.5 31 23 34' stroke='#fff' stroke-opacity='.6' fill='none'/><path d='M23 34L26.5 41L30 36L33.5 41L38 34Z' fill='#162052'/><rect x='26' y='28' width='8' height='8' fill='url(#cArm)'/><ellipse cx='30' cy='22' rx='10.5' ry='12' fill='url(#cSk)'/><polygon points='15,27 8,10 20,16 19,-1 29,11 38,-4 40,13 51,6 45,29 40,19 20,19' fill='url(#cHr)' stroke='#9a7818' stroke-width='.6'/><path d='M22 6L26 15M34 2L33 12M44 12L40 18' stroke='#fff8c0' stroke-opacity='.65' fill='none' stroke-width='.9'/><ellipse cx='26' cy='24.5' rx='2.7' ry='1.9' fill='#f4efe9'/><circle cx='26.3' cy='24.5' r='1.5' fill='#35c8ff'/><circle cx='26.3' cy='24.5' r='.6' fill='#06202a'/><ellipse cx='35' cy='24.5' rx='2.7' ry='1.9' fill='#f4efe9'/><circle cx='35.3' cy='24.5' r='1.5' fill='#35c8ff'/><circle cx='35.3' cy='24.5' r='.6' fill='#06202a'/><path d='M22.6 21L29 21.8M32 21.8L38.4 21' stroke='#7a5a14' stroke-width='1' stroke-linecap='round' fill='none'/><path d='M28 30.5Q31 32 34 30.5' stroke='#a0603a' fill='none'/></svg>`,
+barret:`<svg viewBox='-6 -16 82 108' aria-hidden='true'><defs>${gs('bSk',['#b27a50','#6a3f24'],0)}${gs('bVs',['#566a42','#24301a'],1)}${gs('bPt',['#3a4a2e','#18200f'],1)}${gs('bMt',['#98a0ae','#3a3f4a'],1)}${gs('bBt',['#3a3a3a','#101010'],1)}</defs><ellipse cx='30' cy='85' rx='23' ry='3.8' fill='#000' fill-opacity='.35'/><path d='M20 58L19 80H30L31 58Z' fill='url(#bPt)'/><path d='M31 58L32 80H43L42 58Z' fill='url(#bPt)'/><path d='M17.5 78H30.5V84.5H16Z' fill='url(#bBt)'/><path d='M31.5 78H44.5V84.5H30Z' fill='url(#bBt)'/><path d='M14 35Q30 30 47 35L48 58H13Z' fill='url(#bVs)'/><path d='M24 34L30 47L36 34Z' fill='url(#bSk)'/><rect x='13' y='53' width='35' height='5' fill='#2a2a1a'/><rect x='27' y='52.5' width='7' height='6' rx='1' fill='#d4b050' stroke='#8a6a20' stroke-width='.5'/><path d='M14 36Q5 46 8 58L17 58Q17 46 19 38Z' fill='url(#bSk)'/><circle cx='12.5' cy='60' r='4.5' fill='url(#bSk)'/><path d='M45 36Q53 40 53 47L45 49Z' fill='url(#bSk)'/><rect x='44' y='39' width='22' height='13' rx='3' fill='url(#bMt)' stroke='#2a2d34'/><rect x='64' y='42' width='11' height='7' rx='1.5' fill='#3a3f4a'/><circle cx='50' cy='45.5' r='2' fill='#2a2d34'/><path d='M46 41H62' stroke='#fff' stroke-opacity='.4'/><rect x='25' y='28' width='10' height='8' fill='url(#bSk)'/><ellipse cx='30' cy='22' rx='11.5' ry='12.5' fill='url(#bSk)'/><ellipse cx='27' cy='11.5' rx='4' ry='1.6' fill='#fff' fill-opacity='.2'/><path d='M18.6 15Q30 11 41.4 15L41.4 18.4Q30 14.4 18.6 18.4Z' fill='#d93a3a'/><rect x='19' y='22' width='10.5' height='5' rx='2' fill='#0d0d12'/><rect x='31.5' y='22' width='10.5' height='5' rx='2' fill='#0d0d12'/><path d='M29.5 23.5H31.5' stroke='#0d0d12'/><path d='M21 23.4L25 23' stroke='#9ab' stroke-opacity='.6'/><path d='M19 28Q19.5 42 30.5 42Q41.5 42 42 28Q40 34 30.5 34Q21 34 19 28Z' fill='#17171a'/></svg>`,
+mp:`<svg viewBox='-6 -16 82 108' aria-hidden='true'><defs>${gs('mHl',['#7e90b8','#2c3858'],1)}${gs('mBd',['#52648c','#212b46'],1)}${gs('mPt',['#33446a','#161e36'],1)}${gs('mVs',['#8a98b8','#4a566e'],1)}${gs('mGn',['#3a3a46','#121218'],1)}${gs('mPl',['#6a7ca4','#2e3a58'],0)}</defs><ellipse cx='30' cy='85' rx='21' ry='3.6' fill='#000' fill-opacity='.35'/><path d='M21 56L20.5 80H30L31 56Z' fill='url(#mPt)'/><path d='M30 56L30.5 80H40L40.5 56Z' fill='url(#mPt)'/><path d='M19 78H30.5V84.5H17.5Z' fill='#14141c'/><path d='M30 78H41.5V84.5H29Z' fill='#14141c'/><path d='M18 83.5H30M30 83.5H42' stroke='#5a5a6a' stroke-opacity='.6'/><path d='M17 33Q30 29 44 33L45 58H16Z' fill='url(#mBd)'/><path d='M21 34H40L39 50H22Z' fill='url(#mVs)' stroke='#1a2238' stroke-width='.6'/><path d='M25 35V49M36 35V49' stroke='#1a2238' stroke-opacity='.5'/><rect x='16' y='52' width='29' height='5' fill='#161a24'/><rect x='19' y='53' width='5' height='7' rx='1' fill='#2a2f3d'/><rect x='37' y='53' width='5' height='7' rx='1' fill='#2a2f3d'/><rect x='28.5' y='52.5' width='4' height='4' fill='#9aa4b8'/><path d='M29 38L36 40L36 49L29 51Z' fill='#4a3424'/><rect x='34' y='40' width='28' height='5.5' rx='1' fill='url(#mGn)'/><rect x='60' y='41' width='13' height='3' fill='#3a3a46'/><rect x='46' y='45' width='4' height='8' rx='.8' fill='#24242c'/><path d='M36 41H62' stroke='#8a8a9a' stroke-opacity='.5'/><path d='M40 36Q50 40 51 46L46.5 47.5Q46 42 39 41Z' fill='#3a4a70'/><rect x='46' y='43.5' width='6' height='5' rx='1.5' fill='#14141c'/><circle cx='17' cy='37' r='6' fill='url(#mPl)' stroke='#1a2238' stroke-width='.6'/><circle cx='44' cy='37' r='6' fill='url(#mPl)' stroke='#1a2238' stroke-width='.6'/><rect x='26' y='28' width='9' height='7' fill='#2a3452'/><path d='M17 22Q17 1 30.5 1Q44 1 44 22Z' fill='url(#mHl)' stroke='#1a2238' stroke-width='.8'/><path d='M21 14Q24 6 32 4' stroke='#d4def6' stroke-opacity='.7' fill='none' stroke-width='1.2'/><path d='M17 22H44' stroke='#161e36' stroke-width='2'/><rect x='19' y='13.5' width='23' height='7.5' rx='2' fill='#0a0a1e'/><rect x='21' y='16' width='19' height='2.2' fill='#ff4a4a'/><rect x='21' y='16' width='19' height='.8' fill='#ffb0b0' fill-opacity='.7'/><path d='M19.5 22H41.5L40 31Q30.5 34 21 31Z' fill='url(#mVs)' stroke='#1a2238' stroke-width='.6'/><path d='M24 26H37M24 28.5H37' stroke='#1a2238' stroke-opacity='.6'/></svg>`};
+if(LP.cloud)SPR.cloud=`<img class='lp' src='${LP.cloud}' alt=''>`;if(LP.mp)SPR.mp=`<img class='lp' src='${LP.mp}' alt=''>`;
+const BG=`<svg class='bgs' viewBox='0 0 400 225' preserveAspectRatio='xMidYMid slice' aria-hidden='true'><defs><linearGradient id='gsk' x1='0' y1='0' x2='0' y2='1'><stop offset='0' stop-color='#06081c'/><stop offset='1' stop-color='#1c3a4a'/></linearGradient><linearGradient id='gfl' x1='0' y1='0' x2='0' y2='1'><stop offset='0' stop-color='#3a4452'/><stop offset='1' stop-color='#14181f'/></linearGradient><radialGradient id='gmk'><stop offset='0' stop-color='#7dffb0' stop-opacity='.7'/><stop offset='1' stop-color='#7dffb0' stop-opacity='0'/></radialGradient></defs><rect width='400' height='225' fill='url(#gsk)'/><g fill='#0b1220'><rect x='10' y='90' width='30' height='80'/><rect x='45' y='70' width='22' height='100'/><rect x='70' y='100' width='34' height='70'/><rect x='300' y='80' width='28' height='90'/><rect x='332' y='60' width='24' height='110'/><rect x='360' y='95' width='40' height='75'/></g><g fill='#101a2c'><rect x='150' y='30' width='100' height='140'/><rect x='140' y='55' width='120' height='10'/><rect x='165' y='10' width='14' height='30'/><rect x='221' y='10' width='14' height='30'/></g><ellipse cx='200' cy='100' rx='90' ry='70' fill='url(#gmk)'/><g fill='#7dffb0'><rect x='170' y='80' width='60' height='4'/><rect x='170' y='95' width='60' height='4'/><rect x='170' y='110' width='60' height='4'/></g><rect y='150' width='400' height='75' fill='url(#gfl)'/><g stroke='#56606f'><path d='M0 170H400M0 190H400M0 212H400'/><path d='M60 150L-20 225M160 150L130 225M240 150L270 225M340 150L420 225'/></g></svg>`;
+function buildStage(){$('#bf').innerHTML=`<div class='stage' id='stage'>${BG}<div class='foes' id='foes'></div><div class='heroes' id='heroes'></div><div id='fx'></div></div><div id='ui'></div>`}
+function cheer(){if(!B||B.over!="win")return;const h=document.querySelector('#h0');if(!h||h.querySelector('.vsword'))return;const orig=h.innerHTML;h.innerHTML=LP.cloudV?`<img class='lp' src='${LP.cloudV}' alt=''>`:SPR.cloud.replace("<g transform='rotate(14 50 60)'>","<g transform='rotate(14 50 60)' style='display:none'>");h.classList.add('cheer');const s=document.createElement('div');s.className='vsword';s.innerHTML="<svg viewBox='0 0 100 100' aria-hidden='true'><rect x='34' y='47.5' width='22' height='5' rx='2.5' fill='#2a2230'/><rect x='54' y='41' width='5' height='18' rx='1.5' fill='#3a3a46'/><path d='M59 44H94L100 50L94 56H59Z' fill='#c8d0e0' stroke='#8b96ad' stroke-width='1.2'/><path d='M60 50H97' stroke='#fff' stroke-width='1.4'/></svg>";h.appendChild(s);setTimeout(()=>{h.classList.remove('cheer');if(h.isConnected)h.innerHTML=orig},3200)}
+function fx(sel,cls,ms){const el=document.querySelector(sel);if(!el)return;el.classList.remove(cls);void el.offsetWidth;el.classList.add(cls);setTimeout(()=>el.classList.remove(cls),ms||600)}
+function pop(sel,txt,cls){const st=$('#stage'),el=document.querySelector(sel);if(!st||!el)return;const s=st.getBoundingClientRect(),r=el.getBoundingClientRect(),d=document.createElement('span');d.className='pop '+cls;d.textContent=txt;d.style.left=(r.left-s.left+r.width/2)+'px';d.style.top=(r.top-s.top+r.height*.2)+'px';$('#fx').appendChild(d);setTimeout(()=>d.remove(),1000)}
+function startB(){stopB();B={pc:[{n:"Cloud",hp:300,mx:300,a:[28,40],g:0,s:1.9}],en:[{n:"MP",hp:24,mx:24,g:0,s:.9},{n:"MP",hp:24,mx:24,g:40,s:.9}],pot:3,act:null,mode:null,over:0,log:["Two MPs block the way!"]};buildStage();renderB();bt=setInterval(tickB,100)}
+function renderB(){const b=B;$('#foes').innerHTML=b.en.map((e,i)=>`<button class='foe' id='e${i}' data-e='${i}' aria-label='MP ${i+1}, ${e.hp} HP' ${b.mode=='tgt'&&e.hp>0?'':'disabled'} style='${e.hp>0?'':'opacity:0'}'>${SPR.mp}<div class='gauge'><div style='width:${e.hp/e.mx*100}%;transition:width .3s;background:linear-gradient(90deg,#ff8a8a,#d02020)'></div></div></button>`).join('');$('#heroes').innerHTML=b.pc.map((p,i)=>`<div class='hero${p.hp>0?'':' ko'}${b.act===i?' act':''}' id='h${i}'>${SPR[i?'barret':'cloud']}</div>`).join('');let h='';
+h+=`<div class="win2">${b.pc.map((p,i)=>`<div class="prow"><span>${p.n}</span><span>${p.hp}/${p.mx}</span><div class="gauge"><div id="pg${i}" style="width:${p.g}%;transition:none;background:linear-gradient(90deg,#9dffb8,#2fbf6a)"></div></div></div>`).join("")}</div>`;
+if(b.over)h+=`<p class="big">${b.over=="win"?"Victory!":"Game over"}</p><button class="btn" id="go">Play again</button>`;
+else if(b.act!==null){const p=b.pc[b.act];h+=`<div class="cmd"><b>${p.n}</b><button class="chip" data-c="a">Attack</button><button class="chip" data-c="p" ${b.pot?"":"disabled"}>Potion ×${b.pot}</button>${b.mode=="tgt"?'<span class="note">Choose a target above</span>':""}</div>`}
+else h+=`<p class="note">Waiting for a gauge to fill…</p>`;
+h+=`<ul class="log">${b.log.slice(-3).map(l=>`<li>${l}</li>`).join("")}</ul>`;$('#ui').innerHTML=h}
+function tickB(){const b=B;if(!b||b.over)return;let r=0,q=[];
+b.pc.forEach(p=>{if(p.hp>0&&p.g<100)p.g=Math.min(100,p.g+p.s)});
+b.en.forEach((e,ei)=>{if(e.hp<=0)return;e.g+=e.s;if(e.g>=100){e.g=0;const al=b.pc.map((p,i)=>i).filter(i=>b.pc[i].hp>0),i=al[rnd(0,al.length-1)],p=b.pc[i],d=rnd(18,30);p.hp=Math.max(0,p.hp-d);b.log.push(`MP shoots ${p.n} for ${d}.`+(p.hp?"":" Down!"));if(p.hp<=0){p.g=0;if(b.act===i){b.act=null;b.mode=null}}if(!b.pc.some(x=>x.hp>0)){b.over="lose";stopB()}r=1;q.push([ei,i,d])}});
+if(b.act===null&&!b.over){const i=b.pc.findIndex(p=>p.hp>0&&p.g>=100);if(i>=0){b.act=i;r=1}}
+if(r){renderB();q.forEach(([ei,i,d])=>{fx('#e'+ei,'elunge',500);fx('#h'+i,'hurt',400);pop('#h'+i,d,'phurt')})}else b.pc.forEach((p,i)=>{const g=document.getElementById("pg"+i);if(g)g.style.width=p.g+"%"})}
+let t0=Date.now();setInterval(()=>{const s=Math.floor((Date.now()-t0)/1000),f=n=>String(n).padStart(2,"0");$("#clock").textContent=f(Math.floor(s/3600))+":"+f(Math.floor(s/60)%60)+":"+f(s%60)},1000);
+draw();
+let FIT=false;const _d=draw;draw=function(){PITCH=30;_d();if(!FIT)spread()};
+function slackPx(){const cs=getComputedStyle(v),lc=v.lastElementChild;if(!lc)return 0;const b=v.getBoundingClientRect().bottom-parseFloat(cs.paddingBottom)-parseFloat(cs.borderBottomWidth);return b-(lc.getBoundingClientRect().bottom+parseFloat(getComputedStyle(lc).marginBottom))}
+function add(el,prop,px){el.style[prop]=(parseFloat(getComputedStyle(el)[prop])||0)+px+"px"}
+function spread(){if(!v.style.height||v.style.height=="auto")return;let s=slackPx();if(s<4)return;
+if(tab=="verdict"){const R=$("#rows");if(R){const e=Math.min(s/G.length,64);PITCH=30+e;R.style.height=G.length*PITCH+"px";R.style.setProperty("--rh",(26+e)+"px");R.style.setProperty("--gh",(12+Math.min(14,e*.6))+"px");const K=R.querySelectorAll(".rk");K.forEach(x=>x.style.transition="none");updRank();void R.offsetHeight;K.forEach(x=>x.style.transition="")}return}
+if(tab=="play"){const b=$("#bf");b.style.minHeight=(b.offsetHeight+s)+"px";return}
+if(tab=="records"){const ts=[...v.querySelectorAll(".tile")],rows=new Set(ts.map(t=>t.offsetTop)).size||1,e=s/(rows*2);ts.forEach(t=>{add(t,"paddingTop",e);add(t,"paddingBottom",e)});return}
+let t=[...v.querySelectorAll(".br:not(.rk)")],p="marginBottom";if(!t.length){t=[...v.querySelectorAll(".limit")];p="paddingBottom"}if(!t.length){t=[...v.querySelectorAll(".beats li")];p="paddingBottom"}
+if(t.length){const e=Math.min(s/t.length,t[0].matches(".beats li")?120:26);t.forEach(x=>add(x,p,e));s=slackPx()}
+if(s>=4){const k=[...v.children].slice(0,-1).filter(x=>x.tagName!="H1");if(k.length){const e=Math.min(s/k.length,40);k.forEach(x=>add(x,"marginBottom",e))}}s=slackPx();const L=v.lastElementChild;if(L&&L.classList.contains("note")&&s>=4)add(L,"paddingTop",s)}
+function fit(){if(tab=="play"&&B&&!B.over)return;const s={tab,sel,mat,mc,disc},y=scrollY;FIT=true;v.setAttribute("aria-live","off");v.style.height="auto";let m=0;const mz=()=>{m=Math.max(m,v.offsetHeight)};
+for(const t of T){tab=t[0];
+if(tab=="party"){for(let i=0;i<P.length;i++){sel=i;draw();mz()}}
+else if(tab=="materia"){for(let i=0;i<M.length;i++){mat=i;mc=M[i][4].reduce((a,b)=>(D[b]||"").length>(D[a]||"").length?b:a);draw();mz()}}
+else if(tab=="story"){for(let i=0;i<S.length;i++){disc=i;draw();mz()}}
+else if(tab=="play"){draw();mz();startB();mz();stopB()}
+else{draw();mz()}}
+tab=s.tab;sel=s.sel;mat=s.mat;mc=s.mc;disc=s.disc;draw();FIT=false;v.style.height=m+"px";v.setAttribute("aria-live","polite");spread();scrollTo(0,y)}
+fit();if(document.fonts&&document.fonts.ready)document.fonts.ready.then(fit);
+let rz;addEventListener("resize",()=>{clearTimeout(rz);rz=setTimeout(fit,150)});
+</script>
+<!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "1360dffe57804f1eba78f4a3256f47e8"}'></script><!-- End Cloudflare Web Analytics -->
+</body></html>

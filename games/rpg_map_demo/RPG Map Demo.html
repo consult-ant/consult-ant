@@ -12,7 +12,7 @@ box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:en
 *{box-sizing:border-box}
 html,body{height:100%;margin:0;overflow:hidden}
 body{background:var(--bg);color:var(--fg);font-family:system-ui,-apple-system,"Segoe UI",sans-serif;display:flex;flex-direction:column;gap:8px;padding:10px}
-header{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:14px}
+header{min-height:44px;padding-left:52px;display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:14px}
 header b{font-size:16px}
 button{font:inherit;color:var(--fg);background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:6px 10px;cursor:pointer}
 button:active{background:var(--line)}
@@ -75,8 +75,10 @@ canvas{width:100%;height:100%;object-fit:contain;image-rendering:pixelated;borde
 @keyframes br{50%{transform:translateY(-3px) scale(1.03)}}
 @keyframes fg{from{background-position:0 0,0 0}to{background-position:0 0,-200% 0}}
 </style>
+<link rel="stylesheet" href="../../back-button.css"><script src="../../back-button.js" defer></script>
 </head>
 <body>
+<a class="site-back" href="../" aria-label="Back" style="--site-back-bg:var(--panel);--site-back-fg:var(--fg)"><span class="site-back__icon" aria-hidden="true">&larr;</span><span class="site-back__label" aria-hidden="true">Back</span></a>
 <header><span><b>Little Realm</b> <span class="hint">· arrows to walk · space to interact</span></span><span id="score">🪙 0 · 🎒 0</span></header>
 <div id="stage"><canvas id="c" width="640" height="480"></canvas></div>
 <div id="msg">Find the chests!</div>

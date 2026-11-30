@@ -84,9 +84,10 @@ footer #pv,footer #nx{flex:0 0 auto;padding:0 16px}
 @keyframes mp{0%{transform:scale(.3) rotate(-6deg);opacity:0}15%{transform:scale(1.15) rotate(3deg);opacity:1}25%{transform:scale(1) rotate(0)}80%{opacity:1}100%{transform:scale(1.05);opacity:0}}
 @keyframes mf2{0%,80%{opacity:1}100%{opacity:0}}
 @media(prefers-reduced-motion:reduce){#mt.on{animation:mf2 1.9s both}}
-</style></head>
+</style><link rel="stylesheet" href="../../back-button.css"><script src="../../back-button.js" defer></script>
+</head>
 <body>
-<a href="../" aria-label="Back" onclick="if (history.length > 1) { history.back(); return false; }" style="position:fixed;top:12px;left:12px;z-index:1000;padding:8px 14px;border:2px solid var(--ink);border-radius:999px;background:var(--card);color:var(--ink);font-weight:700;text-decoration:none">Back</a>
+<a class="site-back" href="../" aria-label="Back" style="--site-back-bg:var(--card);--site-back-fg:var(--ink)"><span class="site-back__icon" aria-hidden="true">&larr;</span><span class="site-back__label" aria-hidden="true">Back</span></a>
 <main id="home">
 <h1>Spelling practice</h1>
 <label for="nm">List name</label>
