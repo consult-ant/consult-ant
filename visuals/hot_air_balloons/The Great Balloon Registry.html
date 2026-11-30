@@ -47,7 +47,7 @@ svg text{fill:var(--ink);font-family:inherit}
 footer{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px 16px;color:var(--mut);padding:20px;font-size:.9rem}footer span{flex:1;min-width:140px}footer span:nth-child(2){text-align:center}footer span:last-child{text-align:right}
 @media(prefers-reduced-motion:reduce){.fb,.cloud,.fly{animation:none}}
 </style></head><body>
-<a id="site-back-link" href="../index.html">← Visualisations</a>
+<a id="site-back-link" href="../index.html" onclick="if (document.referrer.indexOf(location.origin + '/') === 0 && history.length > 1) { history.back(); return false; }">← Back</a>
 <div id="sky"></div><div id="hero"></div><div id="tip"></div>
 <main>
 <header>

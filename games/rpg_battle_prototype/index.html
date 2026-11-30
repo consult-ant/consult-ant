@@ -55,7 +55,7 @@ button:focus-visible,.u.sel:focus-visible{outline:3px solid var(--gold);outline-
 </style>
 </head>
 <body>
-<a id="site-back-link" href="../" onclick="if (history.length > 1) { history.back(); return false; }">Back</a>
+<a id="site-back-link" href="../" onclick="if (document.referrer.indexOf(location.origin + '/') === 0 && history.length > 1) { history.back(); return false; }">Back</a>
 <main>
 <h1>Crossroads Ambush</h1>
 <div id="app"></div>

@@ -219,7 +219,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
         link.id = "site-back-link";
         link.href = "../";
         link.onclick = function () {
-          if (history.length > 1) {
+          if (document.referrer.indexOf(location.origin + "/") === 0 && history.length > 1) {
             history.back();
             return false;
           }

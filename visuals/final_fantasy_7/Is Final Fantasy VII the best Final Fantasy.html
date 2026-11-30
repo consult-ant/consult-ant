@@ -106,7 +106,7 @@ svg{width:100%;height:auto;display:block}
 #site-back-link{display:inline-block;margin:0 0 10px;padding:4px 14px;background:linear-gradient(180deg,var(--w1),var(--w2) 55%,var(--w3));border:2px solid var(--edge);border-radius:6px;box-shadow:0 0 0 2px #1a1a2a;color:var(--ink);font-weight:600;text-decoration:none}#site-back-link:hover{background:linear-gradient(180deg,#7a92ff,#2a3ab0 55%,#0b0b7a)}#site-back-link:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
 </style></head>
 <body>
-<header class="ttl"><a id="site-back-link" href="../index.html">← Visualisations</a><div class="ttl-t">Is Final Fantasy 7 the best Final Fantasy?</div></header>
+<header class="ttl"><a id="site-back-link" href="../index.html" onclick="if (document.referrer.indexOf(location.origin + '/') === 0 && history.length > 1) { history.back(); return false; }">← Back</a><div class="ttl-t">Is Final Fantasy 7 the best Final Fantasy?</div></header>
 <div class="wrap">
 <main id="view" class="win" aria-live="polite"></main>
 <div class="side">

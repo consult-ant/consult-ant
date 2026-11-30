@@ -26,7 +26,7 @@
   </header>
   <main class="wrap">
     <section class="project-detail">
-      <a class="button button--secondary back-link" href="../../looker/">Back to Looker</a>
+      <a class="button button--secondary back-link" href="../../looker/" onclick="if (document.referrer.indexOf(location.origin + '/') === 0 && history.length > 1) { history.back(); return false; }">Back</a>
       <p class="eyebrow">Looker project</p>
       <h1>Looker Comic Book</h1>
       <div class="project-description">
