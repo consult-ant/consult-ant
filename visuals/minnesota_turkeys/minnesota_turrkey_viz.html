@@ -8,9 +8,10 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&amp;family=Inter:wght@400;500;600&amp;display=swap" rel="stylesheet">
 <style>body{margin:0;background:#F7EFE0}</style>
+<link rel="stylesheet" href="../../back-button.css"><script src="../../back-button.js" defer></script>
 </head>
 <body>
-<a href="../" onclick="if (document.referrer.indexOf(location.origin + '/') === 0 && history.length > 1) { history.back(); return false; }" style="position:fixed;top:12px;left:12px;z-index:1000;padding:8px 14px;border:2px solid #1F4D3A;border-radius:999px;background:#1F4D3A;color:#F7EFE0;font:700 14px/1.4 Arial,sans-serif;text-decoration:none">Back</a>
+<a class="site-back" href="../" aria-label="Back" style="--site-back-bg:#1F4D3A;--site-back-fg:#F7EFE0"><span class="site-back__icon" aria-hidden="true">&larr;</span><span class="site-back__label" aria-hidden="true">Back</span></a>
 
 <div style="max-width:900px;margin:0 auto;box-sizing:border-box;background:#F7EFE0;font-family:Inter,sans-serif;color:#2A1810;overflow:hidden;padding-bottom:64px">
 <div style="background:#1F4D3A;color:#F7EFE0;padding:64px 56px 56px;display:flex;flex-direction:column;gap:28px">

@@ -9,6 +9,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=IBM+Plex+Sans:wght@400;500;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="../../style.css">
+<link rel="stylesheet" href="../../back-button.css"><script src="../../back-button.js" defer></script>
 </head>
 <body>
   <header class="site-header">
@@ -26,7 +27,7 @@
   </header>
   <main class="wrap">
     <section class="project-detail">
-      <a class="button button--secondary back-link" href="../../looker/" onclick="if (document.referrer.indexOf(location.origin + '/') === 0 && history.length > 1) { history.back(); return false; }">Back</a>
+      <a class="site-back" href="../../looker/" aria-label="Back"><span class="site-back__icon" aria-hidden="true">&larr;</span><span class="site-back__label" aria-hidden="true">Back</span></a>
       <p class="eyebrow">Looker project</p>
       <h1>Build your Own Dashboard</h1>
       <div class="project-description">

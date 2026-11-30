@@ -22,6 +22,33 @@ Use an `<a>` for navigation and a `<button type="button">` or `<button type="sub
 
 Prefer one primary action per group. Do not make every link look like a button.
 
+## Back button
+
+Every sub page (apps, games, Looker details and visualisations) uses the shared floating Back button instead of its own back link. Load `back-button.css` and `back-button.js` from the site root in the page head, then add:
+
+```html
+<a class="site-back" href="../" aria-label="Back"><span class="site-back__icon" aria-hidden="true">&larr;</span><span class="site-back__label" aria-hidden="true">Back</span></a>
+```
+
+It sits fixed in the top-left corner above the page. At rest it is a translucent circle with a left arrow; on hover or keyboard focus it becomes fully opaque and shows "Back". Clicking it returns to the previous page when that page is on this site, and otherwise follows `href`, so set `href` to the section index. To match a page's theme, set `--site-back-bg` and `--site-back-fg` in the link's `style` attribute.
+
+## Info button
+
+A sub page can show how it was built with the shared floating "i" button in the top-right corner. Load `info-button.css` and `info-button.js` from the site root in the page head, then add the button and its dialog at the top of `<body>`:
+
+```html
+<button type="button" class="site-info" aria-label="How this page was built" aria-haspopup="dialog" aria-controls="site-info-dialog" aria-expanded="false"><span aria-hidden="true">i</span></button>
+<dialog id="site-info-dialog" class="site-info-dialog" aria-labelledby="site-info-title">
+  <h2 id="site-info-title">How this page was built</h2>
+  <dl>
+    <dt>Visual Design and Build</dt><dd>Claude</dd>
+  </dl>
+  <form method="dialog"><button type="submit" class="site-info-close">Close</button></form>
+</dialog>
+```
+
+Like the Back button, it is a translucent circle that becomes opaque on hover or focus. The dialog closes with Close, Esc or a click outside it. Theme the button with `--site-info-bg` and `--site-info-fg`, and the dialog with `--site-info-panel` (any background, including gradients), `--site-info-fg` and `--site-info-edge`.
+
 ## Reference
 
 Open [`design-system.html`](./design-system.html) to see the button variants and their states in context.

@@ -103,10 +103,20 @@ svg{width:100%;height:auto;display:block}
 .br{display:grid;grid-template-columns:96px 1fr 52px;gap:8px;align-items:center;margin:4px 0}.br b{color:var(--hp);font-weight:600;text-align:right}.br.ff7 span,.br.ff7 b{color:var(--gold)}.br.ff7 .gauge div{background:var(--gold)}.cheer{animation:hop .45s ease-out 3}@keyframes hop{40%{transform:translateY(-14%)}}.vsword{position:absolute;left:23%;top:4.5%;width:105%;margin:-52.5% 0 0 -52.5%;pointer-events:none;z-index:3;transform:scaleY(.5)}.vsword svg{display:block;width:100%;height:auto;transform-origin:45% 50%;animation:vspin .5s linear 6}@keyframes vspin{to{transform:rotate(360deg)}}@keyframes vfade{85%{opacity:1}to{opacity:0}}
 .ttl{max-width:980px;margin:0 auto;padding:14px 14px 0}.ttl-t{background:linear-gradient(180deg,var(--w1),var(--w2) 55%,var(--w3));border:2px solid var(--edge);border-radius:8px;box-shadow:0 0 0 2px #1a1a2a,inset 0 0 0 1px #8fa0f0,0 6px 14px #000a;padding:14px 16px;text-align:center;font-size:1.6rem;font-weight:600;letter-spacing:.02em;line-height:1.2}@media (max-width:720px){.ttl{padding:10px 10px 0}}@media (max-width:600px){.ttl-t{font-size:1.25rem}}
 .br .gauge{margin:0}.rk .gauge{height:var(--gh,12px)}.rk{position:absolute;left:0;right:0;top:0;height:var(--rh,26px);margin:0;transition:transform .7s cubic-bezier(.3,.7,.2,1)}.rk .gauge div{transition:width .7s ease-out}.br .gauge div{background:linear-gradient(90deg,#9dffb8,#2fbf6a)}
-#site-back-link{display:inline-block;margin:0 0 10px;padding:4px 14px;background:linear-gradient(180deg,var(--w1),var(--w2) 55%,var(--w3));border:2px solid var(--edge);border-radius:6px;box-shadow:0 0 0 2px #1a1a2a;color:var(--ink);font-weight:600;text-decoration:none}#site-back-link:hover{background:linear-gradient(180deg,#7a92ff,#2a3ab0 55%,#0b0b7a)}#site-back-link:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
-</style></head>
+</style><link rel="stylesheet" href="../../back-button.css"><script src="../../back-button.js" defer></script><link rel="stylesheet" href="../../info-button.css"><script src="../../info-button.js" defer></script>
+</head>
 <body>
-<header class="ttl"><a id="site-back-link" href="../index.html" onclick="if (document.referrer.indexOf(location.origin + '/') === 0 && history.length > 1) { history.back(); return false; }">← Back</a><div class="ttl-t">Is Final Fantasy 7 the best Final Fantasy?</div></header>
+<header class="ttl"><a class="site-back" href="../index.html" aria-label="Back" style="--site-back-bg:#0b0b7a;--site-back-fg:#ffffff"><span class="site-back__icon" aria-hidden="true">&larr;</span><span class="site-back__label" aria-hidden="true">Back</span></a><div class="ttl-t">Is Final Fantasy 7 the best Final Fantasy?</div></header>
+<button type="button" class="site-info" aria-label="How this page was built" aria-haspopup="dialog" aria-controls="site-info-dialog" aria-expanded="false" style="--site-info-bg:#0b0b7a;--site-info-fg:#ffffff"><span aria-hidden="true">i</span></button>
+<dialog id="site-info-dialog" class="site-info-dialog" aria-labelledby="site-info-title" style="--site-info-panel:linear-gradient(180deg,#5a78e6,#0b0b7a 55%,#02023c);--site-info-fg:#ffffff;--site-info-edge:#d4d8ec">
+<h2 id="site-info-title">How this page was built</h2>
+<dl>
+<dt>Idea</dt><dd>From the mind of Ant</dd>
+<dt>Visual Design and Build</dt><dd>Claude</dd>
+<dt>FF7 Headshots</dt><dd>Gemini</dd>
+</dl>
+<form method="dialog"><button type="submit" class="site-info-close">Close</button></form>
+</dialog>
 <div class="wrap">
 <main id="view" class="win" aria-live="polite"></main>
 <div class="side">
