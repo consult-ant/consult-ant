@@ -20,3 +20,6 @@ Every new sub page must then:
 - Load `back-button.css` and `back-button.js` from the site root and include the shared `.site-back` link exactly as in `DESIGN-SYSTEM.md`, with `href="../"` (the section index).
 - If it has an info button, load `info-button.css` and `info-button.js` and use the documented `.site-info` button and `#site-info-dialog` markup, with no one-off copies.
 - Include the Cloudflare Web Analytics beacon once, immediately before `</body>`.
+- Be added to its section's `index.html` as the first card (newest first), with a `data-published` UTC timestamp (`YYYY-MM-DDTHH:MM:SSZ`).
+- Be added to the matching category on the front page (`index.html`) as the first card, with the same text, thumbnail and `data-published` value, and paths relative to the site root. Each front-page category shows exactly two cards: remove the oldest one when adding a new one (it stays on the section index).
+- Update the front page's static "Latest Content" fallback markup to the new page. `site.js` picks the newest dated card at runtime, but the static markup is what shows without JavaScript.
