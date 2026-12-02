@@ -58,7 +58,7 @@ canvas{display:block;width:100%;height:100%}
 .tb{position:absolute;width:56px;height:56px;border-radius:50%;border:2px solid #fff5;background:#0007;color:#fff;font:700 13px 'Cinzel',serif;display:flex;align-items:center;justify-content:center;pointer-events:auto}
 .tb:active{background:#fff5}
 </style>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"}}</script>
 </head><body>
 <a class="site-back" href="../" aria-label="Back" style="--site-back-bg:#0b1018cc;--site-back-fg:#e8c860"><span class="site-back__icon" aria-hidden="true">&larr;</span><span class="site-back__label" aria-hidden="true">Back</span></a>
 <button type="button" class="site-info" aria-label="How this page was built" aria-haspopup="dialog" aria-controls="site-info-dialog" aria-expanded="false" style="--site-info-bg:#0b1018cc;--site-info-fg:#e8c860"><span aria-hidden="true">i</span></button>
@@ -107,10 +107,12 @@ canvas{display:block;width:100%;height:100%}
  <button class="btn" id="resumeBtn">CLICK TO RESUME</button></div>
 <div id="dead" class="ov hidden"><h1>YOU DIED</h1><button class="btn" id="respawnBtn">RISE AGAIN</button></div>
 <div id="journal" class="ov hidden"><div class="in" id="jin"></div></div>
-<script>
+<script type="module">
 'use strict';
 const $=id=>document.getElementById(id);
-if(typeof THREE==='undefined'){$('loadmsg').textContent='Could not load three.js (blocked network?).';}
+let THREE;try{THREE=await import('three')}catch(err){$('loadmsg').textContent='Could not load three.js (blocked network?).';throw err}
+// r155+ lights are physically based: scale the old artistic intensities by PI to keep the same brightness
+const LI=Math.PI;
 const IS_TOUCH=('ontouchstart' in window)||navigator.maxTouchPoints>0;
 const rand=(a,b)=>a+Math.random()*(b-a), clamp=(x,a,b)=>Math.min(b,Math.max(a,x)), lerp=(a,b,t)=>a+(b-a)*t;
 const smooth=(a,b,x)=>{const t=clamp((x-a)/(b-a),0,1);return t*t*(3-2*t)};
@@ -142,25 +144,48 @@ function onRoad(x,z){return z>20&&z<HALF&&Math.abs(x-roadX(z))<2.4}
 const canvas=$('c');
 const renderer=new THREE.WebGLRenderer({canvas,antialias:!IS_TOUCH});
 renderer.setPixelRatio(Math.min(window.devicePixelRatio,IS_TOUCH?1.25:1.75));
-renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFShadowMap;
 const scene=new THREE.Scene();
 scene.fog=new THREE.FogExp2(0x9fb4c8,0.0085);
 const camera=new THREE.PerspectiveCamera(72,1,0.1,900);scene.add(camera);
-const hemi=new THREE.HemisphereLight(0xcfe3ff,0x4a5a3a,0.9);scene.add(hemi);
-const sun=new THREE.DirectionalLight(0xfff0d0,1.3);sun.castShadow=true;
+const HEMI_K=.5; // the sky environment map now supplies most of the ambient light
+const hemi=new THREE.HemisphereLight(0xcfe3ff,0x4a5a3a,0.9*LI*HEMI_K);scene.add(hemi);
+const sun=new THREE.DirectionalLight(0xfff0d0,1.3*LI);sun.castShadow=true;
 sun.shadow.mapSize.set(IS_TOUCH?1024:2048,IS_TOUCH?1024:2048);
 const SC=sun.shadow.camera;SC.left=-60;SC.right=60;SC.top=60;SC.bottom=-60;SC.near=1;SC.far=300;sun.shadow.bias=-0.0006;
 scene.add(sun,sun.target);
-function resize(){const w=innerWidth,h=innerHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()}
+// ---------- post-processing: HDR scene -> ambient occlusion -> bloom -> ACES tone map + sRGB -> grade/vignette ----------
+let PP;try{PP=await Promise.all(['EffectComposer','RenderPass','GTAOPass','UnrealBloomPass','OutputPass','ShaderPass'].map(n=>import('three/addons/postprocessing/'+n+'.js')))}
+catch(err){$('loadmsg').textContent='Could not load three.js add-ons (blocked network?).';throw err}
+const [{EffectComposer},{RenderPass},{GTAOPass},{UnrealBloomPass},{OutputPass},{ShaderPass}]=PP;
+renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=.95;
+const composer=new EffectComposer(renderer,new THREE.WebGLRenderTarget(1,1,{type:THREE.HalfFloatType,samples:IS_TOUCH?0:4}));
+composer.addPass(new RenderPass(scene,camera));
+if(!IS_TOUCH){ // ambient occlusion is the costliest pass, so desktop only
+ const gtao=new GTAOPass(scene,camera,1,1);gtao.updateGtaoMaterial({radius:1.6,distanceExponent:1.5,thickness:1.5,scale:1.1,samples:12});gtao.blendIntensity=.8;
+ // keep the sky dome, sun, moon and billboard sprites out of the AO depth/normal pass
+ const aoRender=gtao.render.bind(gtao),hidden=[];
+ gtao.render=(...a)=>{scene.traverse(o=>{if(o.visible&&(o.isSprite||o===sky||o===sunDisc||o===moonDisc)){o.visible=false;hidden.push(o)}});
+  try{aoRender(...a)}finally{for(const o of hidden)o.visible=true;hidden.length=0}};
+ composer.addPass(gtao)}
+const bloom=new UnrealBloomPass(new THREE.Vector2(256,256),.5,.5,1.3);composer.addPass(bloom); // only HDR values above ~1.3 glow
+composer.addPass(new OutputPass());
+composer.addPass(new ShaderPass({uniforms:{tDiffuse:{value:null},vig:{value:.32},sat:{value:1.18}},
+ vertexShader:'varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+ fragmentShader:'uniform sampler2D tDiffuse;uniform float vig,sat;varying vec2 vUv;void main(){vec4 c=texture2D(tDiffuse,vUv);float l=dot(c.rgb,vec3(.2126,.7152,.0722));'+
+  'c.rgb=mix(vec3(l),c.rgb,sat);c.rgb*=mix(vec3(.94,.98,1.06),vec3(1.03,1.,.96),smoothstep(.1,.8,l));'+ // cool shadows, warm highlights
+  'vec2 d=(vUv-.5)*vec2(1.,.8);c.rgb*=1.-vig*smoothstep(.3,.75,length(d)*1.3);gl_FragColor=c;}'}));
+const HDR=(c,k)=>new THREE.Color(c).multiplyScalar(k); // over-bright colours for things that should bloom
+function resize(){const w=innerWidth,h=innerHeight;renderer.setSize(w,h,false);composer.setSize(w,h);camera.aspect=w/h;camera.updateProjectionMatrix()}
 addEventListener('resize',resize);resize();
 // sky dome
 const skyMat=new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,fog:false,
  uniforms:{top:{value:new THREE.Color(0x3a6ea5)},bot:{value:new THREE.Color(0x9fb4c8)}},
  vertexShader:'varying vec3 vp;void main(){vp=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
- fragmentShader:'uniform vec3 top;uniform vec3 bot;varying vec3 vp;void main(){float h=clamp(normalize(vp).y,0.,1.);gl_FragColor=vec4(mix(bot,top,pow(h,.55)),1.);}'});
+ fragmentShader:'uniform vec3 top;uniform vec3 bot;varying vec3 vp;void main(){float h=clamp(normalize(vp).y,0.,1.);gl_FragColor=vec4(mix(bot,top,pow(h,.55)),1.);\n#include <colorspace_fragment>\n}'});
 const sky=new THREE.Mesh(new THREE.SphereGeometry(700,24,12),skyMat);scene.add(sky);
-const sunDisc=new THREE.Mesh(new THREE.SphereGeometry(14,12,8),new THREE.MeshBasicMaterial({color:0xfff2c0,fog:false}));scene.add(sunDisc);
-const moonDisc=new THREE.Mesh(new THREE.SphereGeometry(9,12,8),new THREE.MeshBasicMaterial({color:0xdfe8ff,fog:false}));scene.add(moonDisc);
+const sunDisc=new THREE.Mesh(new THREE.SphereGeometry(14,12,8),new THREE.MeshBasicMaterial({color:HDR(0xfff2c0,4),fog:false}));scene.add(sunDisc);
+const moonDisc=new THREE.Mesh(new THREE.SphereGeometry(9,12,8),new THREE.MeshBasicMaterial({color:HDR(0xdfe8ff,1.6),fog:false}));scene.add(moonDisc);
 const starGeo=new THREE.BufferGeometry(),sp=[];
 for(let i=0;i<700;i++){const a=Math.random()*6.283,b=Math.acos(Math.random()*.98),r=650;sp.push(r*Math.sin(b)*Math.cos(a),r*Math.cos(b),r*Math.sin(b)*Math.sin(a))}
 starGeo.setAttribute('position',new THREE.Float32BufferAttribute(sp,3));
@@ -181,8 +206,31 @@ const tg=new THREE.PlaneGeometry(WORLD,WORLD,SEG,SEG);tg.rotateX(-Math.PI/2);
   if(onRoad(x,z)||Math.hypot(x-VIL.x,z-VIL.z)<22)c.lerp(dirt,.75*(Math.hypot(x-VIL.x,z-VIL.z)<22?.45:1));
   col[i*3]=c.r;col[i*3+1]=c.g;col[i*3+2]=c.b}
  tg.setAttribute('color',new THREE.BufferAttribute(col,3))}
-const terrain=new THREE.Mesh(tg,new THREE.MeshLambertMaterial({vertexColors:true}));terrain.receiveShadow=true;scene.add(terrain);
-const water=new THREE.Mesh(new THREE.PlaneGeometry(WORLD,WORLD),new THREE.MeshPhongMaterial({color:0x2a5f80,transparent:true,opacity:.78,shininess:90,specular:0x88aacc,depthWrite:false}));
+// shared shader hooks: world position varying, value noise, a clock and a daylight factor for snow glints
+const U_TIME={value:0},U_GLINT={value:1};
+function worldPosShader(sh,fragHead){sh.uniforms.uTime=U_TIME;sh.uniforms.uGlint=U_GLINT;
+ sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vWPos;').replace('#include <project_vertex>','#include <project_vertex>\nvWPos=(modelMatrix*vec4(transformed,1.)).xyz;');
+ sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vWPos;uniform float uTime,uGlint;\n'+
+  'float fH(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}\n'+
+  'float fN(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(fH(i),fH(i+vec2(1,0)),f.x),mix(fH(i+vec2(0,1)),fH(i+1.),f.x),f.y);}\n'+(fragHead||''))}
+const terrainMat=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.95,metalness:0});
+terrainMat.onBeforeCompile=sh=>{worldPosShader(sh);
+ sh.fragmentShader=sh.fragmentShader
+  // break up the smooth vertex colours with two octaves of ground noise; snow is the near-white vertex colour
+  .replace('#include <color_fragment>','#include <color_fragment>\nfloat snowM=smoothstep(.55,.85,min(diffuseColor.r,min(diffuseColor.g,diffuseColor.b)));\n'+
+   'float gn=fN(vWPos.xz*.7)*.6+fN(vWPos.xz*3.1)*.4;diffuseColor.rgb*=mix(.84+.32*gn,(.95+.1*gn)*.8,snowM);')
+  .replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor=mix(.95,.65,snowM);')
+  // sunlit snow sparkles: sparse cells that only light up from some viewing angles, bright enough to bloom
+  .replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\n{vec3 cl=floor(vWPos*14.);float r=fract(sin(dot(cl,vec3(12.9898,78.233,37.719)))*43758.5453);'+
+   'vec3 V=normalize(cameraPosition-vWPos);float tw=fract(sin(dot(floor(V*30.)+cl,vec3(7.13,3.71,9.17)))*1934.31);'+
+   'float fade=1.-smoothstep(18.,55.,distance(cameraPosition,vWPos));totalEmissiveRadiance+=vec3(.9,.95,1.)*step(.982,r)*step(.9,tw)*snowM*fade*uGlint*5.;}')};
+const terrain=new THREE.Mesh(tg,terrainMat);terrain.receiveShadow=true;scene.add(terrain);
+const waterMat=new THREE.MeshPhysicalMaterial({color:0x1d4a66,roughness:.06,metalness:0,transparent:true,opacity:.86,depthWrite:false});
+waterMat.onBeforeCompile=sh=>{worldPosShader(sh); // two sets of moving ripples tilt the normal so the sky reflection shimmers
+ sh.fragmentShader=sh.fragmentShader.replace('#include <normal_fragment_maps>','#include <normal_fragment_maps>\n{vec2 q=vWPos.xz;float t=uTime;'+
+  'vec2 g=vec2(cos(q.x*.9+t*1.3)*.5+cos((q.x+q.y)*1.7-t*1.9)*.3+cos(q.x*4.1+q.y*.7+t*3.)*.12,cos(q.y*1.1-t*1.1)*.5+cos((q.y-q.x)*2.3+t*2.4)*.3+cos(q.y*3.7-q.x*.9-t*2.7)*.12)*.07;'+
+  'normal=normalize(normal+(viewMatrix*vec4(g.x,0.,g.y,0.)).xyz);}')};
+const water=new THREE.Mesh(new THREE.PlaneGeometry(WORLD,WORLD),waterMat);
 water.rotation.x=-Math.PI/2;water.position.y=WATER;scene.add(water);
 // ---------- colliders ----------
 const GRID=10,grid=new Map();
@@ -211,10 +259,10 @@ for(let tries=0;trees.length<TREE_N&&tries<9000;tries++){
  const dx=heightAt(x+2,z)-h,dz=heightAt(x,z+2)-h;if(Math.hypot(dx,dz)>1.5)continue;
  if(fbm(x*.02,z*.02+99,3)<.34&&Math.random()<.8)continue; // clearings
  trees.push({x,z,h,s:rand(.8,1.7)})}
-{const tm=new THREE.InstancedMesh(new THREE.CylinderGeometry(.18,.3,2.4,6),new THREE.MeshLambertMaterial({color:0x5a4030}),trees.length);
- const f1=new THREE.InstancedMesh(new THREE.ConeGeometry(1.9,3.6,7),new THREE.MeshLambertMaterial({color:0x2e5a3a}),trees.length);
- const f2=new THREE.InstancedMesh(new THREE.ConeGeometry(1.4,3.0,7),new THREE.MeshLambertMaterial({color:0x386b44}),trees.length);
- const f3=new THREE.InstancedMesh(new THREE.ConeGeometry(.9,2.4,7),new THREE.MeshLambertMaterial({color:0x427a4e}),trees.length);
+{const tm=new THREE.InstancedMesh(new THREE.CylinderGeometry(.18,.3,2.4,6),new THREE.MeshStandardMaterial({color:0x5a4030}),trees.length);
+ const f1=new THREE.InstancedMesh(new THREE.ConeGeometry(1.9,3.6,7),new THREE.MeshStandardMaterial({color:0x2e5a3a}),trees.length);
+ const f2=new THREE.InstancedMesh(new THREE.ConeGeometry(1.4,3.0,7),new THREE.MeshStandardMaterial({color:0x386b44}),trees.length);
+ const f3=new THREE.InstancedMesh(new THREE.ConeGeometry(.9,2.4,7),new THREE.MeshStandardMaterial({color:0x427a4e}),trees.length);
  const m=new THREE.Matrix4(),q=new THREE.Quaternion(),s=new THREE.Vector3(),pv=new THREE.Vector3();
  trees.forEach((t,i)=>{q.setFromAxisAngle(new THREE.Vector3(0,1,0),Math.random()*6.28);s.set(t.s,t.s,t.s);
   const place=(mesh,dy)=>{pv.set(t.x,t.h+dy*t.s,t.z);m.compose(pv,q,s);mesh.setMatrixAt(i,m)};
@@ -222,21 +270,22 @@ for(let tries=0;trees.length<TREE_N&&tries<9000;tries++){
   addCircle(t.x,t.z,.45*t.s)});
  [tm,f1,f2,f3].forEach(o=>{o.castShadow=true;scene.add(o)})}
 const rocks=[];
-{const rm=new THREE.InstancedMesh(new THREE.DodecahedronGeometry(1,0),new THREE.MeshLambertMaterial({color:0x777770,flatShading:true}),220);
+{const rm=new THREE.InstancedMesh(new THREE.DodecahedronGeometry(1,0),new THREE.MeshStandardMaterial({color:0x777770,flatShading:true}),220);
  const m=new THREE.Matrix4(),q=new THREE.Quaternion(),e=new THREE.Euler(),s=new THREE.Vector3(),pv=new THREE.Vector3();let n=0;
  for(let t=0;t<3000&&n<220;t++){const x=rand(-HALF+8,HALF-8),z=rand(-HALF+8,HALF-8),h=heightAt(x,z);if(h<.6||inZone(x,z))continue;
   const sc=rand(.6,3);e.set(rand(0,3),rand(0,3),rand(0,3));q.setFromEuler(e);s.set(sc*rand(1,1.5),sc*rand(.6,1),sc);pv.set(x,h+sc*.3,z);m.compose(pv,q,s);rm.setMatrixAt(n++,m);addCircle(x,z,sc*.9)}
  rm.count=n;rm.castShadow=true;rm.receiveShadow=true;scene.add(rm)}
 
 // ---------- buildings ----------
-const M=(c,o)=>new THREE.MeshLambertMaterial(Object.assign({color:c},o||{}));
+const M=(c,o)=>new THREE.MeshStandardMaterial(Object.assign({color:c,roughness:.9,metalness:0},o||{}));
+const METAL={metalness:1,roughness:.35};
 const matWall=M(0xc9b793,{flatShading:true}),matTimber=M(0x4a3426),matRoof=M(0x6b5a3a,{side:THREE.DoubleSide,flatShading:true}),matStone=M(0x8a8a88,{flatShading:true});
 const windowMats=[];
 function gableGeo(w,d,h){const A=[-w/2,0,-d/2],B=[w/2,0,-d/2],C=[w/2,0,d/2],D=[-w/2,0,d/2],E=[0,h,-d/2],F=[0,h,d/2];
  const tri=[A,D,F,A,F,E,B,E,F,B,F,C,A,E,B,D,C,F];const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(tri.flat(),3));g.computeVertexNormals();return g}
 function box(w,h,d,mat,x,y,z,parent,cast){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);m.position.set(x,y,z);m.castShadow=cast!==false;m.receiveShadow=true;if(parent)parent.add(m);return m}
 const doors=[],houses=[],houseChests=[],blds=[];
-const matFloor=M(0x5e4430),matWood=M(0x7a5a3a),matDark=M(0x3e2c1e),matEmber=new THREE.MeshBasicMaterial({color:0xff7a22});
+const matFloor=M(0x5e4430),matWood=M(0x7a5a3a),matDark=M(0x3e2c1e),matEmber=new THREE.MeshBasicMaterial({color:HDR(0xff7a22,5)});
 function makeHouse(x,z,rot,w,d,h,opts){opts=opts||{};
  const g=new THREE.Group(),y=heightAt(x,z);g.position.set(x,y,z);g.rotation.y=rot;
  const wall=opts.wall||matWall,cs=Math.cos(rot),sn=Math.sin(rot);
@@ -250,7 +299,7 @@ function makeHouse(x,z,rot,w,d,h,opts){opts=opts||{};
   // door hinged on the left of the doorway, swings inward
   const piv=new THREE.Group();piv.position.set(-dw/2,0,d/2);g.add(piv);
   box(dw-.04,dh-.04,.1,matTimber,dw/2,dh/2,0,piv);for(const by of[.5,1.9])box(dw-.1,.12,.16,matDark,dw/2,by,0,piv,false);
-  box(.08,.08,.26,M(0xd8b848),dw-.22,1.1,0,piv,false);
+  box(.08,.08,.26,M(0xd8b848,METAL),dw-.22,1.1,0,piv,false);
   const dp=toW(0,d/2),door={isDoor:true,x:dp.x,z:dp.z,piv,open:false,a:0};doors.push(door);addBox(dp.x,dp.z,dw/2,.1,rot,door);
   houses.push({x,z,y,cs,sn,w,d,h});blds.push({x,z,y,cs,sn,w,d,h,door});
   furnish(g,col,toW,rot,opts.i||0)}
@@ -258,7 +307,7 @@ function makeHouse(x,z,rot,w,d,h,opts){opts=opts||{};
  for(const sx of[-1,1])for(const sz of[-1,1])box(.4,h,.4,matTimber,sx*w/2,h/2,sz*d/2,g);
  box(w+.2,.35,d+.2,matTimber,0,h,0,g);
  const roof=new THREE.Mesh(gableGeo(w+1.6,d+1.6,h*.55),opts.roof||matRoof);roof.position.y=h;roof.castShadow=true;g.add(roof);
- const wm=new THREE.MeshLambertMaterial({color:0x332211,emissive:0xffaa44,emissiveIntensity:.0});windowMats.push(wm);
+ const wm=new THREE.MeshStandardMaterial({color:0x332211,emissive:0xffaa44,emissiveIntensity:.0});windowMats.push(wm);
  for(const sx of[-1,1]){box(.9,.9,.3,wm,sx*w*.28,h*.6,d/2,g,false);box(.9,.9,.3,wm,sx*w*.28,h*.6,-d/2,g,false)}
  box(.7,1.6,.7,matStone,w*.28,h+1.2,-d*.2,g);
  scene.add(g);return g}
@@ -295,7 +344,7 @@ function houseAt(px,pz){for(const H of houses){const dx=px-H.x,dz=pz-H.z,lx=dx*H
 const HOUSE_ANG=[10,50,130,170,210,330];
 HOUSE_ANG.forEach((a,i)=>{const r=19,x=Math.cos(a*Math.PI/180)*r,z=Math.sin(a*Math.PI/180)*r;
  makeHouse(x,z,Math.atan2(-x,-z),8,6,3.6,{enterable:true,i,wall:i%2?matWall:M(0xb5a07a,{flatShading:true})})});
-const homeLight=new THREE.PointLight(0xffb070,0,10);scene.add(homeLight);
+const homeLight=new THREE.PointLight(0xffb070,0,10,1);scene.add(homeLight);
 const HALL_DOOR={x:0,z:-17+11/2};
 const hall=makeHouse(0,-17,0,16,11,6.5,{wall:M(0xa89a82,{flatShading:true}),roof:M(0x4a3a2a,{side:THREE.DoubleSide,flatShading:true})});
 for(const sx of[-1,1]){const b=box(1.2,5,.12,M(sx<0?0x8a1c1c:0x1c3f8a),sx*2.6,3.6,5.55,hall,false)}
@@ -303,8 +352,8 @@ for(const sx of[-1,1]){const b=box(1.2,5,.12,M(sx<0?0x8a1c1c:0x1c3f8a),sx*2.6,3.
 const SMITHY_POS={x:Math.cos(-10*Math.PI/180)*19+0,z:Math.sin(10*Math.PI/180)*19};
 (function(){const g=new THREE.Group(),x=15,z=9;g.position.set(x,heightAt(x,z),z);
  box(2,1.2,1.2,matStone,0,.6,0,g);box(1.4,.5,.4,M(0x222222),3,.9,0,g);box(.5,.8,.5,M(0x222222),3,.4,0,g);
- const glow=new THREE.PointLight(0xff7a22,1.2,10);glow.position.set(0,1.6,0);g.add(glow);
- const em=new THREE.Mesh(new THREE.BoxGeometry(1.2,.2,.8),new THREE.MeshBasicMaterial({color:0xff6a10}));em.position.set(0,1.25,0);g.add(em);scene.add(g);addCircle(x,z,1.8);addCircle(x+3,z,.7)})();
+ const glow=new THREE.PointLight(0xff7a22,1.2*LI,10,1);glow.position.set(0,1.6,0);g.add(glow);
+ const em=new THREE.Mesh(new THREE.BoxGeometry(1.2,.2,.8),new THREE.MeshBasicMaterial({color:HDR(0xff6a10,5)}));em.position.set(0,1.25,0);g.add(em);scene.add(g);addCircle(x,z,1.8);addCircle(x+3,z,.7)})();
 (function(){const g=new THREE.Group(),x=-10,z=6;g.position.set(x,heightAt(x,z),z);
  box(4,.9,1.4,matTimber,0,.45,0,g);for(const sx of[-1,1])box(.15,2.6,.15,matTimber,sx*2,1.3,.6,g);
  box(4.6,.12,2.4,M(0x8a2a2a),0,2.6,.2,g);for(let i=0;i<4;i++)box(.4,.3,.4,M([0xcc3333,0x3366cc,0x33aa55,0xcc9933][i]),-1.3+i*.9,1.05,0,g);
@@ -315,12 +364,12 @@ const SMITHY_POS={x:Math.cos(-10*Math.PI/180)*19+0,z:Math.sin(10*Math.PI/180)*19
 const fires=[];
 function makeCampfire(x,z){const g=new THREE.Group(),y=heightAt(x,z);g.position.set(x,y,z);
  for(let i=0;i<5;i++){const l=new THREE.Mesh(new THREE.CylinderGeometry(.1,.1,1.1,5),matTimber);l.position.y=.12;l.rotation.z=Math.PI/2;l.rotation.y=i*1.25;g.add(l)}
- const fl=new THREE.Mesh(new THREE.ConeGeometry(.35,.9,6),new THREE.MeshBasicMaterial({color:0xffaa33,transparent:true,opacity:.9}));fl.position.y=.6;g.add(fl);
- const L=new THREE.PointLight(0xff8a33,1.4,14);L.position.y=1.2;g.add(L);scene.add(g);addCircle(x,z,.7);fires.push({fl,L,x,z,y});return g}
+ const fl=new THREE.Mesh(new THREE.ConeGeometry(.35,.9,6),new THREE.MeshBasicMaterial({color:HDR(0xffaa33,3.5),transparent:true,opacity:.9}));fl.position.y=.6;g.add(fl);
+ const L=new THREE.PointLight(0xff8a33,1.4*LI,14,1);L.position.y=1.2;g.add(L);scene.add(g);addCircle(x,z,.7);fires.push({fl,L,x,z,y});return g}
 makeCampfire(7,10);
 // lantern posts around village road
 for(const [x,z] of [[-4,24],[4,30],[-4,36]]){const g=new THREE.Group();g.position.set(x,heightAt(x,z),z);box(.15,3,.15,matTimber,0,1.5,0,g);
- const lm=new THREE.Mesh(new THREE.BoxGeometry(.35,.4,.35),new THREE.MeshBasicMaterial({color:0xffcc66}));lm.position.y=3.1;g.add(lm);scene.add(g);windowMats.push({emissiveIntensity:0,_lantern:lm})}
+ const lm=new THREE.Mesh(new THREE.BoxGeometry(.35,.4,.35),new THREE.MeshBasicMaterial({color:HDR(0xffcc66,3)}));lm.position.y=3.1;g.add(lm);scene.add(g);windowMats.push({emissiveIntensity:0,_lantern:lm})}
 // ---------- bandit camp ----------
 const campH=heightAt(CAMP.x,CAMP.z);
 function makeTent(x,z,rot,col){const g=new THREE.Group();g.position.set(x,heightAt(x,z),z);g.rotation.y=rot;
@@ -336,14 +385,14 @@ const towerBase=heightAt(TOWER.x,TOWER.z),TOWER_TOP=towerBase+17;
  const t=new THREE.Mesh(new THREE.CylinderGeometry(5,6,17,12),M(0x6e6e70,{flatShading:true}));t.position.y=8.5;t.castShadow=t.receiveShadow=true;g.add(t);
  for(let i=0;i<9;i++){const a=i/9*6.28;box(1.6,rand(1.5,3.2),1.2,M(0x707072),Math.cos(a)*5,17+1,Math.sin(a)*5,g).rotation.y=-a}
  for(let i=0;i<8;i++){const a=rand(0,6.28),r=rand(7,11);box(rand(1.5,3),rand(1,2.4),rand(1.5,3),M(0x6a6a6c,{flatShading:true}),Math.cos(a)*r,.6,Math.sin(a)*r,g).rotation.y=rand(0,3)}
- const flame=new THREE.PointLight(0x6aa0ff,.8,18);flame.position.y=19;g.add(flame);scene.add(g);addCircle(TOWER.x,TOWER.z,6.3)})();
+ const flame=new THREE.PointLight(0x6aa0ff,.8*LI,18,1);flame.position.y=19;g.add(flame);scene.add(g);addCircle(TOWER.x,TOWER.z,6.3)})();
 // standing stones
 for(let i=0;i<7;i++){const a=i/7*6.28,x=-45+Math.cos(a)*7,z=-55+Math.sin(a)*7,h=heightAt(x,z);const s=box(1.2,rand(3.5,5),.8,M(0x808084,{flatShading:true}),x,h+2,z,scene);s.rotation.y=a;s.rotation.z=rand(-.06,.06);addCircle(x,z,.8)}
 // ---------- chests ----------
 const chests=[];
 function makeChest(x,z,gold,potion,rot){const g=new THREE.Group();g.position.set(x,heightAt(x,z),z);g.rotation.y=rot===undefined?rand(0,6.28):rot;
  box(1.1,.6,.7,M(0x6a4422),0,.3,0,g);const lid=new THREE.Group();lid.position.set(0,.6,-.35);const lm=box(1.1,.25,.7,M(0x7a5028),0,.12,.35,lid);g.add(lid);
- box(.15,.2,.05,M(0xd8b848),0,.55,.36,g,false);scene.add(g);addCircle(x,z,.7);
+ box(.15,.2,.05,M(0xd8b848,METAL),0,.55,.36,g,false);scene.add(g);addCircle(x,z,.7);
  const c={x,z,y:g.position.y,lid,open:false,gold,potion,name:'Chest'};chests.push(c);return c}
 makeChest(CAMP.x+4,CAMP.z+1,rand(80,140),1);makeChest(TOWER.x+8,TOWER.z+7,rand(60,120),2);makeChest(-45,-55,rand(40,90),1);
 makeChest(-60,70,rand(30,70),1);makeChest(40,-50,rand(30,60),1);makeChest(-10,-18+9.5,35,0);
@@ -353,10 +402,10 @@ function limb(w,h,d,mat,y){const p=new THREE.Group();const m=new THREE.Mesh(new 
 function makeHumanoid(o){const skin=M(o.skin||0xd0a07a),tun=M(o.tunic||0x6a4a2a),pan=M(o.pants||0x3a3a3a),hair=M(o.hair||0x3a2a1a),g=new THREE.Group(),inner=new THREE.Group();g.add(inner);
  const torso=new THREE.Mesh(new THREE.BoxGeometry(.7,.85,.4),tun);torso.position.y=1.35;torso.castShadow=true;inner.add(torso);
  const head=new THREE.Mesh(new THREE.BoxGeometry(.4,.4,.4),skin);head.position.y=2.0;head.castShadow=true;inner.add(head);
- const hr=new THREE.Mesh(new THREE.BoxGeometry(.44,.18,.44),o.helm?M(0x888890):hair);hr.position.y=2.15;inner.add(hr);
+ const hr=new THREE.Mesh(new THREE.BoxGeometry(.44,.18,.44),o.helm?M(0x888890,{metalness:.9,roughness:.45}):hair);hr.position.y=2.15;inner.add(hr);
  const aL=limb(.2,.75,.2,tun,-.3),aR=limb(.2,.75,.2,tun,-.3);aL.position.set(-.46,1.72,0);aR.position.set(.46,1.72,0);inner.add(aL,aR);
  const lL=limb(.26,.9,.26,pan,-.45),lR=limb(.26,.9,.26,pan,-.45);lL.position.set(-.2,.92,0);lR.position.set(.2,.92,0);inner.add(lL,lR);
- if(o.sword){const s=new THREE.Mesh(new THREE.BoxGeometry(.06,.9,.03),M(0xcfd4da));s.position.set(0,-.95,-.1);s.rotation.x=-1.2;aR.add(s)}
+ if(o.sword){const s=new THREE.Mesh(new THREE.BoxGeometry(.06,.9,.03),M(0xcfd4da,METAL));s.position.set(0,-.95,-.1);s.rotation.x=-1.2;aR.add(s)}
  if(o.cape){const c=new THREE.Mesh(new THREE.BoxGeometry(.7,1.1,.05),M(o.cape));c.position.set(0,1.3,-.25);inner.add(c)}
  g.userData={aL,aR,lL,lR,inner,torso};return g}
 function animHumanoid(g,speed,t,atk){const u=g.userData,s=Math.sin(t*9)*clamp(speed/4,0,1)*.9;
@@ -416,7 +465,7 @@ const SFX={door:()=>{tone(150,95,.35,.14,'triangle');noiseBurst(.25,700,200,.12,
  wolf:()=>tone(400,180,.5,.2,'sawtooth'),flap:()=>noiseBurst(.4,300,100,.25)};
 function sfx(n){if(AC&&!muted&&SFX[n])SFX[n]()}
 // ---------- particles ----------
-const glowTex=(()=>{const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d'),g=x.createRadialGradient(32,32,0,32,32,32);g.addColorStop(0,'#fff');g.addColorStop(.3,'#fff8');g.addColorStop(1,'#fff0');x.fillStyle=g;x.fillRect(0,0,64,64);return new THREE.CanvasTexture(c)})();
+const glowTex=(()=>{const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d'),g=x.createRadialGradient(32,32,0,32,32,32);g.addColorStop(0,'#fff');g.addColorStop(.3,'#fff8');g.addColorStop(1,'#fff0');x.fillStyle=g;x.fillRect(0,0,64,64);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return t})();
 const PN=IS_TOUCH?220:380,parts=[];let pIdx=0;
 for(let i=0;i<PN;i++){const s=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,fog:false}));s.visible=false;scene.add(s);parts.push({s,v:new THREE.Vector3(),life:0,max:1,size:1,g:0,grow:0})}
 function emit(pos,vel,life,size,color,grav,grow){const p=parts[pIdx++%PN];p.s.visible=true;p.s.position.copy(pos);p.v.copy(vel);p.life=p.max=life;p.size=size;p.g=grav||0;p.grow=grow||0;p.s.material.color.set(color);p.s.scale.setScalar(size)}
@@ -657,15 +706,15 @@ const pModel=makeHumanoid({tunic:0x3a5a7a,pants:0x3a2a22,sword:true,cape:0x5a1c1
 camera.rotation.order='YXZ';
 const vm=new THREE.Group();vm.visible=false;camera.add(vm); // hidden during the menu flyover; updateCamera shows it in play
 const swordG=new THREE.Group();
-{const bl=new THREE.Mesh(new THREE.BoxGeometry(.05,.95,.012),new THREE.MeshLambertMaterial({color:0xd5dae0,emissive:0x222833}));bl.position.y=.55;swordG.add(bl);
- const gd=new THREE.Mesh(new THREE.BoxGeometry(.3,.04,.05),new THREE.MeshLambertMaterial({color:0x8a6a2a,emissive:0x221808}));gd.position.y=.06;swordG.add(gd);
- const hd=new THREE.Mesh(new THREE.CylinderGeometry(.025,.025,.2,6),new THREE.MeshLambertMaterial({color:0x4a3020,emissive:0x110800}));hd.position.y=-.06;swordG.add(hd);
- const hand=new THREE.Mesh(new THREE.BoxGeometry(.12,.12,.16),new THREE.MeshLambertMaterial({color:0x6a5a4a,emissive:0x151210}));hand.position.set(0,-.05,.02);swordG.add(hand);
- const arm=new THREE.Mesh(new THREE.BoxGeometry(.12,.12,.7),new THREE.MeshLambertMaterial({color:0x3a5a7a,emissive:0x0a1018}));arm.position.set(.05,-.3,.3);arm.rotation.x=.4;swordG.add(arm)}
+{const bl=new THREE.Mesh(new THREE.BoxGeometry(.05,.95,.012),new THREE.MeshStandardMaterial({color:0xd5dae0,emissive:0x111418,metalness:1,roughness:.22}));bl.position.y=.55;swordG.add(bl);
+ const gd=new THREE.Mesh(new THREE.BoxGeometry(.3,.04,.05),new THREE.MeshStandardMaterial({color:0xc9a050,emissive:0x110c04,metalness:1,roughness:.35}));gd.position.y=.06;swordG.add(gd);
+ const hd=new THREE.Mesh(new THREE.CylinderGeometry(.025,.025,.2,6),new THREE.MeshStandardMaterial({color:0x4a3020,emissive:0x110800}));hd.position.y=-.06;swordG.add(hd);
+ const hand=new THREE.Mesh(new THREE.BoxGeometry(.12,.12,.16),new THREE.MeshStandardMaterial({color:0x6a5a4a,emissive:0x151210}));hand.position.set(0,-.05,.02);swordG.add(hand);
+ const arm=new THREE.Mesh(new THREE.BoxGeometry(.12,.12,.7),new THREE.MeshStandardMaterial({color:0x3a5a7a,emissive:0x0a1018}));arm.position.set(.05,-.3,.3);arm.rotation.x=.4;swordG.add(arm)}
 vm.add(swordG);
 const leftG=new THREE.Group();vm.add(leftG);leftG.position.set(-.36,-.34,-.6);
-{const h=new THREE.Mesh(new THREE.BoxGeometry(.12,.12,.16),new THREE.MeshLambertMaterial({color:0x6a5a4a,emissive:0x151210}));leftG.add(h);
- const arm=new THREE.Mesh(new THREE.BoxGeometry(.12,.12,.7),new THREE.MeshLambertMaterial({color:0x3a5a7a,emissive:0x0a1018}));arm.position.set(-.05,-.15,.4);arm.rotation.x=.3;leftG.add(arm)}
+{const h=new THREE.Mesh(new THREE.BoxGeometry(.12,.12,.16),new THREE.MeshStandardMaterial({color:0x6a5a4a,emissive:0x151210}));leftG.add(h);
+ const arm=new THREE.Mesh(new THREE.BoxGeometry(.12,.12,.7),new THREE.MeshStandardMaterial({color:0x3a5a7a,emissive:0x0a1018}));arm.position.set(-.05,-.15,.4);arm.rotation.x=.3;leftG.add(arm)}
 const orb=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,color:0xff8a30,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,fog:false}));orb.position.set(0,.14,-.1);orb.scale.setScalar(.01);leftG.add(orb);
 // ---------- input ----------
 const keys={},tstick={x:0,y:0};let touchRun=false;
@@ -748,7 +797,7 @@ function updatePlayer(dt){const P=player;
  if(P.pos.y<=gnd){if(P.vel.y<-22&&!P.dead){const dmg=(-P.vel.y-22)*3;hurtPlayer(dmg,null)}P.pos.y=gnd;P.vel.y=0;P.grounded=true}else if(P.grounded&&P.pos.y-gnd<.45&&P.vel.y<=0){P.pos.y=gnd}else P.grounded=false
  // indoors: warm light in the current house, no snow falling through the roof
  const H=G.indoor=houseAt(P.pos.x,P.pos.z);snow.visible=!H;
- if(H){homeLight.position.set(H.x,H.y+2.7,H.z);homeLight.intensity=.9+G.nightF*.6}else homeLight.intensity=0;
+ if(H){homeLight.position.set(H.x,H.y+2.7,H.z);homeLight.intensity=(.9+G.nightF*.6)*LI}else homeLight.intensity=0;
  // the Jarl's great hall stays shut: say so once each time you walk up to its door
  const hd=Math.hypot(P.pos.x-HALL_DOOR.x,P.pos.z-HALL_DOOR.z);
  if(hd<2.2&&!G.hallMsg&&!P.dead){G.hallMsg=true;banner('LOCKED','The doors of the great hall are barred');say('The great hall door is locked.','#e8c860');sfx('door')}else if(hd>3.5)G.hallMsg=false}
@@ -791,17 +840,29 @@ function updateHUD(){const P=player;
 // ---------- day / night ----------
 const cDay=[new THREE.Color(0x3a6ea5),new THREE.Color(0xa9bccf)],cDusk=[new THREE.Color(0x3a3d6e),new THREE.Color(0xe0905a)],cNight=[new THREE.Color(0x04060e),new THREE.Color(0x0f1626)];
 const _c1=new THREE.Color(),_c2=new THREE.Color(),sunDir=new V3(),moonDir=new V3();
+// image-based lighting: a small environment map rendered from the current sky, refreshed as the day turns
+const pmrem=new THREE.PMREMGenerator(renderer),envScene=new THREE.Scene(),envLightDir=new V3(),U_SUN={value:new THREE.Color()};
+envScene.add(new THREE.Mesh(new THREE.SphereGeometry(50,32,16),new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,
+ uniforms:{top:skyMat.uniforms.top,bot:skyMat.uniforms.bot,lDir:{value:envLightDir},lCol:U_SUN},
+ vertexShader:'varying vec3 vp;void main(){vp=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+ fragmentShader:'uniform vec3 top,bot,lDir,lCol;varying vec3 vp;void main(){vec3 d=normalize(vp);float h=d.y;'+
+  'vec3 c=h>0.?mix(bot,top,pow(h,.55)):bot*vec3(.32,.36,.3)*(1.+h*.5);'+ // darker ground below the horizon
+  'float s=max(dot(d,lDir),0.);c+=lCol*(pow(s,500.)*30.+pow(s,6.)*.2);gl_FragColor=vec4(c,1.);}'})));
+let envRT=null,envT=0;
+function refreshEnv(){const rt=pmrem.fromScene(envScene,0,.1,100,{size:128});scene.environment=rt.texture;if(envRT)envRT.dispose();envRT=rt}
 function updateSky(dt){G.day=(G.day+dt/600)%1;const ang=G.day*Math.PI*2;sunDir.set(Math.cos(ang),Math.sin(ang),.3).normalize();moonDir.copy(sunDir).multiplyScalar(-1);const e=sunDir.y;
  const dusk=smooth(-.3,0,e),dayF=smooth(0,.4,e);G.nightF=smooth(.1,-.25,e);
  for(let i=0;i<2;i++){_c1.copy(cNight[i]).lerp(cDusk[i],dusk).lerp(cDay[i],dayF);(i?skyMat.uniforms.bot.value:skyMat.uniforms.top.value).copy(_c1)}
  scene.fog.color.copy(skyMat.uniforms.bot.value);scene.fog.density=.0075+G.nightF*.003;
  const cp=camera.position;sky.position.copy(cp);sunDisc.position.copy(cp).addScaledVector(sunDir,620);moonDisc.position.copy(cp).addScaledVector(moonDir,620);stars.position.copy(cp);stars.material.opacity=smooth(.05,-.25,e);
  sunDisc.visible=e>-.15;moonDisc.visible=e<.15;
- hemi.intensity=.28+.62*dayF;hemi.color.set(0x8090c0).lerp(_c2.set(0xcfe3ff),dayF);
- const useSun=e>-.05,lp=useSun?sunDir:moonDir;sun.intensity=useSun?1.35*smooth(-.05,.3,e):.3*G.nightF;sun.color.set(useSun?(dusk<.9?0xffa060:0xfff0d0):0x8aa8ff).lerp(_c2.set(0xfff0d0),dayF*.9);
+ hemi.intensity=(.28+.62*dayF)*LI*HEMI_K;hemi.color.set(0x8090c0).lerp(_c2.set(0xcfe3ff),dayF);
+ const useSun=e>-.05,lp=useSun?sunDir:moonDir;sun.intensity=(useSun?1.35*smooth(-.05,.3,e):.3*G.nightF)*LI;sun.color.set(useSun?(dusk<.9?0xffa060:0xfff0d0):0x8aa8ff).lerp(_c2.set(0xfff0d0),dayF*.9);
  sun.position.set(player.pos.x+lp.x*150,player.pos.y+Math.max(20,lp.y*150),player.pos.z+lp.z*150);sun.target.position.copy(player.pos);sun.target.updateMatrixWorld();
- for(const w of windowMats)if(w.emissiveIntensity!==undefined)w.emissiveIntensity=G.nightF*1.2;
- for(const f of fires){const k=1+Math.sin(G.time*17+f.x)*.15+Math.sin(G.time*29)*.1;f.L.intensity=(.9+G.nightF*.9)*k;f.fl.scale.set(1,k,1)}}
+ envLightDir.copy(lp);U_SUN.value.copy(sun.color).multiplyScalar(sun.intensity/LI);U_GLINT.value=useSun?dayF:0;U_TIME.value=G.time;
+ envT-=dt;if(envT<=0){envT=.75;refreshEnv()}
+ for(const w of windowMats)if(w.emissiveIntensity!==undefined)w.emissiveIntensity=G.nightF*3;
+ for(const f of fires){const k=1+Math.sin(G.time*17+f.x)*.15+Math.sin(G.time*29)*.1;f.L.intensity=(.9+G.nightF*.9)*k*LI;f.fl.scale.set(1,k,1)}}
 // ---------- main loop ----------
 let last=performance.now();
 function updateWorld(dt){
@@ -811,14 +872,14 @@ function updateWorld(dt){
  for(const c of chests)if(c.open&&c.t<1){c.t+=dt;c.lid.rotation.x=-Math.min(1.3,c.t*4)}
  for(const dr of doors){const tgt=dr.open?1.55:0;if(dr.a!==tgt){dr.a+=(tgt-dr.a)*Math.min(1,dt*7);if(Math.abs(tgt-dr.a)<.01)dr.a=tgt;dr.piv.rotation.y=dr.a}}}
 function frame(now){requestAnimationFrame(frame);const dt=Math.min(.05,(now-last)/1000);last=now;
- if(G.state==='menu'){G.time+=dt;const a=G.time*.08;camera.position.set(Math.cos(a)*38,16,Math.sin(a)*38+4);camera.lookAt(0,5,0);camera.rotation.order='YXZ';updateSky(dt);updateNPCs(dt);updateParts(dt);updateSnow(dt,G.time);renderer.render(scene,camera);return}
+ if(G.state==='menu'){G.time+=dt;const a=G.time*.08;camera.position.set(Math.cos(a)*38,16,Math.sin(a)*38+4);camera.lookAt(0,5,0);camera.rotation.order='YXZ';updateSky(dt);updateNPCs(dt);updateParts(dt);updateSnow(dt,G.time);composer.render(dt);return}
  if(G.state==='play'||G.state==='dead'||G.state==='dialog'){G.time+=dt;
   if(G.state!=='dialog')updatePlayer(dt);
   if(G.state!=='dialog')updateWorld(dt);else updateNPCs(dt);
   updateCamera(dt);updateSky(dt);updateParts(dt);updateSnow(dt,G.time);updateFloats(dt);
   if(G.state==='play'){findInteract();updateHUD()}
   water.position.y=WATER+Math.sin(G.time*.8)*.04}
- renderer.render(scene,camera)}
+ composer.render(dt)}
 requestAnimationFrame(frame);
 // ---------- start / respawn ----------
 $('startBtn').onclick=()=>{initAudio();$('menu').classList.add('hidden');hud.classList.remove('hidden');if(IS_TOUCH)$('touch').classList.remove('hidden');
