@@ -4,6 +4,7 @@
 - Use `.button` with a documented variant instead of adding one-off button styles. Keep links as links and actions as buttons.
 - Preserve visible keyboard focus, semantic HTML, responsive behavior, and the site's reduced-motion support.
 - Standalone games and visualisations may have distinct visual themes; reuse shared styles only when they fit the experience.
+- Portfolio pages that load `style.css` also load `seasonal/seasonal.js` straight after it, as documented in `DESIGN-SYSTEM.md`. Add or switch seasonal overlays in `seasonal/`, not in page markup.
 - Include the configured Cloudflare Web Analytics beacon exactly once on every deployable HTML page, immediately before `</body>`. Do not add it to Markdown documentation.
 
 # Adding a new page
