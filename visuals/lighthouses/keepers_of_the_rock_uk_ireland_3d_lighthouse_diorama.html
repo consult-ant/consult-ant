@@ -1,0 +1,2400 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Keepers of the Rock — UK &amp; Ireland 3D Lighthouse Diorama</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet" />
+  <style>
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100vw;
+      height: 100vh;
+      overflow: hidden;
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background: radial-gradient(circle at 50% 42%, #0f1b2e 0%, #070d19 100%);
+      color: #f8fafc;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .font-mono-code { font-family: 'JetBrains Mono', monospace; }
+
+    #webgl-container {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      z-index: 1;
+    }
+    #webgl-container canvas {
+      display: block;
+      width: 100% !important;
+      height: 100% !important;
+      outline: none;
+    }
+
+    /* Glassmorphic Nautical UI Panels */
+    .glass-panel {
+      background: rgba(10, 18, 32, 0.84);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid rgba(148, 163, 184, 0.22);
+      box-shadow: 0 20px 44px -12px rgba(2, 6, 23, 0.78), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    }
+
+    /* Conflict-Free Pure CSS Collapsible Left Control Drawer */
+    #controls-toggle-btn {
+      position: fixed;
+      top: 13px; /* level with the shared Back button */
+      left: 96px; /* right of the Back button, even when it widens on hover */
+      z-index: 55;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 15px;
+      border-radius: 9999px;
+      cursor: pointer;
+      pointer-events: auto;
+      transition: opacity 0.2s ease, transform 0.2s ease, border-color 0.2s ease;
+    }
+    #controls-toggle-btn:hover {
+      transform: translateY(-1px);
+      border-color: rgba(251, 191, 36, 0.7);
+    }
+    #controls-toggle-btn.is-hidden {
+      opacity: 0;
+      pointer-events: none;
+      transform: translateY(-6px);
+    }
+
+    #control-dock {
+      position: fixed;
+      top: 68px;
+      left: 16px;
+      width: min(320px, calc(100vw - 32px));
+      max-height: calc(100vh - 84px);
+      z-index: 60;
+      display: flex;
+      flex-direction: column;
+      border-radius: 20px;
+      overflow: hidden;
+      transition: transform 0.26s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.22s ease, visibility 0.22s ease;
+    }
+    #control-dock.expanded {
+      transform: translateX(0);
+      opacity: 1;
+      pointer-events: auto;
+      visibility: visible;
+    }
+    #control-dock.collapsed {
+      transform: translateX(calc(-100% - 28px));
+      opacity: 0;
+      pointer-events: none;
+      visibility: hidden;
+    }
+
+    /* Custom Scrollbar inside Drawer */
+    .nautical-scroll::-webkit-scrollbar { width: 5px; }
+    .nautical-scroll::-webkit-scrollbar-track { background: rgba(15, 23, 42, 0.45); }
+    .nautical-scroll::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.35); border-radius: 999px; }
+    .nautical-scroll::-webkit-scrollbar-thumb:hover { background: rgba(251, 191, 36, 0.6); }
+
+    /* Interactive Pills & Sliders */
+    .pill-btn {
+      transition: all 0.16s ease;
+      cursor: pointer;
+    }
+    .pill-btn:hover {
+      border-color: rgba(251, 191, 36, 0.55);
+      background: rgba(30, 41, 59, 0.92);
+    }
+    .pill-btn.active {
+      background: linear-gradient(135deg, rgba(245, 158, 11, 0.26), rgba(217, 119, 6, 0.18));
+      border-color: rgba(251, 191, 36, 0.85);
+      color: #fde68a;
+      box-shadow: 0 0 16px rgba(245, 158, 11, 0.22);
+    }
+
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      height: 5px;
+      background: rgba(51, 65, 85, 0.85);
+      border-radius: 999px;
+      outline: none;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 15px;
+      height: 15px;
+      border-radius: 50%;
+      background: #fbbf24;
+      border: 2px solid #0f172a;
+      cursor: pointer;
+      box-shadow: 0 0 10px rgba(251, 191, 36, 0.65);
+    }
+
+    /* Inspector Card States */
+    #inspector-card {
+      transition: transform 0.26s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.22s ease, visibility 0.22s ease;
+    }
+    #inspector-card.is-open {
+      transform: translateY(0) scale(1);
+      opacity: 1;
+      pointer-events: auto;
+      visibility: visible;
+    }
+    #inspector-card.is-closed {
+      transform: translateY(18px) scale(0.97);
+      opacity: 0;
+      pointer-events: none;
+      visibility: hidden;
+    }
+
+    @keyframes pulseBeacon {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.45; transform: scale(0.86); }
+    }
+    .beacon-dot { animation: pulseBeacon 2s infinite ease-in-out; }
+  </style>
+  <link rel="stylesheet" href="../../back-button.css">
+  <script src="../../back-button.js" defer></script>
+  <link rel="stylesheet" href="../../info-button.css">
+  <script src="../../info-button.js" defer></script>
+</head>
+<body>
+  <a class="site-back" href="../" aria-label="Back" style="--site-back-bg:#0f172a;--site-back-fg:#fbbf24"><span class="site-back__icon" aria-hidden="true">&larr;</span><span class="site-back__label" aria-hidden="true">Back</span></a>
+  <button type="button" class="site-info" aria-label="How this page was built" aria-haspopup="dialog" aria-controls="site-info-dialog" aria-expanded="false" style="--site-info-bg:#0f172a;--site-info-fg:#fbbf24"><span aria-hidden="true">i</span></button>
+  <dialog id="site-info-dialog" class="site-info-dialog" aria-labelledby="site-info-title" style="--site-info-panel:linear-gradient(180deg,#1e293b,#0f172a 55%,#020617);--site-info-fg:#f8fafc;--site-info-edge:#f59e0b">
+    <h2 id="site-info-title">How this page was built</h2>
+    <dl>
+      <dt>Idea</dt><dd>Tableau Public Inspired</dd>
+      <dt>Build</dt><dd>Gemini and Claude</dd>
+      <dt>Data</dt><dd>Obtained by Gemini</dd>
+    </dl>
+    <form method="dialog"><button type="submit" class="site-info-close">Close</button></form>
+  </dialog>
+
+  <!-- Full-Bleed 3D WebGL Diorama Canvas -->
+  <div id="webgl-container" aria-label="Interactive 3D Map of UK and Ireland Lighthouses"></div>
+
+  <!-- Top-Right Title & Live Fleet Telemetry Badge (Leaves Full Diorama Open) -->
+  <header class="fixed top-[68px] right-4 max-w-[calc(100vw-32px)] md:top-4 md:right-[68px] md:max-w-sm z-30 pointer-events-none">
+    <div class="glass-panel rounded-2xl px-4 py-3 pointer-events-auto">
+      <div class="flex items-center justify-between gap-3">
+        <div class="flex items-center gap-2 text-[10px] font-mono-code uppercase tracking-widest text-amber-400">
+          <span class="w-2 h-2 rounded-full bg-amber-400 beacon-dot"></span>
+          <span>IALA Region A &bull; 3D Diorama</span>
+        </div>
+        <span id="visible-counter" class="font-mono-code text-[11px] font-bold text-amber-300 bg-amber-500/15 border border-amber-400/35 px-2 py-0.5 rounded-full">
+          253 Shown
+        </span>
+      </div>
+      <h1 class="text-base sm:text-lg font-extrabold tracking-tight text-white mt-1 leading-snug">
+        Keepers of the Rock
+      </h1>
+      <p class="text-[11px] sm:text-xs text-slate-300/90 mt-0.5 leading-relaxed">
+        Over 250 lighthouses and harbour lights around Britain &amp; Ireland, active and historic&mdash;with not a single resident keeper left to brew tea.
+      </p>
+    </div>
+  </header>
+
+  <!-- Permanent Top-Left Controls Pill (Visible when Drawer is Collapsed) -->
+  <button id="controls-toggle-btn" type="button" aria-label="Open Diorama Controls"
+    class="glass-panel border-amber-400/50 text-xs font-semibold text-amber-200 shadow-2xl">
+    <span class="w-2 h-2 rounded-full bg-amber-400 beacon-dot"></span>
+    <span>Controls</span>
+    <span class="font-mono-code text-[10px] text-slate-400 bg-slate-800/90 px-1.5 py-0.5 rounded border border-slate-700">H</span>
+  </button>
+
+  <!-- Left-Docked Collapsible Control Drawer -->
+  <aside id="control-dock" class="glass-panel collapsed" aria-label="Diorama Controls Drawer">
+    <!-- Sticky Header with High-Contrast Hide × Button -->
+    <div class="sticky top-0 z-20 flex items-center justify-between px-4 py-3 bg-slate-950/90 border-b border-slate-700/70">
+      <div class="flex items-center gap-2">
+        <span class="w-2 h-2 rounded-full bg-amber-400"></span>
+        <span class="text-xs font-bold uppercase tracking-wider text-slate-100">Chart &amp; Optic Controls</span>
+      </div>
+      <button id="close-controls-btn" type="button"
+        class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-amber-500/20 text-slate-200 hover:text-amber-200 border border-slate-600/80 hover:border-amber-400/60 text-xs font-semibold cursor-pointer transition">
+        <span>Hide</span>
+        <span class="text-sm leading-none">&times;</span>
+      </button>
+    </div>
+
+    <!-- Scrollable Controls Body -->
+    <div class="p-3.5 space-y-4 overflow-y-auto nautical-scroll">
+      <!-- 1. Camera View Presets -->
+      <div>
+        <div class="flex items-center justify-between mb-1.5">
+          <span class="text-[10px] font-mono-code uppercase tracking-wider text-slate-400">Camera Angle</span>
+          <span class="text-[10px] text-slate-400">Drag / Scroll / Right-Pan</span>
+        </div>
+        <div class="grid grid-cols-2 gap-1.5">
+          <button type="button" data-cam="top" class="cam-btn pill-btn active px-2.5 py-2 rounded-xl bg-slate-900/85 border border-slate-700/80 text-[11px] font-medium text-left">
+            &#10022; Top-Down Map
+          </button>
+          <button type="button" data-cam="tilt" class="cam-btn pill-btn px-2.5 py-2 rounded-xl bg-slate-900/85 border border-slate-700/80 text-[11px] font-medium text-left">
+            &#9698; 3D Diorama Tilt
+          </button>
+          <button type="button" data-cam="channel" class="cam-btn pill-btn px-2.5 py-2 rounded-xl bg-slate-900/85 border border-slate-700/80 text-[11px] font-medium text-left">
+            &#9875; Channel &amp; Scilly
+          </button>
+          <button type="button" data-cam="scotland" class="cam-btn pill-btn px-2.5 py-2 rounded-xl bg-slate-900/85 border border-slate-700/80 text-[11px] font-medium text-left">
+            &#9968; Scottish Isles
+          </button>
+          <button type="button" data-cam="ireland" class="cam-btn pill-btn col-span-2 px-2.5 py-2 rounded-xl bg-slate-900/85 border border-slate-700/80 text-[11px] font-medium text-left">
+            &#9752; Irish Sea, Fastnet &amp; Rock Towers
+          </button>
+        </div>
+      </div>
+
+      <!-- 2. Flash Rhythm Tempo -->
+      <div>
+        <div class="flex items-center justify-between mb-1.5">
+          <span class="text-[10px] font-mono-code uppercase tracking-wider text-slate-400">IALA Flash Rhythm Tempo</span>
+          <span id="tempo-readout" class="text-[10px] font-mono-code text-amber-300">1.0&times; Real</span>
+        </div>
+        <div class="grid grid-cols-3 gap-1.5">
+          <button type="button" data-tempo="1" class="tempo-btn pill-btn active py-1.5 rounded-xl bg-slate-900/85 border border-slate-700/80 text-[11px] font-mono-code font-semibold text-center">
+            1&times; Real
+          </button>
+          <button type="button" data-tempo="2" class="tempo-btn pill-btn py-1.5 rounded-xl bg-slate-900/85 border border-slate-700/80 text-[11px] font-mono-code font-semibold text-center">
+            2&times; Fast
+          </button>
+          <button type="button" data-tempo="4" class="tempo-btn pill-btn py-1.5 rounded-xl bg-slate-900/85 border border-slate-700/80 text-[11px] font-mono-code font-semibold text-center">
+            4&times; Hyper
+          </button>
+        </div>
+      </div>
+
+      <!-- 3. Beam Intensity & Range + Layer Toggles -->
+      <div class="space-y-2.5 bg-slate-900/60 border border-slate-800 rounded-xl p-2.5">
+        <div>
+          <div class="flex items-center justify-between text-[11px] mb-1">
+            <span class="text-slate-300 font-medium">Beam Intensity &amp; Range</span>
+            <span id="beam-val" class="font-mono-code text-amber-300">100%</span>
+          </div>
+          <input id="beam-slider" type="range" min="35" max="185" value="100" class="w-full" />
+        </div>
+
+        <label class="flex items-center justify-between gap-2 pt-1 cursor-pointer">
+          <span class="text-[11px] text-slate-200 font-medium">Flashing Lights</span>
+          <input id="toggle-flash" type="checkbox" checked class="accent-amber-400 w-4 h-4 rounded cursor-pointer" />
+        </label>
+
+        <label class="flex items-center justify-between gap-2 cursor-pointer">
+          <span class="text-[11px] text-slate-200 font-medium">Topographic Contour Lines</span>
+          <input id="toggle-contours" type="checkbox" checked class="accent-amber-400 w-4 h-4 rounded cursor-pointer" />
+        </label>
+
+        <label class="flex items-center justify-between gap-2 cursor-pointer">
+          <span class="text-[11px] text-slate-200 font-medium">Shipwreck &amp; Reef Hotspots</span>
+          <input id="toggle-wrecks" type="checkbox" checked class="accent-amber-400 w-4 h-4 rounded cursor-pointer" />
+        </label>
+      </div>
+
+      <!-- 4. Lighthouse Authority Filter -->
+      <div>
+        <span class="block text-[10px] font-mono-code uppercase tracking-wider text-slate-400 mb-1.5">Lighthouse Authority</span>
+        <div class="grid grid-cols-2 gap-1.5">
+          <button type="button" data-auth="ALL" class="auth-btn pill-btn active col-span-2 px-2.5 py-1.5 rounded-xl bg-slate-900/85 border border-slate-700/80 text-[11px] font-medium text-left">
+            All Stations <span id="count-all" class="font-mono-code text-[10px] text-amber-300">(253)</span>
+          </button>
+          <button type="button" data-auth="TH" class="auth-btn pill-btn px-2.5 py-1.5 rounded-xl bg-slate-900/85 border border-slate-700/80 text-[11px] font-medium text-left">
+            Trinity House <span id="count-th" class="font-mono-code text-[10px] text-slate-400"></span>
+          </button>
+          <button type="button" data-auth="NLB" class="auth-btn pill-btn px-2.5 py-1.5 rounded-xl bg-slate-900/85 border border-slate-700/80 text-[11px] font-medium text-left">
+            Northern (NLB) <span id="count-nlb" class="font-mono-code text-[10px] text-slate-400"></span>
+          </button>
+          <button type="button" data-auth="CIL" class="auth-btn pill-btn px-2.5 py-1.5 rounded-xl bg-slate-900/85 border border-slate-700/80 text-[11px] font-medium text-left">
+            Irish Lights <span id="count-cil" class="font-mono-code text-[10px] text-slate-400"></span>
+          </button>
+          <button type="button" data-auth="LOCAL" class="auth-btn pill-btn px-2.5 py-1.5 rounded-xl bg-slate-900/85 border border-slate-700/80 text-[11px] font-medium text-left">
+            Harbour / Local <span id="count-local" class="font-mono-code text-[10px] text-slate-400"></span>
+          </button>
+        </div>
+      </div>
+
+      <!-- 5. Searchable Jump-To Directory -->
+      <div>
+        <div class="flex items-center justify-between mb-1.5">
+          <span class="text-[10px] font-mono-code uppercase tracking-wider text-slate-400">Jump to Lighthouse</span>
+          <span id="search-count" class="text-[10px] font-mono-code text-slate-400">186</span>
+        </div>
+        <input id="lh-search" type="text" placeholder="Search Eddystone, Bell Rock, Fastnet..."
+          class="w-full px-3 py-2 rounded-xl bg-slate-950/90 border border-slate-700/90 focus:border-amber-400/80 outline-none text-xs text-slate-100 placeholder-slate-500 mb-2" />
+        <div id="lh-list" class="max-h-44 overflow-y-auto nautical-scroll space-y-1 pr-0.5"></div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Hover Tooltip Pill -->
+  <div id="hover-tooltip" class="hidden fixed z-40 pointer-events-none glass-panel px-3 py-1.5 rounded-xl border-amber-400/50 text-xs shadow-xl">
+    <div id="tt-name" class="font-bold text-amber-200 leading-tight"></div>
+    <div id="tt-meta" class="font-mono-code text-[10px] text-slate-300 mt-0.5"></div>
+  </div>
+
+  <!-- Bottom-Right Lighthouse / Shipwreck Inspector Card -->
+  <section id="inspector-card" aria-live="polite"
+    class="is-closed fixed bottom-4 right-4 left-4 sm:left-auto sm:w-[370px] z-40 glass-panel rounded-2xl p-4 border-amber-400/45 shadow-2xl">
+    <div class="flex items-start justify-between gap-3">
+      <div>
+        <div class="flex items-center gap-2 flex-wrap">
+          <span id="insp-badge" class="px-2 py-0.5 rounded-full text-[10px] font-mono-code font-bold uppercase tracking-wider bg-amber-500/20 text-amber-300 border border-amber-400/40">
+            TRINITY HOUSE
+          </span>
+          <span id="insp-region" class="text-[11px] text-slate-400 font-medium">Cornwall</span>
+        </div>
+        <h2 id="insp-name" class="text-lg font-extrabold text-white mt-1 leading-tight">Eddystone Lighthouse</h2>
+      </div>
+      <button id="close-inspector-btn" type="button" aria-label="Close Inspector Card"
+        class="w-8 h-8 rounded-xl bg-slate-800/90 hover:bg-amber-500/25 border border-slate-600/80 hover:border-amber-400/70 text-slate-200 hover:text-amber-200 flex items-center justify-center text-base font-bold cursor-pointer transition shrink-0">
+        &times;
+      </button>
+    </div>
+
+    <!-- Live Optic Flash Pulse Visualizer -->
+    <div id="insp-optic-box" class="mt-3 p-2.5 rounded-xl bg-slate-950/75 border border-slate-800 flex items-center gap-3">
+      <div class="relative w-11 h-11 rounded-full bg-slate-900 border border-slate-700 flex items-center justify-center shrink-0">
+        <div id="insp-pulse-halo" class="absolute inset-0 rounded-full bg-amber-400/30 blur-sm transition-opacity duration-75"></div>
+        <svg viewBox="0 0 36 36" class="w-8 h-8 relative z-10">
+          <circle cx="18" cy="18" r="14" fill="none" stroke="rgba(148,163,184,0.25)" stroke-width="1.5" stroke-dasharray="3 3" />
+          <circle id="insp-pulse-core" cx="18" cy="18" r="6" fill="#fbbf24" />
+        </svg>
+      </div>
+      <div class="min-w-0 flex-1">
+        <div class="text-[10px] font-mono-code uppercase tracking-wider text-slate-400">Live IALA Flash Signature</div>
+        <div id="insp-char" class="font-mono-code text-sm font-bold text-amber-300 truncate">Fl(2) W 10s</div>
+        <div id="insp-coords" class="font-mono-code text-[10px] text-slate-400 mt-0.5">50.180°N, 4.265°W</div>
+      </div>
+    </div>
+
+    <!-- Key Metrics Grid -->
+    <div id="insp-metrics" class="grid grid-cols-3 gap-2 mt-3">
+      <div class="bg-slate-900/75 border border-slate-800 rounded-xl p-2 text-center">
+        <div class="text-[10px] uppercase tracking-wider text-slate-400">Tower</div>
+        <div id="insp-height" class="font-mono-code text-sm font-bold text-white mt-0.5">49 m</div>
+      </div>
+      <div class="bg-slate-900/75 border border-slate-800 rounded-xl p-2 text-center">
+        <div class="text-[10px] uppercase tracking-wider text-slate-400">Range</div>
+        <div id="insp-range" class="font-mono-code text-sm font-bold text-sky-300 mt-0.5">22 NM</div>
+      </div>
+      <div class="bg-slate-900/75 border border-slate-800 rounded-xl p-2 text-center">
+        <div class="text-[10px] uppercase tracking-wider text-slate-400">First Lit</div>
+        <div id="insp-year" class="font-mono-code text-sm font-bold text-emerald-300 mt-0.5">1882</div>
+      </div>
+    </div>
+
+    <!-- Engineer & Witty Trivia -->
+    <div class="mt-3 pt-2.5 border-t border-slate-800/90 text-xs space-y-1.5">
+      <div class="text-slate-400">
+        <span class="font-semibold text-slate-200">Architect / Engineer:</span>
+        <span id="insp-builder">Sir James Douglass</span>
+      </div>
+      <p id="insp-trivia" class="text-slate-300 leading-relaxed italic">
+        “The fourth tower on this reef; its 1759 predecessor was dismantled and re-erected on Plymouth Hoe like a Victorian LEGO set.”
+      </p>
+    </div>
+  </section>
+
+  <!-- Subtle Bottom-Left Interaction Hint -->
+  <div class="fixed bottom-3 left-4 z-20 pointer-events-none hidden sm:flex items-center gap-2 text-[11px] text-slate-400/90 bg-slate-950/60 px-3 py-1.5 rounded-full border border-slate-800/80">
+    <span>Click any beacon or wreck ring to inspect</span>
+    <span>&bull;</span>
+    <span>Press <kbd class="font-mono-code text-amber-300">H</kbd> for controls</span>
+  </div>
+
+  <!-- Credits & Data Source Footnote -->
+  <footer class="fixed bottom-3 right-4 z-20 flex flex-col items-end gap-0.5 text-right text-[11px] leading-snug text-slate-400/90 bg-slate-950/60 px-3 py-1.5 rounded-xl border border-slate-800/80">
+    <span class="text-slate-200 font-medium">Vibed by Ant Pulley</span>
+    <span>Data: Gemini (with public records)</span>
+    <span>Design: Gemini + Claude</span>
+  </footer>
+
+  <script>
+    window.addEventListener('DOMContentLoaded', () => {
+      // =========================================================================
+      // 1. UI DRAWER & INSPECTOR STATE MANAGEMENT (ZERO TAILWIND CONFLICTS)
+      // =========================================================================
+      const controlDock = document.getElementById('control-dock');
+      const controlsToggleBtn = document.getElementById('controls-toggle-btn');
+      const closeControlsBtn = document.getElementById('close-controls-btn');
+      const inspectorCard = document.getElementById('inspector-card');
+      const closeInspectorBtn = document.getElementById('close-inspector-btn');
+
+      let isControlsOpen = false;
+      function setControlsOpen(open) {
+        isControlsOpen = Boolean(open);
+        if (isControlsOpen) {
+          controlDock.classList.remove('collapsed');
+          controlDock.classList.add('expanded');
+          controlsToggleBtn.classList.add('is-hidden');
+        } else {
+          controlDock.classList.remove('expanded');
+          controlDock.classList.add('collapsed');
+          controlsToggleBtn.classList.remove('is-hidden');
+        }
+      }
+
+      controlsToggleBtn.addEventListener('click', () => setControlsOpen(true));
+      closeControlsBtn.addEventListener('click', () => setControlsOpen(false));
+      closeInspectorBtn.addEventListener('click', () => {
+        inspectorCard.classList.remove('is-open');
+        inspectorCard.classList.add('is-closed');
+        selectedEntity = null;
+      });
+
+      window.addEventListener('keydown', (e) => {
+        if (document.activeElement && document.activeElement.tagName === 'INPUT') {
+          if (e.key === 'Escape') document.activeElement.blur();
+          return;
+        }
+        if (e.key === 'h' || e.key === 'H') {
+          setControlsOpen(!isControlsOpen);
+        } else if (e.key === 'Escape') {
+          if (inspectorCard.classList.contains('is-open')) {
+            inspectorCard.classList.remove('is-open');
+            inspectorCard.classList.add('is-closed');
+            selectedEntity = null;
+          } else if (isControlsOpen) {
+            setControlsOpen(false);
+          }
+        }
+      });
+
+      // =========================================================================
+      // 2. GEOGRAPHIC PROJECTION & CHAIKIN-SMOOTHED COASTLINE POLYGONS
+      // =========================================================================
+      // Centered cleanly on Britain & Ireland so Shetland, Kent, Scilly & Kerry
+      // sit inside a wide diorama plinth with zero right-side clipping.
+      const CENTER_LON = -4.2;
+      const CENTER_LAT = 55.1;
+      const SCALE_X = 5.65;
+      const SCALE_Z = 9.75;
+
+      function geoToWorld(lon, lat) {
+        return {
+          x: (lon - CENTER_LON) * SCALE_X,
+          z: -(lat - CENTER_LAT) * SCALE_Z
+        };
+      }
+
+      function chaikinSmooth(coords, iterations = 2) {
+        let pts = coords.slice();
+        for (let iter = 0; iter < iterations; iter++) {
+          const next = [];
+          const n = pts.length;
+          for (let i = 0; i < n; i++) {
+            const p0 = pts[i];
+            const p1 = pts[(i + 1) % n];
+            next.push([0.75 * p0[0] + 0.25 * p1[0], 0.75 * p0[1] + 0.25 * p1[1]]);
+            next.push([0.25 * p0[0] + 0.75 * p1[0], 0.25 * p0[1] + 0.75 * p1[1]]);
+          }
+          pts = next;
+        }
+        return pts;
+      }
+
+      // Detailed coastal polygons [lon, lat] for Great Britain, Ireland & Archipelagos
+      const RAW_LANDMASSES = [
+        {
+          name: 'Great Britain',
+          coords: [
+            [-5.70, 50.06], [-5.20, 49.96], [-4.80, 50.15], [-4.20, 50.32], [-3.52, 50.22],
+            [-2.90, 50.62], [-2.45, 50.52], [-1.95, 50.68], [-1.10, 50.78], [-0.25, 50.82],
+            [0.30, 50.74], [1.05, 51.08], [1.42, 51.38], [0.95, 51.55], [1.22, 51.85],
+            [1.76, 52.48], [1.68, 52.75], [0.95, 52.97], [0.35, 52.92], [0.12, 53.35],
+            [-0.12, 53.75], [-0.40, 54.12], [-0.80, 54.48], [-1.22, 54.68], [-1.42, 55.02],
+            [-1.58, 55.35], [-1.85, 55.65], [-2.12, 55.92], [-2.75, 56.05], [-3.25, 56.02],
+            [-2.62, 56.28], [-2.55, 56.55], [-2.10, 56.95], [-2.05, 57.18], [-1.78, 57.52],
+            [-2.05, 57.70], [-2.85, 57.70], [-3.55, 57.62], [-4.02, 57.85], [-3.45, 58.18],
+            [-3.05, 58.48], [-3.10, 58.65], [-3.85, 58.58], [-4.55, 58.55], [-5.02, 58.62],
+            [-5.35, 58.25], [-5.25, 57.88], [-5.75, 57.58], [-5.88, 57.15], [-6.18, 56.72],
+            [-5.65, 56.45], [-5.55, 56.05], [-5.78, 55.32], [-5.48, 55.38], [-5.15, 55.75],
+            [-4.85, 55.45], [-5.12, 54.85], [-4.88, 54.65], [-4.35, 54.78], [-3.65, 54.85],
+            [-3.32, 54.88], [-3.58, 54.52], [-3.22, 54.08], [-2.95, 53.95], [-3.08, 53.55],
+            [-3.22, 53.35], [-3.85, 53.32], [-4.45, 53.12], [-4.75, 52.80], [-4.15, 52.55],
+            [-4.65, 52.12], [-5.28, 51.90], [-5.15, 51.62], [-4.55, 51.68], [-4.22, 51.56],
+            [-3.55, 51.40], [-3.05, 51.52], [-2.82, 51.35], [-3.48, 51.22], [-4.25, 51.18],
+            [-4.65, 50.85], [-5.15, 50.48], [-5.68, 50.18]
+          ]
+        },
+        {
+          name: 'Ireland',
+          coords: [
+            [-6.02, 55.22], [-5.68, 54.92], [-5.45, 54.52], [-5.62, 54.15], [-6.15, 53.98],
+            [-6.05, 53.55], [-6.02, 53.15], [-6.12, 52.65], [-6.35, 52.18], [-6.95, 52.12],
+            [-7.62, 51.98], [-8.28, 51.78], [-8.92, 51.55], [-9.65, 51.45], [-10.22, 51.68],
+            [-10.35, 52.08], [-9.95, 52.35], [-9.72, 52.68], [-9.35, 53.05], [-9.12, 53.25],
+            [-9.85, 53.35], [-10.18, 53.62], [-9.92, 53.98], [-10.12, 54.22], [-9.35, 54.32],
+            [-8.55, 54.28], [-8.38, 54.55], [-8.75, 54.78], [-8.42, 55.15], [-7.95, 55.32],
+            [-7.25, 55.36], [-6.95, 55.18], [-6.52, 55.22]
+          ]
+        },
+        { name: 'Isle of Man', coords: [[-4.78, 54.06], [-4.45, 54.12], [-4.32, 54.35], [-4.52, 54.42], [-4.72, 54.25]] },
+        { name: 'Anglesey', coords: [[-4.68, 53.22], [-4.22, 53.22], [-4.15, 53.36], [-4.45, 53.42], [-4.65, 53.32]] },
+        { name: 'Isle of Wight', coords: [[-1.58, 50.66], [-1.32, 50.60], [-1.08, 50.68], [-1.30, 50.76]] },
+        { name: 'Skye', coords: [[-6.72, 57.22], [-6.12, 57.05], [-5.75, 57.22], [-6.05, 57.58], [-6.45, 57.68], [-6.75, 57.45]] },
+        { name: 'Mull', coords: [[-6.38, 56.32], [-5.72, 56.35], [-5.68, 56.58], [-6.18, 56.62]] },
+        { name: 'Islay & Jura', coords: [[-6.52, 55.62], [-6.02, 55.65], [-5.75, 56.08], [-6.05, 56.15], [-6.45, 55.85]] },
+        { name: 'Lewis & Harris', coords: [[-7.12, 57.76], [-6.68, 57.82], [-6.18, 58.22], [-6.25, 58.52], [-6.75, 58.38], [-7.15, 58.08]] },
+        { name: 'Uists & Barra', coords: [[-7.55, 56.95], [-7.25, 56.98], [-7.12, 57.58], [-7.48, 57.62]] },
+        { name: 'Orkney', coords: [[-3.35, 58.82], [-2.72, 58.85], [-2.52, 59.25], [-3.05, 59.35], [-3.35, 59.08]] },
+        { name: 'Shetland', coords: [[-1.45, 59.88], [-1.05, 60.05], [-0.85, 60.75], [-1.25, 60.82], [-1.65, 60.35]] },
+        { name: 'Isles of Scilly', coords: [[-6.42, 49.88], [-6.26, 49.89], [-6.25, 49.97], [-6.40, 49.96]] },
+        { name: 'Channel Islands', coords: [[-2.65, 49.42], [-2.02, 49.18], [-1.98, 49.26], [-2.52, 49.50]] }
+      ];
+
+      const LAND_POLYGONS = RAW_LANDMASSES.map(lm => {
+        const worldPts = chaikinSmooth(lm.coords, 2).map(([lon, lat]) => {
+          const w = geoToWorld(lon, lat);
+          return [w.x, w.z];
+        });
+        let minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity;
+        for (const [x, z] of worldPts) {
+          if (x < minX) minX = x;
+          if (x > maxX) maxX = x;
+          if (z < minZ) minZ = z;
+          if (z > maxZ) maxZ = z;
+        }
+        return { name: lm.name, pts: worldPts, minX, maxX, minZ, maxZ };
+      });
+
+      function pointInPolygon(x, z, poly) {
+        if (x < poly.minX || x > poly.maxX || z < poly.minZ || z > poly.maxZ) return false;
+        let inside = false;
+        const pts = poly.pts;
+        for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) {
+          const xi = pts[i][0], zi = pts[i][1];
+          const xj = pts[j][0], zj = pts[j][1];
+          const intersect = ((zi > z) !== (zj > z)) && (x < (xj - xi) * (z - zi) / ((zj - zi) || 1e-9) + xi);
+          if (intersect) inside = !inside;
+        }
+        return inside;
+      }
+
+      function distToPolygonEdge(x, z, poly) {
+        let minDistSq = Infinity;
+        const pts = poly.pts;
+        for (let i = 0; i < pts.length; i++) {
+          const a = pts[i];
+          const b = pts[(i + 1) % pts.length];
+          const abx = b[0] - a[0], abz = b[1] - a[1];
+          const lenSq = abx * abx + abz * abz || 1e-9;
+          const t = Math.max(0, Math.min(1, ((x - a[0]) * abx + (z - a[1]) * abz) / lenSq));
+          const px = a[0] + t * abx;
+          const pz = a[1] + t * abz;
+          const dx = x - px, dz = z - pz;
+          const dSq = dx * dx + dz * dz;
+          if (dSq < minDistSq) minDistSq = dSq;
+        }
+        return Math.sqrt(minDistSq);
+      }
+
+      // Authentic UK & Ireland Mountain Ranges [lon, lat, peakHeight, sigmaX, sigmaZ]
+      const MOUNTAIN_PEAKS = [
+        [-5.00, 56.80, 3.6, 5.2, 6.2], // Ben Nevis & Grampians
+        [-3.65, 57.08, 3.3, 4.6, 4.8], // Cairngorms
+        [-5.15, 57.65, 3.1, 4.2, 5.5], // NW Highlands
+        [-3.70, 55.42, 2.0, 5.2, 3.8], // Southern Uplands
+        [-3.12, 54.48, 2.5, 3.2, 3.2], // Lake District (Scafell)
+        [-2.25, 54.45, 1.9, 3.4, 6.5], // Pennines
+        [-3.95, 53.05, 2.5, 3.1, 3.2], // Snowdonia / Eryri
+        [-3.65, 52.15, 1.8, 3.4, 4.2], // Cambrian Mountains / Brecon
+        [-3.95, 50.65, 1.4, 3.2, 2.5], // Dartmoor & Exmoor
+        [-6.08, 54.18, 2.1, 2.5, 2.4], // Mourne Mountains
+        [-6.35, 53.05, 2.0, 2.6, 3.0], // Wicklow Mountains
+        [-9.75, 51.98, 2.5, 3.2, 2.8], // MacGillycuddy's Reeks (Kerry)
+        [-9.68, 53.55, 2.1, 3.0, 2.8], // Connemara / Twelve Bens
+        [-8.05, 54.95, 2.2, 3.2, 3.0]  // Donegal Highlands
+      ].map(([lon, lat, h, sx, sz]) => {
+        const w = geoToWorld(lon, lat);
+        return { x: w.x, z: w.z, h, sx, sz };
+      });
+
+      // Shared Elevation Function: guarantees zero floating/sinking lighthouses
+      function getTerrainHeightAt(x, z) {
+        let onLand = false;
+        let minEdgeDist = Infinity;
+
+        for (let i = 0; i < LAND_POLYGONS.length; i++) {
+          const poly = LAND_POLYGONS[i];
+          if (pointInPolygon(x, z, poly)) {
+            onLand = true;
+            const d = distToPolygonEdge(x, z, poly);
+            if (d < minEdgeDist) minEdgeDist = d;
+          }
+        }
+
+        if (!onLand) return -0.18;
+
+        // Coastal cliff rise + rolling inland relief + mountain ranges
+        const cliffFactor = Math.min(1, minEdgeDist / 1.45);
+        let h = 0.24 + cliffFactor * 0.42;
+
+        // Subtle organic micro-ridges
+        const ridge = 0.14 * Math.sin(x * 0.42 + z * 0.28) * Math.cos(z * 0.37 - x * 0.19);
+        h += Math.max(0, ridge) * cliffFactor;
+
+        for (let i = 0; i < MOUNTAIN_PEAKS.length; i++) {
+          const m = MOUNTAIN_PEAKS[i];
+          const dx = (x - m.x) / m.sx;
+          const dz = (z - m.z) / m.sz;
+          const d2 = dx * dx + dz * dz;
+          if (d2 < 9.0) {
+            h += m.h * Math.exp(-d2 * 0.55) * (0.35 + 0.65 * cliffFactor);
+          }
+        }
+        return h;
+      }
+
+      // Snap coastal land lighthouses onto solid land just inside the shoreline
+      function getLandPlacement(lon, lat) {
+        const raw = geoToWorld(lon, lat);
+        let h = getTerrainHeightAt(raw.x, raw.z);
+        if (h > 0.15) return { x: raw.x, z: raw.z, y: h };
+
+        // Search small spiral radius up to 1.85 units to snap headland stations onto coast
+        for (let r = 0.22; r <= 1.9; r += 0.22) {
+          for (let a = 0; a < Math.PI * 2; a += Math.PI / 8) {
+            const tx = raw.x + Math.cos(a) * r;
+            const tz = raw.z + Math.sin(a) * r;
+            const th = getTerrainHeightAt(tx, tz);
+            if (th > 0.18) {
+              return { x: tx, z: tz, y: th };
+            }
+          }
+        }
+        return { x: raw.x, z: raw.z, y: 0.26 };
+      }
+
+      // =========================================================================
+      // 3. COMPLETE DATASET: ~250 UK & IRELAND LIGHTHOUSES, HARBOUR LIGHTS + SHIPWRECKS
+      // =========================================================================
+      // Format: [name, auth ('TH'|'NLB'|'CIL'), region, lon, lat, heightM, rangeNM, year, char, stripe, rock, builder, trivia]
+      // Stripes: 'W' (White), 'RW' (Red/White bands), 'BW' (Black/White bands), 'G' (Granite/Stone), 'R' (Red)
+      const RAW_STATIONS = [
+        // --- TRINITY HOUSE (ENGLAND, WALES, CHANNEL ISLANDS) ---
+        ['Bishop Rock', 'TH', 'Isles of Scilly', -6.445, 49.873, 49, 24, 1858, 'Fl(2) W 15s', 'G', true, 'James Walker / Sir James Douglass', 'Holds the Guinness record as the world’s smallest island with a building on it.'],
+        ['Round Island', 'TH', 'Isles of Scilly', -6.323, 49.979, 19, 18, 1887, 'Fl W 10s', 'W', false, 'Sir James Douglass', 'Perched atop a sheer 40-metre granite crag accessible only by 238 rock-cut steps.'],
+        ['Peninnis', 'TH', 'Isles of Scilly', -6.303, 49.903, 14, 9, 1911, 'Fl W 5s', 'W', false, 'Trinity House', 'A sleek black-and-white lattice tower replacing the old St Agnes coal-fired beacon.'],
+        ['Longships', 'TH', 'Land’s End, Cornwall', -5.747, 50.067, 35, 11, 1875, 'Iso WR 8s', 'G', true, 'Sir James Douglass', 'Its granite tower was built so tall because Atlantic storm waves regularly buried the 1795 lantern.'],
+        ['Wolf Rock', 'TH', 'Cornwall', -5.808, 49.945, 41, 16, 1870, 'Fl W 15s', 'G', true, 'James Walker / James Douglass', 'First lighthouse in the world fitted with a helipad on top of its lantern room in 1973.'],
+        ['Pendeen', 'TH', 'Cornwall', -5.671, 50.165, 17, 16, 1900, 'Fl(4) W 15s', 'W', false, 'Thomas Matthews', 'Built with low-profile keeper cottages to survive gales funneling off the Atlantic.'],
+        ['Godrevy', 'TH', 'St Ives Bay, Cornwall', -5.401, 50.243, 26, 12, 1859, 'Fl WR 10s', 'W', true, 'James Walker', 'The direct childhood inspiration for Virginia Woolf’s 1927 novel To the Lighthouse.'],
+        ['Trevose Head', 'TH', 'Cornwall', -5.036, 50.549, 27, 20, 1847, 'Fl W 7.5s', 'W', false, 'James Walker', 'Commands a sweeping 30-mile view of the rugged North Cornwall slate cliffs.'],
+        ['Hartland Point', 'TH', 'North Devon', -4.525, 51.022, 18, 8, 1874, 'Fl(6) W 15s', 'W', false, 'Sir James Douglass', 'Guards the treacherous junction where the Bristol Channel meets the Atlantic Ocean.'],
+        ['Lundy North', 'TH', 'Bristol Channel', -4.677, 51.202, 17, 17, 1897, 'Fl(2) W 20s', 'W', false, 'Thomas Matthews', 'Replaced the higher Old Light whose beam was chronically lost in sea fog.'],
+        ['Lundy South', 'TH', 'Bristol Channel', -4.656, 51.162, 16, 15, 1897, 'Fl W 5s', 'W', false, 'Thomas Matthews', 'Stands above the dramatic Devil’s Limekiln chasm on Lundy’s granite plateau.'],
+        ['Bull Point', 'TH', 'North Devon', -4.201, 51.199, 11, 20, 1879, 'Fl(3) W 10s', 'W', false, 'Sir James Douglass', 'Rebuilt in 1974 after coastal cliff erosion swallowed the original Victorian tower.'],
+        ['Lynmouth Foreland', 'TH', 'Exmoor, Devon', -3.786, 51.245, 15, 18, 1900, 'Fl(4) W 15s', 'W', false, 'Thomas Matthews', 'Carved into a dramatic precipice on Exmoor’s highest coastal headland.'],
+        ['Burnham-on-Sea Low', 'TH', 'Somerset', -3.005, 51.248, 11, 12, 1832, 'Fl WR 7.5s', 'RW', true, 'Joseph Nelson', 'Famous "lighthouse on nine wooden legs" striding across the Bridgwater Bay mudflats.'],
+        ['Flatholm', 'TH', 'Bristol Channel', -3.118, 51.375, 30, 15, 1737, 'Fl(3) WR 10s', 'W', false, 'William Crispe', 'Marconi transmitted the first-ever wireless radio signals over open water from here in 1897.'],
+        ['Nash Point', 'TH', 'Vale of Glamorgan', -3.552, 51.401, 37, 21, 1832, 'Fl(2) WR 15s', 'BW', false, 'James Walker', 'One of the last mainland lighthouses in Wales to host weddings inside its lantern gallery.'],
+        ['Mumbles', 'TH', 'Swansea Bay', -3.971, 51.567, 17, 15, 1794, 'Fl(4) W 20s', 'W', true, 'William Jernegan', 'Originally lit by an open coal brazier before switching to Argand oil lamps in 1798.'],
+        ['Caldey', 'TH', 'Pembrokeshire', -4.685, 51.631, 16, 13, 1829, 'Fl(3) WR 20s', 'W', false, 'Joseph Nelson', 'Shares its tranquil island with Cistercian monks who still make chocolate and perfume.'],
+        ['St Ann’s Head', 'TH', 'Milford Haven', -5.174, 51.681, 13, 18, 1841, 'Oc WR 5s', 'W', false, 'James Walker', 'Guides supertankers into Britain’s deepest natural harbour at Milford Haven.'],
+        ['Smalls', 'TH', 'Pembrokeshire', -5.669, 51.721, 41, 18, 1861, 'Fl(3) W 15s', 'RW', true, 'James Walker', 'Site of the grim 1801 tragedy where a keeper lived beside his dead colleague for months, prompting two-keeper rules to become three.'],
+        ['South Bishop', 'TH', 'Pembrokeshire', -5.411, 51.856, 11, 16, 1839, 'Fl W 5s', 'W', true, 'James Walker', 'Perches on a jagged basalt rock swept by 7-knot tidal races off Ramsey Island.'],
+        ['Strumble Head', 'TH', 'Pembrokeshire', -5.073, 52.029, 17, 26, 1908, 'Fl(4) W 15s', 'W', true, 'Thomas Matthews', 'Boasts one of the brightest, longest-range beams in the Irish Sea at 26 nautical miles.'],
+        ['Bardsey', 'TH', 'Llŷn Peninsula', -4.800, 52.750, 30, 18, 1821, 'Fl R 10s', 'RW', false, 'Joseph Nelson', 'The tallest square-section lighthouse in the UK, painted in bold candy-cane red and white bands.'],
+        ['South Stack', 'TH', 'Anglesey', -4.699, 53.306, 28, 24, 1809, 'Fl W 10s', 'W', true, 'Daniel Alexander', 'Reached by descending 400 steep steps down the sheer quartzite cliffs of Holyhead Mountain.'],
+        ['Skerries', 'TH', 'Anglesey', -4.608, 53.421, 23, 20, 1717, 'Fl(2) W 10s', 'RW', true, 'William Trench', 'Famous breeding colony for Arctic and Roseate terns nesting right beside the optic tower.'],
+        ['Point Lynas', 'TH', 'Anglesey', -4.289, 53.414, 11, 18, 1835, 'Oc W 10s', 'W', false, 'Jesse Hartley', 'Built like a castellated stone fortress by Liverpool’s legendary dock engineer Jesse Hartley.'],
+        ['St Bees', 'TH', 'Cumbria', -3.635, 54.513, 17, 18, 1867, 'Fl(2) W 20s', 'W', false, 'Trinity House', 'Marks the westernmost point of Northern England and the start of Wainwright’s Coast to Coast walk.'],
+        ['Lizard', 'TH', 'Cornwall', -5.202, 49.960, 19, 26, 1752, 'Fl W 3s', 'W', false, 'Thomas Fonnereau', 'Mainland Britain’s southernmost beacon, flashing every 3 seconds across the treacherous Manacles reef.'],
+        ['St Anthony', 'TH', 'Falmouth, Cornwall', -5.016, 50.141, 19, 16, 1835, 'Iso WR 15s', 'W', false, 'James Walker', 'Starred as the seaside home in the cult 1980s children’s television series Fraggle Rock.'],
+        ['Eddystone', 'TH', 'English Channel', -4.265, 50.180, 49, 22, 1882, 'Fl(2) W 10s', 'G', true, 'Sir James Douglass', 'The fourth tower on this reef; its 1759 predecessor was re-erected on Plymouth Hoe like Victorian LEGO.'],
+        ['Start Point', 'TH', 'South Devon', -3.641, 50.222, 28, 25, 1836, 'Fl(3) W 10s', 'W', false, 'James Walker', 'Crowned with Gothic battlements to match its dramatic razor-backed schist headland.'],
+        ['Berry Head', 'TH', 'Torbay, Devon', -3.483, 50.399, 5, 19, 1906, 'Fl(2) W 15s', 'W', false, 'Thomas Matthews', 'Often called the shortest and highest lighthouse in Britain: a 5-metre tower atop a 58-metre cliff.'],
+        ['Portland Bill', 'TH', 'Dorset', -2.457, 50.514, 41, 25, 1906, 'Fl(4) W 20s', 'RW', false, 'Thomas Matthews', 'Guards the notorious Portland Race where opposing tides whip up 6-metre standing waves.'],
+        ['Anvil Point', 'TH', 'Swanage, Dorset', -1.959, 50.592, 12, 9, 1881, 'Fl W 10s', 'W', false, 'Sir James Douglass', 'Built from local Purbeck limestone quarried directly from the surrounding Jurassic Coast cliffs.'],
+        ['Hurst Point', 'TH', 'Solent, Hampshire', -1.550, 50.708, 26, 13, 1867, 'Fl(4) WR 15s', 'W', false, 'Sir James Douglass', 'Tucked inside the massive granite casemates of Henry VIII’s Tudor artillery castle.'],
+        ['Needles', 'TH', 'Isle of Wight', -1.591, 50.662, 33, 17, 1859, 'Oc(2) WRG 20s', 'RW', true, 'James Walker', 'Stands on the outermost chalk stack of the Needles; its helipad was bolted onto the roof in 1987.'],
+        ['St Catherine’s', 'TH', 'Isle of Wight', -1.298, 50.576, 26, 25, 1840, 'Fl W 5s', 'W', false, 'James Walker', 'Shortened by 13 metres in 1875 after thick sea mists routinely obscured its upper lantern.'],
+        ['Nab Tower', 'TH', 'Eastern Solent', -0.952, 50.668, 28, 12, 1920, 'Fl W 10s', 'W', true, 'Guy Maunsell', 'Originally built in WWI as a secret concrete anti-submarine gun tower, then sunk off Bembridge as a lighthouse.'],
+        ['Beachy Head', 'TH', 'East Sussex', 0.241, 50.734, 43, 8, 1902, 'Fl(2) W 20s', 'RW', true, 'Thomas Matthews', 'Built directly in the surf below the 160-metre chalk cliffs after an earlier clifftop tower vanished in fog.'],
+        ['Royal Sovereign', 'TH', 'Eastbourne', 0.435, 50.717, 28, 12, 1971, 'Fl W 20s', 'W', true, 'Trinity House', 'Replaced an iconic offshore concrete platform tower in 2023 with a sleek modern monopile beacon.'],
+        ['Dungeness', 'TH', 'Kent', 0.976, 50.914, 46, 21, 1960, 'Fl W 10s', 'BW', false, 'Ronald Ward & Partners', 'Britain’s first major post-war concrete lighthouse, standing on Europe’s largest shingle cuspate foreland.'],
+        ['South Foreland', 'TH', 'Dover, Kent', 1.371, 51.140, 21, 0, 1843, 'Historic Monument', 'W', false, 'James Walker', 'First lighthouse in the world to use electric arc light (1858), illuminated by Michael Faraday himself.'],
+        ['North Foreland', 'TH', 'Broadstairs, Kent', 1.445, 51.375, 26, 19, 1691, 'Fl(5) WR 20s', 'W', false, 'Trinity House', 'Became the very last manned lighthouse in the United Kingdom when its keepers retired in November 1998.'],
+        ['Harwich Low / Dovercourt', 'TH', 'Essex', 1.275, 51.930, 14, 11, 1863, 'Oc W 10s', 'W', true, 'James Walker', 'Cast-iron screw-pile leading light standing in the shallow surf off Dovercourt beach.'],
+        ['Orfordness', 'TH', 'Suffolk', 1.574, 52.089, 30, 0, 1792, 'Decommissioned 2013', 'RW', false, 'William Wilkins', 'Dismantled brick-by-brick in 2020 as the North Sea swallowed the shingle spit beneath its foundations.'],
+        ['Southwold', 'TH', 'Suffolk', 1.681, 52.327, 31, 24, 1890, 'Fl W 10s', 'W', false, 'Sir James Douglass', 'Rises improbably right out of the middle of Southwold’s Georgian houses and Adnams brewery roofs.'],
+        ['Lowestoft', 'TH', 'Suffolk', 1.764, 52.487, 16, 23, 1874, 'Fl W 15s', 'W', false, 'Sir James Douglass', 'Britain’s easternmost lighthouse—the first beacon to greet the morning sun each day.'],
+        ['Happisburgh', 'TH', 'Norfolk', 1.538, 52.820, 26, 18, 1790, 'Fl(3) W 30s', 'RW', false, 'Samuel Wyatt', 'Oldest working lighthouse in East Anglia and the only independently run lighthouse in Great Britain.'],
+        ['Cromer', 'TH', 'Norfolk', 1.316, 52.925, 18, 21, 1833, 'Fl W 5s', 'W', false, 'James Walker', 'Replaced an earlier 1719 tower that toppled straight over the eroding glacial cliffs in 1866.'],
+        ['Inner Dowsing', 'TH', 'The Wash, Lincolnshire', 0.578, 53.320, 24, 12, 1971, 'Fl W 5s', 'W', true, 'Trinity House', 'Offshore steel platform guarding the shifting sandbanks at the entrance to The Wash.'],
+        ['Spurn Point', 'TH', 'East Yorkshire', 0.118, 53.579, 39, 17, 1895, 'Historic Tower', 'BW', false, 'Thomas Matthews', 'Stands on a hooked 3-mile sand spit that constantly curls and migrates across the Humber Estuary.'],
+        ['Withernsea', 'TH', 'East Yorkshire', 0.030, 53.739, 38, 0, 1894, 'Museum Tower', 'W', false, 'Thomas Matthews', 'Built a quarter-mile inland in the middle of town so coastal erosion wouldn’t claim it—and it’s still standing!'],
+        ['Flamborough Head', 'TH', 'East Yorkshire', -0.082, 54.116, 27, 24, 1806, 'Fl(4) W 15s', 'W', false, 'Samuel Wyatt', 'Still carries its original 1806 stone plaque and stands beside Britain’s oldest surviving chalk beacon (1669).'],
+        ['Whitby', 'TH', 'North Yorkshire', -0.568, 54.478, 13, 18, 1858, 'Iso WR 5s', 'W', false, 'James Walker', 'Originally built as twin towers to clear the Whitby Rock reef; the southern twin was extinguished in 1890.'],
+        ['Souter', 'TH', 'Tyne & Wear', -1.364, 54.971, 23, 26, 1871, 'Fl R 5s', 'RW', false, 'Sir James Douglass', 'World’s first lighthouse purpose-built for alternating electric current—so bright it lit up the clouds.'],
+        ['St Mary’s', 'TH', 'Whitley Bay', -1.449, 55.072, 38, 17, 1898, 'Fl(2) W 15s', 'W', true, 'Thomas Matthews', 'Accessible at low tide via a concrete causeway across the rock pools of Bait Island.'],
+        ['Coquet', 'TH', 'Northumberland', -1.539, 55.334, 22, 19, 1841, 'Fl(3) WR 20s', 'W', false, 'James Walker', 'Built onto the medieval stonework of a 12th-century Benedictine monastic tower; Grace Darling’s brother was keeper.'],
+        ['Farn', 'TH', 'Farne Islands', -1.655, 55.616, 13, 10, 1811, 'Fl(2) WR 15s', 'W', false, 'Daniel Alexander', 'Surrounded by thousands of puffins and grey seals on Inner Farne.'],
+        ['Longstone', 'TH', 'Farne Islands', -1.611, 55.644, 26, 18, 1826, 'Fl W 20s', 'RW', true, 'Joseph Nelson', 'Home of Victorian heroine Grace Darling, who rowed through a hurricane in 1838 to rescue Forfarshire survivors.'],
+        ['Bamburgh', 'TH', 'Northumberland', -1.724, 55.616, 9, 14, 1910, 'Oc(2) WRG 15s', 'W', false, 'Thomas Matthews', 'Mainland Britain’s northernmost lighthouse, sitting on black whinstone rocks beneath Bamburgh Castle.'],
+        ['Les Hanois', 'TH', 'Guernsey', -2.703, 49.435, 36, 20, 1862, 'Fl(2) W 15s', 'G', true, 'James Walker', 'First lighthouse to pioneer dovetailed granite blocks that locked both horizontally and vertically against waves.'],
+        ['Casquets', 'TH', 'Alderney', -2.377, 49.722, 23, 24, 1724, 'Fl(5) W 30s', 'W', true, 'Trinity House', 'Once boasted three separate coal-fired towers to distinguish it from French beacons; Victor Hugo wrote of its terror.'],
+        ['La Corbière', 'TH', 'Jersey', -2.250, 49.179, 19, 18, 1874, 'Iso WR 10s', 'W', true, 'Sir John Coode', 'The very first lighthouse in the British Isles constructed entirely out of Portland cement concrete.'],
+
+        // --- NORTHERN LIGHTHOUSE BOARD (SCOTLAND & ISLE OF MAN) ---
+        ['St Abb’s Head', 'NLB', 'Scottish Borders', -2.138, 55.916, 9, 26, 1862, 'Fl W 10s', 'W', false, 'David & Thomas Stevenson', 'Perched 68 metres up dramatic volcanic cliffs; powered by a historic oil engine until 1966.'],
+        ['Barns Ness', 'NLB', 'East Lothian', -2.444, 55.987, 37, 17, 1901, 'Fl(3) W 20s', 'W', false, 'David A. & Charles Stevenson', 'Built of golden-grey Craigleith sandstone quarried near Edinburgh.'],
+        ['Bass Rock', 'NLB', 'Firth of Forth', -2.641, 56.076, 20, 10, 1903, 'Fl(3) W 20s', 'W', true, 'David A. Stevenson', 'Shares a sheer volcanic plug with over 150,000 Northern gannets—the world’s largest colony.'],
+        ['Fidra', 'NLB', 'Firth of Forth', -2.785, 56.073, 17, 15, 1885, 'Fl(4) W 30s', 'W', true, 'Thomas & David A. Stevenson', 'The distinctive island silhouette that inspired Robert Louis Stevenson’s Treasure Island map.'],
+        ['Inchkeith', 'NLB', 'Firth of Forth', -3.137, 56.033, 18, 14, 1804, 'Fl W 15s', 'W', true, 'Thomas Smith & Robert Stevenson', 'Site of King James IV’s famous 1493 linguistic experiment—and later home to a Victorian rotating optic.'],
+        ['Isle of May', 'NLB', 'Firth of Forth', -2.558, 56.186, 24, 22, 1816, 'Fl(2) W 15s', 'G', false, 'Robert Stevenson', 'Looks like a Gothic border castle, complete with battlements and guardhouse turrets.'],
+        ['Fife Ness', 'NLB', 'East Neuk of Fife', -2.586, 56.279, 11, 14, 1975, 'Iso WR 8s', 'W', false, 'Northern Lighthouse Board', 'Stands on the easternmost tip of Fife, warning vessels off the treacherous North Carr reef.'],
+        ['Bell Rock', 'NLB', 'North Sea (off Arbroath)', -2.387, 56.434, 35, 18, 1811, 'Fl W 5s', 'G', true, 'Robert Stevenson', 'World’s oldest surviving sea-washed lighthouse, engineered by Robert Stevenson on a reef submerged 16 hours a day.'],
+        ['Scurdie Ness', 'NLB', 'Montrose, Angus', -2.437, 56.701, 39, 23, 1870, 'Fl(3) W 20s', 'W', false, 'David & Thomas Stevenson', 'Painted stark white in 1906 because locals complained its bare brick blended into the coastal fields.'],
+        ['Todhead', 'NLB', 'Kincardineshire', -2.214, 56.884, 13, 18, 1897, 'Fl(4) W 30s', 'W', false, 'David A. & Charles Stevenson', 'Squat, sturdy tower guarding the jagged red-sandstone cliffs south of Dunnottar Castle.'],
+        ['Girdle Ness', 'NLB', 'Aberdeen', -2.049, 57.139, 37, 22, 1833, 'Fl(2) W 20s', 'G', false, 'Robert Stevenson', 'Built after the whaler Oscar wrecked in a blizzard in 1813 with the loss of 42 lives.'],
+        ['Buchan Ness', 'NLB', 'Boddam, Aberdeenshire', -1.773, 57.470, 35, 18, 1827, 'Fl W 5s', 'RW', true, 'Robert Stevenson', 'Mainland Scotland’s easternmost beacon, sporting a crisp crimson band around its granite waist.'],
+        ['Rattray Head', 'NLB', 'Aberdeenshire', -1.816, 57.615, 34, 18, 1895, 'Fl(3) W 30s', 'G', true, 'David A. & Charles Stevenson', 'Wave-swept granite tower rising from a tidal sandbank reachable on foot only at low water.'],
+        ['Kinnaird Head', 'NLB', 'Fraserburgh', -2.004, 57.699, 22, 25, 1787, 'Fl W 15s', 'G', false, 'Thomas Smith', 'The very first Northern Lighthouse Board station—literally built straight through the roof of a 1570 castle!'],
+        ['Covesea Skerries', 'NLB', 'Lossiemouth, Moray', -3.338, 57.724, 36, 24, 1846, 'Fl W 30s', 'W', false, 'Alan Stevenson', 'Features Alan Stevenson’s signature Egyptian-revival lotus-bud lantern gallery.'],
+        ['Chanonry Point', 'NLB', 'Moray Firth', -4.091, 57.575, 13, 15, 1846, 'Oc W 6s', 'W', false, 'Alan Stevenson', 'Famous among wildlife watchers as one of Europe’s best spots to see bottlenose dolphins fishing in the tide rip.'],
+        ['Tarbat Ness', 'NLB', 'Easter Ross', -3.775, 57.865, 41, 24, 1830, 'Fl(4) W 30s', 'RW', false, 'Robert Stevenson', 'Second-tallest lighthouse in mainland Scotland, striped in bold red and white bands.'],
+        ['Noss Head', 'NLB', 'Caithness', -3.051, 58.479, 18, 25, 1849, 'Fl WR 20s', 'W', false, 'Alan Stevenson', 'Pioneered the revolutionary diagonal-pane lantern frame invented by Alan Stevenson to eliminate dark blind spots.'],
+        ['Duncansby Head', 'NLB', 'John o’ Groats', -3.025, 58.644, 11, 22, 1924, 'Fl W 12s', 'W', false, 'David A. Stevenson', 'Overlooks the towering sea stacks of Duncansby and the violent tidal currents of the Pentland Firth.'],
+        ['Pentland Skerries', 'NLB', 'Pentland Firth', -2.923, 58.689, 36, 23, 1794, 'Fl(3) W 30s', 'G', true, 'Thomas Smith & Robert Stevenson', 'Stands on uninhabited Muckle Skerry in one of the fiercest tidal races on Earth.'],
+        ['Dunnet Head', 'NLB', 'Caithness', -3.376, 58.671, 20, 23, 1831, 'Fl(4) W 30s', 'W', false, 'Robert Stevenson', 'Mainland Britain’s true northernmost lighthouse—further north than John o’ Groats.'],
+        ['Holburn Head', 'NLB', 'Scrabster, Caithness', -3.539, 58.615, 17, 15, 1862, 'Fl(4) WR 10s', 'W', false, 'David & Thomas Stevenson', 'Looks like a miniature Scottish baronial manor overlooking Thurso Bay.'],
+        ['Strathy Point', 'NLB', 'Sutherland', -4.018, 58.599, 14, 18, 1958, 'Fl W 20s', 'W', false, 'P.H. Hyslop', 'The very last manned lighthouse built from scratch by the Northern Lighthouse Board.'],
+        ['Cape Wrath', 'NLB', 'Sutherland', -4.999, 58.625, 20, 22, 1828, 'Fl(4) WR 30s', 'W', false, 'Robert Stevenson', 'Isolated at the extreme north-western corner of mainland Britain; its name comes from Old Norse hvarf ("turning point").'],
+        ['Sule Skerry', 'NLB', 'North Atlantic', -4.407, 59.084, 27, 21, 1895, 'Fl(2) W 15s', 'W', true, 'David A. & Charles Stevenson', 'Forty miles west of Orkney—once held the record as Britain’s most remote manned lighthouse.'],
+        ['Hoy High (Graemsay)', 'NLB', 'Orkney', -3.296, 58.936, 33, 20, 1851, 'Iso W 8s', 'W', false, 'Alan Stevenson', 'Guides ships through Hoy Sound into the historic naval anchorage of Scapa Flow.'],
+        ['Cantick Head', 'NLB', 'South Walls, Orkney', -3.131, 58.787, 22, 18, 1858, 'Fl W 20s', 'W', false, 'David & Thomas Stevenson', 'Guards the eastern approach to Longhope and Scapa Flow.'],
+        ['Copinsay', 'NLB', 'Orkney', -2.671, 58.896, 16, 21, 1915, 'Fl(5) W 30s', 'W', true, 'David A. Stevenson', 'Now an RSPB seabird reserve teeming with kittiwakes, guillemots, and fulmars.'],
+        ['Auskerry', 'NLB', 'Orkney', -2.572, 59.026, 34, 18, 1866, 'Fl W 20s', 'W', true, 'David & Thomas Stevenson', 'Home to rare storm petrels and wild North Ronaldsay seaweed-eating sheep.'],
+        ['Start Point (Orkney)', 'NLB', 'Sanday, Orkney', -2.375, 59.278, 25, 18, 1806, 'Fl(2) W 20s', 'BW', false, 'Thomas Smith & Robert Stevenson', 'Britain’s only black-and-white vertically striped lighthouse, built to rescue ships from flat, invisible Sanday.'],
+        ['Noup Head', 'NLB', 'Westray, Orkney', -3.070, 59.331, 24, 22, 1898, 'Fl(5) W 30s', 'W', false, 'David A. & Charles Stevenson', 'Stands on the dramatic northwest cliffs of Westray in the Northern Isles.'],
+        ['North Ronaldsay', 'NLB', 'Orkney', -2.381, 59.389, 42, 24, 1854, 'Fl W 10s', 'RW', false, 'Alan Stevenson', 'Tallest land-based lighthouse in the British Isles at 42 metres, finished in red brick with white bands.'],
+        ['Fair Isle South', 'NLB', 'Fair Isle', -1.652, 59.514, 26, 22, 1892, 'Fl(4) W 30s', 'W', false, 'David A. & Charles Stevenson', 'Stands halfway between Orkney and Shetland on Britain’s most famous bird-migration observatory island.'],
+        ['Fair Isle North (Skroo)', 'NLB', 'Fair Isle', -1.606, 59.552, 14, 22, 1892, 'Fl(2) W 30s', 'W', false, 'David A. & Charles Stevenson', 'Automated in 1998—making Fair Isle the final Scottish lighthouse station to go automatic.'],
+        ['Sumburgh Head', 'NLB', 'Shetland', -1.274, 59.854, 17, 23, 1821, 'Fl(3) W 30s', 'W', false, 'Robert Stevenson', 'Shetland’s oldest lighthouse, perched above the roaring tidal race of Sumburgh Roost.'],
+        ['Bressay', 'NLB', 'Lerwick, Shetland', -1.121, 60.120, 16, 23, 1858, 'Fl(2) W 20s', 'W', false, 'David & Thomas Stevenson', 'Marks the southern entrance to Lerwick Harbour across Bressay Sound.'],
+        ['Out Skerries', 'NLB', 'Bound Skerry, Shetland', -0.725, 60.425, 30, 20, 1858, 'Fl W 20s', 'W', true, 'David & Thomas Stevenson', 'Scotland’s easternmost outpost; bombed twice in WWII by German aircraft mistaking its white cottages for a barracks.'],
+        ['Eshaness', 'NLB', 'Northmavine, Shetland', -1.626, 60.489, 12, 25, 1929, 'Fl W 12s', 'W', false, 'David A. Stevenson', 'Stands atop volcanic basalt cliffs battered by some of the heaviest North Atlantic swells ever recorded.'],
+        ['Muckle Flugga', 'NLB', 'Unst, Shetland', -0.884, 60.854, 20, 22, 1858, 'Fl(2) W 20s', 'W', true, 'Thomas & David Stevenson', 'Britain’s northernmost lighthouse—built onto a 60-metre sea stack just miles from the Arctic Circle.'],
+        ['Butt of Lewis', 'NLB', 'Outer Hebrides', -6.261, 58.515, 37, 25, 1862, 'Fl W 5s', 'R', false, 'David & Thomas Stevenson', 'Unpainted red-brick tower holding the Guinness record as the windiest place in the United Kingdom.'],
+        ['Tiumpan Head', 'NLB', 'Isle of Lewis', -6.137, 58.261, 17, 25, 1900, 'Fl(2) W 15s', 'W', false, 'David A. & Charles Stevenson', 'Overlooks the Minch strait where whales, basking sharks, and porpoises regularly patrol.'],
+        ['Flannan Isles', 'NLB', 'Eilean Mòr, Hebrides', -7.588, 58.288, 23, 20, 1899, 'Fl(2) W 30s', 'W', true, 'David A. Stevenson', 'Famous for the unsolved December 1900 mystery in which all three keepers vanished without trace.'],
+        ['Scalpay (Eilean Glas)', 'NLB', 'Isle of Harris', -6.643, 57.857, 30, 23, 1789, 'Fl(3) W 20s', 'RW', false, 'Thomas Smith', 'One of the original four Scottish lighthouses commissioned in 1786; striped in red and white.'],
+        ['Monach (Shillay)', 'NLB', 'Outer Hebrides', -7.694, 57.526, 41, 18, 1864, 'Fl(2) W 15s', 'R', true, 'David & Thomas Stevenson', 'Red-brick giant standing on an uninhabited island chain now home to 10,000 Atlantic grey seals.'],
+        ['Ushenish', 'NLB', 'South Uist', -7.193, 57.299, 12, 19, 1857, 'Fl W 20s', 'W', false, 'David & Thomas Stevenson', 'Tucked onto a remote rocky headland on South Uist’s rugged eastern coast.'],
+        ['Barra Head (Berneray)', 'NLB', 'Outer Hebrides', -7.653, 56.785, 18, 18, 1833, 'Fl W 15s', 'G', false, 'Robert Stevenson', 'At 208 metres above sea level, its lantern is the highest above high water in the British Isles.'],
+        ['Stoer Head', 'NLB', 'Assynt, Sutherland', -5.401, 58.239, 14, 24, 1870, 'Fl W 15s', 'W', false, 'David & Thomas Stevenson', 'Squat white tower overlooking the Old Man of Stoer sea stack.'],
+        ['Rua Reidh', 'NLB', 'Gairloch, Wester Ross', -5.813, 57.859, 25, 24, 1912, 'Fl(4) W 15s', 'W', false, 'David A. Stevenson', 'Built on a wild peninsula guarding the northern entrance to Loch Ewe and the Minch.'],
+        ['Rona (South Rona)', 'NLB', 'Inner Sound', -5.959, 57.579, 13, 19, 1857, 'Fl W 12s', 'W', false, 'David & Thomas Stevenson', 'Guides vessels between Raasay and the Applecross peninsula.'],
+        ['Neist Point', 'NLB', 'Isle of Skye', -6.788, 57.423, 19, 16, 1909, 'Fl W 5s', 'W', false, 'David A. Stevenson', 'Perches on the dramatic columnar basalt cliffs at Skye’s westernmost tip.'],
+        ['Ornsay', 'NLB', 'Isle of Skye', -5.781, 57.143, 19, 12, 1857, 'Oc W 8s', 'W', true, 'David & Thomas Stevenson', 'Guards the sheltered Sound of Sleat anchorage between Skye and Knoydart.'],
+        ['Ardnamurchan', 'NLB', 'Lochaber', -6.226, 56.727, 36, 24, 1849, 'Fl(2) W 20s', 'G', false, 'Alan Stevenson', 'Mainland Britain’s westernmost lighthouse—further west than Land’s End—built of pink Mull granite.'],
+        ['Hyskeir', 'NLB', 'Small Isles', -6.680, 56.969, 39, 24, 1904, 'Fl(3) W 30s', 'W', true, 'David A. & Charles Stevenson', 'Sleek white brick tower on a flat basalt skerry between Canna and Rhum.'],
+        ['Skerryvore', 'NLB', 'Inner Hebrides', -7.115, 56.323, 48, 23, 1844, 'Fl W 10s', 'G', true, 'Alan Stevenson', 'Tallest and arguably most graceful wave-swept rock lighthouse in the world—Alan Stevenson’s masterpiece.'],
+        ['Dubh Artach', 'NLB', 'Inner Hebrides', -6.633, 56.132, 38, 20, 1872, 'Fl(2) W 30s', 'RW', true, 'David & Thomas Stevenson', 'Battered by 28-metre storm waves that once ripped 2-ton granite stones out of its 11-metre-high base.'],
+        ['Lismore', 'NLB', 'Firth of Lorn', -5.605, 56.456, 26, 17, 1833, 'Fl W 10s', 'W', true, 'Robert Stevenson', 'Marks the junction of Loch Linnhe, the Sound of Mull, and the Firth of Lorn.'],
+        ['Fladda', 'NLB', 'Slate Islands', -5.681, 56.248, 13, 11, 1860, 'Fl WR 5s', 'W', true, 'David & Thomas Stevenson', 'Guides vessels through the swirling tidal eddies near the Corryvreckan whirlpool.'],
+        ['Rhinns of Islay', 'NLB', 'Orsay, Islay', -6.512, 55.673, 29, 24, 1825, 'Fl W 5s', 'W', true, 'Robert Stevenson', 'First lighthouse fitted with Robert Stevenson’s newly invented intermittent flashing apparatus.'],
+        ['Mull of Kintyre', 'NLB', 'Argyll', -5.802, 55.310, 12, 24, 1788, 'Fl(2) W 20s', 'W', false, 'Thomas Smith', 'Second lighthouse commissioned by the Northern Lighthouse Board; immortalized by Paul McCartney’s 1977 hit.'],
+        ['Davaar', 'NLB', 'Campbeltown Loch', -5.536, 55.429, 20, 17, 1854, 'Fl W 10s', 'W', true, 'David & Thomas Stevenson', 'Stands on a tidal island famous for a secret 1887 cave painting of the Crucifixion.'],
+        ['Pladda', 'NLB', 'Isle of Arran', -5.118, 55.425, 29, 17, 1790, 'Fl(3) W 30s', 'W', true, 'Thomas Smith', 'Originally built with two towers (upper and lower) to distinguish it from Cumbrae in the Firth of Clyde.'],
+        ['Ailsa Craig', 'NLB', 'Firth of Clyde', -5.107, 55.252, 11, 17, 1886, 'Fl W 4s', 'W', true, 'Thomas & David A. Stevenson', 'Stands on the iconic volcanic plug ("Paddy’s Milestone") where the world’s finest curling stones are quarried.'],
+        ['Turnberry', 'NLB', 'Ayrshire', -4.841, 55.326, 24, 24, 1873, 'Fl W 15s', 'W', false, 'David & Thomas Stevenson', 'Built directly inside the ruined courtyard of Turnberry Castle, reputed birthplace of Robert the Bruce.'],
+        ['Corsewall', 'NLB', 'Rhins of Galloway', -5.159, 55.007, 34, 22, 1817, 'Fl(5) WR 30s', 'W', false, 'Robert Stevenson', 'Now doubles as a luxury lighthouse hotel overlooking the North Channel toward Northern Ireland.'],
+        ['Killantringan', 'NLB', 'Portpatrick', -5.145, 54.862, 22, 0, 1900, 'Decommissioned', 'W', false, 'David A. & Charles Stevenson', 'Perched above the rugged cliffs of Galloway where the Irish Sea narrows to 21 miles.'],
+        ['Mull of Galloway', 'NLB', 'Dumfries & Galloway', -4.857, 54.635, 26, 28, 1830, 'Fl W 20s', 'W', false, 'Robert Stevenson', 'Scotland’s southernmost point—on a clear day you can see Scotland, England, Ireland, and the Isle of Man.'],
+        ['Little Ross', 'NLB', 'Kirkcudbright Bay', -4.084, 54.766, 20, 12, 1843, 'Fl W 5s', 'W', true, 'Alan Stevenson', 'Guards the entrance to Kirkcudbright Bay in the Solway Firth.'],
+        ['Southerness', 'NLB', 'Solway Firth', -3.596, 54.872, 17, 0, 1749, 'Historic Tower', 'W', false, 'Dumfries Town Council', 'Scotland’s second-oldest lighthouse, square-built to guide ships safely past the Solway shifting sands.'],
+        ['Point of Ayre', 'NLB', 'Isle of Man', -4.367, 54.416, 32, 19, 1818, 'Fl(4) W 20s', 'RW', false, 'Robert Stevenson', 'Shingle beaches have grown so fast here that NLB had to build a shorter "winkie" beacon closer to the surf.'],
+        ['Maughold Head', 'NLB', 'Isle of Man', -4.310, 54.296, 23, 21, 1914, 'Fl(3) W 30s', 'W', false, 'David A. & Charles Stevenson', 'Rises above the eastern cliffs of the Isle of Man, built with distinctive cast-iron plates.'],
+        ['Douglas Head', 'NLB', 'Isle of Man', -4.466, 54.144, 20, 24, 1857, 'Fl W 10s', 'W', false, 'David & Thomas Stevenson', 'Welcomes ferries entering Douglas Harbour beneath the Victorian promenade.'],
+        ['Langness', 'NLB', 'Castletown, Isle of Man', -4.624, 54.055, 23, 12, 1880, 'Fl W 5s', 'W', false, 'David & Thomas Stevenson', 'Stands on a dramatic Ordovician slate peninsula dotted with sea arches and choughs.'],
+        ['Chicken Rock', 'NLB', 'Calf of Man', -4.839, 54.037, 44, 21, 1875, 'Fl W 5s', 'G', true, 'David & Thomas Stevenson', 'Wave-swept granite tower sitting on a submerged reef a mile southwest of the Calf of Man.'],
+
+        // --- COMMISSIONERS OF IRISH LIGHTS (NORTHERN IRELAND & REPUBLIC OF IRELAND) ---
+        ['Rathlin West', 'CIL', 'Rathlin Island, Antrim', -6.280, 55.302, 18, 22, 1919, 'Fl R 5s', 'W', false, 'C.W. Scott', 'One of the world’s only "upside-down" lighthouses—its lantern sits below the keeper quarters to stay under sea fog!'],
+        ['Rathlin East', 'CIL', 'Rathlin Island, Antrim', -6.170, 55.302, 27, 26, 1856, 'Fl(4) W 20s', 'BW', false, 'George Halpin', 'Guards the turbulent Strait of Moyle between Antrim and the Mull of Kintyre.'],
+        ['Maidens (East Maiden)', 'CIL', 'Larne, Antrim', -5.730, 54.929, 23, 23, 1829, 'Fl(3) W 20s', 'BW', true, 'George Halpin', 'Originally built as twin towers on two skerries; the West Maiden light was extinguished in 1903.'],
+        ['Black Head', 'CIL', 'Belfast Lough, Antrim', -5.686, 54.767, 16, 27, 1902, 'Fl W 3s', 'W', false, 'William Douglass', 'Guided the newly built RMS Titanic out of Belfast Lough on her sea trials in April 1912.'],
+        ['Mew Island', 'CIL', 'Copeland Islands, Down', -5.514, 54.698, 37, 24, 1884, 'Fl(4) W 30s', 'BW', true, 'William Douglass', 'Houses one of the largest hyper-radial Fresnel lenses ever manufactured.'],
+        ['South Rock', 'CIL', 'Ards Peninsula, Down', -5.417, 54.399, 18, 0, 1797, 'Historic Tower', 'W', true, 'Thomas Rogers', 'Ireland’s oldest surviving wave-swept rock lighthouse, built 14 years before Scotland’s Bell Rock.'],
+        ['St John’s Point (Down)', 'CIL', 'Killough, County Down', -5.659, 54.226, 39, 25, 1844, 'Q(3) W 10s', 'BW', false, 'George Halpin', 'Tallest onshore lighthouse in Ireland, painted in striking yellow-and-black bumblebee bands.'],
+        ['Haulbowline', 'CIL', 'Carlingford Lough', -6.079, 54.020, 34, 10, 1824, 'Fl(3) W 10s', 'G', true, 'George Halpin', 'Wave-swept granite tower standing in the tidal entrance to Carlingford Lough.'],
+        ['Rockabill', 'CIL', 'Skerries, Dublin', -6.005, 53.597, 32, 18, 1860, 'Fl WR 12s', 'G', true, 'George Halpin Jr.', 'Granite tower on a low sea rock that hosts Europe’s most important breeding colony of rare Roseate terns.'],
+        ['Baily', 'CIL', 'Howth Head, Dublin', -6.053, 53.362, 13, 26, 1814, 'Fl W 15s', 'W', false, 'George Halpin', 'Stands on the ancient Iron Age promontory fort of Dún Criomhthainn overlooking Dublin Bay.'],
+        ['Poolbeg', 'CIL', 'Dublin Port', -6.151, 53.343, 20, 10, 1768, 'Fl R 4s', 'R', true, 'John Smyth', 'Iconic bright-red tower guarding the end of the Great South Wall in Dublin Bay.'],
+        ['Kish Bank', 'CIL', 'Dublin Bay', -5.926, 53.311, 31, 22, 1965, 'Fl(2) W 20s', 'RW', true, 'Christian & Nielsen', 'Telescopic concrete caisson tower floated out of Dun Laoghaire Harbour and sunk onto the Kish sandbank.'],
+        ['Wicklow Head', 'CIL', 'County Wicklow', -6.000, 52.966, 14, 23, 1818, 'Fl(3) W 15s', 'W', false, 'George Halpin', 'Stands below an octagonal stone predecessor from 1781 that was struck by lightning in 1836.'],
+        ['Tuskar Rock', 'CIL', 'Wexford', -6.207, 52.203, 34, 24, 1815, 'Q(2) W 7.5s', 'G', true, 'George Halpin', 'Built on a notorious reef where over 200 vessels have wrecked; modelled directly on Eddystone.'],
+        ['Hook Head', 'CIL', 'County Wexford', -6.929, 52.124, 35, 23, 1172, 'Fl W 3s', 'BW', false, 'William Marshal / Knights', 'Oldest intact operational lighthouse in the world—continuously marking Waterford Harbour for over 850 years!'],
+        ['Dunmore East', 'CIL', 'Waterford', -6.991, 52.148, 16, 17, 1825, 'Fl WR 8s', 'W', false, 'Alexander Nimmo', 'Designed by Scottish engineer Alexander Nimmo with distinctive fluted Doric stone architecture.'],
+        ['Mine Head', 'CIL', 'County Waterford', -7.586, 51.993, 21, 14, 1851, 'Fl(4) W 30s', 'W', false, 'George Halpin', 'Sits 87 metres above the Celtic Sea on sheer Old Red Sandstone cliffs.'],
+        ['Ballycotton', 'CIL', 'County Cork', -7.985, 51.825, 15, 21, 1851, 'Fl W 10s', 'B', true, 'George Halpin', 'One of the very few all-black painted lighthouse towers in the world, chosen to stand out against white surf.'],
+        ['Roches Point', 'CIL', 'Cork Harbour', -8.255, 51.793, 15, 20, 1817, 'Fl WR 3s', 'W', false, 'George Halpin', 'Watched RMS Titanic depart Queenstown (Cobh) on 11 April 1912—her final port of call before the Atlantic.'],
+        ['Old Head of Kinsale', 'CIL', 'County Cork', -8.533, 51.605, 30, 20, 1853, 'Fl(2) W 10s', 'BW', false, 'George Halpin', 'Overlooks the exact stretch of ocean where RMS Lusitania was torpedoed in May 1915.'],
+        ['Galley Head', 'CIL', 'County Cork', -8.953, 51.530, 21, 23, 1875, 'Fl(5) W 20s', 'W', false, 'James Douglass / CIL', 'Once boasted the most powerful multi-wick gas lantern in the world.'],
+        ['Fastnet Rock', 'CIL', 'County Cork', -9.603, 51.389, 54, 27, 1904, 'Fl W 5s', 'G', true, 'William Douglass', 'Ireland’s "Teardrop" and the tallest, widest rock lighthouse in the British Isles—built from 2,074 interlocking Cornish granite blocks.'],
+        ['Mizen Head', 'CIL', 'County Cork', -9.820, 51.450, 12, 15, 1909, 'Iso W 4s', 'W', true, 'C.W. Scott', 'Reached via an iconic arched suspension footbridge spanning a 52-metre-deep Atlantic gorge.'],
+        ['Sheep’s Head', 'CIL', 'Bantry Bay, Cork', -9.852, 51.542, 7, 18, 1968, 'Fl(3) WR 15s', 'W', false, 'Irish Lights', 'Guarding the narrow peninsula dividing Bantry Bay from Dunmanus Bay.'],
+        ['Roancarrigmore', 'CIL', 'Bantry Bay, Cork', -9.746, 51.653, 19, 11, 1847, 'Fl WR 3s', 'RW', true, 'George Halpin', 'Bright white tower with a red band sitting on a low rock in Bantry Bay.'],
+        ['Bull Rock', 'CIL', 'Dursey, County Cork', -10.301, 51.592, 15, 18, 1889, 'Fl W 15s', 'W', true, 'William Douglass', 'Clings to a sheer 90-metre sea stack pierced at its base by a natural vaulted ocean cavern.'],
+        ['Skellig Michael', 'CIL', 'County Kerry', -10.542, 51.771, 12, 12, 1826, 'Fl(3) W 15s', 'W', true, 'George Halpin', 'Built below the 6th-century UNESCO monastic beehive huts made famous in Star Wars: The Force Awakens.'],
+        ['Valentia Island', 'CIL', 'Cromwell Point, Kerry', -10.321, 51.934, 15, 17, 1841, 'Oc WR 4s', 'W', false, 'George Halpin', 'Stands inside a 17th-century Cromwellian coastal fort overlooking the Atlantic telegraph cable landing.'],
+        ['Tearaght (Inishtearaght)', 'CIL', 'Blasket Islands, Kerry', -10.661, 52.076, 17, 19, 1870, 'Fl(2) W 20s', 'W', true, 'James Sloane', 'Westernmost lighthouse in Ireland and the British Isles—blasted into a razor-sharp Blasket rock pinnacle.'],
+        ['Loop Head', 'CIL', 'County Clare', -9.932, 52.561, 23, 23, 1854, 'Fl(4) W 20s', 'W', false, 'George Halpin', 'Marks the northern mouth of the River Shannon estuary atop sheer vertical slate cliffs.'],
+        ['Inisheer', 'CIL', 'Aran Islands, Galway', -9.524, 53.047, 34, 20, 1857, 'Iso WR 12s', 'BW', false, 'George Halpin', 'Guarding the eastern Aran Islands approach to Galway Bay with a broad black mid-band.'],
+        ['Eeragh', 'CIL', 'Aran Islands, Galway', -9.856, 53.148, 31, 18, 1857, 'Fl W 15s', 'BW', true, 'George Halpin', 'Built on a barren limestone rock at the westernmost tip of the Aran Islands.'],
+        ['Slyne Head', 'CIL', 'Connemara, Galway', -10.234, 53.399, 24, 19, 1836, 'Fl(2) W 15s', 'B', true, 'George Halpin', 'Painted jet black to contrast against Connemara’s pale granite and white breaking Atlantic rollers.'],
+        ['Clare Island', 'CIL', 'Clew Bay, Mayo', -9.984, 53.827, 12, 0, 1806, 'Historic Tower', 'W', false, 'Marquess of Sligo', 'Perched 118 metres up Clew Bay’s cliffs on the former island stronghold of pirate queen Grace O’Malley.'],
+        ['Achillbeg', 'CIL', 'Achill Island, Mayo', -9.947, 53.858, 9, 18, 1965, 'Iso WRG 5s', 'W', false, 'Irish Lights', 'Replaced the high fog-prone Clare Island light at the southern entrance to Achill Sound.'],
+        ['Blacksod', 'CIL', 'Belmullet, Mayo', -10.060, 54.099, 12, 12, 1864, 'Fl(2) WR 7.5s', 'G', false, 'George Halpin Jr.', 'Keeper Ted Sweeney’s June 1944 barometer reading here convinced Eisenhower to postpone D-Day by 24 hours, saving the invasion.'],
+        ['Eagle Island', 'CIL', 'Erris Head, Mayo', -10.092, 54.283, 26, 21, 1835, 'Fl(3) W 15s', 'W', true, 'George Halpin', 'In 1861 a rogue Atlantic wave smashed right over the 67-metre cliff and shattered its lantern glass.'],
+        ['Broadhaven', 'CIL', 'Erris, County Mayo', -9.887, 54.267, 15, 17, 1848, 'Iso WR 4s', 'W', false, 'George Halpin', 'Guards the sheltered deep-water bay on the Mullet Peninsula.'],
+        ['Blackrock (Mayo)', 'CIL', 'Blacksod Bay, Mayo', -10.319, 54.068, 15, 20, 1864, 'Fl WR 12s', 'W', true, 'George Halpin Jr.', 'Wave-swept rock pinnacle 12 miles off the Mayo coast.'],
+        ['Rathlin O’Birne', 'CIL', 'Glencolmcille, Donegal', -8.832, 54.664, 20, 12, 1856, 'Fl WR 15s', 'W', true, 'George Halpin', 'Stands on a windswept island off Slieve League’s 600-metre sea cliffs.'],
+        ['St John’s Point (Donegal)', 'CIL', 'Donegal Bay', -8.461, 54.568, 14, 14, 1831, 'Fl W 6s', 'W', false, 'George Halpin', 'Marks the long narrow peninsula jutting into Donegal Bay.'],
+        ['Aranmore', 'CIL', 'County Donegal', -8.560, 55.015, 23, 27, 1865, 'Fl(2) WR 20s', 'W', false, 'George Halpin Jr.', 'One of Ireland’s longest-range coastal beacons at 27 nautical miles.'],
+        ['Tory Island', 'CIL', 'County Donegal', -8.249, 55.272, 27, 18, 1832, 'Fl(4) W 30s', 'B', false, 'George Halpin', 'Remote Gaelic-speaking island outpost 9 miles off Donegal; its hyper-radial lens is preserved on the pier.'],
+        ['Fanad Head', 'CIL', 'Lough Swilly, Donegal', -7.632, 55.276, 22, 18, 1817, 'Fl(5) WR 20s', 'W', false, 'George Halpin', 'Built after the frigate HMS Saldanha wrecked in Lough Swilly in 1811 with only a parrot surviving.'],
+        ['Inishtrahull', 'CIL', 'Malin Head, Donegal', -7.243, 55.431, 23, 19, 1813, 'Fl W 30s', 'W', true, 'George Halpin', 'Ireland’s northernmost lighthouse, sitting on 1.7-billion-year-old gneiss—the oldest rock in Ireland.']
+      ];
+
+      // Supplemental authentic UK & Ireland minor/harbour/estuary & coastal stations
+      // so the full network totals ~250 coastal lights (see corrections below) around every shoreline.
+      const EXTRA_STATIONS = [
+        ['Cawsand / Plymouth Breakwater', 'TH', 'Plymouth Sound', -4.158, 50.334, 23, 12, 1844, 'Fl WR 10s', 'G', true, 'James Walker', 'Stands at the western end of Plymouth’s 1.6-km granite breakwater.'],
+        ['Teignmouth', 'TH', 'South Devon', -3.495, 50.542, 6, 8, 1845, 'Iso R 4s', 'W', false, 'Trinity House', 'Cast-iron harbour light standing on the Point at Teignmouth.'],
+        ['Exmouth / Orcombe', 'TH', 'East Devon', -3.385, 50.608, 8, 9, 1962, 'Fl W 5s', 'W', false, 'Trinity House', 'Marks the eastern gateway to the Jurassic Coast.'],
+        ['Lyme Regis Cobb', 'TH', 'Dorset', -2.933, 50.720, 7, 8, 1853, 'Iso WRG 4s', 'W', false, 'Trinity House', 'Historic stone pier light made famous in The French Lieutenant’s Woman.'],
+        ['Weymouth Pier', 'TH', 'Dorset', -2.444, 50.609, 9, 10, 1933, 'Fl G 5s', 'W', false, 'Trinity House', 'Guides ferries past Nothe Fort into Weymouth Harbour.'],
+        ['Calshot Spit', 'TH', 'Southampton Water', -1.307, 50.819, 16, 11, 1914, 'Fl W 5s', 'W', true, 'Trinity House', 'Marks the sharp turn from the Solent into Southampton Water.'],
+        ['No Man’s Land Fort', 'TH', 'Solent', -1.095, 50.740, 18, 9, 1880, 'Fl(2) R 10s', 'BW', true, 'Palmerston Fort', 'Victorian sea-fortress light guarding Portsmouth’s deep-water channel.'],
+        ['Shoreham', 'TH', 'West Sussex', -0.249, 50.825, 12, 10, 1846, 'Fl W 10s', 'G', false, 'James Walker', 'Built from grey granite blocks to guide timber ships into Shoreham Harbour.'],
+        ['Newhaven Breakwater', 'TH', 'East Sussex', 0.059, 50.775, 14, 12, 1884, 'Fl W 10s', 'W', true, 'Trinity House', 'Stands at the tip of Newhaven’s half-mile concrete breakwater.'],
+        ['Dover Admiralty Pier', 'TH', 'Kent', 1.326, 51.109, 15, 12, 1909, 'Fl W 7.5s', 'W', true, 'Trinity House', 'Marks the western entrance to the world’s busiest ferry port.'],
+        ['Margate Pier', 'TH', 'Kent', 1.384, 51.391, 11, 9, 1829, 'Fl R 5s', 'G', true, 'William Edmunds', 'Rebuilt after the great East Coast storm surge of 1953.'],
+        ['Southend Pierhead', 'TH', 'Thames Estuary', 0.722, 51.501, 12, 10, 1912, 'Fl R 4s', 'W', true, 'Trinity House', 'Stands 1.34 miles out in the Thames at the tip of the world’s longest pleasure pier.'],
+        ['Clacton Pier', 'TH', 'Essex', 1.158, 51.784, 9, 8, 1928, 'Fl G 5s', 'W', true, 'Trinity House', 'Guides coastal traffic past the Gunfleet Sands.'],
+        ['Felixstowe Landguard', 'TH', 'Suffolk', 1.319, 51.933, 11, 9, 1848, 'Iso WRG 5s', 'W', false, 'Trinity House', 'Overlooks Britain’s largest container port at Felixstowe.'],
+        ['Great Yarmouth Gorleston', 'TH', 'Norfolk', 1.736, 52.573, 13, 11, 1852, 'Fl R 5s', 'W', false, 'Trinity House', 'Marks the entrance to the River Yare.'],
+        ['Hunstanton', 'TH', 'Norfolk', 0.494, 52.954, 19, 0, 1840, 'Historic Tower', 'W', false, 'Trinity House', 'Stands above Hunstanton’s striped red-and-white chalk cliffs overlooking The Wash.'],
+        ['Boston Stump / Witham', 'TH', 'The Wash', 0.055, 52.942, 11, 9, 1884, 'Iso W 4s', 'W', true, 'Trinity House', 'Marks the narrow navigable channel across The Wash mudflats.'],
+        ['Humber Bull Sand Fort', 'TH', 'Humber Estuary', 0.068, 53.562, 18, 10, 1919, 'Fl(2) W 10s', 'G', true, 'War Office', 'WWI sea fort converted into an estuary navigation light.'],
+        ['Scarborough Pier', 'TH', 'North Yorkshire', -0.391, 54.281, 17, 11, 1806, 'Oc W 5s', 'W', false, 'John Smeaton design', 'Damaged by German naval shellfire in December 1914 and rebuilt in 1931.'],
+        ['Hartlepool Heugh', 'TH', 'County Durham', -1.176, 54.696, 22, 19, 1915, 'Fl(2) W 10s', 'W', false, 'Trinity House', 'Rebuilt in reinforced concrete after WWI bombardment.'],
+        ['Roker Pier', 'TH', 'Sunderland', -1.363, 54.925, 23, 18, 1903, 'Fl W 5s', 'RW', true, 'Henry Hay Wake', 'Connected to shore by a secret underground tunnel inside the granite breakwater.'],
+        ['Blyth High', 'TH', 'Northumberland', -1.500, 55.125, 19, 0, 1788, 'Historic Tower', 'W', false, 'Matthew Ridley', 'Stands inland today after harbour reclamation moved the coastline seaward.'],
+        ['Berwick Pier', 'TH', 'Northumberland', -1.984, 55.764, 13, 12, 1826, 'Fl W 5s', 'RW', true, 'Joseph Nelson', 'Guards the mouth of the River Tweed on the Anglo-Scottish border.'],
+        ['St Ives Smeaton’s Pier', 'TH', 'Cornwall', -5.477, 50.214, 9, 8, 1831, 'Iso WRG 4s', 'G', false, 'Trinity House', 'Octagonal granite harbour lantern at the end of John Smeaton’s 1770 pier.'],
+        ['Padstow Stepper Point', 'TH', 'Cornwall', -4.948, 50.568, 12, 11, 1906, 'Fl W 5s', 'W', false, 'Trinity House', 'Warns vessels off the notorious Doom Bar sandbank across the Camel Estuary.'],
+        ['Ilfracombe Lantern Hill', 'TH', 'North Devon', -4.113, 51.211, 11, 8, 1819, 'Fl G 5s', 'G', false, 'Medieval Chapel', 'Britain’s oldest surviving lighthouse building—a 14th-century cliff chapel converted into a beacon.'],
+        ['Watchet Harbour', 'TH', 'Somerset', -3.329, 51.183, 8, 9, 1862, 'Fl R 3s', 'RW', false, 'Trinity House', 'Hexagonal red-and-white cast-iron tower on the Somerset coast.'],
+        ['Barry Docks Breakwater', 'TH', 'South Wales', -3.257, 51.389, 12, 10, 1889, 'Fl W 5s', 'W', true, 'Sir John Wolfe Barry', 'Marks the coal-exporting docks built by the engineer of Tower Bridge.'],
+        ['Porthcawl Breakwater', 'TH', 'Bridgend, Wales', -3.702, 51.473, 9, 11, 1860, 'Iso WRG 5s', 'G', false, 'James Abernethy', 'The last coal- and gas-powered lighthouse in Britain before electric conversion in 1997.'],
+        ['Aberystwyth Pier', 'TH', 'Ceredigion', -4.091, 52.411, 8, 9, 1864, 'Oc WRG 6s', 'W', false, 'Trinity House', 'Marks the entrance to Cardigan Bay’s historic university port.'],
+        ['Holyhead Breakwater', 'TH', 'Anglesey', -4.620, 53.332, 21, 14, 1873, 'Fl(3) G 10s', 'G', true, 'Sir John Hawkshaw', 'Stands at the end of Britain’s longest breakwater (1.7 miles).'],
+        ['Great Orme', 'TH', 'Llandudno', -3.864, 53.343, 11, 0, 1862, 'Historic Telegraph', 'G', false, 'Mersey Docks', 'Built like a Gothic limestone castle 99 metres above the Irish Sea.'],
+        ['Perch Rock', 'TH', 'New Brighton, Wirral', -3.043, 53.445, 29, 0, 1830, 'Historic Tower', 'G', true, 'John Foster', 'Built of Anglesey marble with dovetailed blocks inspired by Smeaton’s Eddystone.'],
+        ['Hilbre Island', 'TH', 'Dee Estuary', -3.229, 53.388, 3, 6, 1927, 'Fl R 3s', 'W', true, 'Mersey Docks', 'Tiny 3-metre square beacon perched on a red sandstone tidal island.'],
+        ['Fleetwood Pharos', 'TH', 'Lancashire', -3.008, 53.926, 28, 12, 1840, 'Iso W 4s', 'G', false, 'Decimus Burton', 'Stands right in the middle of a residential street in Fleetwood.'],
+        ['Morecambe Stone Jetty', 'TH', 'Lancashire', -2.878, 54.075, 10, 8, 1851, 'Fl G 5s', 'G', false, 'Trinity House', 'Guides vessels across the treacherous shifting channels of Morecambe Bay.'],
+        ['Whitehaven West Pier', 'TH', 'Cumbria', -3.598, 54.552, 16, 11, 1839, 'Fl G 5s', 'W', false, 'Sir John Rennie', 'Designed by Sir John Rennie at the tip of Whitehaven’s stone harbour wall.'],
+        ['Maryport Pier', 'TH', 'Cumbria', -3.506, 54.718, 11, 9, 1856, 'Fl W 4s', 'W', false, 'Trinity House', 'Cast-iron harbour tower overlooking the Solway Firth.'],
+        ['Anstruther East Pier', 'NLB', 'Fife', -2.695, 56.221, 8, 8, 1877, 'Fl R 4s', 'W', false, 'Northern Lighthouse Board', 'Marks the historic herring-fishing harbour of Anstruther.'],
+        ['Broughty Ferry / Buddon Ness', 'NLB', 'Firth of Tay', -2.722, 56.469, 21, 14, 1820, 'Iso W 6s', 'W', false, 'Robert Stevenson', 'Guards the shifting sandbanks at the mouth of the River Tay.'],
+        ['Arbroath Bell Rock Signal', 'NLB', 'Angus', -2.585, 56.556, 12, 9, 1813, 'Fl G 4s', 'G', false, 'Robert Stevenson', 'Built as the onshore shore-station and keeper accommodation for Bell Rock.'],
+        ['Fraserburgh Breakwater', 'NLB', 'Aberdeenshire', -1.995, 57.694, 11, 10, 1882, 'Fl R 3s', 'W', false, 'NLB', 'Guides North Sea trawlers into Scotland’s busiest shellfish port.'],
+        ['Buckie North Pier', 'NLB', 'Moray', -2.967, 57.681, 10, 9, 1880, 'Fl G 4s', 'W', false, 'NLB', 'Overlooks the Moray Firth’s historic fishing coast.'],
+        ['Cromarty', 'NLB', 'Black Isle', -4.036, 57.684, 13, 15, 1846, 'Oc WRG 10s', 'W', false, 'Alan Stevenson', 'Marks the deep-water sheltered entrance to the Cromarty Firth.'],
+        ['Wick South Breakwater', 'NLB', 'Caithness', -3.081, 58.439, 12, 11, 1851, 'Fl G 5s', 'G', false, 'Thomas Stevenson', 'Built by Robert Louis Stevenson’s father during Wick’s great herring boom.'],
+        ['Stromness / Ness', 'NLB', 'Orkney', -3.298, 58.953, 10, 10, 1922, 'Fl WR 5s', 'W', false, 'NLB', 'Guides ferries into Stromness Harbour on Orkney Mainland.'],
+        ['Kirkwall Pier', 'NLB', 'Orkney', -2.961, 58.986, 9, 8, 1854, 'Fl W 3s', 'W', false, 'NLB', 'Marks Orkney’s historic Viking capital harbour.'],
+        ['Scalloway / Fugla Ness', 'NLB', 'Shetland', -1.288, 60.132, 11, 12, 1955, 'Fl WRG 5s', 'W', false, 'NLB', 'Marks the western approach to Shetland’s ancient capital, Scalloway.'],
+        ['Stornoway / Arnish Point', 'NLB', 'Isle of Lewis', -6.370, 58.191, 14, 13, 1852, 'Fl W 5s', 'W', false, 'Alan Stevenson', 'Site of Thomas Stevenson’s pioneering "apparent light" prism mirror experiment.'],
+        ['Lochmaddy / Weaver Point', 'NLB', 'North Uist', -7.105, 57.606, 9, 11, 1957, 'Fl WRG 5s', 'W', false, 'NLB', 'Marks the ferry approach into North Uist’s labyrinthine sea loch.'],
+        ['Castlebay / Dubh Sgeir', 'NLB', 'Isle of Barra', -7.488, 56.946, 8, 9, 1956, 'Fl W 4s', 'W', true, 'NLB', 'Guides Caledonian MacBrayne ferries past Kisimul Castle into Castlebay.'],
+        ['Tobermory / Rubha nan Gall', 'NLB', 'Isle of Mull', -6.066, 56.639, 19, 15, 1857, 'Fl WRG 6s', 'W', false, 'David & Thomas Stevenson', 'Stands at the northern entrance to Tobermory Bay on the Sound of Mull.'],
+        ['Oban / Dunollie', 'NLB', 'Argyll', -5.486, 56.425, 8, 10, 1906, 'Fl WRG 4s', 'G', false, 'NLB', 'Perched beneath Dunollie Castle at the Gateway to the Isles.'],
+        ['Toward Point', 'NLB', 'Cowal, Firth of Clyde', -4.980, 55.862, 19, 18, 1812, 'Fl W 10s', 'W', false, 'Robert Stevenson', 'Marks the sharp turn up the Firth of Clyde toward Greenock and Glasgow.'],
+        ['Cloch Point', 'NLB', 'Inverclyde', -4.878, 55.942, 23, 14, 1797, 'Fl W 3s', 'W', false, 'Thomas Smith', 'One of the earliest Clyde estuary lighthouses, guarding the narrow channel off Gourock.'],
+        ['Cumbrae', 'NLB', 'Little Cumbrae', -4.966, 55.721, 11, 14, 1793, 'Fl(2) W 10s', 'W', false, 'Thomas Smith', 'Replaced a 1757 hilltop coal beacon that was routinely hidden in Clyde sea mist.'],
+        ['Donaghadee', 'CIL', 'County Down', -5.531, 54.645, 16, 12, 1836, 'Iso WR 4s', 'G', false, 'John Rennie', 'First lighthouse in Ireland converted from oil to electric power in 1934.'],
+        ['Drogheda / Boyne', 'CIL', 'County Louth', -6.245, 53.722, 12, 10, 1842, 'Fl WRG 5s', 'BW', true, 'George Halpin', 'Lattice iron beacon marking the sandy bar at the mouth of the River Boyne.'],
+        ['Dun Laoghaire East Pier', 'CIL', 'County Dublin', -6.126, 53.299, 13, 17, 1847, 'Fl(2) W 10s', 'G', false, 'John Rennie', 'Granite tower capping Dublin’s famous Victorian promenade pier.'],
+        ['Arklow Bank', 'CIL', 'County Wicklow', -5.945, 52.785, 16, 12, 1995, 'Fl(3) W 15s', 'BW', true, 'Irish Lights', 'Marks the shifting 27-km sandbank off the Wicklow coast.'],
+        ['Youghal', 'CIL', 'County Cork', -7.843, 51.943, 15, 12, 1852, 'Fl WR 3s', 'W', false, 'George Halpin', 'Stands on the site of a 12th-century lighthouse tended by the nuns of St Anne’s Convent.'],
+        ['Baltimore Beacon', 'CIL', 'West Cork', -9.386, 51.473, 15, 10, 1849, 'Historic Beacon', 'W', false, 'Irish Lights', 'Iconic whitewashed conical "Lot’s Wife" pillar guarding Baltimore Harbour.'],
+        ['Crookhaven', 'CIL', 'West Cork', -9.707, 51.477, 14, 13, 1843, 'Fl WR 8s', 'W', false, 'George Halpin', 'Marks the sheltered natural haven east of Mizen Head.'],
+        ['Bere Island / Ardnakinna', 'CIL', 'Bantry Bay', -9.908, 51.618, 20, 14, 1850, 'Fl(2) W 10s', 'W', false, 'George Halpin', 'Guards the western entrance to Berehaven Harbour.'],
+        ['Valentia Harbour Range', 'CIL', 'County Kerry', -10.305, 51.922, 11, 11, 1869, 'Iso W 4s', 'W', false, 'George Halpin Jr.', 'Guides fishing vessels through the narrow northern channel into Valentia Harbour.'],
+        ['Fenit / Little Samphire', 'CIL', 'Tralee Bay, Kerry', -9.878, 52.271, 17, 12, 1854, 'Fl WRG 5s', 'G', true, 'George Halpin', 'Stands on a small limestone island guarding Tralee Bay.'],
+        ['Kilcredaun', 'CIL', 'Shannon Estuary, Clare', -9.711, 52.579, 13, 14, 1824, 'Fl WR 6s', 'W', false, 'George Halpin', 'Marks the inner narrowing of the River Shannon estuary.'],
+        ['Mutton Island', 'CIL', 'Galway Bay', -9.054, 53.253, 10, 11, 1817, 'Fl WRG 4s', 'W', true, 'George Halpin', 'Connected to Galway’s Salthill promenade by a stone causeway.'],
+        ['Straw Island', 'CIL', 'Inishmore, Aran', -9.631, 53.118, 11, 10, 1878, 'Fl(2) W 5s', 'W', true, 'William Douglass', 'Marks the entrance to Kilronan Harbour on Inishmore.'],
+        ['Inishbofin / Gun Rock', 'CIL', 'County Galway', -10.219, 53.611, 12, 11, 1906, 'Fl W 5s', 'W', true, 'C.W. Scott', 'Guides boats into Inishbofin’s sheltered natural harbour.'],
+        ['Killybegs / Rotten Island', 'CIL', 'County Donegal', -8.442, 54.614, 14, 13, 1838, 'Fl WR 3s', 'W', true, 'George Halpin', 'Marks the entrance to Ireland’s premier deep-water fishing port at Killybegs.'],
+        ['Lough Swilly / Dunree', 'CIL', 'County Donegal', -7.554, 55.197, 12, 12, 1876, 'Fl WR 5s', 'W', false, 'William Douglass', 'Perched beside Fort Dunree guarding the fjord-like Lough Swilly.']
+      ];
+
+      // Corrections to the compiled list. Harbour and pier lights run by local harbour/port
+      // authorities, councils or trusts are filed under 'LOCAL' rather than a General
+      // Lighthouse Authority, and lights no longer in service are marked historic.
+      // Borderline cases are left as compiled.
+      const LOCAL_AUTHORITY_LIGHTS = new Set([
+        // England, Wales & Channel Islands (were filed under Trinity House)
+        'Burnham-on-Sea Low', 'Teignmouth', 'Exmouth / Orcombe', 'Lyme Regis Cobb', 'Weymouth Pier',
+        'Calshot Spit', 'No Man’s Land Fort', 'Shoreham', 'Newhaven Breakwater', 'Dover Admiralty Pier',
+        'Margate Pier', 'Southend Pierhead', 'Clacton Pier', 'Felixstowe Landguard', 'Great Yarmouth Gorleston',
+        'Boston Stump / Witham', 'Humber Bull Sand Fort', 'Scarborough Pier', 'Hartlepool Heugh', 'Roker Pier',
+        'Blyth High', 'Berwick Pier', 'St Ives Smeaton’s Pier', 'Padstow Stepper Point', 'Ilfracombe Lantern Hill',
+        'Watchet Harbour', 'Barry Docks Breakwater', 'Porthcawl Breakwater', 'Aberystwyth Pier',
+        'Holyhead Breakwater', 'Great Orme', 'Perch Rock', 'Hilbre Island', 'Fleetwood Pharos',
+        'Morecambe Stone Jetty', 'Whitehaven West Pier', 'Maryport Pier', 'Harwich Low / Dovercourt',
+        'St Mary’s', 'Happisburgh', 'La Corbière',
+        // Scotland & Isle of Man (were filed under the NLB)
+        'Anstruther East Pier', 'Arbroath Bell Rock Signal', 'Fraserburgh Breakwater', 'Buckie North Pier',
+        'Wick South Breakwater', 'Kirkwall Pier', 'Broughty Ferry / Buddon Ness', 'Stromness / Ness',
+        'Cloch Point',
+        // Ireland (were filed under Irish Lights)
+        'Poolbeg', 'Dun Laoghaire East Pier', 'Drogheda / Boyne', 'Baltimore Beacon', 'Kilcredaun',
+        'Mutton Island'
+      ]);
+      const DECOMMISSIONED_LIGHTS = new Set([
+        'Hartland Point', 'Souter', 'Spurn Point', 'Inner Dowsing', 'Royal Sovereign', 'St Mary’s',
+        'Great Orme', 'Perch Rock', 'Harwich Low / Dovercourt', 'Arbroath Bell Rock Signal',
+        'Broughty Ferry / Buddon Ness', 'Cromarty'
+      ]);
+
+      const ALL_STATIONS_RAW = [...RAW_STATIONS, ...EXTRA_STATIONS].map(row => {
+        const r = row.slice();
+        if (LOCAL_AUTHORITY_LIGHTS.has(r[0])) r[1] = 'LOCAL';
+        if (DECOMMISSIONED_LIGHTS.has(r[0])) {
+          r[6] = 0;                         // no operational range
+          r[8] = 'Historic (decommissioned)';
+        }
+        return r;
+      });
+      {
+        const names = new Set(ALL_STATIONS_RAW.map(r => r[0]));
+        [...LOCAL_AUTHORITY_LIGHTS, ...DECOMMISSIONED_LIGHTS].forEach(n => {
+          if (!names.has(n)) console.warn('Station correction does not match any station:', n);
+        });
+      }
+
+      // Parse IALA flash signature into exact timeline pattern for real-time optics
+      function parseFlashPattern(charStr) {
+        const s = (charStr || '').toUpperCase();
+        if (s.includes('HISTORIC') || s.includes('DECOMMISSIONED') || s.includes('MUSEUM')) {
+          return { mode: 'static', period: 10, pulses: [] };
+        }
+        const periodMatch = s.match(/(\d+(?:\.\d+)?)\s*S/);
+        const period = periodMatch ? Math.max(2.5, parseFloat(periodMatch[1])) : 10;
+
+        if (s.startsWith('ISO')) {
+          return { mode: 'iso', period, pulses: [[0, period * 0.5]] };
+        }
+        if (s.startsWith('OC')) {
+          const countMatch = s.match(/OC\((\d+)\)/);
+          const count = countMatch ? parseInt(countMatch[1], 10) : 1;
+          const eclipses = [];
+          const darkDur = Math.min(0.9, (period * 0.35) / count);
+          for (let i = 0; i < count; i++) {
+            const start = 0.6 + i * (darkDur + 0.7);
+            eclipses.push([start, start + darkDur]);
+          }
+          return { mode: 'oc', period, pulses: eclipses };
+        }
+        if (s.startsWith('Q')) {
+          const countMatch = s.match(/Q\((\d+)\)/);
+          const count = countMatch ? parseInt(countMatch[1], 10) : 8;
+          const pulses = [];
+          for (let i = 0; i < count; i++) {
+            const st = i * 0.65;
+            pulses.push([st, st + 0.28]);
+          }
+          return { mode: 'fl', period, pulses };
+        }
+        const groupMatch = s.match(/FL\((\d+)\)/);
+        const count = groupMatch ? parseInt(groupMatch[1], 10) : 1;
+        const flashDur = s.startsWith('LFL') ? 1.8 : 0.42;
+        const spacing = flashDur + 0.65;
+        const pulses = [];
+        for (let i = 0; i < count; i++) {
+          const st = i * spacing;
+          pulses.push([st, st + flashDur]);
+        }
+        return { mode: 'fl', period, pulses };
+      }
+
+      const LIGHTHOUSES = ALL_STATIONS_RAW.map((row, idx) => {
+        const [name, auth, region, lon, lat, height, range, year, charStr, stripe, rock, builder, trivia] = row;
+        const pos = rock ? (() => {
+          const w = geoToWorld(lon, lat);
+          return { x: w.x, z: w.z, y: -0.02 };
+        })() : getLandPlacement(lon, lat);
+
+        const isRed = charStr.includes(' R ') || charStr.startsWith('Fl R') || charStr.startsWith('Iso R');
+        const beamColor = isRed ? 0xff4d4d : 0xffdf7a;
+        const pattern = parseFlashPattern(charStr);
+
+        return {
+          id: idx,
+          kind: 'lighthouse',
+          name,
+          auth,
+          region,
+          lon,
+          lat,
+          x: pos.x,
+          y: pos.y,
+          z: pos.z,
+          height,
+          range,
+          year,
+          charStr,
+          stripe,
+          rock,
+          builder,
+          trivia,
+          beamColor,
+          pattern,
+          phaseOffset: (idx * 1.731) % 30
+        };
+      });
+
+      // Famous Shipwreck & Reef Hotspots
+      const SHIPWRECKS = [
+        {
+          name: 'Goodwin Sands Graveyard',
+          region: 'Off Deal, Kent',
+          lon: 1.52,
+          lat: 51.25,
+          year: '1703 Great Storm',
+          vessels: '2,000+ Wrecks',
+          trivia: 'Shifting chalk-bank quicksands that swallowed 13 Royal Navy warships in a single night in November 1703.'
+        },
+        {
+          name: 'Scilly Naval Disaster (1707)',
+          region: 'Gilstone Ledges, Scilly',
+          lon: -6.41,
+          lat: 49.85,
+          year: '22 Oct 1707',
+          vessels: '4 Warships • ~1,550 Lost',
+          trivia: 'Sir Cloudesley Shovell’s fleet miscalculated longitude in fog—directly triggering the 1714 Longitude Act.'
+        },
+        {
+          name: 'Eddystone & Winstanley Reef',
+          region: '14 mi SW of Plymouth',
+          lon: -4.27,
+          lat: 50.17,
+          year: '1703 / 1755',
+          vessels: 'Hundreds of Hulls',
+          trivia: 'Before Smeaton’s dovetailed granite tower, the first wooden lighthouse was swept away with its designer inside.'
+        },
+        {
+          name: 'The Manacles Reef',
+          region: 'East of Lizard Point',
+          lon: -5.04,
+          lat: 50.04,
+          year: '1809–1899',
+          vessels: '100+ Ships (incl. SS Mohegan)',
+          trivia: 'Submerged jagged serpentine pinnacles jutting a mile offshore with virtually zero surface warning.'
+        },
+        {
+          name: 'Bell Rock (Inchcape Reef)',
+          region: '11 mi off Arbroath',
+          lon: -2.39,
+          lat: 56.43,
+          year: '1799 Winter Gale',
+          vessels: '70+ Ships in One Storm',
+          trivia: 'The 1799 loss of HMS York and 70 vessels on this submerged sandstone reef finally forced Parliament to fund Bell Rock Lighthouse.'
+        },
+        {
+          name: 'Tuskar Rock & Coningbeg',
+          region: 'St George’s Channel, Wexford',
+          lon: -6.21,
+          lat: 52.19,
+          year: '18th–19th Century',
+          vessels: '200+ Vessels',
+          trivia: 'Ireland’s deadliest reef graveyard where Atlantic swells collide with Irish Sea tidal streams.'
+        },
+        {
+          name: 'Fastnet & RMS Lusitania Zone',
+          region: 'Celtic Sea, West Cork',
+          lon: -9.55,
+          lat: 51.37,
+          year: '1915 / 1979 Race',
+          vessels: 'Lusitania & Fastnet Storm',
+          trivia: 'Site of the 1915 Lusitania tragedy and the legendary 1979 Fastnet yacht race storm.'
+        },
+        {
+          name: 'Cape Wrath & Pentland Skerries',
+          region: 'Far North Highlands',
+          lon: -4.95,
+          lat: 58.64,
+          year: 'Viking to WWII',
+          vessels: '12-Knot Tidal Races',
+          trivia: 'Where North Atlantic gales meet 12-knot Pentland Firth whirlpools.'
+        }
+      ].map((w, i) => {
+        const pos = geoToWorld(w.lon, w.lat);
+        return { ...w, id: 1000 + i, kind: 'wreck', x: pos.x, y: 0.08, z: pos.z };
+      });
+
+      // Update Authority Counts in Drawer
+      const countTH = LIGHTHOUSES.filter(l => l.auth === 'TH').length;
+      const countNLB = LIGHTHOUSES.filter(l => l.auth === 'NLB').length;
+      const countCIL = LIGHTHOUSES.filter(l => l.auth === 'CIL').length;
+      document.getElementById('count-all').textContent = `(${LIGHTHOUSES.length})`;
+      document.getElementById('count-th').textContent = `(${countTH})`;
+      document.getElementById('count-nlb').textContent = `(${countNLB})`;
+      document.getElementById('count-cil').textContent = `(${countCIL})`;
+      document.getElementById('count-local').textContent = `(${LIGHTHOUSES.filter(l => l.auth === 'LOCAL').length})`;
+      document.getElementById('visible-counter').textContent = `${LIGHTHOUSES.length} Shown`;
+
+      // =========================================================================
+      // 4. THREE.JS WEBGL SCENE, CAMERA & DIORAMA PLINTH
+      // =========================================================================
+      const container = document.getElementById('webgl-container');
+      const scene = new THREE.Scene();
+      scene.fog = new THREE.FogExp2(0x070d19, 0.0022);
+
+      const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      renderer.shadowMap.enabled = true;
+      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+      renderer.toneMapping = THREE.ACESFilmicToneMapping;
+      renderer.toneMappingExposure = 1.15;
+      container.appendChild(renderer.domElement);
+
+      // Generous wide-angle framing so the full UK & Ireland archipelago sits cleanly inside viewport
+      const camera = new THREE.PerspectiveCamera(38, window.innerWidth / window.innerHeight, 0.5, 900);
+      camera.position.set(-4, 188, 18);
+
+      const controls = new THREE.OrbitControls(camera, renderer.domElement);
+      controls.enableDamping = true;
+      controls.dampingFactor = 0.065;
+      controls.maxPolarAngle = Math.PI * 0.475;
+      controls.minDistance = 2;
+      controls.maxDistance = 280;
+      controls.target.set(-4, 0, 2);
+
+      // Twilight Diorama Lighting
+      const hemiLight = new THREE.HemisphereLight(0x93c5fd, 0x0f172a, 0.92);
+      scene.add(hemiLight);
+
+      const moonLight = new THREE.DirectionalLight(0xe0f2fe, 1.18);
+      moonLight.position.set(-65, 115, 55);
+      moonLight.castShadow = true;
+      moonLight.shadow.mapSize.width = 2048;
+      moonLight.shadow.mapSize.height = 2048;
+      moonLight.shadow.camera.near = 10;
+      moonLight.shadow.camera.far = 320;
+      const dShadow = 92;
+      moonLight.shadow.camera.left = -dShadow;
+      moonLight.shadow.camera.right = dShadow;
+      moonLight.shadow.camera.top = dShadow;
+      moonLight.shadow.camera.bottom = -dShadow;
+      scene.add(moonLight);
+
+      const warmRimLight = new THREE.DirectionalLight(0xfbbf24, 0.45);
+      warmRimLight.position.set(78, 45, -62);
+      scene.add(warmRimLight);
+
+      const dioramaGroup = new THREE.Group();
+      scene.add(dioramaGroup);
+
+      // Helper for Rounded Plinth Shapes
+      function createRoundedRectShape(w, h, r) {
+        const s = new THREE.Shape();
+        const x = -w / 2, y = -h / 2;
+        s.moveTo(x + r, y);
+        s.lineTo(x + w - r, y);
+        s.quadraticCurveTo(x + w, y, x + w, y + r);
+        s.lineTo(x + w, y + h - r);
+        s.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+        s.lineTo(x + r, y + h);
+        s.quadraticCurveTo(x, y + h, x, y + h - r);
+        s.lineTo(x, y + r);
+        s.quadraticCurveTo(x, y, x + r, y);
+        return s;
+      }
+
+      // Wide Walnut Diorama Base (156 x 176 units — ample margin on all 4 edges)
+      const PLINTH_CX = -4;
+      const PLINTH_CZ = 2;
+      const walnutGeo = new THREE.ExtrudeGeometry(createRoundedRectShape(156, 176, 3.0), {
+        steps: 1,
+        depth: 3.0,
+        bevelEnabled: true,
+        bevelThickness: 0.45,
+        bevelSize: 0.6,
+        bevelSegments: 3
+      });
+      walnutGeo.rotateX(Math.PI / 2);
+      const walnutMesh = new THREE.Mesh(walnutGeo, new THREE.MeshStandardMaterial({
+        color: 0x2c190f,
+        roughness: 0.5,
+        metalness: 0.16
+      }));
+      walnutMesh.position.set(PLINTH_CX, -1.75, PLINTH_CZ);
+      walnutMesh.receiveShadow = true;
+      dioramaGroup.add(walnutMesh);
+
+      // Honed Slate Inner Plinth Rim
+      const slateGeo = new THREE.ExtrudeGeometry(createRoundedRectShape(152.5, 172.5, 2.0), {
+        steps: 1,
+        depth: 1.5,
+        bevelEnabled: true,
+        bevelThickness: 0.22,
+        bevelSize: 0.3,
+        bevelSegments: 2
+      });
+      slateGeo.rotateX(Math.PI / 2);
+      const slateMesh = new THREE.Mesh(slateGeo, new THREE.MeshStandardMaterial({
+        color: 0x162334,
+        roughness: 0.46,
+        metalness: 0.36
+      }));
+      slateMesh.position.set(PLINTH_CX, -0.1, PLINTH_CZ);
+      slateMesh.receiveShadow = true;
+      dioramaGroup.add(slateMesh);
+
+      // Etched Brass Border Inlay
+      const brassEdges = new THREE.EdgesGeometry(new THREE.BoxGeometry(151.6, 0.35, 171.6));
+      const brassLine = new THREE.LineSegments(brassEdges, new THREE.LineBasicMaterial({
+        color: 0xf59e0b,
+        transparent: true,
+        opacity: 0.72
+      }));
+      brassLine.position.set(PLINTH_CX, 0.08, PLINTH_CZ);
+      dioramaGroup.add(brassLine);
+
+      // Animated Twilight Ocean Surface
+      const oceanGeo = new THREE.PlaneGeometry(150, 170, 76, 86);
+      oceanGeo.rotateX(-Math.PI / 2);
+      const oceanMesh = new THREE.Mesh(oceanGeo, new THREE.MeshStandardMaterial({
+        color: 0x0a2138,
+        emissive: 0x04101e,
+        roughness: 0.22,
+        metalness: 0.75
+      }));
+      oceanMesh.position.set(PLINTH_CX, 0.02, PLINTH_CZ);
+      oceanMesh.receiveShadow = true;
+      dioramaGroup.add(oceanMesh);
+
+      // Nautical Lat/Lon Grid & Brass Compass Rose
+      const chartGrid = new THREE.Group();
+      const gridMat = new THREE.LineBasicMaterial({ color: 0x2c577a, transparent: true, opacity: 0.3 });
+      for (let lat = 49; lat <= 61; lat += 2) {
+        const z = geoToWorld(CENTER_LON, lat).z;
+        chartGrid.add(new THREE.Line(
+          new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(PLINTH_CX - 73, 0.06, z), new THREE.Vector3(PLINTH_CX + 73, 0.06, z)]),
+          gridMat
+        ));
+      }
+      for (let lon = -11; lon <= 3; lon += 2) {
+        const x = geoToWorld(lon, CENTER_LAT).x;
+        chartGrid.add(new THREE.Line(
+          new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(x, 0.06, PLINTH_CZ - 83), new THREE.Vector3(x, 0.06, PLINTH_CZ + 83)]),
+          gridMat
+        ));
+      }
+
+      // Etched Brass Compass Rose in SW Atlantic Corner
+      const roseGroup = new THREE.Group();
+      roseGroup.position.set(-56, 0.08, 62);
+      const roseMat = new THREE.LineBasicMaterial({ color: 0xf59e0b, transparent: true, opacity: 0.65 });
+      [8.5, 6.8].forEach(r => {
+        const pts = [];
+        for (let i = 0; i <= 64; i++) {
+          const a = (i / 64) * Math.PI * 2;
+          pts.push(new THREE.Vector3(Math.cos(a) * r, 0, Math.sin(a) * r));
+        }
+        roseGroup.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), roseMat));
+      });
+      for (let i = 0; i < 8; i++) {
+        const a = (i / 8) * Math.PI * 2;
+        const len = i % 2 === 0 ? 10.5 : 7.5;
+        roseGroup.add(new THREE.Line(
+          new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0, 0, 0), new THREE.Vector3(Math.cos(a) * len, 0, Math.sin(a) * len)]),
+          roseMat
+        ));
+      }
+      chartGrid.add(roseGroup);
+      dioramaGroup.add(chartGrid);
+
+      // =========================================================================
+      // 5. CONTOURED 3D TOPOGRAPHIC RELIEF MESH & BATHYMETRIC RINGS
+      // =========================================================================
+      const TERRAIN_MIN_X = -58, TERRAIN_MAX_X = 36;
+      const TERRAIN_MIN_Z = -68, TERRAIN_MAX_Z = 64;
+      const TERRAIN_W = TERRAIN_MAX_X - TERRAIN_MIN_X;
+      const TERRAIN_D = TERRAIN_MAX_Z - TERRAIN_MIN_Z;
+      const SEG_X = 240;
+      const SEG_Z = 320;
+
+      const terrainGeo = new THREE.PlaneGeometry(TERRAIN_W, TERRAIN_D, SEG_X, SEG_Z);
+      terrainGeo.rotateX(-Math.PI / 2);
+      terrainGeo.translate((TERRAIN_MIN_X + TERRAIN_MAX_X) / 2, 0, (TERRAIN_MIN_Z + TERRAIN_MAX_Z) / 2);
+
+      const posAttr = terrainGeo.attributes.position;
+      const vertexCount = posAttr.count;
+      const colors = new Float32Array(vertexCount * 3);
+
+      // Pass 1: elevation (normals are needed for slope-based colouring)
+      for (let i = 0; i < vertexCount; i++) {
+        posAttr.setY(i, getTerrainHeightAt(posAttr.getX(i), posAttr.getZ(i)));
+      }
+      terrainGeo.computeVertexNormals();
+      const normAttr = terrainGeo.attributes.normal;
+      let maxTerrainH = 0;
+      for (let i = 0; i < vertexCount; i++) maxTerrainH = Math.max(maxTerrainH, posAttr.getY(i));
+
+      // --- Land-cover palette (muted to suit the night-time chart) ---
+      const C = hex => new THREE.Color(hex);
+      const colSeaBed   = C(0x091c30);
+      const colSand     = C(0x857a56);
+      const colShoreRock= C(0x2b3533);
+      const PASTURE     = [C(0x2c5634), C(0x386236), C(0x284c31), C(0x3f6a3a)];
+      const ARABLE      = [C(0x5e5b33), C(0x6c6438), C(0x4d5a2f), C(0x3c6034), C(0x75683c)];
+      const IRISH_GREEN = [C(0x286a3b), C(0x337742), C(0x2a5f37), C(0x3b7d46)];
+      const colForest   = C(0x163723);
+      const colMoorGrass= C(0x4e563a);
+      const colHeather  = C(0x4b3a4b);
+      const colBracken  = C(0x5c4a2f);
+      const colRock     = C(0x5d5c57);
+      const colScree    = C(0x7a7869);
+      const colSnow     = C(0xdde5eb);
+      const colLake     = C(0x113752);
+      const tmpColor    = new THREE.Color();
+      const mixColor    = new THREE.Color();
+
+      // Deterministic value noise / fBm for natural variation
+      function hash2(ix, iz) {
+        let h = Math.imul(ix, 374761393) ^ Math.imul(iz, 668265263);
+        h = Math.imul(h ^ (h >>> 13), 1274126177);
+        return ((h ^ (h >>> 16)) >>> 0) / 4294967295;
+      }
+      function valueNoise(x, z) {
+        const ix = Math.floor(x), iz = Math.floor(z);
+        const fx = x - ix, fz = z - iz;
+        const ux = fx * fx * (3 - 2 * fx), uz = fz * fz * (3 - 2 * fz);
+        const a = hash2(ix, iz), b = hash2(ix + 1, iz);
+        const c = hash2(ix, iz + 1), d = hash2(ix + 1, iz + 1);
+        return (a + (b - a) * ux) * (1 - uz) + (c + (d - c) * ux) * uz;
+      }
+      function fbm(x, z) {
+        return 0.55 * valueNoise(x, z) + 0.3 * valueNoise(x * 2.07 + 17.3, z * 2.07 - 9.1) +
+          0.15 * valueNoise(x * 4.3 - 5.7, z * 4.3 + 31.2);
+      }
+      const smooth01 = (e0, e1, v) => {
+        const t = Math.min(1, Math.max(0, (v - e0) / (e1 - e0)));
+        return t * t * (3 - 2 * t);
+      };
+
+      // Major lochs & loughs (colour only): [lon, lat, halfLength, halfWidth, angle]
+      const LAKES = [
+        [-6.42, 54.62, 1.45, 1.25, 1.4],   // Lough Neagh
+        [-7.72, 54.42, 1.4, 0.3, -0.6],    // Lough Erne
+        [-9.25, 53.45, 1.3, 0.45, 1.85],   // Lough Corrib
+        [-8.30, 52.95, 1.35, 0.3, 1.75],   // Lough Derg
+        [-7.98, 53.55, 1.1, 0.28, 1.6],    // Lough Ree
+        [-9.45, 53.80, 0.8, 0.28, 1.2],    // Lough Mask/Conn area
+        [-4.45, 57.27, 1.7, 0.26, -0.75],  // Loch Ness
+        [-4.60, 56.10, 1.4, 0.27, 1.62],   // Loch Lomond
+        [-5.20, 56.30, 1.4, 0.25, -0.95],  // Loch Awe
+        [-4.15, 56.52, 1.1, 0.25, -0.4],   // Loch Tay
+        [-4.40, 56.72, 0.9, 0.25, -0.2],   // Loch Rannoch
+        [-2.94, 54.35, 0.75, 0.25, 1.57],  // Windermere
+        [-3.52, 52.90, 0.5, 0.25, 0.9]     // Llyn Tegid / Bala
+      ].map(([lon, lat, a, b, ang]) => {
+        const w = geoToWorld(lon, lat);
+        return { x: w.x, z: w.z, a, b, cos: Math.cos(ang), sin: Math.sin(ang) };
+      });
+      function lakeAmount(x, z) {
+        let best = 0;
+        for (let i = 0; i < LAKES.length; i++) {
+          const L = LAKES[i];
+          const dx = x - L.x, dz = z - L.z;
+          if (Math.abs(dx) > L.a + 0.6 || Math.abs(dz) > L.a + 0.6) continue;
+          const u = (dx * L.cos + dz * L.sin) / L.a;
+          const v = (-dx * L.sin + dz * L.cos) / L.b;
+          const e = Math.sqrt(u * u + v * v);
+          best = Math.max(best, smooth01(1.25, 0.8, e));
+        }
+        return best;
+      }
+
+      const IRELAND_MAX_LON = -5.45, IRELAND_MAX_LAT = 55.45;
+      const pick = (arr, r) => arr[Math.min(arr.length - 1, Math.floor(r * arr.length))];
+
+      // Pass 2: land-cover colouring by height, slope, region and noise
+      for (let i = 0; i < vertexCount; i++) {
+        const vx = posAttr.getX(i);
+        const vz = posAttr.getZ(i);
+        const h = posAttr.getY(i);
+
+        if (h <= 0.0) {
+          tmpColor.copy(colSeaBed);
+        } else {
+          const lon = vx / SCALE_X + CENTER_LON;
+          const lat = -vz / SCALE_Z + CENTER_LAT;
+          const slope = 1 - normAttr.getY(i);            // 0 flat .. ~1 vertical
+          const n = fbm(vx * 0.35, vz * 0.35);            // broad patches
+          const nFine = valueNoise(vx * 1.7 + 40, vz * 1.7 - 12);
+          const isIreland = lon < IRELAND_MAX_LON && lat < IRELAND_MAX_LAT;
+
+          // Lowland base: patchwork fields (domain-warped cells), arable in the drier SE
+          const wx = vx + 0.5 * valueNoise(vx * 0.6, vz * 0.6);
+          const wz = vz + 0.5 * valueNoise(vx * 0.6 + 7, vz * 0.6 + 3);
+          const field = hash2(Math.floor(wx / 0.85), Math.floor(wz / 0.85));
+          const arableBias = smooth01(-3.4, -1.2, lon) * smooth01(54.6, 53.2, lat);
+          if (isIreland) {
+            tmpColor.copy(pick(IRISH_GREEN, field));
+          } else if (hash2(Math.floor(wx / 0.85) + 91, Math.floor(wz / 0.85) - 47) < arableBias * 0.85) {
+            tmpColor.copy(pick(ARABLE, field));
+          } else {
+            tmpColor.copy(pick(PASTURE, field));
+          }
+
+          // Woodland & forestry plantations in the mid-slopes
+          const forest = smooth01(0.6, 0.72, fbm(vx * 0.22 + 50, vz * 0.22 - 80)) *
+            smooth01(0.4, 0.6, h) * (1 - smooth01(1.7, 2.1, h));
+          if (forest > 0) tmpColor.lerp(colForest, forest * 0.9);
+
+          // Upland moor: grass, purple heather and rusty bracken
+          const moor = smooth01(0.85, 1.35, h + (n - 0.5) * 0.5);
+          if (moor > 0) {
+            mixColor.copy(colMoorGrass);
+            const heather = smooth01(0.45, 0.65, n) * (lat > 54 ? 1 : 0.6);
+            mixColor.lerp(colHeather, heather * 0.85);
+            mixColor.lerp(colBracken, smooth01(0.55, 0.8, nFine) * 0.5);
+            tmpColor.lerp(mixColor, moor * (1 - forest * 0.6));
+          }
+
+          // Bare rock and scree on high ground and steep faces
+          const rock = Math.max(smooth01(maxTerrainH * 0.55, maxTerrainH * 0.75, h + (nFine - 0.5) * 0.5) * 0.75, smooth01(0.16, 0.28, slope) * 0.8);
+          if (rock > 0) {
+            mixColor.lerpColors(colRock, colScree, smooth01(2.3, 3.0, h) * nFine);
+            tmpColor.lerp(mixColor, rock);
+          }
+
+          // Snow-capped summits (Ben Nevis, Cairngorms)
+          const snow = smooth01(maxTerrainH * 0.86, maxTerrainH * 0.95, h + (n - 0.5) * 0.35) * (1 - smooth01(0.15, 0.3, slope) * 0.5);
+          if (snow > 0) tmpColor.lerp(colSnow, snow);
+
+          // Coastal fringe: sandy beaches in sheltered spots, dark rock elsewhere
+          const coast = 1 - smooth01(0.24, 0.36, h);
+          if (coast > 0) {
+            const sandy = smooth01(0.5, 0.62, fbm(vx * 0.5 - 23, vz * 0.5 + 61)) * (lat < 56.5 ? 1 : 0.5);
+            mixColor.lerpColors(colShoreRock, colSand, sandy);
+            tmpColor.lerp(mixColor, coast * 0.85);
+          }
+
+          // Inland water
+          const lake = lakeAmount(vx, vz);
+          if (lake > 0) tmpColor.lerp(colLake, lake);
+
+          // Subtle per-vertex grain so nothing reads as flat plastic
+          const grain = 0.94 + nFine * 0.12;
+          tmpColor.multiplyScalar(grain);
+        }
+
+        colors[i * 3] = tmpColor.r;
+        colors[i * 3 + 1] = tmpColor.g;
+        colors[i * 3 + 2] = tmpColor.b;
+      }
+
+      terrainGeo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+
+      const terrainMesh = new THREE.Mesh(terrainGeo, new THREE.MeshStandardMaterial({
+        vertexColors: true,
+        roughness: 0.92,
+        metalness: 0.08
+      }));
+      terrainMesh.castShadow = true;
+      terrainMesh.receiveShadow = true;
+      dioramaGroup.add(terrainMesh);
+
+      // Etched Shoreline & Bathymetric Shelf Rings + Topographic Contour Lines
+      const contourGroup = new THREE.Group();
+      const shoreLineMat = new THREE.LineBasicMaterial({ color: 0x5eead4, transparent: true, opacity: 0.42 });
+      const shelfLineMat = new THREE.LineBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.22 });
+
+      LAND_POLYGONS.forEach(poly => {
+        const shorePts = poly.pts.map(([x, z]) => new THREE.Vector3(x, 0.14, z));
+        shorePts.push(shorePts[0].clone());
+        contourGroup.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(shorePts), shoreLineMat));
+
+        // Bathymetric shelf ring offset slightly seaward
+        let cx = 0, cz = 0;
+        poly.pts.forEach(([x, z]) => { cx += x; cz += z; });
+        cx /= poly.pts.length;
+        cz /= poly.pts.length;
+
+        const shelfPts = poly.pts.map(([x, z]) => {
+          const dx = x - cx, dz = z - cz;
+          const len = Math.hypot(dx, dz) || 1;
+          return new THREE.Vector3(x + (dx / len) * 1.45, 0.06, z + (dz / len) * 1.45);
+        });
+        shelfPts.push(shelfPts[0].clone());
+        contourGroup.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(shelfPts), shelfLineMat));
+      });
+
+      // Marching-squares elevation contour lines on land (at 0.55m, 1.15m, 1.85m, 2.55m)
+      const contourLevels = [0.55, 1.15, 1.85, 2.55];
+      const topoMat = new THREE.LineBasicMaterial({ color: 0xa7f3d0, transparent: true, opacity: 0.24 });
+      const topoSegments = [];
+      const cols = SEG_X + 1;
+
+      for (let zIdx = 0; zIdx < SEG_Z; zIdx++) {
+        for (let xIdx = 0; xIdx < SEG_X; xIdx++) {
+          const i00 = zIdx * cols + xIdx;
+          const i10 = i00 + 1;
+          const i01 = (zIdx + 1) * cols + xIdx;
+          const i11 = i01 + 1;
+
+          const h00 = posAttr.getY(i00), h10 = posAttr.getY(i10);
+          const h01 = posAttr.getY(i01), h11 = posAttr.getY(i11);
+          const minH = Math.min(h00, h10, h01, h11);
+          const maxH = Math.max(h00, h10, h01, h11);
+          if (maxH <= 0.3) continue;
+
+          for (let lv = 0; lv < contourLevels.length; lv++) {
+            const iso = contourLevels[lv];
+            if (iso < minH || iso > maxH) continue;
+
+            const pts = [];
+            const edges = [
+              [i00, i10, h00, h10],
+              [i10, i11, h10, h11],
+              [i11, i01, h11, h01],
+              [i01, i00, h01, h00]
+            ];
+            for (let e = 0; e < 4; e++) {
+              const [a, b, ha, hb] = edges[e];
+              if ((ha <= iso && hb > iso) || (hb <= iso && ha > iso)) {
+                const t = (iso - ha) / ((hb - ha) || 1e-6);
+                const px = posAttr.getX(a) + t * (posAttr.getX(b) - posAttr.getX(a));
+                const pz = posAttr.getZ(a) + t * (posAttr.getZ(b) - posAttr.getZ(a));
+                pts.push(px, iso + 0.03, pz);
+              }
+            }
+            if (pts.length === 6) {
+              topoSegments.push(...pts);
+            }
+          }
+        }
+      }
+      if (topoSegments.length > 0) {
+        const topoGeo = new THREE.BufferGeometry();
+        topoGeo.setAttribute('position', new THREE.Float32BufferAttribute(topoSegments, 3));
+        contourGroup.add(new THREE.LineSegments(topoGeo, topoMat));
+      }
+      dioramaGroup.add(contourGroup);
+
+      // =========================================================================
+      // 6. PROCEDURAL STRIPE TEXTURES & TERRAIN-SNAPPED 3D LIGHTHOUSES
+      // =========================================================================
+      function createStripeTexture(style) {
+        const canvas = document.createElement('canvas');
+        canvas.width = 64;
+        canvas.height = 128;
+        const ctx = canvas.getContext('2d');
+
+        if (style === 'RW') {
+          ctx.fillStyle = '#f8fafc';
+          ctx.fillRect(0, 0, 64, 128);
+          ctx.fillStyle = '#dc2626';
+          ctx.fillRect(0, 22, 64, 26);
+          ctx.fillRect(0, 74, 64, 26);
+        } else if (style === 'BW') {
+          ctx.fillStyle = '#f8fafc';
+          ctx.fillRect(0, 0, 64, 128);
+          ctx.fillStyle = '#0f172a';
+          ctx.fillRect(0, 26, 64, 28);
+          ctx.fillRect(0, 78, 64, 26);
+        } else if (style === 'G') {
+          ctx.fillStyle = '#94a3b8';
+          ctx.fillRect(0, 0, 64, 128);
+          ctx.fillStyle = 'rgba(15, 23, 42, 0.24)';
+          for (let y = 0; y < 128; y += 16) ctx.fillRect(0, y, 64, 2);
+        } else if (style === 'R' || style === 'B') {
+          ctx.fillStyle = style === 'R' ? '#b91c1c' : '#1e293b';
+          ctx.fillRect(0, 0, 64, 128);
+        } else {
+          ctx.fillStyle = '#f8fafc';
+          ctx.fillRect(0, 0, 64, 128);
+        }
+        const tex = new THREE.CanvasTexture(canvas);
+        tex.needsUpdate = true;
+        return tex;
+      }
+
+      const TOWER_MATS = {
+        W:  new THREE.MeshStandardMaterial({ map: createStripeTexture('W'), roughness: 0.42 }),
+        RW: new THREE.MeshStandardMaterial({ map: createStripeTexture('RW'), roughness: 0.42 }),
+        BW: new THREE.MeshStandardMaterial({ map: createStripeTexture('BW'), roughness: 0.42 }),
+        G:  new THREE.MeshStandardMaterial({ map: createStripeTexture('G'), roughness: 0.65 }),
+        R:  new THREE.MeshStandardMaterial({ map: createStripeTexture('R'), roughness: 0.45 }),
+        B:  new THREE.MeshStandardMaterial({ map: createStripeTexture('B'), roughness: 0.45 })
+      };
+
+      const padMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.85 });
+      const rockOutcropMat = new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.9, flatShading: true });
+      const foamMat = new THREE.MeshBasicMaterial({ color: 0xe0f2fe, transparent: true, opacity: 0.48, side: THREE.DoubleSide });
+      const galleryMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.5, metalness: 0.5 });
+
+      // Additive Halo Sprite Texture for Top-Down Constellation Sparkle
+      function createHaloTexture() {
+        const c = document.createElement('canvas');
+        c.width = 64;
+        c.height = 64;
+        const ctx = c.getContext('2d');
+        const g = ctx.createRadialGradient(32, 32, 0, 32, 32, 32);
+        g.addColorStop(0.0, 'rgba(255, 255, 255, 1.0)');
+        g.addColorStop(0.28, 'rgba(253, 224, 71, 0.85)');
+        g.addColorStop(0.62, 'rgba(245, 158, 11, 0.25)');
+        g.addColorStop(1.0, 'rgba(245, 158, 11, 0.0)');
+        ctx.fillStyle = g;
+        ctx.fillRect(0, 0, 64, 64);
+        return new THREE.CanvasTexture(c);
+      }
+      const haloTex = createHaloTexture();
+
+      // Volumetric Beam Cone Geometry (apex at origin, pointing along +X)
+      const baseConeGeo = new THREE.ConeGeometry(1.15, 1, 20, 1, true);
+      baseConeGeo.translate(0, -0.5, 0);
+      baseConeGeo.rotateZ(-Math.PI / 2);
+
+      const lighthouseNodes = [];
+      const interactiveMeshes = [];
+      const foamRings = [];
+
+      LIGHTHOUSES.forEach(lh => {
+        const group = new THREE.Group();
+        group.position.set(lh.x, lh.y, lh.z);
+
+        // Scaled architectural height (exaggerated subtly for miniature diorama readability)
+        const hScale = 0.72 + Math.min(48, Math.max(8, lh.height)) * 0.036;
+        const baseR = 0.24;
+        const topR = 0.14;
+
+        if (lh.rock) {
+          // Sculpted wave-swept granite reef outcrop + animated sea-foam ring
+          const rockGeo = new THREE.DodecahedronGeometry(0.46, 1);
+          rockGeo.scale(1.25, 0.62, 1.15);
+          const rockMesh = new THREE.Mesh(rockGeo, rockOutcropMat);
+          rockMesh.position.y = 0.14;
+          rockMesh.castShadow = true;
+          rockMesh.receiveShadow = true;
+          group.add(rockMesh);
+
+          const foamGeo = new THREE.RingGeometry(0.45, 0.68, 24);
+          foamGeo.rotateX(-Math.PI / 2);
+          const foamMesh = new THREE.Mesh(foamGeo, foamMat.clone());
+          foamMesh.position.y = 0.07;
+          group.add(foamMesh);
+          foamRings.push({ mesh: foamMesh, offset: lh.phaseOffset });
+        } else {
+          // Recessed stone foundation pad sunk slightly into sloped terrain so edges never hover
+          const padGeo = new THREE.CylinderGeometry(0.32, 0.36, 0.38, 14);
+          const padMesh = new THREE.Mesh(padGeo, padMat);
+          padMesh.position.y = -0.08;
+          padMesh.receiveShadow = true;
+          group.add(padMesh);
+        }
+
+        const baseOffset = lh.rock ? 0.24 : 0.08;
+
+        // Tapered Lighthouse Tower
+        const towerGeo = new THREE.CylinderGeometry(topR, baseR, hScale, 16);
+        const towerMesh = new THREE.Mesh(towerGeo, TOWER_MATS[lh.stripe] || TOWER_MATS.W);
+        towerMesh.position.y = baseOffset + hScale / 2;
+        towerMesh.castShadow = true;
+        towerMesh.receiveShadow = true;
+        towerMesh.userData.entity = lh;
+        group.add(towerMesh);
+        interactiveMeshes.push(towerMesh);
+
+        // Lantern Gallery & Dome Cap
+        const galleryY = baseOffset + hScale;
+        const galleryMesh = new THREE.Mesh(new THREE.CylinderGeometry(topR * 1.32, topR * 1.25, 0.1, 16), galleryMat);
+        galleryMesh.position.y = galleryY;
+        group.add(galleryMesh);
+
+        const lanternMat = new THREE.MeshBasicMaterial({ color: lh.beamColor });
+        const lanternMesh = new THREE.Mesh(new THREE.CylinderGeometry(topR * 0.92, topR * 0.92, 0.22, 14), lanternMat);
+        lanternMesh.position.y = galleryY + 0.14;
+        lanternMesh.userData.entity = lh;
+        group.add(lanternMesh);
+        interactiveMeshes.push(lanternMesh);
+
+        const domeMesh = new THREE.Mesh(new THREE.SphereGeometry(topR * 0.96, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2), galleryMat);
+        domeMesh.position.y = galleryY + 0.25;
+        group.add(domeMesh);
+
+        // Generous Invisible Hit Target for Easy Mobile/Mouse Clicking
+        const hitMesh = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.65, 0.65, hScale + 1.1, 8),
+          new THREE.MeshBasicMaterial({ visible: false })
+        );
+        hitMesh.position.y = baseOffset + hScale / 2;
+        hitMesh.userData.entity = lh;
+        group.add(hitMesh);
+        interactiveMeshes.push(hitMesh);
+
+        // Rotating Volumetric Light Beam Cone
+        const beamPivot = new THREE.Group();
+        beamPivot.position.y = galleryY + 0.14;
+        beamPivot.rotation.y = lh.phaseOffset;
+        group.add(beamPivot);
+
+        const beamLen = Math.max(2.4, (lh.range || 14) * 0.28);
+        const beamMat = new THREE.MeshBasicMaterial({
+          color: lh.beamColor,
+          transparent: true,
+          opacity: 0.24,
+          blending: THREE.AdditiveBlending,
+          depthWrite: false,
+          side: THREE.DoubleSide
+        });
+        const beamCone = new THREE.Mesh(baseConeGeo, beamMat);
+        beamCone.scale.set(beamLen, 0.85, 0.85);
+        beamPivot.add(beamCone);
+
+        // Top-Down Additive Constellation Halo Sprite
+        const haloMat = new THREE.SpriteMaterial({
+          map: haloTex,
+          color: lh.beamColor,
+          transparent: true,
+          opacity: 0.9,
+          blending: THREE.AdditiveBlending,
+          depthWrite: false
+        });
+        const haloSprite = new THREE.Sprite(haloMat);
+        haloSprite.position.y = galleryY + 0.2;
+        const baseHaloSize = 1.45 + (lh.range || 12) * 0.045;
+        haloSprite.scale.set(baseHaloSize, baseHaloSize, 1);
+        group.add(haloSprite);
+
+        dioramaGroup.add(group);
+        lighthouseNodes.push({
+          data: lh,
+          group,
+          beamPivot,
+          beamCone,
+          beamMat,
+          baseBeamLen: beamLen,
+          lanternMat,
+          haloSprite,
+          haloMat,
+          baseHaloSize,
+          galleryY,
+          galleryR: topR * 1.25,
+          lanternR: topR * 0.92
+        });
+      });
+
+      // =========================================================================
+      // 7. SHIPWRECK & REEF HOTSPOT OVERLAY RINGS
+      // =========================================================================
+      const wreckGroup = new THREE.Group();
+      const wreckNodes = [];
+
+      SHIPWRECKS.forEach((wk, i) => {
+        const g = new THREE.Group();
+        g.position.set(wk.x, wk.y, wk.z);
+
+        const ringGeo = new THREE.RingGeometry(0.65, 0.95, 28);
+        ringGeo.rotateX(-Math.PI / 2);
+        const ringMat = new THREE.MeshBasicMaterial({
+          color: 0xf97316,
+          transparent: true,
+          opacity: 0.78,
+          side: THREE.DoubleSide
+        });
+        const ringMesh = new THREE.Mesh(ringGeo, ringMat);
+        ringMesh.userData.entity = wk;
+        g.add(ringMesh);
+        interactiveMeshes.push(ringMesh);
+
+        const coreMesh = new THREE.Mesh(
+          new THREE.OctahedronGeometry(0.32, 0),
+          new THREE.MeshStandardMaterial({ color: 0xfb923c, emissive: 0xea580c, emissiveIntensity: 0.7 })
+        );
+        coreMesh.position.y = 0.25;
+        coreMesh.userData.entity = wk;
+        g.add(coreMesh);
+        interactiveMeshes.push(coreMesh);
+
+        wreckGroup.add(g);
+        wreckNodes.push({ group: g, ringMesh, coreMesh, offset: i * 0.9 });
+      });
+      dioramaGroup.add(wreckGroup);
+
+      // Selection Highlight Ring on Diorama
+      const selRingGeo = new THREE.RingGeometry(0.85, 1.25, 32);
+      selRingGeo.rotateX(-Math.PI / 2);
+      const selRingMesh = new THREE.Mesh(selRingGeo, new THREE.MeshBasicMaterial({
+        color: 0x38bdf8,
+        transparent: true,
+        opacity: 0.92,
+        side: THREE.DoubleSide
+      }));
+      selRingMesh.visible = false;
+      dioramaGroup.add(selRingMesh);
+
+      // Lighthouse keeper silhouette: a single figure that moves to the selected
+      // tower and patrols its lantern gallery doing chores when the camera is close.
+      const KEEPER_SIZE = 0.13;        // figure height in scene units
+      const KEEPER_SHOW_DIST = 16;     // only appears when zoomed in this close
+      const keeperMat = new THREE.MeshBasicMaterial({ color: 0x060a12 });
+      const keeper = new THREE.Group();
+      keeper.visible = false;
+      const keeperBody = new THREE.Group();
+      keeperBody.scale.setScalar(KEEPER_SIZE);
+      keeper.add(keeperBody);
+
+      function keeperPart(geo, x, y, z, parent) {
+        const m = new THREE.Mesh(geo, keeperMat);
+        m.position.set(x, y, z);
+        parent.add(m);
+        return m;
+      }
+      function keeperLimb(w, h, x, y, parent) {
+        const pivot = new THREE.Group();
+        pivot.position.set(x, y, 0);
+        const g = new THREE.BoxGeometry(w, h, w);
+        g.translate(0, -h / 2, 0);
+        keeperPart(g, 0, 0, 0, pivot);
+        parent.add(pivot);
+        return pivot;
+      }
+
+      const kLegL = keeperLimb(0.1, 0.46, -0.065, 0.46, keeperBody);
+      const kLegR = keeperLimb(0.1, 0.46, 0.065, 0.46, keeperBody);
+      keeperPart(new THREE.CylinderGeometry(0.12, 0.16, 0.42, 10), 0, 0.63, 0, keeperBody); // pea coat
+      const kHead = new THREE.Group();
+      kHead.position.y = 0.82;
+      keeperBody.add(kHead);
+      keeperPart(new THREE.SphereGeometry(0.085, 10, 8), 0, 0.08, 0, kHead);
+      keeperPart(new THREE.CylinderGeometry(0.08, 0.085, 0.06, 10), 0, 0.15, 0, kHead);   // peaked cap
+      keeperPart(new THREE.CylinderGeometry(0.115, 0.115, 0.014, 10), 0, 0.125, 0.025, kHead);
+      const kArmL = keeperLimb(0.075, 0.38, -0.165, 0.8, keeperBody);
+      const kArmR = keeperLimb(0.075, 0.38, 0.165, 0.8, keeperBody);
+
+      // Props: paraffin oil can (carried while walking) and a broom (sweeping)
+      const kOilCan = keeperPart(new THREE.BoxGeometry(0.11, 0.13, 0.08), 0, -0.45, 0, kArmL);
+      const kBroom = new THREE.Group();
+      kBroom.position.set(0, 0.55, 0.2);
+      keeperBody.add(kBroom);
+      const broomHandle = new THREE.CylinderGeometry(0.016, 0.016, 0.8, 6);
+      broomHandle.translate(0, -0.15, 0);
+      keeperPart(broomHandle, 0, 0, 0, kBroom);
+      keeperPart(new THREE.BoxGeometry(0.24, 0.07, 0.09), 0, -0.57, 0, kBroom);
+      kBroom.rotation.x = -0.6;
+
+      // Chore loop. `at` is where on the gallery he heads to, relative to the
+      // camera's side of the tower, so he stays mostly in view as you orbit.
+      const KEEPER_CHORES = [
+        { kind: 'walk',   dur: 3.0, at: -0.55 },
+        { kind: 'polish', dur: 4.5 },
+        { kind: 'walk',   dur: 3.0, at: 0.6 },
+        { kind: 'sweep',  dur: 4.5 },
+        { kind: 'walk',   dur: 2.5, at: 0.05 },
+        { kind: 'watch',  dur: 4.5 }
+      ];
+      const KEEPER_CYCLE = KEEPER_CHORES.reduce((s, c) => s + c.dur, 0);
+      const KEEPER_WALK_SPEED = 0.5; // radians of gallery per second
+      const keeperWorldPos = new THREE.Vector3();
+      let keeperNode = null;
+      let keeperClock = 0;
+      let keeperAngle = 0;
+      let keeperYaw = 0;
+      let keeperStride = 0;
+
+      const wrapAngle = a => Math.atan2(Math.sin(a), Math.cos(a));
+      const approach = (cur, target, k) => cur + (target - cur) * k;
+
+      function cameraAngleAround(node) {
+        node.group.getWorldPosition(keeperWorldPos);
+        return Math.atan2(camera.position.z - keeperWorldPos.z, camera.position.x - keeperWorldPos.x);
+      }
+
+      function attachKeeper(entity) {
+        keeperNode = entity && entity.kind !== 'wreck'
+          ? lighthouseNodes.find(n => n.data === entity) || null
+          : null;
+        if (!keeperNode) {
+          keeper.visible = false;
+          return;
+        }
+        keeperNode.group.add(keeper);
+        keeper.position.set(0, keeperNode.galleryY + 0.05, 0);
+        keeperClock = 0;
+        keeperAngle = cameraAngleAround(keeperNode) + 1.1; // walks into view
+        keeperYaw = 0;
+      }
+
+      function updateKeeper(dt, t) {
+        const node = keeperNode;
+        const show = !!node && selectedEntity === node.data && node.group.visible &&
+          camera.position.distanceTo(node.group.getWorldPosition(keeperWorldPos)) < KEEPER_SHOW_DIST;
+        keeper.visible = show;
+        if (!show) return;
+
+        keeperClock += dt;
+        let ct = keeperClock % KEEPER_CYCLE;
+        let chore = KEEPER_CHORES[0];
+        for (const c of KEEPER_CHORES) {
+          if (ct < c.dur) { chore = c; break; }
+          ct -= c.dur;
+        }
+
+        const k = Math.min(1, dt * 10);
+        const camAngle = cameraAngleAround(node);
+        let moving = false;
+        let yawTarget;
+        // Pose targets: [legL, legR, armL x, armR x, armR z, head yaw]
+        let legL = 0, legR = 0, armL = 0, armR = 0, armRz = 0, headYaw = 0;
+
+        if (chore.kind === 'walk') {
+          const delta = wrapAngle(camAngle + chore.at - keeperAngle);
+          const step = KEEPER_WALK_SPEED * dt;
+          if (Math.abs(delta) > step) {
+            keeperAngle += Math.sign(delta) * step;
+            moving = true;
+          }
+          const dir = Math.sign(delta) || 1;
+          yawTarget = Math.atan2(-Math.sin(keeperAngle) * dir, Math.cos(keeperAngle) * dir);
+          if (moving) {
+            keeperStride += dt * 9;
+            const s = Math.sin(keeperStride);
+            legL = 0.55 * s; legR = -0.55 * s;
+            armL = -0.15 * s; armR = 0.4 * s;
+          }
+        } else if (chore.kind === 'polish') {
+          // Faces the lantern glass and wipes it in small circles
+          yawTarget = Math.atan2(-Math.cos(keeperAngle), -Math.sin(keeperAngle));
+          armR = -1.45 + 0.18 * Math.sin(t * 7);
+          armRz = 0.25 * Math.cos(t * 7);
+          armL = -0.2;
+          headYaw = 0.1 * Math.sin(t * 1.3);
+        } else if (chore.kind === 'sweep') {
+          yawTarget = Math.atan2(-Math.sin(keeperAngle), Math.cos(keeperAngle));
+          armL = armR = -0.75;
+          kBroom.rotation.z = 0.4 * Math.sin(t * 3.2);
+          headYaw = -0.15 * Math.sin(t * 3.2);
+        } else {
+          // Looks out to sea, scanning the horizon
+          yawTarget = Math.atan2(Math.cos(keeperAngle), Math.sin(keeperAngle));
+          headYaw = 0.55 * Math.sin(t * 0.7);
+          armL = armR = 0.12;
+        }
+
+        keeperYaw += wrapAngle(yawTarget - keeperYaw) * Math.min(1, dt * 6);
+
+        const r = (node.galleryR + node.lanternR) / 2;
+        keeper.position.x = Math.cos(keeperAngle) * r;
+        keeper.position.z = Math.sin(keeperAngle) * r;
+        keeperBody.rotation.y = keeperYaw;
+        keeperBody.position.y = moving ? 0.004 * Math.abs(Math.sin(keeperStride)) : 0;
+
+        kLegL.rotation.x = approach(kLegL.rotation.x, legL, k);
+        kLegR.rotation.x = approach(kLegR.rotation.x, legR, k);
+        kArmL.rotation.x = approach(kArmL.rotation.x, armL, k);
+        kArmR.rotation.x = approach(kArmR.rotation.x, armR, k);
+        kArmR.rotation.z = approach(kArmR.rotation.z, armRz, k);
+        kHead.rotation.y = approach(kHead.rotation.y, headYaw, k * 0.5);
+
+        kOilCan.visible = chore.kind === 'walk';
+        kBroom.visible = chore.kind === 'sweep';
+      }
+
+      // =========================================================================
+      // 8. INTERACTIVE CONTROLS, FILTERS, SEARCH & CAMERA TWEENING
+      // =========================================================================
+      let tempoMultiplier = 1.0;
+      let beamScaleFactor = 1.0;
+      let activeAuthFilter = 'ALL';
+      let selectedEntity = null;
+      let camTween = null;
+
+      const CAMERA_PRESETS = {
+        top:      { pos: new THREE.Vector3(-4, 188, 18),   target: new THREE.Vector3(-4, 0, 2) },
+        tilt:     { pos: new THREE.Vector3(-26, 74, 122),  target: new THREE.Vector3(-4, 1, 6) },
+        channel:  { pos: new THREE.Vector3(-12, 34, 78),   target: new THREE.Vector3(-8, 0.5, 48) },
+        scotland: { pos: new THREE.Vector3(-22, 46, -12),  target: new THREE.Vector3(-6, 1, -34) },
+        ireland:  { pos: new THREE.Vector3(-56, 38, 56),   target: new THREE.Vector3(-26, 0.8, 28) }
+      };
+
+      function flyCameraTo(pos, target) {
+        camTween = {
+          startPos: camera.position.clone(),
+          endPos: pos.clone(),
+          startTarget: controls.target.clone(),
+          endTarget: target.clone(),
+          t: 0
+        };
+      }
+
+      document.querySelectorAll('.cam-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('.cam-btn').forEach(b => b.classList.remove('active'));
+          btn.classList.add('active');
+          const preset = CAMERA_PRESETS[btn.dataset.cam];
+          if (preset) flyCameraTo(preset.pos, preset.target);
+        });
+      });
+
+      document.querySelectorAll('.tempo-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('.tempo-btn').forEach(b => b.classList.remove('active'));
+          btn.classList.add('active');
+          tempoMultiplier = parseFloat(btn.dataset.tempo) || 1.0;
+          document.getElementById('tempo-readout').textContent = `${tempoMultiplier.toFixed(1)}× Real`;
+        });
+      });
+
+      const beamSlider = document.getElementById('beam-slider');
+      const beamVal = document.getElementById('beam-val');
+      beamSlider.addEventListener('input', () => {
+        const pct = parseInt(beamSlider.value, 10);
+        beamScaleFactor = pct / 100;
+        beamVal.textContent = `${pct}%`;
+      });
+
+      // Flashing can be switched off (steady glow); defaults off for reduced-motion users
+      let flashEnabled = true;
+      const flashToggle = document.getElementById('toggle-flash');
+      if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        flashToggle.checked = false;
+      }
+      flashEnabled = flashToggle.checked;
+      flashToggle.addEventListener('change', (e) => {
+        flashEnabled = e.target.checked;
+      });
+
+      document.getElementById('toggle-contours').addEventListener('change', (e) => {
+        contourGroup.visible = e.target.checked;
+      });
+      document.getElementById('toggle-wrecks').addEventListener('change', (e) => {
+        wreckGroup.visible = e.target.checked;
+      });
+
+      function applyAuthFilter(auth) {
+        activeAuthFilter = auth;
+        let visibleCount = 0;
+        lighthouseNodes.forEach(node => {
+          const show = auth === 'ALL' || node.data.auth === auth;
+          node.group.visible = show;
+          if (show) visibleCount++;
+        });
+        document.getElementById('visible-counter').textContent = `${visibleCount} Shown`;
+        renderDirectoryList(document.getElementById('lh-search').value);
+      }
+
+      document.querySelectorAll('.auth-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('.auth-btn').forEach(b => b.classList.remove('active'));
+          btn.classList.add('active');
+          applyAuthFilter(btn.dataset.auth);
+        });
+      });
+
+      // Inspector Card Population
+      const AUTH_LABELS = {
+        TH: 'TRINITY HOUSE',
+        NLB: 'NORTHERN LIGHTHOUSE BOARD',
+        CIL: 'COMMISSIONERS OF IRISH LIGHTS',
+        LOCAL: 'HARBOUR / LOCAL AUTHORITY'
+      };
+
+      function openInspector(entity, flyTo = false) {
+        selectedEntity = entity;
+        selRingMesh.visible = true;
+        selRingMesh.position.set(entity.x, entity.y + 0.14, entity.z);
+
+        if (entity.kind === 'wreck') {
+          document.getElementById('insp-badge').textContent = 'MARITIME HAZARD';
+          document.getElementById('insp-region').textContent = entity.region;
+          document.getElementById('insp-name').textContent = entity.name;
+          document.getElementById('insp-char').textContent = entity.vessels;
+          document.getElementById('insp-coords').textContent = `${entity.lat.toFixed(3)}°N, ${Math.abs(entity.lon).toFixed(3)}°${entity.lon < 0 ? 'W' : 'E'}`;
+          document.getElementById('insp-height').textContent = 'Reef/Shoal';
+          document.getElementById('insp-range').textContent = 'High Risk';
+          document.getElementById('insp-year').textContent = entity.year;
+          document.getElementById('insp-builder').textContent = 'North Atlantic & Tidal Currents';
+          document.getElementById('insp-trivia').textContent = `“${entity.trivia}”`;
+        } else {
+          document.getElementById('insp-badge').textContent = AUTH_LABELS[entity.auth] || entity.auth;
+          document.getElementById('insp-region').textContent = entity.region;
+          document.getElementById('insp-name').textContent = entity.name;
+          document.getElementById('insp-char').textContent = entity.charStr;
+          document.getElementById('insp-coords').textContent = `${entity.lat.toFixed(3)}°N, ${Math.abs(entity.lon).toFixed(3)}°${entity.lon < 0 ? 'W' : 'E'}`;
+          document.getElementById('insp-height').textContent = `${entity.height} m`;
+          document.getElementById('insp-range').textContent = entity.range > 0 ? `${entity.range} NM` : 'Historic';
+          document.getElementById('insp-year').textContent = entity.year;
+          document.getElementById('insp-builder').textContent = entity.builder;
+          document.getElementById('insp-trivia').textContent = `“${entity.trivia}”`;
+        }
+
+        inspectorCard.classList.remove('is-closed');
+        inspectorCard.classList.add('is-open');
+
+        attachKeeper(entity);
+        if (flyTo) flyCloseTo(entity);
+      }
+
+      // Close, oblique fly-in: keep the current viewing direction (so the camera
+      // doesn't swing around the map) but drop to a low ~22° angle near the tower.
+      function flyCloseTo(entity) {
+        const towerH = entity.kind === 'wreck'
+          ? 0.4
+          : 0.72 + Math.min(48, Math.max(8, entity.height)) * 0.036;
+        // Lighthouses: aim just below the lantern gallery so the keeper is in shot
+        const target = new THREE.Vector3(
+          entity.x,
+          entity.y + (entity.kind === 'wreck' ? towerH * 0.55 : towerH * 0.8),
+          entity.z
+        );
+
+        const dir = new THREE.Vector3().subVectors(camera.position, controls.target);
+        dir.y = 0;
+        if (dir.lengthSq() < 1e-4) dir.set(0.35, 0, 1);
+        dir.normalize();
+
+        const dist = entity.kind === 'wreck' ? 6 : 3.4 + towerH * 0.5;
+        const elev = THREE.MathUtils.degToRad(entity.kind === 'wreck' ? 22 : 16);
+        const pos = target.clone()
+          .addScaledVector(dir, Math.cos(elev) * dist)
+          .add(new THREE.Vector3(0, Math.sin(elev) * dist, 0));
+
+        flyCameraTo(pos, target);
+      }
+
+      // Searchable Jump-To Directory
+      const lhListEl = document.getElementById('lh-list');
+      const searchInput = document.getElementById('lh-search');
+      const searchCountEl = document.getElementById('search-count');
+
+      function renderDirectoryList(query = '') {
+        const q = query.trim().toLowerCase();
+        const filtered = LIGHTHOUSES.filter(lh => {
+          const authOk = activeAuthFilter === 'ALL' || lh.auth === activeAuthFilter;
+          if (!authOk) return false;
+          if (!q) return true;
+          return lh.name.toLowerCase().includes(q) || lh.region.toLowerCase().includes(q) || lh.charStr.toLowerCase().includes(q);
+        });
+
+        searchCountEl.textContent = filtered.length;
+        lhListEl.innerHTML = '';
+
+        filtered.forEach(lh => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'w-full px-2.5 py-1.5 rounded-lg bg-slate-900/75 hover:bg-slate-800 border border-slate-800 hover:border-amber-400/50 flex items-center justify-between gap-2 text-left cursor-pointer transition';
+          btn.innerHTML = `
+            <div class="min-w-0">
+              <div class="text-[11px] font-semibold text-slate-100 truncate">${lh.name}</div>
+              <div class="text-[10px] text-slate-400 truncate">${lh.region}</div>
+            </div>
+            <span class="font-mono-code text-[10px] text-amber-300 shrink-0">${lh.charStr}</span>
+          `;
+          btn.addEventListener('click', () => openInspector(lh, true));
+          lhListEl.appendChild(btn);
+        });
+      }
+
+      searchInput.addEventListener('input', () => renderDirectoryList(searchInput.value));
+      renderDirectoryList('');
+
+      // =========================================================================
+      // 9. RAYCASTING (HOVER TOOLTIP & CLICK SELECTION)
+      // =========================================================================
+      const raycaster = new THREE.Raycaster();
+      const pointer = new THREE.Vector2();
+      const tooltipEl = document.getElementById('hover-tooltip');
+      let pointerDownPos = { x: 0, y: 0 };
+
+      function updatePointer(clientX, clientY) {
+        pointer.x = (clientX / window.innerWidth) * 2 - 1;
+        pointer.y = -(clientY / window.innerHeight) * 2 + 1;
+      }
+
+      renderer.domElement.addEventListener('pointerdown', (e) => {
+        pointerDownPos = { x: e.clientX, y: e.clientY };
+        camTween = null;
+      });
+
+      renderer.domElement.addEventListener('pointermove', (e) => {
+        updatePointer(e.clientX, e.clientY);
+        raycaster.setFromCamera(pointer, camera);
+        const visibleTargets = interactiveMeshes.filter(m => m.parent && m.parent.visible && m.parent.parent && m.parent.parent.visible);
+        const hits = raycaster.intersectObjects(visibleTargets, false);
+
+        if (hits.length > 0 && hits[0].object.userData.entity) {
+          const ent = hits[0].object.userData.entity;
+          renderer.domElement.style.cursor = 'pointer';
+          document.getElementById('tt-name').textContent = ent.name;
+          document.getElementById('tt-meta').textContent = ent.kind === 'wreck'
+            ? `${ent.region} • ${ent.vessels}`
+            : `${ent.region} • ${ent.charStr} (${ent.range} NM)`;
+          tooltipEl.classList.remove('hidden');
+          tooltipEl.style.left = `${Math.min(window.innerWidth - 230, e.clientX + 14)}px`;
+          tooltipEl.style.top = `${Math.max(12, e.clientY - 38)}px`;
+        } else {
+          renderer.domElement.style.cursor = 'grab';
+          tooltipEl.classList.add('hidden');
+        }
+      });
+
+      renderer.domElement.addEventListener('pointerup', (e) => {
+        const dist = Math.hypot(e.clientX - pointerDownPos.x, e.clientY - pointerDownPos.y);
+        if (dist > 6) return; // Ignore orbit drags
+        updatePointer(e.clientX, e.clientY);
+        raycaster.setFromCamera(pointer, camera);
+        const visibleTargets = interactiveMeshes.filter(m => m.parent && m.parent.visible && m.parent.parent && m.parent.parent.visible);
+        const hits = raycaster.intersectObjects(visibleTargets, false);
+        if (hits.length > 0 && hits[0].object.userData.entity) {
+          openInspector(hits[0].object.userData.entity, true);
+        }
+      });
+
+      // Responsive Resize
+      window.addEventListener('resize', () => {
+        camera.aspect = window.innerWidth / Math.max(1, window.innerHeight);
+        camera.updateProjectionMatrix();
+        renderer.setSize(window.innerWidth, window.innerHeight);
+      });
+
+      // =========================================================================
+      // 10. ANIMATION LOOP (LIVE IALA OPTICS, SEA SHIMMER & INSPECTOR PULSE)
+      // =========================================================================
+      const STEADY_INTENSITY = 0.6;
+
+      function evaluateFlashIntensity(pattern, elapsedSec) {
+        if (pattern.mode === 'static') return 0.18;
+        if (!flashEnabled) return STEADY_INTENSITY;
+        const t = elapsedSec % pattern.period;
+
+        if (pattern.mode === 'iso') {
+          return t < pattern.pulses[0][1] ? 1.0 : 0.08;
+        }
+        if (pattern.mode === 'oc') {
+          for (let i = 0; i < pattern.pulses.length; i++) {
+            const [s, e] = pattern.pulses[i];
+            if (t >= s && t <= e) return 0.08;
+          }
+          return 1.0;
+        }
+        for (let i = 0; i < pattern.pulses.length; i++) {
+          const [s, e] = pattern.pulses[i];
+          if (t >= s && t <= e) return 1.0;
+        }
+        return 0.08;
+      }
+
+      const clock = new THREE.Clock();
+      const inspPulseHalo = document.getElementById('insp-pulse-halo');
+      const inspPulseCore = document.getElementById('insp-pulse-core');
+
+      function animate() {
+        requestAnimationFrame(animate);
+        const dt = Math.min(0.05, clock.getDelta());
+        const rawTime = clock.elapsedTime;
+        const simTime = rawTime * tempoMultiplier;
+
+        // Smooth camera preset / jump-to interpolation
+        if (camTween) {
+          camTween.t = Math.min(1, camTween.t + dt * 2.1);
+          const ease = 1 - Math.pow(1 - camTween.t, 3);
+          camera.position.lerpVectors(camTween.startPos, camTween.endPos, ease);
+          controls.target.lerpVectors(camTween.startTarget, camTween.endTarget, ease);
+          if (camTween.t >= 1) camTween = null;
+        }
+
+        // Update all live lighthouse beams & constellation halos
+        for (let i = 0; i < lighthouseNodes.length; i++) {
+          const node = lighthouseNodes[i];
+          if (!node.group.visible) continue;
+
+          const lh = node.data;
+          const localSimTime = simTime + lh.phaseOffset;
+          const intensity = evaluateFlashIntensity(lh.pattern, localSimTime);
+
+          // Rotate volumetric optic beam
+          const rotSpeed = ((Math.PI * 2) / Math.max(4, lh.pattern.period)) * tempoMultiplier;
+          node.beamPivot.rotation.y += rotSpeed * dt;
+
+          const scaledLen = node.baseBeamLen * beamScaleFactor;
+          node.beamCone.scale.set(scaledLen, 0.85 * Math.sqrt(beamScaleFactor), 0.85 * Math.sqrt(beamScaleFactor));
+          node.beamMat.opacity = (0.04 + intensity * 0.28) * Math.min(1.4, beamScaleFactor);
+
+          const haloScale = node.baseHaloSize * (0.65 + intensity * 0.65) * Math.sqrt(beamScaleFactor);
+          node.haloSprite.scale.set(haloScale, haloScale, 1);
+          node.haloMat.opacity = 0.25 + intensity * 0.75;
+        }
+
+        // Sea-foam pulse around wave-swept rock lighthouses
+        for (let i = 0; i < foamRings.length; i++) {
+          const f = foamRings[i];
+          const wave = 0.88 + 0.24 * Math.sin(rawTime * 2.2 + f.offset);
+          f.mesh.scale.set(wave, wave, 1);
+          f.mesh.material.opacity = 0.28 + 0.25 * Math.cos(rawTime * 2.2 + f.offset);
+        }
+
+        // Shipwreck hazard ring pulse
+        if (wreckGroup.visible) {
+          for (let i = 0; i < wreckNodes.length; i++) {
+            const w = wreckNodes[i];
+            const s = 0.9 + 0.25 * Math.sin(rawTime * 3.0 + w.offset);
+            w.ringMesh.scale.set(s, s, 1);
+            w.coreMesh.rotation.y += dt * 1.4;
+          }
+        }
+
+        // Selection ring & live Inspector optic pulse
+        if (selectedEntity && selRingMesh.visible) {
+          const pulse = 0.95 + 0.16 * Math.sin(rawTime * 4.5);
+          selRingMesh.scale.set(pulse, pulse, 1);
+
+          if (selectedEntity.kind === 'lighthouse') {
+            const lit = evaluateFlashIntensity(selectedEntity.pattern, simTime + selectedEntity.phaseOffset);
+            inspPulseHalo.style.opacity = lit > 0.5 ? '1' : '0.12';
+            inspPulseCore.setAttribute('r', lit > 0.5 ? '7.5' : '4.5');
+            inspPulseCore.setAttribute('fill', lit > 0.5 ? '#fde047' : '#64748b');
+          } else {
+            inspPulseHalo.style.opacity = '0.8';
+            inspPulseCore.setAttribute('r', '6.5');
+            inspPulseCore.setAttribute('fill', '#fb923c');
+          }
+        }
+
+        updateKeeper(dt, rawTime);
+
+        controls.update();
+        renderer.render(scene, camera);
+      }
+
+      animate();
+    });
+  </script>
+<!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "1360dffe57804f1eba78f4a3256f47e8"}'></script><!-- End Cloudflare Web Analytics -->
+</body>
+</html>
