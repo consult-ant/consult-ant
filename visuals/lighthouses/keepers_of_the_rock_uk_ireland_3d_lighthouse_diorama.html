@@ -52,8 +52,8 @@
     /* Conflict-Free Pure CSS Collapsible Left Control Drawer */
     #controls-toggle-btn {
       position: fixed;
-      top: 68px; /* clears the shared Back button */
-      left: 16px;
+      top: 13px; /* level with the shared Back button */
+      left: 96px; /* right of the Back button, even when it widens on hover */
       z-index: 55;
       display: inline-flex;
       align-items: center;
@@ -187,7 +187,7 @@
   <div id="webgl-container" aria-label="Interactive 3D Map of UK and Ireland Lighthouses"></div>
 
   <!-- Top-Right Title & Live Fleet Telemetry Badge (Leaves Full Diorama Open) -->
-  <header class="fixed top-4 right-[68px] z-30 max-w-[calc(100vw-136px)] sm:max-w-sm pointer-events-none">
+  <header class="fixed top-[68px] right-4 max-w-[calc(100vw-32px)] md:top-4 md:right-[68px] md:max-w-sm z-30 pointer-events-none">
     <div class="glass-panel rounded-2xl px-4 py-3 pointer-events-auto">
       <div class="flex items-center justify-between gap-3">
         <div class="flex items-center gap-2 text-[10px] font-mono-code uppercase tracking-widest text-amber-400">
@@ -195,14 +195,14 @@
           <span>IALA Region A &bull; 3D Diorama</span>
         </div>
         <span id="visible-counter" class="font-mono-code text-[11px] font-bold text-amber-300 bg-amber-500/15 border border-amber-400/35 px-2 py-0.5 rounded-full">
-          186 Active
+          253 Shown
         </span>
       </div>
       <h1 class="text-base sm:text-lg font-extrabold tracking-tight text-white mt-1 leading-snug">
         Keepers of the Rock
       </h1>
       <p class="text-[11px] sm:text-xs text-slate-300/90 mt-0.5 leading-relaxed">
-        Every active coastal beacon around Britain &amp; Ireland&mdash;now 100% automated, with zero resident keepers left to brew tea.
+        Over 250 lighthouses and harbour lights around Britain &amp; Ireland, active and historic&mdash;with not a single resident keeper left to brew tea.
       </p>
     </div>
   </header>
@@ -304,10 +304,10 @@
 
       <!-- 4. Lighthouse Authority Filter -->
       <div>
-        <span class="block text-[10px] font-mono-code uppercase tracking-wider text-slate-400 mb-1.5">General Lighthouse Authority</span>
+        <span class="block text-[10px] font-mono-code uppercase tracking-wider text-slate-400 mb-1.5">Lighthouse Authority</span>
         <div class="grid grid-cols-2 gap-1.5">
-          <button type="button" data-auth="ALL" class="auth-btn pill-btn active px-2.5 py-1.5 rounded-xl bg-slate-900/85 border border-slate-700/80 text-[11px] font-medium text-left">
-            All Stations <span id="count-all" class="font-mono-code text-[10px] text-amber-300">(186)</span>
+          <button type="button" data-auth="ALL" class="auth-btn pill-btn active col-span-2 px-2.5 py-1.5 rounded-xl bg-slate-900/85 border border-slate-700/80 text-[11px] font-medium text-left">
+            All Stations <span id="count-all" class="font-mono-code text-[10px] text-amber-300">(253)</span>
           </button>
           <button type="button" data-auth="TH" class="auth-btn pill-btn px-2.5 py-1.5 rounded-xl bg-slate-900/85 border border-slate-700/80 text-[11px] font-medium text-left">
             Trinity House <span id="count-th" class="font-mono-code text-[10px] text-slate-400"></span>
@@ -317,6 +317,9 @@
           </button>
           <button type="button" data-auth="CIL" class="auth-btn pill-btn px-2.5 py-1.5 rounded-xl bg-slate-900/85 border border-slate-700/80 text-[11px] font-medium text-left">
             Irish Lights <span id="count-cil" class="font-mono-code text-[10px] text-slate-400"></span>
+          </button>
+          <button type="button" data-auth="LOCAL" class="auth-btn pill-btn px-2.5 py-1.5 rounded-xl bg-slate-900/85 border border-slate-700/80 text-[11px] font-medium text-left">
+            Harbour / Local <span id="count-local" class="font-mono-code text-[10px] text-slate-400"></span>
           </button>
         </div>
       </div>
@@ -411,10 +414,10 @@
   </div>
 
   <!-- Credits & Data Source Footnote -->
-  <footer class="fixed bottom-3 right-4 z-20 max-w-[calc(100vw-32px)] sm:max-w-md flex flex-wrap items-center justify-end gap-x-2 gap-y-0.5 text-[11px] text-slate-400/90 bg-slate-950/60 px-3 py-1.5 rounded-2xl border border-slate-800/80">
+  <footer class="fixed bottom-3 right-4 z-20 flex flex-col items-end gap-0.5 text-right text-[11px] leading-snug text-slate-400/90 bg-slate-950/60 px-3 py-1.5 rounded-xl border border-slate-800/80">
     <span class="text-slate-200 font-medium">Vibed by Ant Pulley</span>
-    <span aria-hidden="true">&bull;</span>
-    <span>Data: compiled with AI from public records (Trinity House, NLB, Irish Lights); positions approximate</span>
+    <span>Data: Gemini (with public records)</span>
+    <span>Design: Gemini + Claude</span>
   </footer>
 
   <script>
@@ -675,7 +678,7 @@
       }
 
       // =========================================================================
-      // 3. COMPLETE DATASET: ~186 REAL UK & IRELAND LIGHTHOUSES + SHIPWRECKS
+      // 3. COMPLETE DATASET: ~250 UK & IRELAND LIGHTHOUSES, HARBOUR LIGHTS + SHIPWRECKS
       // =========================================================================
       // Format: [name, auth ('TH'|'NLB'|'CIL'), region, lon, lat, heightM, rangeNM, year, char, stripe, rock, builder, trivia]
       // Stripes: 'W' (White), 'RW' (Red/White bands), 'BW' (Black/White bands), 'G' (Granite/Stone), 'R' (Red)
@@ -869,7 +872,7 @@
       ];
 
       // Supplemental authentic UK & Ireland minor/harbour/estuary & coastal stations
-      // so the full network totals ~186 real coastal lights around every shoreline.
+      // so the full network totals ~250 coastal lights (see corrections below) around every shoreline.
       const EXTRA_STATIONS = [
         ['Cawsand / Plymouth Breakwater', 'TH', 'Plymouth Sound', -4.158, 50.334, 23, 12, 1844, 'Fl WR 10s', 'G', true, 'James Walker', 'Stands at the western end of Plymouth’s 1.6-km granite breakwater.'],
         ['Teignmouth', 'TH', 'South Devon', -3.495, 50.542, 6, 8, 1845, 'Iso R 4s', 'W', false, 'Trinity House', 'Cast-iron harbour light standing on the Point at Teignmouth.'],
@@ -945,7 +948,50 @@
         ['Lough Swilly / Dunree', 'CIL', 'County Donegal', -7.554, 55.197, 12, 12, 1876, 'Fl WR 5s', 'W', false, 'William Douglass', 'Perched beside Fort Dunree guarding the fjord-like Lough Swilly.']
       ];
 
-      const ALL_STATIONS_RAW = [...RAW_STATIONS, ...EXTRA_STATIONS];
+      // Corrections to the compiled list. Harbour and pier lights run by local harbour/port
+      // authorities, councils or trusts are filed under 'LOCAL' rather than a General
+      // Lighthouse Authority, and lights no longer in service are marked historic.
+      // Borderline cases are left as compiled.
+      const LOCAL_AUTHORITY_LIGHTS = new Set([
+        // England, Wales & Channel Islands (were filed under Trinity House)
+        'Burnham-on-Sea Low', 'Teignmouth', 'Exmouth / Orcombe', 'Lyme Regis Cobb', 'Weymouth Pier',
+        'Calshot Spit', 'No Man’s Land Fort', 'Shoreham', 'Newhaven Breakwater', 'Dover Admiralty Pier',
+        'Margate Pier', 'Southend Pierhead', 'Clacton Pier', 'Felixstowe Landguard', 'Great Yarmouth Gorleston',
+        'Boston Stump / Witham', 'Humber Bull Sand Fort', 'Scarborough Pier', 'Hartlepool Heugh', 'Roker Pier',
+        'Blyth High', 'Berwick Pier', 'St Ives Smeaton’s Pier', 'Padstow Stepper Point', 'Ilfracombe Lantern Hill',
+        'Watchet Harbour', 'Barry Docks Breakwater', 'Porthcawl Breakwater', 'Aberystwyth Pier',
+        'Holyhead Breakwater', 'Great Orme', 'Perch Rock', 'Hilbre Island', 'Fleetwood Pharos',
+        'Morecambe Stone Jetty', 'Whitehaven West Pier', 'Maryport Pier', 'Harwich Low / Dovercourt',
+        'St Mary’s', 'Happisburgh', 'La Corbière',
+        // Scotland & Isle of Man (were filed under the NLB)
+        'Anstruther East Pier', 'Arbroath Bell Rock Signal', 'Fraserburgh Breakwater', 'Buckie North Pier',
+        'Wick South Breakwater', 'Kirkwall Pier', 'Broughty Ferry / Buddon Ness', 'Stromness / Ness',
+        'Cloch Point',
+        // Ireland (were filed under Irish Lights)
+        'Poolbeg', 'Dun Laoghaire East Pier', 'Drogheda / Boyne', 'Baltimore Beacon', 'Kilcredaun',
+        'Mutton Island'
+      ]);
+      const DECOMMISSIONED_LIGHTS = new Set([
+        'Hartland Point', 'Souter', 'Spurn Point', 'Inner Dowsing', 'Royal Sovereign', 'St Mary’s',
+        'Great Orme', 'Perch Rock', 'Harwich Low / Dovercourt', 'Arbroath Bell Rock Signal',
+        'Broughty Ferry / Buddon Ness', 'Cromarty'
+      ]);
+
+      const ALL_STATIONS_RAW = [...RAW_STATIONS, ...EXTRA_STATIONS].map(row => {
+        const r = row.slice();
+        if (LOCAL_AUTHORITY_LIGHTS.has(r[0])) r[1] = 'LOCAL';
+        if (DECOMMISSIONED_LIGHTS.has(r[0])) {
+          r[6] = 0;                         // no operational range
+          r[8] = 'Historic (decommissioned)';
+        }
+        return r;
+      });
+      {
+        const names = new Set(ALL_STATIONS_RAW.map(r => r[0]));
+        [...LOCAL_AUTHORITY_LIGHTS, ...DECOMMISSIONED_LIGHTS].forEach(n => {
+          if (!names.has(n)) console.warn('Station correction does not match any station:', n);
+        });
+      }
 
       // Parse IALA flash signature into exact timeline pattern for real-time optics
       function parseFlashPattern(charStr) {
@@ -1115,7 +1161,8 @@
       document.getElementById('count-th').textContent = `(${countTH})`;
       document.getElementById('count-nlb').textContent = `(${countNLB})`;
       document.getElementById('count-cil').textContent = `(${countCIL})`;
-      document.getElementById('visible-counter').textContent = `${LIGHTHOUSES.length} Active`;
+      document.getElementById('count-local').textContent = `(${LIGHTHOUSES.filter(l => l.auth === 'LOCAL').length})`;
+      document.getElementById('visible-counter').textContent = `${LIGHTHOUSES.length} Shown`;
 
       // =========================================================================
       // 4. THREE.JS WEBGL SCENE, CAMERA & DIORAMA PLINTH
@@ -1561,7 +1608,7 @@
       dioramaGroup.add(contourGroup);
 
       // =========================================================================
-      // 6. PROCEDURAL STRIPE TEXTURES & 186 TERRAIN-SNAPPED 3D LIGHTHOUSES
+      // 6. PROCEDURAL STRIPE TEXTURES & TERRAIN-SNAPPED 3D LIGHTHOUSES
       // =========================================================================
       function createStripeTexture(style) {
         const canvas = document.createElement('canvas');
@@ -2058,7 +2105,7 @@
           node.group.visible = show;
           if (show) visibleCount++;
         });
-        document.getElementById('visible-counter').textContent = `${visibleCount} Active`;
+        document.getElementById('visible-counter').textContent = `${visibleCount} Shown`;
         renderDirectoryList(document.getElementById('lh-search').value);
       }
 
@@ -2074,7 +2121,8 @@
       const AUTH_LABELS = {
         TH: 'TRINITY HOUSE',
         NLB: 'NORTHERN LIGHTHOUSE BOARD',
-        CIL: 'COMMISSIONERS OF IRISH LIGHTS'
+        CIL: 'COMMISSIONERS OF IRISH LIGHTS',
+        LOCAL: 'HARBOUR / LOCAL AUTHORITY'
       };
 
       function openInspector(entity, flyTo = false) {
@@ -2281,7 +2329,7 @@
           if (camTween.t >= 1) camTween = null;
         }
 
-        // Update all 186 live lighthouse beams & constellation halos
+        // Update all live lighthouse beams & constellation halos
         for (let i = 0; i < lighthouseNodes.length; i++) {
           const node = lighthouseNodes[i];
           if (!node.group.visible) continue;
