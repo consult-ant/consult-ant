@@ -49,6 +49,22 @@ A sub page can show how it was built with the shared floating "i" button in the 
 
 Like the Back button, it is a translucent circle that becomes opaque on hover or focus. The dialog closes with Close, Esc or a click outside it. Theme the button with `--site-info-bg` and `--site-info-fg`, and the dialog with `--site-info-panel` (any background, including gradients), `--site-info-fg` and `--site-info-edge`.
 
+## Seasonal overlays
+
+Portfolio pages (the front page, section indexes and Looker detail pages) can show a decorative seasonal overlay. Each of these pages loads the loader in `<head>`, straight after `style.css`, with the path relative to the page:
+
+```html
+<script src="seasonal/seasonal.js"></script>
+```
+
+The loader picks an overlay, sets `data-overlay="<name>"` on `<html>` and loads `seasonal/<name>/overlay.css` and `seasonal/<name>/overlay.js`. Standalone games and visualisations do not load it.
+
+- **Schedule**: edit `SCHEDULE` in `seasonal/seasonal.js` (inclusive `MM-DD` ranges, which may wrap over the new year).
+- **Override**: set `FORCE` to an overlay name to always show it, or `'none'` to switch all overlays off.
+- **Preview**: add `?overlay=<name>` to a URL. It sticks for the browser tab session; use `?overlay=none` to hide or `?overlay=auto` to go back to the schedule.
+
+To add an overlay, create `seasonal/<name>/overlay.css` and `overlay.js` and add a `SCHEDULE` entry. Scope every rule to `html[data-overlay="<name>"]`. Keep decorations `aria-hidden="true"` and `pointer-events: none`, keep them below the Back and info buttons, and stop or hide all motion under `prefers-reduced-motion: reduce`.
+
 ## Reference
 
 Open [`design-system.html`](./design-system.html) to see the button variants and their states in context.

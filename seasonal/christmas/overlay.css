@@ -1,0 +1,121 @@
+/* Christmas overlay. Every rule is scoped to html[data-overlay="christmas"], which
+   seasonal/seasonal.js sets, so this file does nothing on its own. */
+html[data-overlay="christmas"] {
+  --xmas-red: #ef4444;
+  --xmas-gold: #facc15;
+  --xmas-green: #22c55e;
+  --xmas-blue: #38bdf8;
+  --xmas-snow: #f8fafc;
+}
+
+/* Santa hat on the brand logo */
+html[data-overlay="christmas"] .brand { position: relative; }
+html[data-overlay="christmas"] .brand::before {
+  content: "";
+  position: absolute;
+  top: -15px;
+  left: -9px;
+  width: 32px;
+  height: 26px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 52'%3E%3Cpath d='M8 40C10 22 22 6 40 6c10 0 16 8 18 18-6-6-12-8-16-6-6 3-6 12-8 22z' fill='%23dc2626'/%3E%3Cpath d='M40 6c10 0 16 8 18 18-4-4-8-6-12-6 0-5-2-9-6-12z' fill='%23b91c1c'/%3E%3Crect x='3' y='36' width='38' height='12' rx='6' fill='%23f8fafc'/%3E%3Ccircle cx='57' cy='26' r='6' fill='%23f8fafc'/%3E%3C/svg%3E") no-repeat center / contain;
+  transform: rotate(-16deg);
+  pointer-events: none;
+}
+
+/* Fairy lights hanging from the bottom edge of the site header */
+html[data-overlay="christmas"] .site-header { position: relative; }
+html[data-overlay="christmas"] .xmas-lights {
+  position: absolute;
+  right: 0;
+  bottom: -13px;
+  left: 0;
+  display: flex;
+  justify-content: space-around;
+  height: 22px;
+  overflow: hidden;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 56 22' preserveAspectRatio='none'%3E%3Cpath d='M0 3Q14 11 28 3T56 3' fill='none' stroke='%2364748b' stroke-width='1.5'/%3E%3C/svg%3E") repeat-x 0 0 / 56px 22px;
+  pointer-events: none;
+}
+html[data-overlay="christmas"] .xmas-bulb {
+  --bulb: var(--xmas-red);
+  position: relative;
+  top: 6px;
+  width: 8px;
+  height: 12px;
+  border-radius: 50% 50% 50% 50% / 40% 40% 60% 60%;
+  background: var(--bulb);
+  box-shadow: 0 0 8px 1px var(--bulb);
+  animation: xmas-twinkle 2.4s ease-in-out infinite;
+  animation-delay: var(--bulb-delay, 0s);
+}
+html[data-overlay="christmas"] .xmas-bulb::before {
+  content: "";
+  position: absolute;
+  top: -3px;
+  left: 2px;
+  width: 4px;
+  height: 4px;
+  border-radius: 1px;
+  background: #475569;
+}
+html[data-overlay="christmas"] .xmas-bulb--red { --bulb: var(--xmas-red); }
+html[data-overlay="christmas"] .xmas-bulb--gold { --bulb: var(--xmas-gold); }
+html[data-overlay="christmas"] .xmas-bulb--green { --bulb: var(--xmas-green); }
+html[data-overlay="christmas"] .xmas-bulb--blue { --bulb: var(--xmas-blue); }
+
+@keyframes xmas-twinkle {
+  0%, 100% { opacity: 1; box-shadow: 0 0 9px 2px var(--bulb); }
+  50% { opacity: .45; box-shadow: 0 0 2px 0 var(--bulb); }
+}
+
+/* Snow settled along the top of project thumbnails */
+html[data-overlay="christmas"] .thumb { position: relative; }
+html[data-overlay="christmas"] .thumb::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: 0;
+  height: 12px;
+  background:
+    linear-gradient(var(--xmas-snow), var(--xmas-snow)) top / 100% 4px no-repeat,
+    radial-gradient(circle at 50% 0, var(--xmas-snow) 7px, transparent 7.5px) 0 0 / 18px 12px repeat-x;
+  filter: drop-shadow(0 1px 1px rgba(15, 23, 42, .35));
+  pointer-events: none;
+}
+
+/* Falling snow, layered over the page but under the shared Back and info buttons */
+html[data-overlay="christmas"] .xmas-snow {
+  position: fixed;
+  inset: 0;
+  z-index: 2147482000;
+  overflow: hidden;
+  pointer-events: none;
+}
+html[data-overlay="christmas"] .xmas-flake {
+  position: absolute;
+  top: -12px;
+  left: var(--flake-left);
+  width: var(--flake-size);
+  height: var(--flake-size);
+  border-radius: 50%;
+  background: var(--xmas-snow);
+  opacity: var(--flake-opacity);
+  animation: xmas-fall var(--flake-duration) linear infinite;
+  animation-delay: var(--flake-delay);
+  will-change: transform;
+}
+
+@keyframes xmas-fall {
+  to { transform: translate3d(var(--flake-drift), calc(100vh + 24px), 0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html[data-overlay="christmas"] .xmas-bulb { animation: none; }
+  html[data-overlay="christmas"] .xmas-snow { display: none; }
+}
+
+@media print {
+  html[data-overlay="christmas"] .xmas-snow,
+  html[data-overlay="christmas"] .xmas-lights { display: none; }
+}
