@@ -121,7 +121,7 @@ canvas{display:block;width:100%;height:100%}
  <div class="menu-actions"><button class="btn" id="resumeBtn">CLICK TO RESUME</button><button class="btn btn-quiet" id="pauseDir">VILLAGE DIRECTORY</button></div></div>
 <div id="dir" class="ov hidden" role="dialog" aria-modal="true" aria-labelledby="dirTitle"><div class="in">
  <h2 id="dirTitle">Village Directory</h2>
- <p>Every building and everything inside it. Links open in this tab: use the Back button on any page to come straight back to where you were in the village. <span class="seen">&#9733;</span> marks what you have already found.</p>
+ <p>Every building and everything inside it. Links open in this tab: use the Back button on any page to come straight back to where you were in the village. The Tableau blog is on a separate site, so it opens in a new tab (&#8599;). <span class="seen">&#9733;</span> marks what you have already found.</p>
  <div id="dirList"></div>
  <p style="margin-top:16px"><button class="btn" id="dirClose">BACK TO THE VILLAGE</button></p>
 </div></div>
@@ -156,7 +156,7 @@ const DATA={};
 await Promise.all(['visuals','looker','apps','games'].map(async k=>{DATA[k]=(await loadSection(k)).filter(o=>!/\/games\/festive_walk\//.test(o.url))}));
 const TABLEAU_PUBLIC='https://public.tableau.com/app/profile/ant.pulley/vizzes',LINKEDIN='https://www.linkedin.com/in/antpulley/';
 DATA.tableau=[
- {title:'Tableau Blog',kicker:'Archived blog',desc:'Explore my archived Tableau blog posts, tutorials, and visualisation projects.',url:'https://consult-ant.github.io/tableau-blog/consult-ant.uk/index.html',thumb:abs('games/TableauBlog.jpg')},
+ {title:'Tableau Blog',kicker:'Archived blog',desc:'Explore my archived Tableau blog posts, tutorials, and visualisation projects.',url:'https://consult-ant.github.io/tableau-blog/consult-ant.uk/index.html',newTab:true,thumb:abs('games/TableauBlog.jpg')},
  {title:'Tableau Public profile',kicker:'Tableau Public',desc:'You can explore my work on my Tableau Public profile.',url:TABLEAU_PUBLIC,thumb:null}];
 DATA.about=[
  {title:'About',kicker:'A little about me',board:true,desc:'I work in AI and business intelligence at Lloyds Banking Group. Most of my current work explores Looker, conversational analytics and agentic BI. Before that, I was a Tableau Ambassador and a Vizzie award winner.',
@@ -603,11 +603,12 @@ function updateCount(){$('count').innerHTML='<b>&#9733; '+seenCount()+'</b> / '+
 let lastFocus=null;
 function openOverlay(state){G.state=state;try{document.exitPointerLock()}catch(e){}$('prompt').classList.add('hidden')}
 function backToPlay(noLock){G.state='play';if(!noLock)requestLock()} // Esc cannot re-take the pointer, so a click does that
+const NEW_TAB=' <span aria-hidden="true">&#8599;</span><span style="position:absolute;left:-9999px"> (opens in a new tab)</span>';
 function openCard(ex){const it=ex.it;openOverlay('card');sfx('open');
  const img=$('cardImg');img.parentElement.classList.toggle('hidden',!it.thumb);if(it.thumb)img.src=it.thumb;
  $('cardKicker').textContent=it.kicker;$('cardTitle').textContent=it.title;$('cardDesc').textContent=it.desc;$('cardWhere').textContent='Found in '+ex.B.name+' · '+ex.B.sub;
- const A=$('cardActions');A.innerHTML='';const link=(label,url,main)=>{const a=document.createElement('a');a.className='btn'+(main?'':' btn-quiet');a.href=url;a.innerHTML=esc(label)+' <span aria-hidden="true">&rarr;</span>';A.appendChild(a);return a};
- const first=link(it.label||'Open page',it.url,true);for(const l of it.links||[])link(l.label,l.url,false);
+ const A=$('cardActions');A.innerHTML='';const link=(label,url,main,nt)=>{const a=document.createElement('a');a.className='btn'+(main?'':' btn-quiet');a.href=url;a.innerHTML=esc(label)+(nt?NEW_TAB:' <span aria-hidden="true">&rarr;</span>');if(nt){a.target='_blank';a.rel='noopener'}A.appendChild(a);return a};
+ const first=link(it.label||'Open page',it.url,true,it.newTab);for(const l of it.links||[])link(l.label,l.url,false);
  const b=document.createElement('button');b.type='button';b.className='btn btn-quiet';b.textContent='Keep exploring';b.onclick=()=>closeCard();A.appendChild(b);
  $('card').classList.remove('hidden');first.focus();
  if(markSeen(it)){updateCount();const n=seenCount();say('★ Found: '+it.title+'  ('+n+'/'+TOTAL+')','#f3d77a');if(n===TOTAL)setTimeout(()=>banner('Merry Christmas!','You have found everything in the village'),400)}}
@@ -623,7 +624,7 @@ function openDialog(n){openOverlay('dialog');n.talking=true;dlg=n;sfx('talk');co
 function closeDialog(keepState,noLock){if(dlg)dlg.talking=false;dlg=null;$('dialog').classList.add('hidden');if(!keepState)backToPlay(noLock)}
 function buildDir(){const L=$('dirList');L.innerHTML='';for(const B of BLD){const h=document.createElement('h3');h.innerHTML=esc(B.name)+' <span>'+esc(B.sub)+'</span>';
   const gb=document.createElement('button');gb.type='button';gb.className='guide';gb.textContent='Guide me there';gb.onclick=()=>{guideTo(B);closeDir()};h.appendChild(gb);L.appendChild(h);
-  const ul=document.createElement('ul');for(const it of B.items){const li=document.createElement('li'),a=document.createElement('a');a.href=it.url;a.textContent=it.title;li.appendChild(a);
+  const ul=document.createElement('ul');for(const it of B.items){const li=document.createElement('li'),a=document.createElement('a');a.href=it.url;a.textContent=it.title;if(it.newTab){a.target='_blank';a.rel='noopener';a.insertAdjacentHTML('beforeend',NEW_TAB)}li.appendChild(a);
    if(seen.has(it.url)){const s=document.createElement('span');s.className='seen';s.innerHTML=' &#9733;<span class="vh" style="position:absolute;left:-9999px">(found)</span>';li.appendChild(s)}
    for(const l of it.links||[]){li.appendChild(document.createTextNode(' · '));const b=document.createElement('a');b.href=l.url;b.textContent=l.label;li.appendChild(b)}ul.appendChild(li)}
   L.appendChild(ul)}}
