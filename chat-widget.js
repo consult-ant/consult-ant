@@ -2,6 +2,9 @@
 // consult-ant-chat Cloudflare Worker (which calls Claude). Load with `defer` after
 // chat-widget.css; it adds its own markup to the page.
 // The conversation is kept for the browser tab session, so it follows visitors between pages.
+// A page that opens the chat its own way (the Festive Walk's Ant character) loads the script with
+// data-launcher="none": the avatar button is left out, and the page calls window.siteChat.open()
+// and listens for the "site-chat:close" event on document.
 (function () {
   'use strict';
 
@@ -14,12 +17,15 @@
   var TRUSTED_HOSTS = ['consult-ant.github.io', 'linkedin.com', 'www.linkedin.com', location.hostname];
   var GENERIC_ERROR = 'Something went wrong. Please try again.';
 
+  var SCRIPT = document.currentScript;
+  var LAUNCHER = !(SCRIPT && SCRIPT.getAttribute('data-launcher') === 'none');
   var history = loadHistory();
+  var returnFocus = null;
   var busy = false;
 
   // ---- Markup -------------------------------------------------------------
   // The avatar sits beside this script at the site root, whatever the page's depth.
-  var AVATAR = new URL('assets/ai-ant-cartoon.jpg', (document.currentScript && document.currentScript.src) || location.href).href;
+  var AVATAR = new URL('assets/ai-ant-cartoon.jpg', (SCRIPT && SCRIPT.src) || location.href).href;
 
   var toggle = el('button', {
     type: 'button',
@@ -66,14 +72,26 @@
     'Answers are AI-generated and can be wrong. Your questions are sent to Anthropic’s Claude.');
 
   panel.append(header, log, announcer, form, note);
-  document.body.append(toggle, panel);
+  if (LAUNCHER) document.body.append(toggle);
+  document.body.append(panel);
   renderLog();
+
+  // For pages that open the chat themselves, without the avatar button.
+  window.siteChat = {
+    open: openChat,
+    close: function () { if (!panel.hidden) closeChat(); },
+    isOpen: function () { return !panel.hidden; }
+  };
 
   // ---- Behaviour ----------------------------------------------------------
   toggle.addEventListener('click', openChat);
-  closeButton.addEventListener('click', closeChat);
+  closeButton.addEventListener('click', function () { closeChat(); });
   panel.addEventListener('keydown', function (event) {
-    if (event.key === 'Escape') closeChat();
+    if (event.key === 'Escape') {
+      event.preventDefault();
+      event.stopPropagation();
+      closeChat({ byEscape: true });
+    }
   });
 
   resetButton.addEventListener('click', function () {
@@ -99,16 +117,24 @@
   });
 
   function openChat() {
+    if (!LAUNCHER && panel.hidden) returnFocus = document.activeElement;
     panel.hidden = false;
     toggle.setAttribute('aria-expanded', 'true');
     scrollToEnd();
     input.focus();
   }
 
-  function closeChat() {
+  function closeChat(how) {
     panel.hidden = true;
     toggle.setAttribute('aria-expanded', 'false');
-    toggle.focus();
+    if (LAUNCHER) {
+      toggle.focus();
+    } else {
+      if (returnFocus && returnFocus !== document.body && returnFocus.isConnected) returnFocus.focus();
+      else if (panel.contains(document.activeElement)) document.activeElement.blur();
+      returnFocus = null;
+    }
+    document.dispatchEvent(new CustomEvent('site-chat:close', { detail: { byEscape: !!(how && how.byEscape) } }));
   }
 
   async function ask(question) {
