@@ -122,7 +122,7 @@
     try {
       var reply = await streamReply(function (textSoFar) {
         bubble.classList.remove('site-chat__msg--pending');
-        bubble.textContent = textSoFar;
+        renderText(bubble, textSoFar);
         scrollToEnd();
       });
       bubble.classList.remove('site-chat__msg--pending');
@@ -216,39 +216,101 @@
     log.textContent = '';
     addMessage('assistant', GREETING);
     history.forEach(function (message) {
-      var bubble = addMessage(message.role, '');
-      renderText(bubble, message.content);
+      // Visitors' own messages stay as typed; only replies get formatting.
+      if (message.role === 'user') {
+        addMessage('user', message.content);
+      } else {
+        renderText(addMessage(message.role, ''), message.content);
+      }
     });
   }
 
   function addMessage(role, text) {
-    var bubble = el('p', { class: 'site-chat__msg site-chat__msg--' + role }, text);
+    // A div, as formatted replies hold paragraphs and lists.
+    var bubble = el('div', { class: 'site-chat__msg site-chat__msg--' + role }, text);
     log.append(bubble);
     scrollToEnd();
     return bubble;
   }
 
-  // Shows text with web addresses turned into links. Never uses innerHTML for replies.
+  // Shows a message with light Markdown formatting: paragraphs, "-" and "1." lists,
+  // **bold**, [text](url) links and bare web addresses. Builds DOM nodes and never
+  // uses innerHTML, so a reply can't inject markup. Only http(s) links are made.
   function renderText(container, text) {
     container.textContent = '';
-    var pattern = /https?:\/\/[^\s<>"')\]]+/g;
+    var lines = text.replace(/\r\n?/g, '\n').split('\n');
+    var block = null; // the paragraph or list being filled
+
+    lines.forEach(function (rawLine) {
+      var line = rawLine.trim();
+      var bullet = /^[-*•]\s+(.*)$/.exec(line);
+      var numbered = /^\d+[.)]\s+(.*)$/.exec(line);
+      var heading = /^#{1,6}\s+(.*)$/.exec(line);
+
+      if (!line) {
+        block = null;
+      } else if (bullet || numbered) {
+        var tag = bullet ? 'UL' : 'OL';
+        if (!block || block.tagName !== tag) {
+          block = el(tag.toLowerCase(), { class: 'site-chat__list' });
+          container.append(block);
+        }
+        var item = el('li', {});
+        renderInline(item, (bullet || numbered)[1]);
+        block.append(item);
+      } else if (heading) {
+        var title = el('p', { class: 'site-chat__para' });
+        var strong = el('strong', {});
+        renderInline(strong, heading[1]);
+        title.append(strong);
+        container.append(title);
+        block = null;
+      } else {
+        if (!block || block.tagName !== 'P') {
+          block = el('p', { class: 'site-chat__para' });
+          container.append(block);
+        } else {
+          block.append(el('br', {}));
+        }
+        renderInline(block, line);
+      }
+    });
+  }
+
+  function renderInline(container, text) {
+    var pattern = /\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)|\*\*([^*]+)\*\*|(https?:\/\/[^\s<>"')\]]+)/g;
     var last = 0;
     var match;
     while ((match = pattern.exec(text)) !== null) {
-      var url = match[0].replace(/[.,;:!?]+$/, '');
+      var end = match.index + match[0].length;
       container.append(text.slice(last, match.index));
-      var link = el('a', { href: url }, url);
-      var external = true;
-      try { external = new URL(url).origin !== location.origin; } catch (ignore) {}
-      if (external) {
-        link.target = '_blank';
-        link.rel = 'noopener';
+      if (match[1] !== undefined) {
+        container.append(makeLink(match[2], match[1]));
+      } else if (match[3] !== undefined) {
+        var strong = el('strong', {});
+        renderInline(strong, match[3]);
+        container.append(strong);
+      } else {
+        // A bare address: leave trailing punctuation out of the link.
+        var url = match[4].replace(/[.,;:!?]+$/, '');
+        container.append(makeLink(url, url));
+        end = match.index + url.length;
+        pattern.lastIndex = end;
       }
-      container.append(link);
-      last = match.index + url.length;
-      pattern.lastIndex = last;
+      last = end;
     }
     container.append(text.slice(last));
+  }
+
+  function makeLink(url, label) {
+    var link = el('a', { href: url }, label);
+    var external = true;
+    try { external = new URL(url).origin !== location.origin; } catch (ignore) {}
+    if (external) {
+      link.target = '_blank';
+      link.rel = 'noopener';
+    }
+    return link;
   }
 
   function scrollToEnd() {

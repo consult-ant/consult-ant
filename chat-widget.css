@@ -127,6 +127,19 @@
   background: var(--panel, #1e293b);
 }
 
+.site-chat__msg--assistant { white-space: normal; }
+
+.site-chat__para,
+.site-chat__list { margin: 0; }
+
+.site-chat__para + .site-chat__para,
+.site-chat__para + .site-chat__list,
+.site-chat__list + .site-chat__para,
+.site-chat__list + .site-chat__list { margin-top: .5rem; }
+
+.site-chat__list { padding-left: 1.25rem; }
+.site-chat__list li + li { margin-top: .25rem; }
+
 .site-chat__msg--assistant a { color: var(--sage, #7dd3fc); text-underline-offset: 3px; }
 
 .site-chat__msg--pending { color: var(--muted, #cbd5e1); font-style: italic; }
