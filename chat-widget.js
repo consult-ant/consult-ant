@@ -10,7 +10,9 @@
   var STORAGE_KEY = 'consult-ant-chat';
   var MAX_CHARS = 1000; // matches the Worker's limit
   var GREETING = 'Ask me about the projects on this site, how they were built, or what I’m working on.';
-  var GENERIC_ERROR = 'Something went wrong. Please try again.';
+  // Links in replies keep their label only for these hosts: this site, wherever it's served from, and my LinkedIn.
+  var TRUSTED_HOSTS = ['consult-ant.github.io', 'linkedin.com', 'www.linkedin.com', location.hostname];
+  var GENERIC_ERROR ='Something went wrong. Please try again.';
 
   var history = loadHistory();
   var busy = false;
@@ -285,7 +287,12 @@
       var end = match.index + match[0].length;
       container.append(text.slice(last, match.index));
       if (match[1] !== undefined) {
-        container.append(makeLink(match[2], match[1]));
+        // Only trusted links keep their label; others show where they really go.
+        if (isTrusted(match[2])) {
+          container.append(makeLink(match[2], match[1]));
+        } else {
+          container.append(match[1] + ' (', makeLink(match[2], match[2]), ')');
+        }
       } else if (match[3] !== undefined) {
         var strong = el('strong', {});
         renderInline(strong, match[3]);
@@ -300,6 +307,15 @@
       last = end;
     }
     container.append(text.slice(last));
+  }
+
+  function isTrusted(url) {
+    try {
+      var parsed = new URL(url);
+      return parsed.protocol === 'https:' && TRUSTED_HOSTS.indexOf(parsed.hostname) !== -1;
+    } catch (ignore) {
+      return false;
+    }
   }
 
   function makeLink(url, label) {
