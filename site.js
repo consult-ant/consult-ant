@@ -172,9 +172,20 @@
     element.textContent = new Date().getFullYear();
   });
 
-  const latestLink = document.querySelector('.latest-post-link');
-  if (latestLink) {
-    const datedProjects = Array.from(document.querySelectorAll('.project-card[data-published]'))
+  // Latest Content shows the two newest dated cards from across the site.
+  // Each front-page category holds its own two newest pages, so the newest
+  // two overall (after the pick, below) are among the cards in "Explore my work".
+  // The page in Ant's Pick is left out, so it is not shown twice.
+  const latestGrid = document.querySelector('[data-latest-content]');
+  if (latestGrid) {
+    const latestCount = 2;
+    const pickLink = document.querySelector('.featured-post-link[href]');
+    const pickUrl = pickLink ? pickLink.href : null;
+    const datedProjects = Array.from(document.querySelectorAll('.work-section .project-card[data-published]'))
+      .filter(function (card) {
+        const link = card.querySelector('.project-link[href]');
+        return !(pickUrl && link && link.href === pickUrl);
+      })
       .map(function (card) {
         // Accepts a date (YYYY-MM-DD, treated as midnight UTC) or a full
         // ISO timestamp with a time zone (YYYY-MM-DDTHH:MM[:SS]Z or ±HH:MM).
@@ -190,54 +201,23 @@
         return { card: card, timestamp: timestamp };
       })
       .filter(Boolean)
-      .sort(function (a, b) { return b.timestamp - a.timestamp; });
+      .sort(function (a, b) { return b.timestamp - a.timestamp; })
+      .slice(0, latestCount);
 
-    if (datedProjects.length) {
-      const card = datedProjects[0].card;
-      const sourceLink = card.querySelector('.project-link[href]');
-      const sourceFigure = card.querySelector('.thumb');
-      const sourceImage = sourceFigure && sourceFigure.querySelector('img');
-      const kicker = card.querySelector('.card-kicker');
-      const title = card.querySelector('h4');
-      const description = card.querySelector('.project-card > p:last-child');
-
-      if (!sourceLink || !sourceImage || !kicker || !title || !description) {
-        console.error('Dated project card is missing content required for Latest Content:', card);
-      } else {
-        latestLink.href = sourceLink.getAttribute('href');
-        latestLink.setAttribute('aria-label', 'Open latest content: ' + title.textContent.trim());
-        ['target', 'rel'].forEach(function (attribute) {
-          const value = sourceLink.getAttribute(attribute);
-          if (value) latestLink.setAttribute(attribute, value);
-          else latestLink.removeAttribute(attribute);
-        });
-
-        const figure = sourceFigure.cloneNode(false);
-        figure.classList.add('latest-post-thumb');
-        figure.setAttribute('aria-hidden', 'true');
-        const image = sourceImage.cloneNode(false);
-        image.alt = '';
-        figure.appendChild(image);
-
-        const copy = document.createElement('div');
-        copy.className = 'latest-post-copy';
-        const latestKicker = document.createElement('p');
-        latestKicker.className = 'card-kicker';
-        latestKicker.textContent = kicker.textContent;
-        const latestTitle = document.createElement('h3');
-        latestTitle.textContent = title.textContent;
-        const latestDescription = document.createElement('p');
-        latestDescription.textContent = description.textContent;
-        const action = document.createElement('span');
-        action.className = 'latest-post-action';
-        action.appendChild(document.createTextNode('View latest content '));
-        const arrow = document.createElement('span');
-        arrow.setAttribute('aria-hidden', 'true');
-        arrow.textContent = '→';
-        action.appendChild(arrow);
-        copy.append(latestKicker, latestTitle, latestDescription, action);
-        latestLink.replaceChildren(figure, copy);
+    const latestCards = datedProjects.map(function (entry) {
+      const clone = entry.card.cloneNode(true);
+      clone.removeAttribute('data-published');
+      // Cards here sit directly under the section's h2, so titles become h3.
+      const sourceTitle = clone.querySelector('h4');
+      if (sourceTitle) {
+        const title = document.createElement('h3');
+        title.append(...sourceTitle.childNodes);
+        sourceTitle.replaceWith(title);
       }
-    }
+      clone.querySelectorAll('[id]').forEach(function (element) { element.removeAttribute('id'); });
+      return clone;
+    });
+
+    if (latestCards.length) latestGrid.replaceChildren(...latestCards);
   }
 })();

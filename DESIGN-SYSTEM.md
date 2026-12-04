@@ -78,6 +78,13 @@ The loader picks an overlay, sets `data-overlay="<name>"` on `<html>` and loads 
 
 To add an overlay, create `seasonal/<name>/overlay.css` and `overlay.js` and add a `SCHEDULE` entry. Scope every rule to `html[data-overlay="<name>"]`. Keep decorations `aria-hidden="true"` and `pointer-events: none`, keep them below the Back and info buttons, and stop or hide all motion under `prefers-reduced-motion: reduce`.
 
+## Front page: Ant's Pick and Latest Content
+
+The front page opens with two highlight sections below the intro:
+
+- **Ant's Pick** (`.featured-post`) is one hand-picked page, chosen by Ant rather than by date. To change it, edit the static markup in `index.html`: the `.featured-post-link` `href` and `aria-label` ("Open Ant’s pick: …"), the thumbnail `img`, the kicker, the `h3` title and the description. Copy the text and thumbnail from the page's section card, with paths relative to the site root.
+- **Latest Content** (`.latest-content`) shows the two newest pages from the whole site as `.project-card`s in a `.project-grid`, like the categories below it. `site.js` fills `[data-latest-content]` at runtime with copies of the two newest `.project-card[data-published]` cards in "Explore my work", leaving out the page in Ant's Pick (matched by link) so it is not shown twice. The static cards inside `[data-latest-content]` are the fallback without JavaScript: keep them in step with the two newest pages other than Ant's Pick, with `h3` titles and no `data-published` attribute.
+
 ## Reference
 
 Open [`design-system.html`](./design-system.html) to see the button variants and their states in context.
