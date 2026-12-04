@@ -145,7 +145,8 @@
     }
   }
 
-  // Sends the conversation and reads the Worker's newline-delimited JSON stream.
+  // Sends the conversation and reads the Worker's answer: either one JSON reply,
+  // or a newline-delimited JSON stream.
   async function streamReply(onText) {
     var response;
     try {
@@ -164,6 +165,18 @@
       throw new Error(message);
     }
 
+    // A Worker that answers in one piece sends {"reply": "..."} as plain JSON.
+    if (/^application\/json/i.test(response.headers.get('Content-Type') || '')) {
+      var data;
+      try { data = await response.json(); } catch (ignore) { throw new Error(GENERIC_ERROR); }
+      if (data && data.error) throw new Error(data.error);
+      var whole = data && typeof data.reply === 'string' ? data.reply.trim() : '';
+      if (!whole) throw new Error(GENERIC_ERROR);
+      onText(whole);
+      return whole;
+    }
+
+    // Otherwise read the streamed reply: one JSON event per line.
     var reader = response.body.getReader();
     var decoder = new TextDecoder();
     var buffer = '';
