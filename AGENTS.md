@@ -24,5 +24,5 @@ Every new sub page must then:
 - Include the Cloudflare Web Analytics beacon once, immediately before `</body>`.
 - Be added to its section's `index.html` as the first card (newest first), with a `data-published` UTC timestamp (`YYYY-MM-DDTHH:MM:SSZ`).
 - Be added to the matching category on the front page (`index.html`) as the first card, with the same text, thumbnail and `data-published` value, and paths relative to the site root. Each front-page category shows exactly two cards: remove the oldest one when adding a new one (it stays on the section index).
-- Update the front page's static "Latest Content" fallback markup so it shows the two newest pages, the new page first (see `DESIGN-SYSTEM.md`). `site.js` picks the two newest dated cards at runtime, but the static markup is what shows without JavaScript.
+- Update the front page's static "Latest Content" fallback markup so it shows the two newest pages other than the one in Ant's Pick, newest first (see `DESIGN-SYSTEM.md`). `site.js` picks the two newest dated cards (skipping Ant's Pick) at runtime, but the static markup is what shows without JavaScript.
 - Leave the front page's "Ant's Pick" section alone unless the user asks to change it: it is hand-picked, not chosen by date.

@@ -174,11 +174,18 @@
 
   // Latest Content shows the two newest dated cards from across the site.
   // Each front-page category holds its own two newest pages, so the newest
-  // two overall are always among the cards in the "Explore my work" section.
+  // two overall (after the pick, below) are among the cards in "Explore my work".
+  // The page in Ant's Pick is left out, so it is not shown twice.
   const latestGrid = document.querySelector('[data-latest-content]');
   if (latestGrid) {
     const latestCount = 2;
+    const pickLink = document.querySelector('.featured-post-link[href]');
+    const pickUrl = pickLink ? pickLink.href : null;
     const datedProjects = Array.from(document.querySelectorAll('.work-section .project-card[data-published]'))
+      .filter(function (card) {
+        const link = card.querySelector('.project-link[href]');
+        return !(pickUrl && link && link.href === pickUrl);
+      })
       .map(function (card) {
         // Accepts a date (YYYY-MM-DD, treated as midnight UTC) or a full
         // ISO timestamp with a time zone (YYYY-MM-DDTHH:MM[:SS]Z or ±HH:MM).
