@@ -49,6 +49,17 @@ A sub page can show how it was built with the shared floating "i" button in the 
 
 Like the Back button, it is a translucent circle that becomes opaque on hover or focus. The dialog closes with Close, Esc or a click outside it. Theme the button with `--site-info-bg` and `--site-info-fg`, and the dialog with `--site-info-panel` (any background, including gradients), `--site-info-fg` and `--site-info-edge`.
 
+## Chat widget
+
+Portfolio pages (the front page, section indexes and Looker detail pages) show the floating "Ask AI Ant" chat in the bottom-right corner. It answers visitors' questions about the site through the `consult-ant-chat` Cloudflare Worker, which calls Claude; the Worker's knowledge of the site is rebuilt from these pages each time it is deployed. Load it in `<head>` straight after the seasonal loader, with paths relative to the page:
+
+```html
+<link rel="stylesheet" href="chat-widget.css">
+<script src="chat-widget.js" defer></script>
+```
+
+The script adds its own markup, so pages need nothing else. The chat opens from a round avatar button (`assets/ai-ant-cartoon.jpg`, found relative to the script, so it works at any page depth) with the site's 2px `--blue` border. It uses the design tokens and `.button` variants from `style.css`, sits above seasonal overlays and below the Back and info buttons, and keeps the conversation for the browser tab session. When the site is served from `localhost`, it talks to a local Worker at `http://localhost:8787` instead of the live one. Standalone games and visualisations do not load it.
+
 ## Seasonal overlays
 
 Portfolio pages (the front page, section indexes and Looker detail pages) can show a decorative seasonal overlay. Each of these pages loads the loader in `<head>`, straight after `style.css`, with the path relative to the page:
