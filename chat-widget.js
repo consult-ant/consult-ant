@@ -12,7 +12,7 @@
   var GREETING = 'Ask me about the projects on this site, how they were built, or what I’m working on.';
   // Links in replies keep their label only for these hosts: this site, wherever it's served from, and my LinkedIn.
   var TRUSTED_HOSTS = ['consult-ant.github.io', 'linkedin.com', 'www.linkedin.com', location.hostname];
-  var GENERIC_ERROR ='Something went wrong. Please try again.';
+  var GENERIC_ERROR = 'Something went wrong. Please try again.';
 
   var history = loadHistory();
   var busy = false;
