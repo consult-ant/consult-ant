@@ -1,0 +1,1323 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>A Walk Round Letchworth Garden City</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="A stylised 3D model of Letchworth Garden City town centre. Walk round Broadway, the gardens and the shops, fly the camera anywhere or explore in first person.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../back-button.css"><script src="../../back-button.js" defer></script>
+<link rel="stylesheet" href="../../info-button.css"><script src="../../info-button.js" defer></script>
+<style>
+:root{--brick:#8c3a26;--brick-dk:#5e2416;--green:#2f5236;--green-dk:#1d3523;--cream:#f6efdf;--gold:#d8b56a;--ink:#1f2a22}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:#cfe0e6;font:15px/1.45 system-ui,-apple-system,"Segoe UI",Arial,sans-serif;color:var(--cream)}
+canvas#c{position:fixed;inset:0;display:block;width:100%;height:100%;touch-action:none;cursor:grab}
+canvas#c.dragging{cursor:grabbing}
+canvas#c.squirrel{cursor:pointer}
+.hidden{display:none!important}
+button{font:inherit}
+button:focus-visible,a:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+
+/* floating labels */
+#labels{position:fixed;inset:0;pointer-events:none;overflow:hidden}
+.lbl{position:absolute;left:0;top:0;transform:translate(-50%,-100%);white-space:nowrap;font:700 13px/1.1 system-ui,"Segoe UI",sans-serif;
+ padding:4px 8px;border-radius:6px;background:rgba(31,42,34,.82);color:var(--cream);border:1px solid rgba(216,181,106,.7);box-shadow:0 2px 8px rgba(0,0,0,.2)}
+.lbl{pointer-events:auto;cursor:pointer}
+.lbl:hover,.lbl.place-minor:hover{border-color:var(--gold);background:rgba(140,58,38,.92)}
+.lbl.street:hover{background:none;color:var(--gold)}
+.lbl.place-minor{font-size:12px;background:rgba(31,42,34,.7)}
+.lbl.street{background:none;border:0;box-shadow:none;color:#fff;font:italic 600 12px/1 system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase;
+ text-shadow:0 1px 2px #000,0 0 6px rgba(0,0,0,.7);padding:0;transform:translate(-50%,-50%)}
+#labels.off{display:none}
+
+/* HUD */
+#hud{position:fixed;inset:0;pointer-events:none}
+#where{position:absolute;top:14px;left:50%;transform:translateX(-50%);padding:7px 16px;border-radius:999px;background:rgba(31,42,34,.85);
+ border:1px solid var(--gold);font:600 15px/1.2 Fraunces,Georgia,serif;letter-spacing:.02em;white-space:nowrap;max-width:calc(100vw - 140px);overflow:hidden;text-overflow:ellipsis}
+#controls{position:absolute;right:14px;bottom:14px;display:grid;grid-template-columns:repeat(3,46px);gap:6px;pointer-events:auto}
+.cb{width:46px;height:46px;border-radius:12px;border:2px solid var(--cream);background:rgba(140,58,38,.88);color:var(--cream);font-size:20px;font-weight:700;
+ cursor:pointer;display:flex;align-items:center;justify-content:center;box-shadow:0 3px 10px rgba(0,0,0,.25);padding:0}
+.cb:hover{background:var(--brick-dk)}
+.cb[aria-pressed="false"]{background:rgba(31,42,34,.8)}
+.cb small{font-size:11px;letter-spacing:.04em}
+#compass{position:absolute;right:14px;bottom:226px;width:58px;height:58px;border-radius:50%;border:2px solid var(--cream);background:rgba(31,42,34,.85);
+ pointer-events:auto;cursor:pointer;padding:0;box-shadow:0 3px 10px rgba(0,0,0,.25)}
+#compass svg{width:100%;height:100%;display:block}
+#tourBar{position:absolute;top:56px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:10px;max-width:calc(100vw - 28px);padding:5px 6px 5px 14px;
+ border-radius:999px;background:rgba(31,42,34,.85);border:1px solid rgba(216,181,106,.7);font-size:13px;pointer-events:auto}
+#tourBar.hidden{display:none}
+#tourText{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#tourStop,#tourLook{flex:none;padding:4px 12px;border-radius:999px;border:1px solid var(--cream);background:var(--brick);color:var(--cream);font-weight:700;cursor:pointer}
+#tourStop:hover,#tourLook:hover{background:var(--brick-dk)}
+#tourLook{background:var(--green-dk)}
+#tourLook:hover{background:var(--green)}
+#tourLook[hidden]{display:none}
+#card{position:absolute;left:14px;bottom:30px;width:min(340px,calc(100vw - 210px));padding:12px 14px;border-radius:12px;background:rgba(31,42,34,.92);
+ border:1px solid var(--gold);box-shadow:0 6px 20px rgba(0,0,0,.3);transition:opacity .3s}
+#card h2{margin:0 0 4px;font:700 18px/1.2 Fraunces,Georgia,serif;color:#fff}
+#card p{margin:0;font-size:14px}
+#card.empty{opacity:0}
+#attrib{position:absolute;left:8px;bottom:4px;font-size:11px;padding:1px 6px;border-radius:4px;background:rgba(246,239,223,.75);color:#1f2a22;pointer-events:auto}
+#attrib a{color:inherit}
+#hint{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);font-size:13px;padding:6px 12px;border-radius:8px;background:rgba(31,42,34,.75);
+ white-space:nowrap;transition:opacity 1s}
+
+/* overlays */
+.ov{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:20px;background:radial-gradient(ellipse at center,rgba(29,53,35,.72),rgba(20,30,22,.9))}
+.panel{max-width:560px;width:100%;max-height:calc(100vh - 40px);overflow:auto;padding:26px 28px;border-radius:16px;background:var(--green-dk);border:2px solid var(--gold);
+ box-shadow:0 20px 50px rgba(0,0,0,.45)}
+.panel h1{margin:0;font:800 clamp(26px,5vw,38px)/1.1 Fraunces,Georgia,serif;color:#fff}
+.panel h2{margin:0 0 12px;font:700 22px/1.2 Fraunces,Georgia,serif;color:#fff}
+.panel .sub{margin:6px 0 16px;color:var(--gold);font:600 13px/1.3 system-ui,sans-serif;letter-spacing:.14em;text-transform:uppercase}
+.panel p{margin:0 0 12px}
+.keys{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;margin:0 0 18px;font-size:14px}
+.keys dt{font-weight:700;color:var(--gold)}
+.keys dd{margin:0}
+kbd{display:inline-block;min-width:22px;padding:1px 6px;border-radius:5px;border:1px solid rgba(246,239,223,.5);background:rgba(255,255,255,.08);font:600 12px/1.6 ui-monospace,Consolas,monospace;text-align:center}
+.btn{display:inline-block;padding:11px 22px;border-radius:999px;border:2px solid var(--cream);background:var(--brick);color:var(--cream);font-weight:700;letter-spacing:.06em;cursor:pointer}
+.btn:hover{background:var(--brick-dk)}
+.btn:disabled{opacity:.6;cursor:wait}
+.btn-quiet{background:transparent}
+.actions{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+#loadmsg{margin-top:12px;font-size:13px;color:var(--gold)}
+.pickList{list-style:none;margin:0 0 16px;padding:0;display:grid;gap:8px}
+.pickList button{width:100%;text-align:left;padding:10px 14px;border-radius:10px;border:1px solid rgba(216,181,106,.6);background:rgba(255,255,255,.06);color:var(--cream);cursor:pointer}
+.pickList button:hover{background:rgba(255,255,255,.14)}
+.pickList b{display:block;color:#fff}
+.pickList span{font-size:13px;opacity:.85}
+@media (max-width:640px){
+ #controls{grid-template-columns:repeat(3,42px)}
+ .cb{width:42px;height:42px;font-size:18px}
+ #compass{bottom:208px;width:50px;height:50px}
+ #card{bottom:auto;top:64px;left:10px;width:calc(100vw - 20px)}
+ #tourBar:not(.hidden)~#card{top:104px} /* below the route bar, so its Stop and Look ahead buttons stay in view */
+ #hint{display:none}
+}
+@media (prefers-reduced-motion:reduce){#card,#hint{transition:none}}
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"}}</script>
+</head><body>
+<a class="site-back" href="../" aria-label="Back" style="--site-back-bg:#8c3a26cc;--site-back-fg:#f6efdf"><span class="site-back__icon" aria-hidden="true">&larr;</span><span class="site-back__label" aria-hidden="true">Back</span></a>
+<button type="button" class="site-info" aria-label="How this page was built" aria-haspopup="dialog" aria-controls="site-info-dialog" aria-expanded="false" style="--site-info-bg:#8c3a26cc;--site-info-fg:#f6efdf"><span aria-hidden="true">i</span></button>
+<dialog id="site-info-dialog" class="site-info-dialog" aria-labelledby="site-info-title" style="--site-info-panel:#1d3523;--site-info-fg:#f6efdf;--site-info-edge:#d8b56a;--site-info-close-hover:#1d3523">
+  <h2 id="site-info-title">How this page was built</h2>
+  <dl>
+    <dt>Inspiration</dt><dd>Kyle Massey</dd>
+    <dt>Build</dt><dd>Claude</dd>
+    <dt>Rendering</dt><dd>three.js</dd>
+    <dt>Map data</dt><dd>&copy; <a href="https://www.openstreetmap.org/copyright" style="color:inherit">OpenStreetMap contributors</a></dd>
+  </dl>
+  <form method="dialog"><button type="submit" class="site-info-close">Close</button></form>
+</dialog>
+
+<canvas id="c" aria-label="A stylised 3D model of Letchworth Garden City town centre, which you can view from any angle, in first person or from a bird’s-eye view. Use the Places button for a list of landmarks."></canvas>
+<div id="labels" aria-hidden="true"></div>
+
+<div id="hud" class="hidden">
+  <div id="where" aria-live="polite">Broadway</div>
+  <button type="button" id="compass" aria-label="Compass: turn the view so north is at the top"><svg viewBox="-30 -30 60 60" aria-hidden="true"><g id="rose">
+    <polygon points="0,-22 6,0 0,-4 -6,0" fill="#d8b56a"/><polygon points="0,22 6,0 0,4 -6,0" fill="#f6efdf" opacity=".6"/>
+    <text x="0" y="-9" text-anchor="middle" font-size="10" font-weight="700" fill="#1d3523" font-family="system-ui,sans-serif">N</text></g></svg></button>
+  <div id="controls" role="toolbar" aria-label="Camera controls">
+    <button type="button" class="cb" id="rotL" aria-label="Turn view left (Q)" title="Turn left (Q)">&#10226;</button>
+    <button type="button" class="cb" id="zoomIn" aria-label="Zoom in (+)" title="Zoom in (+)">+</button>
+    <button type="button" class="cb" id="rotR" aria-label="Turn view right (E)" title="Turn right (E)">&#10227;</button>
+    <button type="button" class="cb" id="labelsBtn" aria-label="Show labels (L)" aria-pressed="true" title="Labels (L)"><small>ABC</small></button>
+    <button type="button" class="cb" id="zoomOut" aria-label="Zoom out (minus)" title="Zoom out (-)">&minus;</button>
+    <button type="button" class="cb" id="placesBtn" aria-label="Places (P)" title="Places (P)"><small>MAP</small></button>
+    <button type="button" class="cb" id="fpBtn" aria-label="First-person view (F)" aria-pressed="false" title="First person (F)"><small>EYE</small></button>
+    <button type="button" class="cb" id="routesBtn" aria-label="Walking routes (T)" title="Walking routes (T)"><small>WALK</small></button>
+    <button type="button" class="cb" id="birdBtn" aria-label="Bird’s-eye view (B)" aria-pressed="false" title="Bird’s-eye view (B)"><small>BIRD</small></button>
+    <button type="button" class="cb" id="helpBtn" aria-label="Controls help (H)" title="Help (H)">?</button>
+  </div>
+  <div id="tourBar" class="hidden" role="status"><span id="tourText"></span><button type="button" id="tourLook" hidden title="Look the way you are walking">Look ahead</button><button type="button" id="tourStop">Stop</button></div>
+  <div id="card" class="empty" aria-live="polite"><h2 id="cardTitle"></h2><p id="cardText"></p></div>
+  <div id="attrib">&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors</div>
+  <div id="hint">Drag to look round &middot; scroll to zoom (all the way in for first person) &middot; click the ground to walk</div>
+</div>
+
+<div id="intro" class="ov" role="dialog" aria-modal="true" aria-labelledby="introTitle">
+  <div class="panel">
+    <h1 id="introTitle">A Walk Round Letchworth</h1>
+    <p class="sub">Garden City town centre and south &middot; built from real map data</p>
+    <p>A little 3D model of the world&rsquo;s first garden city, with its real streets and building outlines from OpenStreetMap. Stroll round Broadway Gardens, browse Leys Avenue and Eastcheap, and find the Spirella Building, the pirate ship off The Wynd, and Howard Park with its playpark and paddling pool. Head south to the tennis club, Letchworth Hall and the golf course.</p>
+    <p style="font-size:13px;opacity:.85">Building heights, roofs and colours are estimated, so it&rsquo;s a likeness rather than a survey.</p>
+    <dl class="keys">
+      <dt>Walk</dt><dd><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> or arrow keys, hold <kbd>Shift</kbd> to hurry. Or click or tap the ground.</dd>
+      <dt>Look</dt><dd>Drag the view to turn and tilt, right down to street level and up at the sky. Or <kbd>Q</kbd> / <kbd>E</kbd> to turn, <kbd>PgUp</kbd> / <kbd>PgDn</kbd> to look up and down. Click the compass to face north.</dd>
+      <dt>Zoom</dt><dd>Mouse wheel, pinch, or <kbd>+</kbd> / <kbd>&minus;</kbd>. Zoom all the way in to step into first person, and out again to step back.</dd>
+      <dt>First person</dt><dd><kbd>F</kbd> or the EYE button. Drag, or <kbd>&larr;</kbd> / <kbd>&rarr;</kbd>, to turn.</dd>
+      <dt>Bird&rsquo;s eye</dt><dd><kbd>B</kbd> or the BIRD button to look straight down on the map. Drag, or use <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> or the arrow keys, to pan about; zoom right out to see the whole town. Click the ground to send your walker there.</dd>
+      <dt>Squirrels</dt><dd>Letchworth is known for its black squirrels. Click one, or walk up close, to find out more.</dd>
+      <dt>Routes</dt><dd><kbd>T</kbd> or the WALK button for a guided walk you can watch from any angle. In first person you look the way you are walking; if you look round, <b>Look ahead</b> in the route bar faces you forward again.</dd>
+      <dt>Jump</dt><dd>Click a place or street label to go straight there.</dd>
+      <dt>More</dt><dd><kbd>L</kbd> labels &middot; <kbd>P</kbd> places &middot; <kbd>T</kbd> routes &middot; <kbd>N</kbd> face north &middot; <kbd>R</kbd> reset view</dd>
+    </dl>
+    <div class="actions"><button type="button" class="btn" id="startBtn" disabled>Loading&hellip;</button></div>
+    <div id="loadmsg" aria-live="polite"></div>
+  </div>
+</div>
+
+<div id="routes" class="ov hidden" role="dialog" aria-modal="true" aria-labelledby="routesTitle">
+  <div class="panel">
+    <h2 id="routesTitle">Walking routes</h2>
+    <p>Pick a route and you&rsquo;ll walk it on your own, pausing at each stop. Look round, zoom or switch to first person as you go. Hold <kbd>Shift</kbd> to hurry; walk or click the ground to stop.</p>
+    <ul id="routeList" class="pickList"></ul>
+    <button type="button" class="btn btn-quiet" id="routesClose">Close</button>
+  </div>
+</div>
+
+<div id="places" class="ov hidden" role="dialog" aria-modal="true" aria-labelledby="placesTitle">
+  <div class="panel">
+    <h2 id="placesTitle">Places to visit</h2>
+    <p>Pick a place to go straight there.</p>
+    <ul id="placeList" class="pickList"></ul>
+    <button type="button" class="btn btn-quiet" id="placesClose">Close</button>
+  </div>
+</div>
+
+<script type="module">
+const $=id=>document.getElementById(id);
+let THREE,town;
+try{THREE=await import('three')}catch(err){$('loadmsg').textContent='Could not load three.js. Check your connection and reload.';throw err}
+$('loadmsg').textContent='Loading the map…';
+try{town=await (await fetch('town.json')).json()}catch(err){$('loadmsg').textContent='Could not load the map data. Please reload.';throw err}
+$('loadmsg').textContent='Building the town…';
+await new Promise(r=>setTimeout(r,30)); // let the message paint
+
+const motionQuery=matchMedia('(prefers-reduced-motion: reduce)');
+let reduceMotion=motionQuery.matches;
+motionQuery.addEventListener('change',e=>{reduceMotion=e.matches}); // follow the setting if it changes while the page is open
+let seed=1903;
+function rnd(){seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}
+const pick=a=>a[Math.floor(rnd()*a.length)];
+const rr=(a,b)=>a+rnd()*(b-a);
+const hash=i=>{let h=Math.imul(i^0x9e3779b9,0x85ebca6b);h^=h>>>13;h=Math.imul(h,0xc2b2ae35);return((h^h>>>16)>>>0)/4294967296};
+const pts=a=>{const o=[];for(let i=0;i<a.length;i+=2)o.push([a[i]/10,a[i+1]/10]);return o};
+const [BX0,BZ0,BX1,BZ1]=town.bounds.map(v=>v/10);
+
+/* ---------- renderer, scene, camera ---------- */
+const canvas=$('c');
+const VW=()=>canvas.clientWidth||innerWidth,VH=()=>canvas.clientHeight||innerHeight; // the canvas fills the page; on phones 100vh can be taller than what shows
+const renderer=new THREE.WebGLRenderer({canvas,antialias:true,logarithmicDepthBuffer:true}); // ground layers sit millimetres apart, seen from inches to a kilometre away
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+renderer.shadowMap.enabled=true;
+renderer.shadowMap.type=THREE.PCFShadowMap;
+renderer.toneMapping=THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure=1.05;
+const scene=new THREE.Scene();
+scene.background=new THREE.Color('#cfe0e6');
+scene.fog=new THREE.Fog('#cfe0e6',400,2200);
+const ISO=0.6155,FOV=50,FP_FOV=70,DIST=46,DMIN=2.5,DMAX=700,EYE=1.65,HEAD=1.5;
+const camera=new THREE.PerspectiveCamera(FOV,1,.1,6000);
+// yaw/pitch give the direction from the target to the camera; the view looks the other way. Pitch below 0 looks up.
+const cam={yaw:-Math.PI/4,yawT:-Math.PI/4,pitch:ISO,pitchT:ISO,dist:DIST,distT:DIST,effD:DIST,fov:FOV,fovT:FOV,fp:false,bird:false,follow:true,pan:new THREE.Vector3(),edgeAt:0,target:new THREE.Vector3()};
+const BIRD_PITCH=1.55,BIRD_DIST=320,BIRD_MIN=30,BIRD_MAX=1500;
+scene.add(new THREE.HemisphereLight('#dfeaf2','#5d6b3e',1.15));
+const sun=new THREE.DirectionalLight('#fff2dc',2.2);
+sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.bias=-0.0004;sun.shadow.normalBias=0.04;
+const SUN_DIR=new THREE.Vector3(-0.55,0.75,0.38).normalize();
+scene.add(sun,sun.target);
+
+/* ---------- batches: everything static is merged into a few big meshes ---------- */
+const _c=new THREE.Color();
+class Batch{
+  constructor(){this.pos=[];this.nor=[];this.col=[];this.win=[]}
+  tri3(a,b,c,col,win=[0,0]){ // a,b,c are [x,y,z]
+    const ux=b[0]-a[0],uy=b[1]-a[1],uz=b[2]-a[2],vx=c[0]-a[0],vy=c[1]-a[1],vz=c[2]-a[2];
+    let nx=uy*vz-uz*vy,ny=uz*vx-ux*vz,nz=ux*vy-uy*vx;const l=Math.hypot(nx,ny,nz)||1;nx/=l;ny/=l;nz/=l;
+    this.pos.push(...a,...b,...c);for(let i=0;i<3;i++){this.nor.push(nx,ny,nz);this.col.push(col.r,col.g,col.b);this.win.push(win[0],win[1])}
+  }
+  triUp(ax,az,bx,bz,cx,cz,y,col){ // a flat triangle facing up
+    if((bz-az)*(cx-ax)-(bx-ax)*(cz-az)<0)this.tri3([ax,y,az],[cx,y,cz],[bx,y,bz],col);else this.tri3([ax,y,az],[bx,y,bz],[cx,y,cz],col);
+  }
+  poly(rings,y,col){ // rings: [outer,...holes], each [[x,z],...]
+    const V=r=>r.map(([x,z])=>new THREE.Vector2(x,z));
+    const outer=V(rings[0]),holes=rings.slice(1).map(V),all=[...rings[0],...rings.slice(1).flat()];
+    for(const[a,b,c]of THREE.ShapeUtils.triangulateShape(outer,holes))this.triUp(all[a][0],all[a][1],all[b][0],all[b][1],all[c][0],all[c][1],y,col);
+  }
+  line(p,w,y,col,caps=true){ // a polyline buffered to width w, with round joints
+    const h=w/2;
+    for(let i=0;i<p.length-1;i++){const[ax,az]=p[i],[bx,bz]=p[i+1],dx=bx-ax,dz=bz-az,l=Math.hypot(dx,dz);if(l<.01)continue;
+      const nx=-dz/l*h,nz=dx/l*h;this.triUp(ax+nx,az+nz,bx+nx,bz+nz,bx-nx,bz-nz,y,col);this.triUp(ax+nx,az+nz,bx-nx,bz-nz,ax-nx,az-nz,y,col)}
+    if(caps)for(let i=0;i<p.length;i++){const[x,z]=p[i],n=w>5?10:6;for(let k=0;k<n;k++){const a=k/n*Math.PI*2,b=(k+1)/n*Math.PI*2;this.triUp(x,z,x+Math.cos(a)*h,z+Math.sin(a)*h,x+Math.cos(b)*h,z+Math.sin(b)*h,y,col)}}
+  }
+  geo(g,m,col,win=[0,0]){ // add a three.js geometry with a matrix
+    const gg=(g.index?g.toNonIndexed():g.clone()).applyMatrix4(m),p=gg.attributes.position.array;
+    for(let i=0;i<p.length;i+=9)this.tri3([p[i],p[i+1],p[i+2]],[p[i+3],p[i+4],p[i+5]],[p[i+6],p[i+7],p[i+8]],col,win);
+  }
+  mesh(mat,cast,receive){
+    const g=new THREE.BufferGeometry();
+    g.setAttribute('position',new THREE.Float32BufferAttribute(this.pos,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(this.nor,3));
+    g.setAttribute('color',new THREE.Float32BufferAttribute(this.col,3));g.setAttribute('aWin',new THREE.Float32BufferAttribute(this.win,2));
+    const m=new THREE.Mesh(g,mat);m.castShadow=cast;m.receiveShadow=receive;m.matrixAutoUpdate=false;return m;
+  }
+}
+const C=c=>new THREE.Color(c);
+// scenery is split into tiles, so the renderer only draws (and shadows) the tiles in view
+const TILE=120;
+class Tiled extends Batch{
+  constructor(){super();this.tiles=new Map()}
+  tri3(a,b,c,col,win){const k=Math.floor(a[0]/TILE)+':'+Math.floor(a[2]/TILE);let t=this.tiles.get(k);if(!t)this.tiles.set(k,t=new Batch());t.tri3(a,b,c,col,win)}
+  addTo(scene,mat,cast,receive){for(const t of this.tiles.values())scene.add(t.mesh(mat,cast,receive))}
+}
+const ground=new Tiled(),solid=new Tiled(),water=new Tiled();
+
+// walls get painted windows in the shader, so thousands of buildings stay cheap
+const vcMat=new THREE.MeshStandardMaterial({vertexColors:true,flatShading:true,roughness:.9,metalness:0});
+vcMat.onBeforeCompile=sh=>{
+  sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nattribute vec2 aWin;varying vec2 vWin;varying vec3 vWPos;')
+    .replace('#include <project_vertex>','#include <project_vertex>\nvWin=aWin;vWPos=(modelMatrix*vec4(transformed,1.0)).xyz;');
+  sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec2 vWin;varying vec3 vWPos;')
+    .replace('#include <color_fragment>',`#include <color_fragment>
+    if(vWin.x>0.5){
+      vec3 wn=normalize(cross(dFdx(vWPos),dFdy(vWPos)));
+      if(abs(wn.y)<0.3){
+        vec2 t=normalize(vec2(-wn.z,wn.x));float u=dot(vWPos.xz,t),y=vWPos.y,top=vWin.y;
+        bool shop=vWin.x>1.5&&vWin.x<2.5,civic=vWin.x>2.5;
+        if(shop&&y<3.4){
+          float cell=floor(u/5.0),fx=fract(u/5.0),hc=fract(sin(cell*12.9898+floor(vWPos.x*.05)*4.1)*43758.5453);
+          vec3 fascia=0.32+0.3*cos(6.2832*(hc+vec3(0.0,0.33,0.67)));
+          if(y>2.75)diffuseColor.rgb=fascia;
+          else if(y>0.25&&fx>0.07&&fx<0.93)diffuseColor.rgb=(fx>0.72&&y<2.2)?fascia*0.6:vec3(0.17,0.22,0.27);
+        }else if(y<top-0.7){
+          float base=shop?3.4:0.0,fh=civic?3.6:2.9,sp=civic?3.4:3.0;
+          float fy=fract((y-base)/fh),fx=fract(u/sp);
+          if(fy>0.32&&fy<0.8&&fx>0.3&&fx<0.7)diffuseColor.rgb=vec3(0.19,0.24,0.29);
+          else if(fy>0.28&&fy<0.84&&fx>0.26&&fx<0.74)diffuseColor.rgb=vec3(0.93,0.91,0.86);
+        }
+      }
+    }`);
+};
+const waterMat=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.12,metalness:.15,emissive:'#123544',emissiveIntensity:.25});
+
+/* ---------- collision and lookup grids ---------- */
+const CELL=16,grid=new Map();
+const gkey=(gx,gz)=>gx*100000+gz;
+function gadd(x0,z0,x1,z1,item){for(let gx=Math.floor(x0/CELL);gx<=Math.floor(x1/CELL);gx++)for(let gz=Math.floor(z0/CELL);gz<=Math.floor(z1/CELL);gz++){const k=gkey(gx,gz);let a=grid.get(k);if(!a)grid.set(k,a=[]);a.push(item)}}
+const cellAt=(x,z)=>grid.get(gkey(Math.floor(x/CELL),Math.floor(z/CELL)))||[];
+function bbox(r){let x0=1e9,x1=-1e9,z0=1e9,z1=-1e9;for(const[x,z]of r){if(x<x0)x0=x;if(x>x1)x1=x;if(z<z0)z0=z;if(z>z1)z1=z}return[x0,z0,x1,z1]}
+function inPoly(x,z,r){let c=false;for(let i=0,j=r.length-1;i<r.length;j=i++){const[xi,zi]=r[i],[xj,zj]=r[j];if((zi>z)!==(zj>z)&&x<(xj-xi)*(z-zi)/(zj-zi)+xi)c=!c}return c}
+function closest(px,pz,ax,az,bx,bz){const dx=bx-ax,dz=bz-az,l=dx*dx+dz*dz;let t=l?((px-ax)*dx+(pz-az)*dz)/l:0;t=t<0?0:t>1?1:t;return[ax+dx*t,az+dz*t,t]}
+
+/* ---------- ground: land use, parks, water ---------- */
+const AREA={res:['#7fa756',.02],com:['#b9b2a6',.03],rail:['#8b8478',.03],grass:['#86b35c',.05],school:['#83ad59',.04],park:['#86b35c',.06],allot:['#8d9a55',.06],
+  wood:['#5f8a42',.06],pitch:['#6fae4f',.08],play:['#c9a97a',.08],parking:['#8f9196',.09],paving:['#d2cab8',.1],flower:['#b5476a',.12],platform:['#b9b2a3',.9],water:['#5d9ec0',.13],
+  farm:['#a9ab6a',.015],golf:['#7cab52',.04],tee:['#8fc463',.085],green:['#93cc66',.09],bunker:['#e6d6a2',.1],court:['#b0614c',.085]};
+ground.tri3([-4000,-.01,-4000],[0,-.01,4000],[4000,-.01,-4000],C('#7aa452')); // the countryside all round
+const namedAreas=[],greenAreas=[]; // greenAreas: parks, woods and greens, where the squirrels live
+for(const a of town.areas){
+  const [col,y]=AREA[a.t]||['#86b35c',.05],rings=a.p.map(pts);
+  if(rings[0].length<3)continue;
+  (a.t==='water'?water:ground).poly(rings,y,C(col));
+  if(a.t==='water'){const[x0,z0,x1,z1]=bbox(rings[0]);const item={poly:rings[0]};gadd(x0-1,z0-1,x1+1,z1+1,item)}
+  if(a.name&&(a.t==='park'||a.t==='grass'))namedAreas.push({name:a.name,r:rings[0]});
+  if(a.t==='park'||a.t==='wood'||a.t==='grass'||a.t==='golf')greenAreas.push({r:rings[0],b:bbox(rings[0])});
+}
+
+// golf holes, drawn as fairways from tee to green
+for(const f of town.fairways||[])ground.line(pts(f),26,.07,C('#88bd5b'));
+
+/* ---------- roads and paths ---------- */
+const DRIVE=new Set(['primary','secondary','tertiary','tertiary_link','unclassified','residential','living_street']);
+const FOOT=new Set(['footway','path','cycleway','bridleway']);
+const roadSegs=[]; // for "where am I"
+const footGrid=new Map(); // walkway segments, so buildings they run through can leave a passage open
+for(const r of town.roads){
+  const p=pts(r.p);r.pts=p;
+  if(!DRIVE.has(r.c)&&r.c!=='service')for(let i=0;i<p.length-1;i++){const s={ax:p[i][0],az:p[i][1],bx:p[i+1][0],bz:p[i+1][1],hw:Math.max(r.w/2,1.5)},[x0,z0,x1,z1]=bbox([p[i],p[i+1]]);
+    for(let gx=Math.floor(x0/CELL);gx<=Math.floor(x1/CELL);gx++)for(let gz=Math.floor(z0/CELL);gz<=Math.floor(z1/CELL);gz++){const k=gkey(gx,gz);let a=footGrid.get(k);if(!a)footGrid.set(k,a=[]);a.push(s)}}
+  if(DRIVE.has(r.c)){
+    ground.line(p,r.w+3.6,.11,C('#c9c1b1'));        // pavements either side
+    ground.line(p,r.w,.14,C('#55595e'));
+  }else if(r.c==='service')ground.line(p,r.w,.135,C('#62666b'));
+  else if(r.c==='pedestrian')ground.line(p,r.w,.125,C('#d8cfbd'));
+  else ground.line(p,r.w,r.s?.115:.15,C(r.s?'#c9c1b1':'#d8c9a3'),true);
+  if(['primary','tertiary','unclassified','secondary'].includes(r.c)){ // centre line dashes
+    let carry=0;for(let i=0;i<p.length-1;i++){const[ax,az]=p[i],[bx,bz]=p[i+1],l=Math.hypot(bx-ax,bz-az);if(l<.01)continue;
+      for(let s=carry;s<l;s+=9){const e=Math.min(l,s+3.5),dx=(bx-ax)/l,dz=(bz-az)/l;ground.line([[ax+dx*s,az+dz*s],[ax+dx*e,az+dz*e]],.22,.15,C('#ebe7dc'),false)}
+      carry=((carry-l)%9+9)%9}
+  }
+  if(r.n>=0&&(DRIVE.has(r.c)||r.c==='pedestrian'))for(let i=0;i<p.length-1;i++){const s={a:p[i],b:p[i+1],name:town.names[r.n],w:r.w};roadSegs.push(s);const[x0,z0,x1,z1]=bbox([p[i],p[i+1]]);gadd(x0-r.w/2-12,z0-r.w/2-12,x1+r.w/2+12,z1+r.w/2+12,{road:s})}
+}
+// the railway, and where roads and paths cross it
+const crossings=[];
+function segX(a,b,c,d){const r=[b[0]-a[0],b[1]-a[1]],s=[d[0]-c[0],d[1]-c[1]],den=r[0]*s[1]-r[1]*s[0];if(Math.abs(den)<1e-9)return null;
+  const t=((c[0]-a[0])*s[1]-(c[1]-a[1])*s[0])/den,u=((c[0]-a[0])*r[1]-(c[1]-a[1])*r[0])/den;return t>=0&&t<=1&&u>=0&&u<=1?[a[0]+r[0]*t,a[1]+r[1]*t]:null}
+for(const rl of town.rails){
+  const p=pts(rl);ground.line(p,4.2,.06,C('#8b8478'));
+  for(let i=0;i<p.length-1;i++){const[ax,az]=p[i],[bx,bz]=p[i+1],l=Math.hypot(bx-ax,bz-az);if(l<.01)continue;const nx=-(bz-az)/l,nz=(bx-ax)/l;
+    for(const o of[-.75,.75])ground.line([[ax+nx*o,az+nz*o],[bx+nx*o,bz+nz*o]],.14,.17,C('#b7b9bb'),false);
+    for(const r of town.roads){if(!r.pts)continue;for(let j=0;j<r.pts.length-1;j++){const x=segX(p[i],p[i+1],r.pts[j],r.pts[j+1]);if(x)crossings.push(x)}}
+    const item={rail:[ax,az,bx,bz]};const[x0,z0,x1,z1]=bbox([p[i],p[i+1]]);gadd(x0-4,z0-4,x1+4,z1+4,item);
+  }
+}
+const nearCrossing=(x,z)=>crossings.some(c=>Math.abs(c[0]-x)<9&&Math.abs(c[1]-z)<9);
+
+/* ---------- buildings ---------- */
+const RENDER=['#efe6d2','#e9dfc8','#f3ecdc','#e4d6bc','#ece2cc','#f1e8d6'];
+const TILES=['#8f3b2a','#7d3424','#9a4a33','#6e3a2c','#87412f','#a0533a'];
+const BRICK=['#a8553e','#9c4b37','#b5694d','#8e4532','#a65f45'];
+const SLATE=['#5e5a57','#55524f','#635f5b'];
+function roofGeo(w,d,h,inset){ // ridge along x; inset 0 = gables, d/2 = fully hipped
+  const r=Math.max(0,w-2*inset)/2,W=w/2,D=d/2,A=[-W,0,-D],B=[W,0,-D],Cc=[W,0,D],Dd=[-W,0,D],R1=[-r,h,0],R2=[r,h,0];
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute([Dd,Cc,R2,Dd,R2,R1,B,A,R1,B,R1,R2,Cc,B,R2,A,Dd,R1].flat(),3));return g;
+}
+const M4=new THREE.Matrix4(),M4b=new THREE.Matrix4();
+const BOX=new THREE.BoxGeometry(1,1,1).translate(0,.5,0);
+function boxAt(b,col,x,y,z,w,h,d,ry=0,win=[0,0]){M4.makeRotationY(ry).setPosition(x,y,z);M4b.makeScale(w,h,d);b.geo(BOX,M4.multiply(M4b),col,win)}
+function edgeDist(x,z,r){let m=1e9;for(let i=0;i<r.length;i++){const[ax,az]=r[i],[bx,bz]=r[(i+1)%r.length],[qx,qz]=closest(x,z,ax,az,bx,bz);m=Math.min(m,Math.hypot(x-qx,z-qz))}return m}
+// walkways that run through a building (Commerce Way, The Gallery...): their segments stay walkable inside it
+function passages(r,x0,z0,x1,z1){
+  const seen=new Set(),out=[];
+  for(let gx=Math.floor(x0/CELL);gx<=Math.floor(x1/CELL);gx++)for(let gz=Math.floor(z0/CELL);gz<=Math.floor(z1/CELL);gz++)for(const s of footGrid.get(gkey(gx,gz))||[]){
+    if(seen.has(s))continue;seen.add(s);const L=Math.hypot(s.bx-s.ax,s.bz-s.az);
+    for(let d=0;d<=L;d+=.5){const t=L?d/L:0,x=s.ax+(s.bx-s.ax)*t,z=s.az+(s.bz-s.az)*t;if(inPoly(x,z,r)&&edgeDist(x,z,r)>1){out.push(s);break}}
+  }
+  return out.length?out:null;
+}
+// is (x,z) within a walkway's width (less a margin)?
+const inCorridor=(pass,x,z,m=.3)=>pass.some(s=>{const[qx,qz]=closest(x,z,s.ax,s.az,s.bx,s.bz);return Math.hypot(x-qx,z-qz)<s.hw-m});
+// the runs along a length l (sampled every 0.25) where ok(d) holds, as [start,end] pairs
+function spans(l,ok){
+  const out=[];let s=null;const n=Math.max(1,Math.ceil(l/.25));
+  for(let i=0;i<=n;i++){const d=l*i/n;if(ok(d)){if(s===null)s=d}else if(s!==null){out.push([s,Math.max(s,d-l/n/2)]);s=null}}
+  if(s!==null)out.push([s,l]);return out.filter(([a,b])=>b-a>.05);
+}
+// inside a building over a walkway: walls down each side of it and a ceiling at the first floor
+function passageInside(r,pass,G,wc,wallQuad){
+  const ceil=C('#d9d2c4'),down=(ax,az,bx,bz,cx,cz)=>{ // a flat triangle facing down
+    if((bz-az)*(cx-ax)-(bx-ax)*(cz-az)<0)solid.tri3([ax,G,az],[bx,G,bz],[cx,G,cz],ceil);else solid.tri3([ax,G,az],[cx,G,cz],[bx,G,bz],ceil)};
+  for(const s of pass){
+    const L=Math.hypot(s.bx-s.ax,s.bz-s.az);if(L<.01)continue;
+    const dx=(s.bx-s.ax)/L,dz=(s.bz-s.az)/L,nx=-dz*s.hw,nz=dx*s.hw,at=(d,o)=>[s.ax+dx*d+nx*o,s.az+dz*d+nz*o];
+    // side walls: where the edge of this walkway is inside the building and not inside another walkway
+    for(const o of[1,-1])for(const[t0,t1]of spans(L,d=>{const[x,z]=at(d,o);return inPoly(x,z,r)&&!pass.some(q=>q!==s&&inCorridor([q],x,z,.05))})){
+      const[px,pz]=at(t0,o),[qx,qz]=at(t1,o);if(o>0)wallQuad(px,pz,qx,qz,0,G);else wallQuad(qx,qz,px,pz,0,G);
+    }
+    // ceiling over the walkway, with round ends so joints are covered
+    for(const[t0,t1]of spans(L,d=>{const[x,z]=at(d,0);return inPoly(x,z,r)})){
+      const[a1x,a1z]=at(t0,1),[b1x,b1z]=at(t1,1),[a2x,a2z]=at(t0,-1),[b2x,b2z]=at(t1,-1);down(a1x,a1z,b1x,b1z,b2x,b2z);down(a1x,a1z,b2x,b2z,a2x,a2z);
+    }
+    for(const[x,z]of[[s.ax,s.az],[s.bx,s.bz]])if(inPoly(x,z,r))for(let k=0;k<8;k++){const a=k/8*Math.PI*2,b=(k+1)/8*Math.PI*2;down(x,z,x+Math.cos(a)*s.hw,z+Math.sin(a)*s.hw,x+Math.cos(b)*s.hw,z+Math.sin(b)*s.hw)}
+  }
+}
+const landmarks={};
+town.buildings.forEach((bd,i)=>{
+  const rings=bd.p.map(pts),outer=rings[0];if(outer.length<3)return;
+  const h=bd.h/10,k=bd.k,r1=hash(i),r2=hash(i+7777);
+  let wall,roofCol,win;
+  switch(k){
+    case 0:wall=r1<.72?pick(RENDER):pick(BRICK);roofCol=pick(TILES);win=1;break;            // houses
+    case 1:wall=r1<.5?pick(BRICK):pick(RENDER);roofCol=bd.r?pick(TILES):'#77736d';win=2;break; // shops
+    case 2:wall=pick(BRICK);roofCol=pick(SLATE);win=3;break;                                    // civic
+    case 3:wall=r1<.5?'#8a7a68':'#9a9590';roofCol='#6f6a64';win=0;break;                        // sheds, garages
+    case 4:wall=r1<.5?'#b8a98f':'#9c4b37';roofCol=pick(SLATE);win=0;break;                      // churches
+    case 5:wall=pick(BRICK);roofCol='#7a7670';win=1;break;                                      // flats
+    case 6:wall=null;roofCol='#6b6f73';break;                                                   // canopies
+    case 7:wall='#efe6d2';roofCol='#c9a35a';win=1;break;                                        // thatch
+    case 8:wall='#f2ede2';roofCol='#d9d4c8';win=k===8&&bd.n==='Broadway Cinema'?0:1;break;     // white landmarks
+  }
+  if(k===6){for(const r of rings.slice(0,1))solid.poly([r],h,C(roofCol));return}
+  // a walkway through the building: a single storey is left out, anything taller gets an open ground floor over the walkway
+  const[bx0,bz0,bx1,bz1]=bbox(outer),pass=passages(outer,bx0,bz0,bx1,bz1);
+  if(pass&&h<=4)return;
+  const G=pass?(h>=6?3.4:3):0;
+  const wc=C(wall),wv=[win,h];
+  const wallQuad=(ax,az,bx,bz,y0,y1,col=wc)=>{solid.tri3([ax,y0,az],[bx,y1,bz],[bx,y0,bz],col,wv);solid.tri3([ax,y0,az],[ax,y1,az],[bx,y1,bz],col,wv)};
+  for(const r of rings)for(let j=0;j<r.length;j++){
+    const[ax,az]=r[j],[bx,bz]=r[(j+1)%r.length];
+    // a ring's outside is on the right as you walk it (outer rings anticlockwise, holes clockwise)
+    if(!pass){wallQuad(ax,az,bx,bz,0,h);continue}
+    wallQuad(ax,az,bx,bz,G,h);
+    const l=Math.hypot(bx-ax,bz-az);
+    for(const[t0,t1]of spans(l,d=>!inCorridor(pass,ax+(bx-ax)*d/l,az+(bz-az)*d/l,0)))wallQuad(ax+(bx-ax)*t0/l,az+(bz-az)*t0/l,ax+(bx-ax)*t1/l,az+(bz-az)*t1/l,0,G);
+  }
+  if(pass)passageInside(outer,pass,G,wc,wallQuad);
+  const glass=bd.n==='The Arcade'; // a covered arcade you can walk through
+  solid.poly(rings,h,C(glass?'#bfe1ec':bd.r?wall:roofCol));
+  if(bd.r){
+    const[cx,cz,ang,L,W]=[bd.r[0]/10,bd.r[1]/10,bd.r[2]/1000,bd.r[3]/10,bd.r[4]/10];
+    const rh=k===7?Math.min(W*.7,5.5):Math.min(W*(k===2||k===4?.45:.6),k===4?7:5.5);
+    const inset=k===7?Math.min(W*.5,L*.45):(r2<.4||k===2?Math.min(W*.5,L/2):0);
+    M4.makeRotationY(-ang).setPosition(cx,h,cz);
+    solid.geo(roofGeo(L+.7,W+.7,rh,inset),M4,C(roofCol));
+    if(k===0&&L>5&&r2>.2){ // a chimney or two
+      const n=r2>.7?2:1;for(let c=0;c<n;c++){const o=n===1?(r1-.5)*L*.4:(c?1:-1)*L*.3;boxAt(solid,C('#7a3b2b'),cx+Math.cos(ang)*o,h,cz+Math.sin(ang)*o,.9,rh+1.4,.7,-ang)}
+    }
+  }else if(k!==3){ // a parapet edge on flat roofs
+    for(const r of rings.slice(0,1))for(let j=0;j<r.length;j++){const[ax,az]=r[j],[bx,bz]=r[(j+1)%r.length],l=Math.hypot(bx-ax,bz-az);if(l<.5)continue;
+      boxAt(solid,wc,(ax+bx)/2,h,(az+bz)/2,l,.5,.3,-Math.atan2(bz-az,bx-ax))}
+  }
+  if(bd.n)landmarks[bd.n]={rings,h};
+  gadd(bx0-1,bz0-1,bx1+1,bz1+1,{poly:outer,h,pass,G});
+});
+// the Spirella Building's tower
+if(landmarks['The Spirella Building']){
+  const{rings,h}=landmarks['The Spirella Building'];const[x0,z0,x1,z1]=bbox(rings[0]);let cx=(x0+x1)/2,cz=(z0+z1)/2;
+  // put the tower on the side facing Bridge Road (the west side of the block)
+  const tx=x0+9,tz=cz;if(inPoly(tx,tz,rings[0])){cx=tx;cz=tz}
+  boxAt(solid,C('#f2ede2'),cx,0,cz,9,h+8,9,0,[1,h+8]);
+  M4.makeRotationY(0).setPosition(cx,h+8,cz);solid.geo(roofGeo(9.8,9.8,6,4.9),M4,C('#8f3b2a'));
+}
+// fences, hedges and walls are solid, except where a road or path goes through them (a gate or a gap)
+for(const r of town.roads)if(r.pts)r.bb=bbox(r.pts);
+function barrier(ax,az,bx,bz,hw){
+  const gaps=[],[x0,z0,x1,z1]=bbox([[ax,az],[bx,bz]]);
+  for(const r of town.roads){const[rx0,rz0,rx1,rz1]=r.bb;if(rx0>x1||rx1<x0||rz0>z1||rz1<z0)continue;
+    for(let j=0;j<r.pts.length-1;j++){const x=segX([ax,az],[bx,bz],r.pts[j],r.pts[j+1]);if(x)gaps.push([x[0],x[1],Math.max(r.w/2,1.2)+.6])}}
+  gadd(x0-hw-1,z0-hw-1,x1+hw+1,z1+hw+1,{bar:[ax,az,bx,bz,hw],gaps});
+}
+// tennis courts: a playing surface, white lines and a net on each court, and a wire fence round each block of courts
+const fence=new Batch(),courts=[]; // courts: each one's frame, for the games played on them
+for(const a of town.areas){
+  if(a.t!=='court')continue;const r=pts(a.p[0]);if(r.length<3)continue;
+  let b=null; // the smallest rectangle round the block, in a frame (u,v) turned by g
+  for(let i=0;i<r.length;i++){const[ax,az]=r[i],[bx,bz]=r[(i+1)%r.length],g=Math.atan2(bz-az,bx-ax),c=Math.cos(g),s=Math.sin(g);let u0=1e9,u1=-1e9,v0=1e9,v1=-1e9;
+    for(const[x,z]of r){const u=x*c+z*s,v=-x*s+z*c;u0=Math.min(u0,u);u1=Math.max(u1,u);v0=Math.min(v0,v);v1=Math.max(v1,v)}
+    const A=(u1-u0)*(v1-v0);if(!b||A<b.A)b={A,g,u0,u1,v0,v1}}
+  const c=Math.cos(b.g),s=Math.sin(b.g),U=b.u1-b.u0,V=b.v1-b.v0,uc=(b.u0+b.u1)/2,vc=(b.v0+b.v1)/2;
+  const along=Math.abs(U-36)<=Math.abs(V-36)?'u':'v',len=along==='u'?U:V,wide=along==='u'?V:U; // courts run along the side nearest a court's length
+  const n=Math.max(1,Math.round(wide/16.5)),sp=wide/n;
+  if(len<26||sp<12)continue;
+  const world=(u,v)=>[u*c-v*s,u*s+v*c];
+  for(let k=0;k<n;k++){
+    const off=-wide/2+sp*(k+.5);
+    const P=(x,y)=>along==='u'?world(uc+x,vc+off+y):world(uc+off+y,vc+x); // x along the court, y across it
+    const quad=(x0,y0,x1,y1,yy,col)=>ground.poly([[P(x0,y0),P(x1,y0),P(x1,y1),P(x0,y1)]],yy,C(col));
+    const hl=Math.min(len/2-1,15),hw=Math.min(sp/2-.8,7.3),clay=a.surf==='clay';
+    if(clay)quad(-len/2,-sp/2,len/2,sp/2,.09,'#b4563b');                  // clay: red all over
+    else quad(-hl,-hw,hl,hw,.09,'#3f7d68');                                 // a hard court: green inside a red surround
+    // where the players can go: inside the fence (it stands .3 in from the block's edge), and on their own court
+    courts.push({P,hl,xl:len/2-.8,y0:Math.max(-sp/2+.4,-wide/2+.8-off),y1:Math.min(sp/2-.4,wide/2-.8-off)});
+    const line=(x0,y0,x1,y1)=>ground.line([P(x0,y0),P(x1,y1)],.1,.095,C('#f4f1e8'),false);
+    for(const x of[-11.885,11.885])line(x,-5.485,x,5.485);                  // baselines
+    for(const y of[-5.485,-4.115,4.115,5.485])line(-11.885,y,11.885,y);     // doubles and singles sidelines
+    for(const x of[-6.4,6.4])line(x,-4.115,x,4.115);                        // service lines
+    line(-6.4,0,6.4,0);for(const x of[-11.885,11.885])line(x,0,x-Math.sign(x)*.3,0); // centre service line and centre marks
+    const[nx0,nz0]=P(0,-6.4),[nx1,nz1]=P(0,6.4),ry=-Math.atan2(nz1-nz0,nx1-nx0),[mx,mz]=P(0,0);
+    boxAt(solid,C('#2a2d2f'),mx,0,mz,12.8,.95,.04,ry);                     // the net
+    boxAt(solid,C('#f4f1e8'),mx,.95,mz,12.8,.07,.06,ry);                   // its white band
+    for(const y of[-6.4,6.4]){const[px,pz]=P(0,y);boxAt(solid,C('#2f4a3a'),px,0,pz,.1,1.07,.1)}
+  }
+  // the fence: posts and a top rail, with see-through mesh between
+  const FH=3,e=.3,cs=[world(b.u0+e,b.v0+e),world(b.u1-e,b.v0+e),world(b.u1-e,b.v1-e),world(b.u0+e,b.v1-e)];
+  for(let i=0;i<4;i++){const[ax,az]=cs[i],[bx,bz]=cs[(i+1)%4],l=Math.hypot(bx-ax,bz-az),ry=-Math.atan2(bz-az,bx-ax);barrier(ax,az,bx,bz,.1);
+    boxAt(solid,C('#2f4a3a'),(ax+bx)/2,FH-.06,(az+bz)/2,l,.06,.06,ry);
+    const np=Math.max(1,Math.round(l/3));for(let j=0;j<np;j++){const t=j/np;boxAt(solid,C('#2f4a3a'),ax+(bx-ax)*t,0,az+(bz-az)*t,.08,FH,.08)}
+    fence.tri3([ax,0,az],[bx,0,bz],[bx,FH,bz],C('#26382c'));fence.tri3([ax,0,az],[bx,FH,bz],[ax,FH,az],C('#26382c'));
+  }
+}
+if(fence.pos.length){const m=fence.mesh(new THREE.MeshStandardMaterial({vertexColors:true,transparent:true,opacity:.35,side:THREE.DoubleSide,depthWrite:false,roughness:1}),false,false);m.updateMatrix();scene.add(m)}
+// hedges and walls
+for(const hd of town.hedges){const p=pts(hd);for(let i=0;i<p.length-1;i++){const[ax,az]=p[i],[bx,bz]=p[i+1],l=Math.hypot(bx-ax,bz-az);if(l<.3)continue;barrier(ax,az,bx,bz,.55);boxAt(solid,C('#3d6b35'),(ax+bx)/2,0,(az+bz)/2,l+.6,1.4,1.1,-Math.atan2(bz-az,bx-ax))}}
+for(const wl of town.walls){const p=pts(wl);for(let i=0;i<p.length-1;i++){const[ax,az]=p[i],[bx,bz]=p[i+1],l=Math.hypot(bx-ax,bz-az);if(l<.3)continue;barrier(ax,az,bx,bz,.18);boxAt(solid,C('#a49a88'),(ax+bx)/2,0,(az+bz)/2,l+.2,1.2,.35,-Math.atan2(bz-az,bx-ax))}}
+// fountains
+const jets=[];
+for(let i=0;i<town.fountains.length;i+=2){const x=town.fountains[i]/10,z=town.fountains[i+1]/10;
+  M4.identity().setPosition(x,0,z);solid.geo(new THREE.CylinderGeometry(1.1,1.1,.9,12).translate(0,.45,0),M4,C('#d9d0bd'));
+  solid.geo(new THREE.CylinderGeometry(.35,.35,1.2,8).translate(0,1.5,0),M4,C('#d9d0bd'));jets.push({x,z,h:3});}
+// play equipment: parts placed in a local frame at (x,z), turned by ry
+function kit(x,z,ry){
+  const base=new THREE.Matrix4().makeRotationY(ry).setPosition(x,0,z),m=new THREE.Matrix4(),q=new THREE.Quaternion(),e=new THREE.Euler(),V3=THREE.Vector3;
+  const part=(g,col,px,py,pz,sx=1,sy=1,sz=1,rx=0,rz=0)=>{m.compose(new V3(px,py,pz),q.setFromEuler(e.set(rx,0,rz)),new V3(sx,sy,sz));solid.geo(g,new THREE.Matrix4().multiplyMatrices(base,m),C(col))};
+  const world=(px,pz)=>{const v=new V3(px,0,pz).applyMatrix4(base);return[v.x,v.z]};
+  return{part,world};
+}
+const POST=new THREE.CylinderGeometry(.09,.09,1,6).translate(0,.5,0);
+{ // the pirate ship in the playground off The Wynd
+  const{part,world}=kit(219.5,-245.5,.25),wood='#6b3f24',dark='#5b3a22',gold='#d8b56a',sail='#f3eee0';
+  const outline=[[-5,-1.7],[2.6,-1.7],[5.6,0],[2.6,1.7],[-5,1.7]];
+  const hull=new THREE.ExtrudeGeometry(new THREE.Shape(outline.map(([a,b])=>new THREE.Vector2(a,b))),{depth:1,bevelEnabled:false}).rotateX(-Math.PI/2);
+  part(hull,wood,0,0,0,1,1.8,1);
+  part(hull,gold,0,1.3,0,1.03,.22,1.03);                 // a painted stripe round the hull
+  part(hull,'#b88a57',0,1.8,0,.93,.04,.88);              // the deck
+  part(BOX,'#7a4a2b',-3.7,1.8,0,2.4,1.3,3.2);            // the captain's cabin at the stern
+  part(BOX,gold,-3.7,3.1,0,2.5,.12,3.3);
+  const MAST=new THREE.CylinderGeometry(.16,.2,1,8).translate(0,.5,0);
+  part(MAST,dark,.8,1.8,0,1,7,1);
+  part(BOX,dark,.8,2.85,0,.14,.14,4);part(BOX,dark,.8,5.5,0,.14,.14,3);   // yards
+  part(BOX,sail,.95,3,0,.08,2.5,3.6);part(BOX,sail,.95,6.3,0,.08,1.4,2.4); // sails
+  part(new THREE.CylinderGeometry(.55,.45,.5,10),'#7a4a2b',.8,5.95,0);    // crow's nest
+  part(BOX,'#1d1b1a',.15,7.9,0,1.2,.75,.04);part(BOX,sail,.15,8.15,0,.3,.28,.08); // the Jolly Roger
+  part(MAST,dark,5.2,1.6,0,.8,2.4,.8,0,-(Math.PI/2-.3));  // bowsprit
+  const GUN=new THREE.CylinderGeometry(.16,.2,.8,8);
+  for(const gx of[-1.6,1.8])for(const s of[1,-1])part(GUN,'#222222',gx,1,s*1.85,1,1,1,Math.PI/2);
+  part(BOX,'#c0392b',-1.2,.95,3.15,1,.08,3.4,.53);       // a slide off the side
+  for(const o of[-.55,.55])part(POST,dark,-1.2+o,0,-2,1,1.9,1);            // and a ladder up the other side
+  for(let y=.4;y<1.8;y+=.45)part(BOX,gold,-1.2,y,-2,1.1,.08,.14);
+  const poly=outline.map(([a,b])=>world(a,b)),[x0,z0,x1,z1]=bbox(poly);gadd(x0-1,z0-1,x1+1,z1+1,{poly,h:1.8});
+}
+{ // the playpark in Howard Park and Gardens: swings and a climbing frame
+  const{part}=kit(428,-189,-.4),red='#c0392b',blue='#2e6fa8',steel='#8a8f94';
+  for(const sx of[-2.4,2.4])for(const sz of[-.9,.9])part(POST,blue,sx,0,sz,1,2.6,1,sz>0?-.33:.33);    // A-frame legs
+  part(BOX,blue,0,2.45,0,5,.16,.16);                                                                     // top bar
+  for(const sx of[-1.2,1.2]){for(const o of[-.25,.25])part(BOX,steel,sx+o,.55,0,.03,1.9,.03);part(BOX,red,sx,.5,0,.7,.08,.32)}
+  const f=kit(424,-176,-.4);
+  for(const sx of[-1.5,1.5])for(const sz of[-1.2,1.2])f.part(POST,'#d6a33a',sx,0,sz,1.3,2.2,1.3);
+  f.part(BOX,'#b88a57',0,1.2,0,3.2,.12,2.6);f.part(roofGeo(3.6,3,1,0),red,0,2.2,0);
+  f.part(BOX,'#e0b43a',2.75,.62,0,2.6,.08,.9,0,-.45);      // slide
+}
+
+ground.addTo(scene,vcMat,false,true);
+solid.addTo(scene,vcMat,true,true);
+water.addTo(scene,waterMat,false,true);
+const jetMat=new THREE.MeshStandardMaterial({color:'#ffffff',transparent:true,opacity:.6,roughness:.2,emissive:'#bfe6f5',emissiveIntensity:.3});
+const jetG=new THREE.ConeGeometry(.45,1,8,1,true).rotateX(Math.PI).translate(0,.5,0);
+const jetMeshes=jets.map(j=>{const m=new THREE.Mesh(jetG,jetMat);m.position.set(j.x,2.1,j.z);m.scale.set(1,j.h,1);scene.add(m);return m});
+
+/* ---------- trees, instanced per tile ---------- */
+{
+  const T=town.trees,n=T.length/3,byTile=new Map();
+  for(let i=0;i<n;i++){const x=T[i*3]/10,z=T[i*3+1]/10,k=Math.floor(x/TILE)+':'+Math.floor(z/TILE);let a=byTile.get(k);if(!a)byTile.set(k,a=[]);a.push(i)}
+  const trunkG=new THREE.CylinderGeometry(.22,.32,1,6).translate(0,.5,0),crownG=new THREE.IcosahedronGeometry(1,1),coneG=new THREE.ConeGeometry(1,1,7).translate(0,.5,0);
+  const trunkM=new THREE.MeshStandardMaterial({color:'#5b4331',roughness:1,flatShading:true}),leafM=new THREE.MeshStandardMaterial({roughness:.95,flatShading:true});
+  const greens=['#4f7d3a','#5c8a3e','#46723a','#6a9444','#557f36','#7b8f3a','#8a7a34'];
+  const M=new THREE.Matrix4(),Q=new THREE.Quaternion(),V=new THREE.Vector3(),S=new THREE.Vector3(),up=new THREE.Vector3(0,1,0),col=new THREE.Color();
+  for(const ids of byTile.values()){
+    const trunk=new THREE.InstancedMesh(trunkG,trunkM,ids.length),crowns=new THREE.InstancedMesh(crownG,leafM,ids.length),cones=new THREE.InstancedMesh(coneG,leafM,ids.length);
+    let ti=0,ci=0,ki=0;
+    for(const i of ids){
+      const x=T[i*3]/10,z=T[i*3+1]/10,s=T[i*3+2]/10,h=3.2*s;
+      M.compose(V.set(x,0,z),Q.identity(),S.set(s,h,s));trunk.setMatrixAt(ti++,M);col.set(pick(greens));
+      if(hash(i*3+1)<.16){M.compose(V.set(x,h*.55,z),Q.setFromAxisAngle(up,rnd()*6),S.set(2.1*s,6*s,2.1*s));cones.setMatrixAt(ki,M);cones.setColorAt(ki++,col)}
+      else{M.compose(V.set(x,h+1.5*s,z),Q.setFromAxisAngle(up,rnd()*6),S.set(3.1*s*rr(.9,1.1),2.7*s,3.1*s*rr(.9,1.1)));crowns.setMatrixAt(ci,M);crowns.setColorAt(ci++,col)}
+      gadd(x-1,z-1,x+1,z+1,{tree:[x,z,.35*s]});
+    }
+    crowns.count=ci;cones.count=ki;
+    for(const m of[trunk,crowns,cones]){if(!m.count)continue;m.computeBoundingSphere();m.castShadow=true;m.receiveShadow=true;scene.add(m)}
+  }
+}
+
+/* ---------- the walking graph (all roads and paths) and the driving graph ---------- */
+const nodes=new Map(); // key -> {x,z,edges:[{to,w,drive}]}
+const nkey=(x,z)=>Math.round(x*10)+','+Math.round(z*10);
+function gnode(x,z){const k=nkey(x,z);let n=nodes.get(k);if(!n)nodes.set(k,n={x,z,edges:[],id:nodes.size});return n}
+for(const r of town.roads){const p=r.pts,drive=DRIVE.has(r.c),side=drive||r.c==='service'?r.w/2+1.2:0;
+  for(let i=0;i<p.length-1;i++){const a=gnode(...p[i]),b=gnode(...p[i+1]);if(a===b)continue;const L=Math.hypot(b.x-a.x,b.z-a.z);
+    a.edges.push({to:b,L,drive,side,w:r.w});b.edges.push({to:a,L,drive,side,w:r.w})}}
+const nodeList=[...nodes.values()];
+const ngrid=new Map();for(const n of nodeList){const k=gkey(Math.floor(n.x/40),Math.floor(n.z/40));let a=ngrid.get(k);if(!a)ngrid.set(k,a=[]);a.push(n)}
+function nearestNode(x,z,filter){let best=null,bd=1e9;const gx=Math.floor(x/40),gz=Math.floor(z/40);
+  for(let r=0;r<4&&!best;r++)for(let i=-r;i<=r;i++)for(let j=-r;j<=r;j++){for(const n of ngrid.get(gkey(gx+i,gz+j))||[]){if(filter&&!filter(n))continue;const d=Math.hypot(n.x-x,n.z-z);if(d<bd){bd=d;best=n}}}
+  return best}
+function findPath(a,b){ // A* over the walking graph
+  const g=new Map([[a,0]]),came=new Map(),open=[[Math.hypot(a.x-b.x,a.z-b.z),a]],done=new Set();
+  while(open.length){let bi=0;for(let i=1;i<open.length;i++)if(open[i][0]<open[bi][0])bi=i;const[,n]=open.splice(bi,1)[0];
+    if(n===b){const path=[n];let c=n;while(came.has(c)){c=came.get(c);path.push(c)}return path.reverse()}
+    if(done.has(n))continue;done.add(n);if(done.size>20000)break;
+    for(const e of n.edges){const ng=g.get(n)+e.L;if(ng<(g.get(e.to)??1e9)){g.set(e.to,ng);came.set(e.to,n);open.push([ng+Math.hypot(e.to.x-b.x,e.to.z-b.z),e.to])}}}
+  return null}
+
+/* ---------- people and cars ---------- */
+const personMats=new Map();
+const pm=c=>{if(!personMats.has(c))personMats.set(c,new THREE.MeshStandardMaterial({color:c,roughness:.85,flatShading:true}));return personMats.get(c)};
+const PG={leg:new THREE.BoxGeometry(.22,.85,.24).translate(0,-.42,0),body:new THREE.BoxGeometry(.56,.75,.34).translate(0,.375,0),arm:new THREE.BoxGeometry(.16,.66,.18).translate(0,-.33,0),
+  head:new THREE.IcosahedronGeometry(.2,1),hair:new THREE.IcosahedronGeometry(.215,1),scarf:new THREE.BoxGeometry(.5,.14,.38)};
+function makePerson(coat,hair,trousers,scarf,shadow){
+  const g=new THREE.Group(),mk=(geo,c)=>new THREE.Mesh(geo,pm(c));
+  const legL=mk(PG.leg,trousers),legR=mk(PG.leg,trousers);legL.position.set(-.13,.85,0);legR.position.set(.13,.85,0);
+  const body=mk(PG.body,coat);body.position.y=.82;
+  const armL=mk(PG.arm,coat),armR=mk(PG.arm,coat);armL.position.set(-.37,1.52,0);armR.position.set(.37,1.52,0);
+  const head=mk(PG.head,'#e9c2a0');head.position.y=1.8;
+  const hairM=mk(PG.hair,hair);hairM.position.set(0,1.86,-.04);hairM.scale.set(1,.8,1);
+  g.add(legL,legR,body,armL,armR,head,hairM);
+  if(scarf){const s=mk(PG.scarf,scarf);s.position.y=1.55;g.add(s)}
+  if(shadow)g.traverse(o=>{if(o.isMesh)o.castShadow=true});
+  g.userData={legL,legR,armL,armR,phase:rnd()*6};
+  return g;
+}
+function animatePerson(p,speed,dt){
+  const u=p.userData;u.phase+=speed*dt*2.2;const a=speed>0.05?Math.sin(u.phase)*Math.min(.7,.25+speed*.09):0;
+  u.legL.rotation.x=a;u.legR.rotation.x=-a;u.armL.rotation.x=-a*.8;u.armR.rotation.x=a*.8;
+}
+const player=makePerson('#2f5236','#5a3a22','#3a3f4a','#b03a2e',true);scene.add(player);
+const pin=new THREE.Mesh(new THREE.OctahedronGeometry(.6,0),new THREE.MeshBasicMaterial({color:'#d8b56a',depthTest:false,transparent:true}));
+pin.scale.y=1.6;pin.renderOrder=10;player.add(pin);pin.position.y=3;
+const marker=new THREE.Mesh(new THREE.RingGeometry(.5,.75,24).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({color:'#d8b56a',transparent:true,opacity:.9}));
+marker.visible=false;scene.add(marker);
+
+// a traveller wanders the graph, never turning straight back unless it has to
+function nextEdge(at,from,drive){let opts=at.edges.filter(e=>(!drive||e.drive)&&e.to!==from);if(!opts.length)opts=at.edges.filter(e=>!drive||e.drive);return opts.length?pick(opts):null}
+const COATS=['#b03a2e','#23395b','#7a5a1e','#4a3b5c','#2c5e5e','#8a8f96','#c9a227','#6b1f2a','#e9e6df','#3e5f8a'];
+const HAIRS=['#2b1d14','#5a3a22','#b88a4a','#d9cbb0','#1b1b1b','#8a4a2a'];
+const travellers=[];
+function spawnNear(cx,cz,drive){for(let tries=0;tries<40;tries++){const n=nearestNode(cx+rr(-260,260),cz+rr(-260,260),drive?(n=>n.edges.some(e=>e.drive)):null);if(n){const e=nextEdge(n,null,drive);if(e)return{from:n,e,t:rnd()}}}return null}
+const PEOPLE=48,CARS=22;
+const carMat=new THREE.MeshStandardMaterial({vertexColors:true,flatShading:true,roughness:.5,metalness:.2});
+const CAR_COLS=['#b03a2e','#2e5c8a','#e9e6df','#2b2b2b','#6b7f86','#355f3b','#c9a227','#7b2d4a','#9aa3a8'];
+function makeCar(){const b=new Batch(),c=C(pick(CAR_COLS));
+  boxAt(b,c,0,.35,0,1.8,.75,4.2);boxAt(b,c,0,1.1,-.25,1.6,.6,2.2);boxAt(b,C('#2c3a44'),0,1.12,-.25,1.64,.5,2.0);
+  boxAt(b,C('#f3eed8'),-.6,.6,2.1,.35,.2,.04);boxAt(b,C('#f3eed8'),.6,.6,2.1,.35,.2,.04);
+  for(const[x,z]of[[-.85,1.3],[.85,1.3],[-.85,-1.3],[.85,-1.3]])boxAt(b,C('#1b1b1b'),x,0,z,.3,.65,.65);
+  const m=b.mesh(carMat,true,false);m.matrixAutoUpdate=true;return m}
+
+/* ---------- black squirrels, under trees in the parks and greens ---------- */
+const SQUIRREL_FACTS=[
+  'Letchworth is known for its black squirrels. They are grey squirrels with a darker coat, and the same species.',
+  'Black squirrels were first recorded in the wild in Britain in the early 1900s, around Woburn in Bedfordshire, not far from here.',
+  'North Hertfordshire and Bedfordshire are the black squirrel’s heartland in Britain. In parts of Letchworth you may see more black squirrels than grey ones.',
+  'In 2019, researchers at Anglia Ruskin University traced the black fur to a gene variant that grey squirrels picked up from fox squirrels in North America.',
+  'A darker coat may help a squirrel keep warm in cold weather, which could be one reason black squirrels are common in Canada.',
+];
+const squirrels=[];
+{
+  const sqMat=new THREE.MeshStandardMaterial({color:'#1d1b1a',roughness:.75,flatShading:true}),bellyMat=new THREE.MeshStandardMaterial({color:'#2e2a27',roughness:.8,flatShading:true});
+  const eyeMat=new THREE.MeshBasicMaterial({color:'#d9c9a0'});
+  const ball=new THREE.IcosahedronGeometry(1,1),ear=new THREE.ConeGeometry(.035,.08,5),hitG=new THREE.SphereGeometry(.9,8,6);
+  const hitMat=new THREE.MeshBasicMaterial({visible:false});
+  const part=(mat,r,sx,sy,sz,x,y,z)=>{const m=new THREE.Mesh(ball,mat);m.scale.set(r*sx,r*sy,r*sz);m.position.set(x,y,z);m.castShadow=true;return m};
+  function makeSquirrel(){
+    const g=new THREE.Group(),body=new THREE.Group();
+    body.add(part(sqMat,.14,.85,1.25,1,0,.17,0),part(bellyMat,.1,.8,1.2,.6,0,.17,.07)); // sitting up
+    body.add(part(sqMat,.095,1,.95,1.1,0,.37,.05),part(sqMat,.05,.8,.8,1,0,.35,.13)); // head and snout
+    for(const s of[-1,1]){const e=new THREE.Mesh(ear,sqMat);e.position.set(s*.05,.46,.03);body.add(e);
+      const eye=new THREE.Mesh(ball,eyeMat);eye.scale.setScalar(.014);eye.position.set(s*.055,.39,.12);body.add(eye)}
+    for(const s of[-1,1])body.add(part(sqMat,.035,1,1.6,1,s*.06,.25,.11)); // front paws
+    const tail=new THREE.Group();tail.position.set(0,.07,-.12);
+    [[0,.02,-.06,.07],[0,.13,-.14,.09],[0,.27,-.16,.1],[0,.39,-.1,.09],[0,.45,-.01,.07]].forEach(([x,y,z,r])=>tail.add(part(sqMat,r,1,1,1,x,y,z)));
+    body.add(tail);g.add(body);
+    const hit=new THREE.Mesh(hitG,hitMat);hit.position.y=.35;g.add(hit);
+    g.scale.setScalar(1.5);
+    return{g,body,tail,hit};
+  }
+  // spread them out: walk the trees in a shuffled order, keeping those in a green space and well away from the others
+  const T=town.trees,n=T.length/3,order=[...Array(n).keys()].sort((a,b)=>hash(a*7+3)-hash(b*7+3)),homes=[];
+  for(const i of order){
+    if(homes.length>=16)break;
+    const x=T[i*3]/10,z=T[i*3+1]/10;
+    if(homes.some(h=>Math.hypot(h.x-x,h.z-z)<70))continue;
+    const area=greenAreas.find(a=>x>a.b[0]&&x<a.b[2]&&z>a.b[1]&&z<a.b[3]&&inPoly(x,z,a.r));
+    if(!area||(area.sq=(area.sq||0)+1)>3)continue; // no more than three to a park, so they spread round the town
+    const ang=hash(i)*Math.PI*2,r=.35*T[i*3+2]/10+1.2;homes.push({x:x+Math.cos(ang)*r,z:z+Math.sin(ang)*r});
+  }
+  homes.forEach((h,i)=>{
+    const s=makeSquirrel();s.g.position.set(h.x,0,h.z);s.g.rotation.y=rnd()*Math.PI*2;scene.add(s.g);s.hit.userData.squirrel=s;
+    Object.assign(s,{home:h,state:'sit',timer:rr(1,5),from:null,to:null,hopT:0,hops:0,flick:rr(0,3),
+      info:{name:'Black squirrel',text:SQUIRREL_FACTS[i%SQUIRREL_FACTS.length]}});
+    squirrels.push(s);
+  });
+}
+function squirrelHop(s,awayFrom){
+  const p=s.g.position;let tx,tz,ok=false;
+  for(let tries=0;tries<8&&!ok;tries++){ // somewhere it can hop to without going through a hedge, wall, fence or tree
+    if(awayFrom&&tries<4){const dx=p.x-awayFrom.x,dz=p.z-awayFrom.z,a=Math.atan2(dz,dx)+rr(-.6,.6)*tries,r=rr(3,5);tx=p.x+Math.cos(a)*r;tz=p.z+Math.sin(a)*r}
+    else{const a=rnd()*Math.PI*2,r=rr(.5,4);tx=s.home.x+Math.cos(a)*r;tz=s.home.z+Math.sin(a)*r}
+    if(Math.hypot(tx-s.home.x,tz-s.home.z)>8){tx=s.home.x+(tx-s.home.x)*.5;tz=s.home.z+(tz-s.home.z)*.5} // don't stray far from home
+    ok=clearLine(p.x,p.z,tx,tz,.2,.3)&&!blockedAt(tx,tz,.2);
+  }
+  if(!ok){s.timer=rr(1,3);return}
+  s.from={x:p.x,z:p.z};s.to={x:tx,z:tz};s.state='hop';s.hopT=0;s.hops=Math.max(1,Math.round(Math.hypot(tx-p.x,tz-p.z)/.9));
+  s.g.rotation.y=Math.atan2(tx-p.x,tz-p.z);
+}
+function moveSquirrel(s,dt,t){
+  if(reduceMotion)return; // they sit still
+  const p=s.g.position,pd=Math.hypot(player.position.x-p.x,player.position.z-p.z);
+  if(s.state==='sit'){
+    s.tail.rotation.x=Math.max(0,Math.sin((t+s.flick)*5))**8*-.35; // the odd flick of the tail
+    s.body.position.y=0;
+    if(pd<3)squirrelHop(s,player.position);
+    else if((s.timer-=dt)<=0)squirrelHop(s);
+  }else{
+    const L=Math.hypot(s.to.x-s.from.x,s.to.z-s.from.z);
+    s.hopT=Math.min(1,s.hopT+dt*(pd<6?7:4.5)/Math.max(L,.5));
+    p.x=s.from.x+(s.to.x-s.from.x)*s.hopT;p.z=s.from.z+(s.to.z-s.from.z)*s.hopT;
+    const ph=(s.hopT*s.hops)%1;s.body.position.y=Math.sin(ph*Math.PI)*.18;s.tail.rotation.x=-.25*Math.sin(ph*Math.PI);
+    if(s.hopT>=1){s.state='sit';s.timer=rr(2,7);s.body.position.y=0;if(rnd()<.5)s.g.rotation.y+=rr(-1.5,1.5)}
+  }
+}
+/* ---------- trains, now and then, each way along the line, stopping at the station ---------- */
+const trains=[],tracks=[];
+{
+  // join the railway pieces that share an end into whole tracks; the two longest are the up and down lines
+  const segs=town.rails.map(pts).filter(p=>p.length>1),used=new Set(),same=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1])<.5,chains=[];
+  for(let i=0;i<segs.length;i++){if(used.has(i))continue;used.add(i);let c=[...segs[i]];
+    for(let grown=true;grown;){grown=false;
+      for(let j=0;j<segs.length;j++){if(used.has(j))continue;const s=segs[j],e=c[c.length-1];
+        if(same(e,s[0]))c.push(...s.slice(1));else if(same(e,s[s.length-1]))c.push(...s.slice(0,-1).reverse());
+        else if(same(c[0],s[s.length-1]))c=[...s.slice(0,-1),...c];else if(same(c[0],s[0]))c=[...s.slice(1).reverse(),...c];else continue;
+        used.add(j);grown=true}}
+    chains.push(c)}
+  const withS=c=>{const S=[0];for(let i=1;i<c.length;i++)S.push(S[i-1]+Math.hypot(c[i][0]-c[i-1][0],c[i][1]-c[i-1][1]));return{p:c,S,L:S[S.length-1]}};
+  const near=(tk,x,z)=>{let bs=0,bd=1e9;for(let i=0;i<tk.p.length-1;i++){const[ax,az]=tk.p[i],[bx,bz]=tk.p[i+1],[qx,qz,u]=closest(x,z,ax,az,bx,bz),d=Math.hypot(x-qx,z-qz);if(d<bd){bd=d;bs=tk.S[i]+u*(tk.S[i+1]-tk.S[i])}}return[bs,bd]};
+  const lines=chains.map(withS).filter(t=>t.L>400).sort((a,b)=>b.L-a.L).slice(0,2);
+  const st=town.places.station;
+  for(const tk of lines){
+    // trains keep left: run each line in the direction that has the other line on the right
+    const other=lines.find(o=>o!==tk);
+    if(other){const i=Math.floor(tk.p.length/2),[ax,az]=tk.p[i-1]||tk.p[i],[bx,bz]=tk.p[i+1]||tk.p[i],dx=bx-ax,dz=bz-az,[mx,mz]=tk.p[i];
+      let ox=0,oz=0,od=1e9;for(const q of other.p){const d=Math.hypot(q[0]-mx,q[1]-mz);if(d<od){od=d;ox=q[0];oz=q[1]}}
+      if((ox-mx)*-dz+(oz-mz)*dx<0)Object.assign(tk,withS(tk.p.slice().reverse()))} // right of heading (dx,dz) is (-dz,dx)
+    const[ss,sd]=st?near(tk,st.x/10,st.z/10):[0,1e9];
+    tk.stopS=sd<80?ss:null;tk.next=rr(12,40);tracks.push(tk);
+  }
+}
+const CAR_L=20,CARS_PER_TRAIN=4,T_VMAX=28,T_ACC=.7;
+function trackAt(tk,s,out){ // position and heading at a distance s along a track (clamped to its ends)
+  s=Math.max(0,Math.min(tk.L,s));let lo=0,hi=tk.S.length-1;while(hi-lo>1){const m=(lo+hi)>>1;if(tk.S[m]<=s)lo=m;else hi=m}
+  const u=(s-tk.S[lo])/((tk.S[hi]-tk.S[lo])||1);out[0]=tk.p[lo][0]+(tk.p[hi][0]-tk.p[lo][0])*u;out[1]=tk.p[lo][1]+(tk.p[hi][1]-tk.p[lo][1])*u;return out}
+function makeCarriage(cab){
+  const b=new Batch(),white=C('#eceae4'),dark=C('#2c3a44'),grey=C('#3b3f44'),stripe=C('#2b4c7e'),h=CAR_L/2-.25;
+  boxAt(b,grey,0,.25,0,2.3,.7,CAR_L-1.5);                                  // underframe
+  for(const z of[-h+3,h-3])boxAt(b,C('#1e2124'),0,.15,z,2.5,.7,2.6);         // bogies
+  boxAt(b,white,0,.9,0,2.75,2.8,CAR_L-.5);                                  // body
+  boxAt(b,dark,0,2.05,0,2.79,.85,CAR_L-1.6);                                // windows
+  boxAt(b,stripe,0,1.35,0,2.79,.28,CAR_L-.6);                               // stripe
+  boxAt(b,C('#b9bcbf'),0,3.7,0,2.45,.25,CAR_L-.8);                         // roof
+  for(const s of[-1,1])for(const z of[-h+2.3,h-2.3])boxAt(b,C('#d8d3c4'),s*1.385,1.05,z,.04,2.1,1.4); // doors
+  if(cab){boxAt(b,C('#f2c230'),0,.95,h+.06,2.7,1.9,.14);boxAt(b,dark,0,2.25,h+.08,2.4,.75,.14);   // yellow front and windscreen
+    for(const s of[-1,1])boxAt(b,C('#fff7d6'),s*.85,1.25,h+.15,.35,.18,.06)}                     // headlights
+  const m=b.mesh(carMat,true,false);m.matrixAutoUpdate=true;return m}
+function spawnTrain(tk){
+  const cars=[];for(let i=0;i<CARS_PER_TRAIN;i++){const m=makeCarriage(i===0||i===CARS_PER_TRAIN-1);m.userData.flip=i===CARS_PER_TRAIN-1&&i>0;scene.add(m);cars.push(m)}
+  trains.push({tk,head:0,v:T_VMAX,dwell:0,stopped:false,cars});
+}
+const _ta=[0,0],_tb=[0,0];
+function moveTrains(dt){
+  for(const tk of tracks)if(!trains.some(t=>t.tk===tk&&t.head<1200)&&(tk.next-=dt)<=0){spawnTrain(tk);tk.next=rr(60,150)} // well spaced
+  for(let k=trains.length-1;k>=0;k--){const tr=trains[k],len=CAR_L*CARS_PER_TRAIN,mid=tr.head-len/2;
+    if(tr.dwell>0){tr.dwell-=dt;tr.v=0}
+    else{let want=T_VMAX;
+      if(!tr.stopped&&tr.tk.stopS!==null){const d=tr.tk.stopS-mid;want=Math.min(T_VMAX,Math.sqrt(2*T_ACC*Math.max(0,d))+.4);if(d<=.2){tr.stopped=true;tr.dwell=rr(18,28);want=0}}
+      tr.v=want<tr.v?want:Math.min(want,tr.v+T_ACC*dt);tr.head+=tr.v*dt}
+    if(tr.head-len>tr.tk.L){for(const m of tr.cars)scene.remove(m),m.geometry.dispose();trains.splice(k,1);continue}
+    tr.cars.forEach((m,i)=>{const c=tr.head-CAR_L*(i+.5);trackAt(tr.tk,c-7,_ta);trackAt(tr.tk,c+7,_tb);
+      m.position.set((_ta[0]+_tb[0])/2,.18,(_ta[1]+_tb[1])/2);m.rotation.y=Math.atan2(_tb[0]-_ta[0],_tb[1]-_ta[1])+(m.userData.flip?Math.PI:0)});
+  }
+}
+/* ---------- tennis games at the tennis club ---------- */
+// something held in the right hand: parts hang down from the hand at the end of the arm
+function holdInHand(p,parts){const g=new THREE.Group();g.position.y=-.62;for(const[geo,col,x,y,z]of parts){const m=new THREE.Mesh(geo,pm(col));m.position.set(x,y,z);m.castShadow=true;g.add(m)}p.userData.armR.add(g);return g}
+const ballMat=new THREE.MeshStandardMaterial({color:'#dff04a',roughness:.6,emissive:'#4a5208',emissiveIntensity:.4});
+const tennisBallG=new THREE.SphereGeometry(.09,8,6);
+const quadY=(u,a,c,b)=>(1-u)*(1-u)*a+2*u*(1-u)*c+u*u*b; // a quadratic curve from a to b, pulled towards c
+const tennis=[];
+{
+  const club=town.places.tennis,near=club?courts.filter(c=>{const[x,z]=c.P(0,0);return Math.hypot(x-club.x/10,z-club.z/10)<90}):[];
+  const KITS=['#f2f0ea','#e9e6df','#2e5c8a','#c0392b','#2c5e5e','#f2f0ea','#3a3f4a'];
+  near.forEach((court,i)=>{
+    if(i%2)return; // every other court is in use
+    const doubles=i%4===2,players=[];
+    for(const side of[-1,1])for(let j=0;j<(doubles?2:1);j++){
+      const obj=makePerson(pick(KITS),pick(HAIRS),pick(['#f2f0ea','#2f3640','#23395b']),null,true);scene.add(obj);
+      holdInHand(obj,[[new THREE.BoxGeometry(.04,.3,.04),'#2b2b2b',0,-.15,0],[new THREE.TorusGeometry(.14,.025,5,14),'#d8d3c4',0,-.44,0]]);
+      players.push({obj,side,net:j===1,x:side*(j?4:12),y:0,tx:side*(j?4:12),ty:(j?2.5:0)*(rnd()<.5?1:-1),swing:0});
+    }
+    const ball=new THREE.Mesh(tennisBallG,ballMat);ball.castShadow=true;scene.add(ball);
+    tennis.push({court,players,ball,shot:null,pause:rr(.5,3),server:rnd()<.5?1:-1,hits:0});
+  });
+}
+function serveOrHit(g,from,hitter,serve){
+  const s=hitter.side,wide=Math.min(3.9,2+g.hits*.25);
+  const bx=serve?-s*rr(3.5,6):-s*rr(7,11),by=serve?-Math.sign(hitter.y||1)*rr(.8,3.5):rr(-wide,wide); // where it bounces
+  const dx=bx-from[0],dy=by-from[1],cx=bx+dx*.32,cy=by+dy*.32;          // and where the other player can reach it
+  g.shot={from,b:[bx,by],c:[cx,cy],t:0,d1:Math.hypot(dx,dy)/(serve?22:16),d2:.42,side:s};
+  const r=g.players.filter(p=>p.side===-s&&!p.net).sort((p,q)=>Math.abs(p.y-cy)-Math.abs(q.y-cy))[0];
+  if(r){r.tx=cx+(-s)*.3;r.ty=cy-.6}g.recv=r;
+  hitter.swing=.35;hitter.tx=s*(serve?12:11.6);hitter.ty=0;g.hits++;
+}
+function moveTennis(g,dt){
+  const{P}=g.court,set=(o,x,y,h)=>{const[wx,wz]=P(x,y);o.position.set(wx,h,wz)};
+  if(g.pause>0){g.pause-=dt;g.ball.visible=false;
+    if(g.pause<=0){const sv=g.players.find(p=>p.side===g.server&&!p.net);g.server=-g.server;g.hits=0;
+      for(const p of g.players)if(!p.net){p.x=p.tx=p.side*12.2;p.y=p.ty=(p===sv?1:-1)*rr(.5,1.5)}
+      g.ball.visible=true;serveOrHit(g,[sv.x,sv.y],sv,true)}}
+  else if(g.shot){const sh=g.shot;sh.t+=dt;
+    if(sh.t<sh.d1){const u=sh.t/sh.d1;set(g.ball,sh.from[0]+(sh.b[0]-sh.from[0])*u,sh.from[1]+(sh.b[1]-sh.from[1])*u,quadY(u,1,2.3,.09))}
+    else if(sh.t<sh.d1+sh.d2){const u=(sh.t-sh.d1)/sh.d2;set(g.ball,sh.b[0]+(sh.c[0]-sh.b[0])*u,sh.b[1]+(sh.c[1]-sh.b[1])*u,quadY(u,.09,1.6,1))}
+    else{const r=g.recv;g.shot=null;
+      if(r&&Math.hypot(r.x-r.tx,r.y-r.ty)<1.2&&rnd()>.08+g.hits*.04)serveOrHit(g,[sh.c[0],sh.c[1]],r,false);
+      else g.pause=rr(2.5,4)}}  // missed it: the point is over
+  for(const p of g.players){
+    const dx=p.tx-p.x,dy=p.ty-p.y,d=Math.hypot(dx,dy),v=Math.min(d,(p===g.recv&&g.shot?5:2)*dt);
+    if(d>.01){p.x+=dx/d*v;p.y+=dy/d*v}
+    const{xl,y0,y1}=g.court;p.x=THREE.MathUtils.clamp(p.x,-xl,xl);p.y=THREE.MathUtils.clamp(p.y,y0,y1); // never through the fence
+    if(!g.shot&&!g.pause){p.tx=p.side*(p.net?4:11.6);p.ty=p.net?p.ty:0}
+    set(p.obj,p.x,p.y,0);const[ax,az]=P(0,p.y),[bx,bz]=P(-p.side,p.y);p.obj.rotation.y=Math.atan2(bx-ax,bz-az); // face the net
+    animatePerson(p.obj,dt?v/dt:0,dt);
+    if(p.swing>0){p.swing-=dt;const u=1-p.swing/.35;p.obj.userData.armR.rotation.x=-.4-1.8*Math.sin(u*Math.PI);p.obj.userData.armR.rotation.z=.9*Math.sin(u*Math.PI)}
+    else p.obj.userData.armR.rotation.z=0;
+  }
+}
+
+/* ---------- golfers playing round the course ---------- */
+const golfers=[];
+{
+  const holes=(town.fairways||[]).map(pts).map(p=>{const S=[0];for(let i=1;i<p.length;i++)S.push(S[i-1]+Math.hypot(p[i][0]-p[i-1][0],p[i][1]-p[i-1][1]));return{p,S,L:S[S.length-1]}}).filter(h=>h.L>40);
+  const at=(h,d)=>{d=Math.max(0,Math.min(h.L,d));let i=0;while(i<h.S.length-2&&h.S[i+1]<d)i++;const[ax,az]=h.p[i],[bx,bz]=h.p[i+1],l=h.S[i+1]-h.S[i]||1,u=(d-h.S[i])/l;return{x:ax+(bx-ax)*u,z:az+(bz-az)*u,dx:(bx-ax)/l,dz:(bz-az)/l}};
+  const SHIRTS=['#f2f0ea','#2e5c8a','#c9a227','#6b1f2a','#355f3b','#e9a3b5','#3e5f8a','#8a8f96'];
+  const groups=Math.min(4,holes.length);
+  for(let gi=0;gi<groups;gi++){
+    const h=holes[Math.floor(gi*holes.length/groups)],d=h.L*rr(0,.5),p=at(h,d),n=rnd()<.5?2:3,people=[];
+    for(let j=0;j<n;j++){const obj=makePerson(pick(SHIRTS),pick(HAIRS),pick(['#2f3640','#d9cbb0','#3a3f4a','#5a4a3a']),null,true);scene.add(obj);
+      holdInHand(obj,[[new THREE.CylinderGeometry(.015,.015,.95,5),'#9aa3a8',0,-.47,0],[new THREE.BoxGeometry(.06,.05,.12),'#3b3f44',0,-.95,.04]]);
+      obj.position.set(p.x+(j-1)*2.5,0,p.z-3);people.push(obj)}
+    const ball=new THREE.Mesh(new THREE.SphereGeometry(.12,8,6),new THREE.MeshStandardMaterial({color:'#ffffff',roughness:.5}));ball.position.set(p.x,.1,p.z);scene.add(ball);
+    golfers.push({holes,at,h,d,people,ball,hitter:0,state:'walk',timer:0,swing:0,flight:null,dir:[p.dx,p.dz]});
+  }
+}
+function moveGolfers(g,dt){
+  const{at}=g,b=g.ball.position,[dx,dz]=g.dir,px=-dz,pz=dx; // (px,pz) is to the left of the line of play
+  const spot=j=>j===g.hitter?[b.x-px*.9,b.z-pz*.9]:[b.x-dx*4-px*(3+j),b.z-dz*4-pz*(3+j)]; // the player stands beside the ball; the others stand back
+  if(g.state==='walk'){let all=true;
+    g.people.forEach((o,j)=>{const[tx,tz]=spot(j),mx=tx-o.position.x,mz=tz-o.position.z,d=Math.hypot(mx,mz),v=Math.min(d,1.8*dt);
+      if(d>.05){o.position.x+=mx/d*v;o.position.z+=mz/d*v;o.rotation.y=Math.atan2(mx,mz);all=false}animatePerson(o,dt?v/dt:0,dt)});
+    if(all){g.state='address';g.timer=rr(1.2,2.5);g.people.forEach((o,j)=>{o.rotation.y=j===g.hitter?Math.atan2(px,pz):Math.atan2(dx,dz)})}}
+  else if(g.state==='address'){if((g.timer-=dt)<=0){g.state='swing';g.swing=0}}
+  else if(g.state==='swing'){
+    const left=g.h.L-g.d,putt=left<10,o=g.people[g.hitter],a=o.userData;g.swing+=dt/(putt?1.4:1.1);const u=Math.min(1,g.swing);
+    const amp=putt?.5:2.5,rot=u<.55?-amp*u/.55:-amp+(amp+(putt?.5:1.6))*(u-.55)/.45; // back, then through
+    a.armL.rotation.x=a.armR.rotation.x=rot;
+    if(u>=.55&&!g.flight){ // strike
+      let dist,lat=0,hgt;
+      if(putt){dist=left;hgt=0}else if(left<35){dist=left-rr(0,4);hgt=5}else{dist=Math.min(left-rr(3,15),rr(55,110));lat=rr(-7,7);hgt=rr(16,26)}
+      g.d+=dist;const q=at(g.h,g.d);g.flight={from:[b.x,b.z],to:[q.x+q.dz*-lat,q.z+q.dx*lat],t:0,dur:putt?2.2:hgt?Math.max(1.5,dist/30):2,h:hgt,putt};g.dir=[q.dx,q.dz]}
+    if(u>=1){a.armL.rotation.x=a.armR.rotation.x=0;g.state='watch'}}
+  if(g.flight){const f=g.flight;f.t+=dt;const u=Math.min(1,f.t/f.dur),e=f.putt?1-(1-u)*(1-u):u;
+    b.set(f.from[0]+(f.to[0]-f.from[0])*e,.1+(f.h?f.h*4*u*(1-u):0),f.from[1]+(f.to[1]-f.from[1])*e);
+    if(u>=1){g.flight=null;
+      if(f.putt){g.state='holed';g.timer=rr(3,5)}           // in the hole
+      else{g.state='walk';g.hitter=(g.hitter+1)%g.people.length}}}
+  if(g.state==='holed'){g.ball.visible=false;if((g.timer-=dt)<=0){ // on to the nearest tee that no one else is playing
+    const busy=new Set(golfers.map(o=>o.h)),end=at(g.h,g.h.L);let best=null,bd=1e9;
+    for(const h of g.holes){if(busy.has(h))continue;const d=Math.hypot(h.p[0][0]-end.x,h.p[0][1]-end.z);if(d<bd){bd=d;best=h}}
+    if(best)g.h=best;g.d=0;const t=at(g.h,0);b.set(t.x,.1,t.z);g.dir=[t.dx,t.dz];g.ball.visible=true;g.state='walk';g.hitter=0}}
+}
+for(const g of tennis)moveTennis(g,0); // put the players on court (they stay put with reduced motion)
+
+// you can't stand in a train's way: step aside from any carriage you are in
+function trainsPush(p){
+  for(const tr of trains)for(const m of tr.cars){const dx=p.x-m.position.x,dz=p.z-m.position.z;if(dx*dx+dz*dz>150)continue;
+    const r=m.rotation.y,s=Math.sin(r),c=Math.cos(r),lz=dx*s+dz*c,lx=dx*c-dz*s,hw=1.4+.45;
+    if(Math.abs(lz)<CAR_L/2&&Math.abs(lx)<hw){const nx=(lx<0?-hw:hw)-lx;p.x+=nx*c;p.z-=nx*s}}
+}
+// clicking or tapping a squirrel shows a fact about it
+let pickedSquirrel=null,pickedAt=0;
+const sqRay=new THREE.Raycaster(),sqNdc=new THREE.Vector2(),sqHits=squirrels.map(s=>s.hit);
+function squirrelAt(cx,cy){
+  if(!squirrels.length)return null;
+  sqNdc.set(cx/VW()*2-1,-(cy/VH())*2+1);sqRay.setFromCamera(sqNdc,camera);
+  const h=sqRay.intersectObjects(sqHits,false)[0];return h&&h.distance<250?h.object.userData.squirrel:null;
+}
+
+/* ---------- places ---------- */
+const PL=town.places;
+const PLACES=[
+  ['station','Letchworth Garden City station','The town’s railway station, on the line between London King’s Cross and Cambridge.'],
+  ['gardens','Broadway Gardens','Lawns, fountains and trees at the heart of Barry Parker and Raymond Unwin’s plan for the town.'],
+  ['townhall','Town Hall','Letchworth’s Town Hall, beside Broadway Gardens.'],
+  ['library','Letchworth Library','The town library, next to the Town Hall.'],
+  ['museum2','Museum at One Garden City','The town’s museum, telling the story of the world’s first garden city.'],
+  ['cinema','Broadway Cinema','An Art Deco cinema from the 1930s, on Eastcheap.'],
+  ['hotel','The Broadway Hotel','A hotel on Broadway, in the middle of town.'],
+  ['arcade','The Arcade','A covered shopping arcade off Leys Avenue.'],
+  ['spirella','Spirella Building','Built for the Spirella corset company in the early 1900s. Locals nicknamed it “Castle Corset”.'],
+  ['howard','Howard Park and Gardens','Named after Ebenezer Howard, founder of the garden city movement.'],
+  ['playpark','Howard Gardens playpark','The children’s playground in Howard Park and Gardens.'],
+  ['pool','Paddling pool','The paddling pool in Howard Park and Gardens.'],
+  ['wynd','The Wynd','A pedestrian lane through the town centre, with a playground beside it.'],
+  ['ship','Pirate ship','The pirate ship in the playground off The Wynd.'],
+  ['roundabout','Sollershott Circus, the UK’s first roundabout','Laid out in 1909, Sollershott Circus is often called the first roundabout in the UK.'],
+  ['heritage','Barry Parker’s former offices','The thatched building on Norton Way South where the town’s architects worked, later the First Garden City Heritage Museum.'],
+  ['freechurch','Letchworth Free Church','One of the town centre’s churches.'],
+  ['council','District Council offices','The offices of North Hertfordshire District Council.'],
+  ['tennis','Letchworth Sports and Tennis Club','A tennis club with outdoor courts, off Muddy Lane.'],
+  ['voco','voco Letchworth Hall Hotel','A hotel in Letchworth Hall, an old manor house on Letchworth Lane, beside the golf course.'],
+  ['golf','Letchworth Golf Club','An 18-hole golf course to the south of the town, next to Letchworth Hall.'],
+].filter(p=>PL[p[0]]).map(([k,name,text])=>{const q=PL[k];return{key:k,name,text,x:q.x/10,z:q.z/10,lx:q.lx/10,lz:q.lz/10,ly:q.ly/10}});
+const start=PLACES.find(p=>p.key==='station')||{x:0,z:0};
+player.position.set(start.x,0,start.z);cam.target.set(start.x,HEAD,start.z);
+
+for(let i=0;i<PEOPLE;i++){const s=spawnNear(start.x,start.z,false);if(!s)continue;
+  const p=makePerson(pick(COATS),pick(HAIRS),pick(['#2f3640','#3a3f4a','#5a4a3a','#23395b']),rnd()<.3?pick(COATS):null,false);scene.add(p);
+  travellers.push({obj:p,...s,speed:rr(1,1.6),pause:0,lane:rnd()<.5?1:-1,person:true})}
+for(let i=0;i<CARS;i++){const s=spawnNear(start.x,start.z,true);if(!s)continue;const m=makeCar();scene.add(m);travellers.push({obj:m,...s,speed:rr(7,10),person:false,lane:1})}
+for(const q of travellers)moveTraveller(q,0); // put everyone in place (with reduced motion they stay there)
+
+/* ---------- labels ---------- */
+const labelsEl=$('labels'),labels=[];
+// labels can be clicked to jump there (the Places list does the same from the keyboard)
+function addLabel(text,cls,x,y,z,street=false,go=[x,z]){const el=document.createElement('div');el.className=cls;el.textContent=text;el.title=`Go to ${text}`;
+  el.addEventListener('click',()=>{if(started&&!modalOpen())goTo(...go)});
+  labelsEl.appendChild(el);labels.push({el,v:new THREE.Vector3(x,y,z),dy:street?'-50%':'-100%',street})}
+function goTo(x,z){player.position.set(x,0,z);stopWalking();cam.target.set(x,HEAD,z);cam.pan.set(x,HEAD,z)}
+for(const p of PLACES)addLabel(p.name,['freechurch','council','hotel','pool','playpark','ship'].includes(p.key)?'lbl place-minor':'lbl',p.lx,p.ly,p.lz,false,[p.x,p.z]);
+{ // one label per street, on its longest stretch
+  const best=new Map();
+  for(const r of town.roads){if(r.n<0||!(DRIVE.has(r.c)||r.c==='pedestrian'))continue;let L=0;for(let i=0;i<r.pts.length-1;i++)L+=Math.hypot(r.pts[i+1][0]-r.pts[i][0],r.pts[i+1][1]-r.pts[i][1]);
+    const b=best.get(r.n);if(!b||L>b.L)best.set(r.n,{L,r})}
+  const placeNames=new Set([...PLACES.map(p=>p.name),'Sollershott Circus']); // the roundabout has its own place label
+  for(const[n,{L,r}]of best){if(L<40||placeNames.has(town.names[n]))continue;let half=L/2;for(let i=0;i<r.pts.length-1;i++){const[ax,az]=r.pts[i],[bx,bz]=r.pts[i+1],l=Math.hypot(bx-ax,bz-az);if(half<=l){const t=half/l;addLabel(town.names[n],'lbl street',ax+(bx-ax)*t,.3,az+(bz-az)*t,true);break}half-=l}}
+}
+let showLabels=true;
+function setLabels(on){showLabels=on;labelsEl.classList.toggle('off',!on);$('labelsBtn').setAttribute('aria-pressed',String(on))}
+
+/* ---------- dialogs ---------- */
+let lastFocus=null,started=false,walkTo=null,route=[];
+const placeList=$('placeList');
+for(const p of PLACES){
+  const li=document.createElement('li'),b=document.createElement('button'),n=document.createElement('b'),s=document.createElement('span');
+  b.type='button';n.textContent=p.name;s.textContent=p.text;b.append(n,s);
+  b.addEventListener('click',()=>{goTo(p.x,p.z);closePlaces()});
+  li.appendChild(b);placeList.appendChild(li);
+}
+function openPlaces(){lastFocus=document.activeElement;$('places').classList.remove('hidden');placeList.querySelector('button').focus()}
+function closePlaces(){$('places').classList.add('hidden');if(lastFocus&&lastFocus!==document.body)lastFocus.focus()}
+/* ---------- walking routes ---------- */
+const ROUTES=[
+  {name:'Town centre stroll',text:'From the station past the shops and the Arcade, round the civic buildings to Broadway Gardens.',
+   stops:['station','hotel','arcade','cinema','library','townhall','museum2','gardens']},
+  {name:'Garden City heritage',text:'The museum, the Spirella Building and the architects’ offices, ending in Howard Park.',
+   stops:['gardens','museum2','spirella','station','council','heritage','howard']},
+  {name:'Parks and black squirrels',text:'Broadway Gardens, Howard Park with its playpark and paddling pool, then on to Norton Common. Look out for black squirrels.',
+   stops:['gardens','howard','playpark','pool',{area:'Norton Common',name:'Norton Common'}]},
+  {name:'To the UK’s first roundabout',text:'From the station through Broadway Gardens and down Broadway to Sollershott Circus.',
+   stops:['station','gardens','roundabout']},
+  {name:'South to Letchworth Hall',text:'From Sollershott Circus past the tennis club to Letchworth Hall and the golf course.',
+   stops:['roundabout','tennis','voco','golf']},
+].map(r=>({...r,stops:r.stops.map(k=>{
+  if(typeof k==='string'){const p=PLACES.find(p=>p.key===k);return p&&{name:p.name,x:p.x,z:p.z}}
+  const a=namedAreas.find(a=>a.name===k.area);if(!a)return null;const[x0,z0,x1,z1]=bbox(a.r),n=nearestNode((x0+x1)/2,(z0+z1)/2);return n&&{name:k.name,x:n.x,z:n.z};
+}).filter(Boolean)})).filter(r=>r.stops.length>1);
+let tour=null,tourDoneAt=0;
+function showTour(text){$('tourText').textContent=text;$('tourBar').classList.remove('hidden')}
+function startRoute(r){
+  const first=r.stops[0];goTo(first.x,first.z); // start at the first stop
+  tour={r,i:0,wait:2.5,tries:0};showTour(`${r.name} · starting at ${first.name}`);lookAhead();
+}
+// on a walking route in first person, the view looks the way you are walking, until you look round yourself
+function lookAhead(){cam.follow=true;if(cam.fp&&tour){cam.pitchT=.05;if(reduceMotion)cam.pitch=cam.pitchT}lookUI()}
+function userLook(){if(cam.fp&&tour&&cam.follow){cam.follow=false;lookUI()}}
+function lookUI(){$('tourLook').hidden=!(cam.fp&&tour&&!cam.follow)}
+$('tourLook').onclick=lookAhead;
+function nextStop(){
+  const{r}=tour;tour.i++;
+  if(tour.i>=r.stops.length){showTour(`${r.name} · finished`);tour=null;lookUI();const at=tourDoneAt=Date.now();setTimeout(()=>{if(!tour&&tourDoneAt===at)$('tourBar').classList.add('hidden')},6000);return}
+  const s=r.stops[tour.i];tour.tries=0;tour.wait=tour.i===r.stops.length-1?0:4; // a pause at each stop on arrival
+  showTour(`${r.name} · next: ${s.name} (${tour.i+1} of ${r.stops.length})`);walkToward(s.x,s.z);
+}
+// stuck against something: on a route, find a new way to the stop, and if that fails too, step straight there,
+// so the route never counts a stop it didn't reach. Otherwise just stop walking.
+function unstick(){
+  if(!tour){stopWalking(true);return}
+  const s=tour.r.stops[tour.i];
+  if(++tour.tries<=2){walkToward(s.x,s.z);return}
+  player.position.set(s.x,0,s.z);cam.target.set(s.x,HEAD,s.z);cam.pan.set(s.x,HEAD,s.z);stopWalking(true);
+}
+function endRoute(){if(!tour)return;tour=null;$('tourBar').classList.add('hidden');lookUI()}
+$('tourStop').onclick=()=>stopWalking();
+const routeList=$('routeList');
+for(const r of ROUTES){
+  const li=document.createElement('li'),b=document.createElement('button'),n=document.createElement('b'),s=document.createElement('span');
+  b.type='button';n.textContent=r.name;s.textContent=`${r.text} ${r.stops.length} stops.`;b.append(n,s);
+  b.addEventListener('click',()=>{closeRoutes(true);startRoute(r)});
+  li.appendChild(b);routeList.appendChild(li);
+}
+function openRoutes(){lastFocus=document.activeElement;$('routes').classList.remove('hidden');routeList.querySelector('button')?.focus()}
+function closeRoutes(started){$('routes').classList.add('hidden');if(started)document.activeElement?.blur();else if(lastFocus&&lastFocus!==document.body)lastFocus.focus()}
+$('routesBtn').onclick=openRoutes;$('routesClose').onclick=()=>closeRoutes();
+$('routes').addEventListener('click',e=>{if(e.target.id==='routes')closeRoutes()});
+$('placesBtn').onclick=openPlaces;$('placesClose').onclick=closePlaces;
+$('places').addEventListener('click',e=>{if(e.target.id==='places')closePlaces()});
+function openIntro(){lastFocus=document.activeElement;$('startBtn').textContent='Back to the walk';$('intro').classList.remove('hidden');$('startBtn').focus()}
+function closeIntro(){
+  $('intro').classList.add('hidden');$('hud').classList.remove('hidden');
+  if(started&&lastFocus&&lastFocus!==document.body)lastFocus.focus();else document.activeElement?.blur();
+  started=true;
+}
+$('startBtn').onclick=closeIntro;
+for(const id of['intro','places','routes'])$(id).addEventListener('keydown',e=>{
+  if(e.key!=='Tab')return;const f=[...$(id).querySelectorAll('button:not([disabled]),a[href]')];if(!f.length)return;
+  if(id==='intro')f.unshift(...document.querySelectorAll('.site-back,.site-info')); // the Back and info buttons stay in reach from the intro
+  const first=f[0],last=f[f.length-1];
+  if(e.shiftKey&&document.activeElement===first){e.preventDefault();last.focus()}else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus()}
+});
+
+/* ---------- input ---------- */
+const keys=new Set();
+const modalOpen=()=>!$('places').classList.contains('hidden')||!$('routes').classList.contains('hidden')||!$('intro').classList.contains('hidden')||!!document.querySelector('dialog[open]');
+const clampPitch=p=>THREE.MathUtils.clamp(p,cam.fp?-1.45:-1.2,cam.fp?1.45:1.55);
+function rotateBy(a){userLook();cam.yawT+=cam.fp?-a:a;if(reduceMotion)cam.yaw=cam.yawT} // in first person, "left" turns your head left
+// zooming all the way in steps into first person, and zooming out from there steps back out.
+// A short pause at each end stops a fast scroll from tipping straight through.
+function zoomBy(f){
+  const now=performance.now();
+  if(cam.bird){cam.distT=THREE.MathUtils.clamp(cam.distT/f,BIRD_MIN,BIRD_MAX);if(reduceMotion)cam.dist=cam.distT;return}
+  if(cam.fp){
+    if(f<1&&cam.fovT>=FP_FOV-.01){if(now-cam.edgeAt>300)setFP(false);return}
+    cam.fovT=THREE.MathUtils.clamp(cam.fovT/f,20,FP_FOV);if(cam.fovT>=FP_FOV-.01)cam.edgeAt=now;
+    if(reduceMotion)cam.fov=cam.fovT;return;
+  }
+  if(f>1&&cam.distT<=DMIN+.01){if(now-cam.edgeAt>300)setFP(true);return}
+  cam.distT=THREE.MathUtils.clamp(cam.distT/f,DMIN,DMAX);if(cam.distT<=DMIN+.01)cam.edgeAt=now;
+  if(reduceMotion)cam.dist=cam.distT;
+}
+function setFP(on){
+  if(cam.fp===on)return;
+  if(on)setBird(false);
+  cam.fp=on;player.visible=!on;cam.edgeAt=performance.now();
+  cam.fovT=on?FP_FOV:FOV;
+  if(on){cam.pitch=cam.pitchT=.05; // eyes level
+    cam.follow=true;if(tour){let d=player.rotation.y+Math.PI-cam.yaw;d=Math.atan2(Math.sin(d),Math.cos(d));cam.yaw=cam.yawT=cam.yaw+d}} // on a route, start out looking ahead
+  else{cam.dist=cam.effD=DMIN;cam.distT=10;cam.pitchT=clampPitch(Math.max(cam.pitchT,.25))}
+  if(reduceMotion){cam.fov=cam.fovT;cam.dist=cam.distT;cam.pitch=cam.pitchT}
+  $('fpBtn').setAttribute('aria-pressed',String(on));lookUI();
+}
+// bird's eye: the camera looks straight down on a point you pan about, rather than following the walker
+function setBird(on){
+  if(cam.bird===on)return;
+  if(on){setFP(false);cam.pan.set(cam.target.x,HEAD,cam.target.z);cam.pitchT=BIRD_PITCH;cam.distT=Math.max(cam.distT,BIRD_DIST)}
+  else{cam.pitchT=ISO;cam.distT=DIST}
+  cam.bird=on;
+  if(reduceMotion){cam.pitch=cam.pitchT;cam.dist=cam.distT}
+  $('birdBtn').setAttribute('aria-pressed',String(on));
+  $('hint').innerHTML=on?'Drag or use the arrow keys to pan &middot; scroll to zoom &middot; click the ground to walk there':'Drag to look round &middot; scroll to zoom (all the way in for first person) &middot; click the ground to walk';
+}
+function panBy(dx,dz){cam.pan.x=THREE.MathUtils.clamp(cam.pan.x+dx,BX0,BX1);cam.pan.z=THREE.MathUtils.clamp(cam.pan.z+dz,BZ0,BZ1);cam.target.x=cam.pan.x;cam.target.z=cam.pan.z}
+function faceNorth(){cam.yawT=Math.round(cam.yaw/(Math.PI*2))*Math.PI*2;if(reduceMotion)cam.yaw=cam.yawT}
+function resetView(){setFP(false);setBird(false);cam.yawT=Math.round((cam.yaw+Math.PI/4)/(Math.PI*2))*Math.PI*2-Math.PI/4;cam.pitchT=ISO;cam.distT=DIST;if(reduceMotion){cam.yaw=cam.yawT;cam.pitch=ISO;cam.dist=DIST}}
+function stopWalking(keepRoute){walkTo=null;route=[];marker.visible=false;if(!keepRoute)endRoute()}
+addEventListener('keydown',e=>{
+  if(document.querySelector('dialog[open]'))return; // the info dialog handles its own keys, Esc included
+  if(e.key==='Escape'&&!$('places').classList.contains('hidden')){closePlaces();return}
+  if(e.key==='Escape'&&!$('routes').classList.contains('hidden')){closeRoutes();return}
+  if(e.key==='Escape'&&!$('intro').classList.contains('hidden')&&started){closeIntro();return}
+  if(modalOpen()||e.ctrlKey||e.metaKey||e.altKey)return;
+  const k=e.key.toLowerCase();
+  if(['w','a','s','d','arrowup','arrowdown','arrowleft','arrowright','shift'].includes(k)){keys.add(k);if(k!=='shift'&&!cam.bird)stopWalking();if(k.startsWith('arrow'))e.preventDefault()}
+  else if(k==='pageup'||k==='pagedown'){keys.add(k);e.preventDefault()}
+  else if(k==='f')setFP(!cam.fp);
+  else if(k==='b')setBird(!cam.bird);
+  else if(k==='q')rotateBy(-Math.PI/4);
+  else if(k==='e')rotateBy(Math.PI/4);
+  else if(k==='+'||k==='=')zoomBy(1.25);
+  else if(k==='-'||k==='_')zoomBy(1/1.25);
+  else if(k==='r')resetView();
+  else if(k==='n')faceNorth();
+  else if(k==='l')setLabels(!showLabels);
+  else if(k==='p')openPlaces();
+  else if(k==='t')openRoutes();
+  else if(k==='h'||k==='?')openIntro();
+});
+addEventListener('keyup',e=>keys.delete(e.key.toLowerCase()));
+addEventListener('blur',()=>keys.clear());
+$('rotL').onclick=()=>rotateBy(-Math.PI/4);$('rotR').onclick=()=>rotateBy(Math.PI/4);
+$('zoomIn').onclick=()=>zoomBy(1.25);$('zoomOut').onclick=()=>zoomBy(1/1.25);
+$('labelsBtn').onclick=()=>setLabels(!showLabels);
+$('fpBtn').onclick=()=>setFP(!cam.fp);
+$('birdBtn').onclick=()=>setBird(!cam.bird);
+$('helpBtn').onclick=openIntro;
+$('compass').onclick=faceNorth;
+canvas.addEventListener('wheel',e=>{e.preventDefault();zoomBy(Math.exp(-e.deltaY*.0015))},{passive:false});
+const pointers=new Map();let drag=null,pinch=null;
+canvas.addEventListener('pointerdown',e=>{
+  try{canvas.setPointerCapture(e.pointerId)}catch{}pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  if(pointers.size===1)drag={x:e.clientX,y:e.clientY,sx:e.clientX,sy:e.clientY,moved:false};
+  else if(pointers.size===2){drag=null;const[a,b]=[...pointers.values()];pinch={d:Math.hypot(a.x-b.x,a.y-b.y)||1,ang:Math.atan2(b.y-a.y,b.x-a.x)}}
+});
+canvas.addEventListener('pointermove',e=>{
+  if(!pointers.has(e.pointerId))return;pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  if(pinch&&pointers.size===2){
+    const[a,b]=[...pointers.values()],d=Math.hypot(a.x-b.x,a.y-b.y)||1,ang=Math.atan2(b.y-a.y,b.x-a.x);
+    zoomBy(d/pinch.d);cam.dist=cam.distT;cam.fov=cam.fovT;
+    let da=ang-pinch.ang;da=Math.atan2(Math.sin(da),Math.cos(da));if(Math.abs(da)>.01)userLook();cam.yaw=cam.yawT=cam.yaw-da;
+    pinch={d,ang};return;
+  }
+  if(!drag)return;
+  if(!drag.moved&&Math.hypot(e.clientX-drag.sx,e.clientY-drag.sy)>6){drag.moved=true;canvas.classList.add('dragging')}
+  if(drag.moved&&cam.bird){ // move the map with the pointer
+    const upp=2*cam.effD*Math.tan(THREE.MathUtils.degToRad(camera.fov)/2)/VH(),sy=Math.sin(cam.yaw),cy=Math.cos(cam.yaw),dx=(e.clientX-drag.x)*upp,dy=(e.clientY-drag.y)*upp;
+    panBy(-dx*cy-dy*sy,dx*sy-dy*cy);
+  }else if(drag.moved){userLook();cam.yaw=cam.yawT=cam.yaw-(e.clientX-drag.x)*.008;cam.pitch=cam.pitchT=clampPitch(cam.pitch+(e.clientY-drag.y)*.004)}
+  drag.x=e.clientX;drag.y=e.clientY;
+});
+function endPointer(e){
+  if(!pointers.has(e.pointerId))return;pointers.delete(e.pointerId);canvas.classList.remove('dragging');
+  if(drag&&!drag.moved&&e.type==='pointerup'&&started){const sq=squirrelAt(e.clientX,e.clientY);if(sq){pickedSquirrel=sq;pickedAt=timer.getElapsed()}else tapWalk(e.clientX,e.clientY)}
+  if(pointers.size<2)pinch=null;drag=null;
+}
+canvas.addEventListener('pointermove',e=>{if(!pointers.size&&e.pointerType==='mouse')canvas.classList.toggle('squirrel',started&&!!squirrelAt(e.clientX,e.clientY))}); // a pointer over a squirrel
+canvas.addEventListener('pointerup',endPointer);canvas.addEventListener('pointercancel',endPointer);
+const ray=new THREE.Raycaster(),ndc=new THREE.Vector2(),groundPlane=new THREE.Plane(new THREE.Vector3(0,1,0),0),hit=new THREE.Vector3();
+function blockedAt(x,z,R){const p={x,z};collide(p,R);return Math.hypot(p.x-x,p.z-z)>.01}
+function clearLine(ax,az,bx,bz,R=.35,step=1){const L=Math.hypot(bx-ax,bz-az);for(let s=0;s<L;s+=step){const t=s/L;if(blockedAt(ax+(bx-ax)*t,az+(bz-az)*t,R))return false}return true}
+function tapWalk(cx,cy){
+  ndc.set(cx/VW()*2-1,-(cy/VH())*2+1);ray.setFromCamera(ndc,camera);
+  if(!ray.ray.intersectPlane(groundPlane,hit))return;
+  endRoute();
+  walkToward(THREE.MathUtils.clamp(hit.x,BX0+15,BX1-15),THREE.MathUtils.clamp(hit.z,BZ0+15,BZ1-15));
+}
+function walkToward(tx,tz){
+  const p=player.position;
+  marker.position.set(tx,.25,tz);marker.visible=true;walkTo={x:tx,z:tz,stuck:0};route=[];
+  if(clearLine(p.x,p.z,tx,tz))return;
+  // otherwise follow the streets and paths
+  const a=nearestNode(p.x,p.z),b=nearestNode(tx,tz);
+  const path=a&&b?findPath(a,b):null;
+  if(path)route=path.map(n=>({x:n.x,z:n.z}));
+}
+
+/* ---------- movement and collision ---------- */
+function collide(p,R=.45){
+  for(const it of cellAt(p.x,p.z)){
+    if(it.poly){
+      const r=it.poly;let inside=inPoly(p.x,p.z,r),bx=0,bz=0,bd=1e9;
+      if(it.pass){ // a walkway through the building: free inside its corridor, held to it if you stray
+        let ps=null,pd=1e9,px=0,pz=0;
+        for(const s of it.pass){const[qx,qz]=closest(p.x,p.z,s.ax,s.az,s.bx,s.bz),d=Math.hypot(p.x-qx,p.z-qz);if(d-s.hw<pd-(ps?ps.hw:0)){ps=s;pd=d;px=qx;pz=qz}}
+        if(pd<ps.hw)continue;
+        if(inside&&pd<ps.hw+2){const l=pd||1;p.x=px+(p.x-px)/l*(ps.hw-.01);p.z=pz+(p.z-pz)/l*(ps.hw-.01);continue}
+      }
+      for(let i=0;i<r.length;i++){const[ax,az]=r[i],[cx,cz]=r[(i+1)%r.length],[qx,qz]=closest(p.x,p.z,ax,az,cx,cz),d=Math.hypot(p.x-qx,p.z-qz);if(d<bd){bd=d;bx=qx;bz=qz}}
+      if(inside){const dx=bx-p.x,dz=bz-p.z,l=Math.hypot(dx,dz)||1;p.x=bx+dx/l*R;p.z=bz+dz/l*R}
+      else if(bd<R){const dx=p.x-bx,dz=p.z-bz,l=bd||1;p.x=bx+dx/l*R;p.z=bz+dz/l*R}
+    }else if(it.tree){const[x,z,r]=it.tree,dx=p.x-x,dz=p.z-z,d=Math.hypot(dx,dz),m=R+r;if(d<m&&d>0){p.x=x+dx/d*m;p.z=z+dz/d*m}}
+    else if(it.bar){const[ax,az,bx,bz,hw]=it.bar,[qx,qz]=closest(p.x,p.z,ax,az,bx,bz),m=R+hw;let dx=p.x-qx,dz=p.z-qz,d=Math.hypot(dx,dz);
+      if(d<m&&!it.gaps.some(g=>Math.hypot(g[0]-qx,g[1]-qz)<g[2])){if(d<1e-6){dx=az-bz;dz=bx-ax;d=Math.hypot(dx,dz)||1}p.x=qx+dx/d*m;p.z=qz+dz/d*m}}
+    else if(it.rail){const[ax,az,bx,bz]=it.rail,[qx,qz]=closest(p.x,p.z,ax,az,bx,bz),dx=p.x-qx,dz=p.z-qz,d=Math.hypot(dx,dz),m=R+2.6;
+      if(d<m&&!nearCrossing(qx,qz)){const l=d||1;p.x=qx+dx/l*m;p.z=qz+dz/l*m}}
+  }
+  p.x=THREE.MathUtils.clamp(p.x,BX0+10,BX1-10);p.z=THREE.MathUtils.clamp(p.z,BZ0+10,BZ1-10);
+}
+function whereAmI(p){
+  for(const a of namedAreas)if(inPoly(p.x,p.z,a.r))return a.name;
+  let best=null,bd=1e9;
+  for(const it of cellAt(p.x,p.z)){if(!it.road)continue;const s=it.road,[qx,qz]=closest(p.x,p.z,s.a[0],s.a[1],s.b[0],s.b[1]),d=Math.hypot(p.x-qx,p.z-qz)-s.w/2;if(d<bd&&d<12){bd=d;best=s.name}}
+  return best||'Letchworth Garden City';
+}
+
+/* ---------- main loop ---------- */
+const timer=new THREE.Timer();
+let whereName='',cardPlace=null,hintTimer=0;
+const tmpV=new THREE.Vector3(),camDir=new THREE.Vector3(),before=new THREE.Vector3(),lookAt=new THREE.Vector3(),shadowAt=new THREE.Vector3();
+// how far the camera can sit back from the target before a building gets in the way
+function camRoom(D){
+  for(let s=1.5;s<D;s+=.75){const y=cam.target.y+camDir.y*s;if(y>60)return D;const x=cam.target.x+camDir.x*s,z=cam.target.z+camDir.z*s;
+    for(const it of cellAt(x,z))if(it.poly&&it.h>y-.4&&inPoly(x,z,it.poly)&&!(it.pass&&y<it.G-.3&&inCorridor(it.pass,x,z)))return Math.max(DMIN*.6,s-1)}
+  return D}
+function updateCamera(){
+  const a=VW()/VH();
+  camera.aspect=a;camera.fov=a<1?THREE.MathUtils.radToDeg(2*Math.atan(Math.tan(THREE.MathUtils.degToRad(cam.fov)/2)*Math.min(.8/a,1.8))):cam.fov;
+  camera.updateProjectionMatrix();
+  camDir.set(Math.sin(cam.yaw)*Math.cos(cam.pitch),Math.sin(cam.pitch),Math.cos(cam.yaw)*Math.cos(cam.pitch));
+  if(cam.fp)camera.position.set(player.position.x,EYE,player.position.z);
+  else{
+    const room=cam.bird?cam.dist:camRoom(cam.dist);cam.effD=room<cam.effD?room:cam.effD+(room-cam.effD)*.15; // snap in front of walls, ease back out (not in bird's eye: the roofs are below)
+    camera.position.copy(cam.target).addScaledVector(camDir,cam.effD);
+    if(camera.position.y<.35)camera.position.y=.35; // stay above the ground but keep facing the same way, so you can look up
+  }
+  camera.lookAt(lookAt.copy(camera.position).sub(camDir));
+  // shadows cover what's in view: round the target from above, further ahead when looking along the street
+  const s=THREE.MathUtils.clamp(cam.fp?90:cam.effD*1.3,40,420),ahead=(1-THREE.MathUtils.clamp(cam.pitch/.9,0,1))*s*.7,sc=sun.shadow.camera;
+  shadowAt.set(cam.fp?camera.position.x:cam.target.x,0,cam.fp?camera.position.z:cam.target.z);
+  shadowAt.x-=Math.sin(cam.yaw)*ahead;shadowAt.z-=Math.cos(cam.yaw)*ahead;
+  sc.left=-s;sc.right=s;sc.top=s;sc.bottom=-s;sc.near=1;sc.far=1400;sc.updateProjectionMatrix();
+  sun.target.position.copy(shadowAt);sun.position.copy(shadowAt).addScaledVector(SUN_DIR,600);
+  scene.fog.near=Math.max(300,cam.fp?0:cam.effD*1.5);scene.fog.far=scene.fog.near+1900;
+  $('rose').setAttribute('transform',`rotate(${THREE.MathUtils.radToDeg(cam.yaw)})`);
+}
+function resize(){renderer.setSize(VW(),VH(),false);updateCamera()}
+addEventListener('resize',resize);
+
+function moveTraveller(q,dt){
+  if(q.pause>0){q.pause-=dt;if(q.person)animatePerson(q.obj,0,dt);return}
+  const a=q.from,b=q.e.to;
+  if(!q.person&&dt){ // cars give way to you
+    const dx=(b.x-a.x)/q.e.L,dz=(b.z-a.z)/q.e.L,cx=q.obj.position.x+dx*5,cz=q.obj.position.z+dz*5;
+    if(Math.hypot(player.position.x-cx,player.position.z-cz)<4)return;
+  }
+  const was={from:q.from,e:q.e,t:q.t};
+  q.t+=q.speed*dt/q.e.L;
+  while(q.t>=1){q.t-=1;const ne=nextEdge(q.e.to,q.from,!q.person);if(!ne){q.t=0;break}q.from=q.e.to;q.e=ne;if(q.person&&rnd()<.04)q.pause=rr(1,4)}
+  const A=q.from,B=q.e.to,dx=(B.x-A.x)/q.e.L,dz=(B.z-A.z)/q.e.L;
+  const off=q.person?q.e.side*q.lane+(q.e.side?0:.5*q.lane):q.e.w/4;
+  const x=A.x+(B.x-A.x)*q.t,z=A.z+(B.z-A.z)*q.t;
+  if(q.person){
+    // people keep out of buildings, hedges, walls and fences: edge in towards the middle of the way, or turn back
+    const p=q.obj.position,stuckHere=blockedAt(p.x,p.z,.3);
+    const k=stuckHere?1:[1,.5,0].find(k=>!blockedAt(x-dz*off*k,z+dx*off*k,.3));
+    if(k===undefined){const back=was.e.to.edges.find(e=>e.to===was.from);
+      if(back){q.from=was.e.to;q.e=back;q.t=1-was.t;q.lane=-q.lane;q.obj.rotation.y=Math.atan2(-dx,-dz)}else Object.assign(q,was);
+      animatePerson(q.obj,0,dt);return}
+    p.set(x-dz*off*k,0,z+dx*off*k);
+  }else q.obj.position.set(x-dz*off,.08,z+dx*off);
+  q.obj.rotation.y=Math.atan2(dx,dz);
+  if(q.person)animatePerson(q.obj,q.speed,dt);
+}
+
+function tick(now){
+  timer.update(now);
+  const dt=Math.min(timer.getDelta(),.05),t=timer.getElapsed();
+  let mx=0,mz=0;
+  if(started&&!modalOpen()){
+    const f=(keys.has('w')||keys.has('arrowup')?1:0)-(keys.has('s')||keys.has('arrowdown')?1:0);
+    const turn=cam.fp?(keys.has('arrowright')?1:0)-(keys.has('arrowleft')?1:0):0; // in first person the side arrows turn you
+    const r=(keys.has('d')||(!cam.fp&&keys.has('arrowright'))?1:0)-(keys.has('a')||(!cam.fp&&keys.has('arrowleft'))?1:0);
+    if(turn)cam.yaw=cam.yawT=cam.yaw-turn*dt*1.8;
+    const tilt=(keys.has('pagedown')?1:0)-(keys.has('pageup')?1:0);if(tilt&&!cam.bird)userLook(),cam.pitch=cam.pitchT=clampPitch(cam.pitch+tilt*dt*1.2);
+    if(cam.bird&&(f||r)){const sy=Math.sin(cam.yaw),cy=Math.cos(cam.yaw),v=cam.effD*(keys.has('shift')?1.6:.8)*dt;panBy((r*cy-f*sy)*v,(-r*sy-f*cy)*v)}
+    if(!cam.bird&&(f||r)){const sy=Math.sin(cam.yaw),cy=Math.cos(cam.yaw);mx=r*cy-f*sy;mz=-r*sy-f*cy}
+    else if(walkTo){
+      // follow the route, skipping ahead when the next corner is in plain sight
+      while(route.length>1&&Math.hypot(route[0].x-player.position.x,route[0].z-player.position.z)<1.2)route.shift();
+      if(route.length>1&&clearLine(player.position.x,player.position.z,route[1].x,route[1].z))route.shift();
+      if(route.length===1&&clearLine(player.position.x,player.position.z,walkTo.x,walkTo.z))route=[];
+      const goal=route.length?route[0]:walkTo;
+      mx=goal.x-player.position.x;mz=goal.z-player.position.z;
+      if(!route.length&&Math.hypot(mx,mz)<.4){stopWalking(true);mx=mz=0}
+    }
+  }
+  const len=Math.hypot(mx,mz);let speed=0;
+  if(len>0){
+    const far=walkTo&&(route.length>2||len>25);
+    const want=keys.has('shift')||(far&&!tour)?7.5:4;
+    before.copy(player.position);
+    player.position.x+=mx/len*want*dt;player.position.z+=mz/len*want*dt;collide(player.position);
+    const moved=player.position.distanceTo(before);speed=moved/dt;
+    if(walkTo){walkTo.stuck=moved<want*dt*.25?walkTo.stuck+dt:0;if(walkTo.stuck>.6)unstick()}
+    let d=Math.atan2(mx,mz)-player.rotation.y;d=Math.atan2(Math.sin(d),Math.cos(d));player.rotation.y+=d*Math.min(1,dt*12);
+  }
+  trainsPush(player.position);collide(player.position); // a train's push mustn't put you in a wall, hedge or building
+  if(tour&&!walkTo&&started&&!modalOpen()&&(tour.wait-=dt)<=0)nextStop();
+  animatePerson(player,speed,dt);
+  pin.position.y=3+(reduceMotion?0:.12*Math.sin(t*3));pin.rotation.y+=reduceMotion?0:dt*1.5;
+  if(marker.visible){if(!reduceMotion)marker.rotation.y+=dt;marker.scale.setScalar(1+(reduceMotion?0:.15*Math.sin(t*5)))}
+
+  if(cam.fp&&tour&&cam.follow){let d=player.rotation.y+Math.PI-cam.yawT;d=Math.atan2(Math.sin(d),Math.cos(d));cam.yawT+=d;cam.pitchT=.05} // look ahead along the route
+  const k=reduceMotion?1:1-Math.exp(-dt*8);
+  cam.yaw+=(cam.yawT-cam.yaw)*k;cam.pitch+=(cam.pitchT-cam.pitch)*k;
+  cam.dist*=Math.pow(cam.distT/cam.dist,k);cam.fov+=(cam.fovT-cam.fov)*k;
+  cam.target.lerp(cam.bird?cam.pan:tmpV.set(player.position.x,HEAD,player.position.z),reduceMotion?1:1-Math.exp(-dt*5));
+  updateCamera();
+
+  if(!reduceMotion){for(const q of travellers)moveTraveller(q,dt);moveTrains(dt)} // with reduced motion the people and cars stand still and no trains run
+  for(const s of squirrels)moveSquirrel(s,dt,t);
+  if(!reduceMotion){for(const g of tennis)moveTennis(g,dt);for(const g of golfers)moveGolfers(g,dt)}
+  if(!reduceMotion)jetMeshes.forEach((m,i)=>{m.scale.y=jets[i].h*(.85+.15*Math.sin(t*3+i))});
+
+  const name=whereAmI(cam.bird?cam.pan:player.position);if(name!==whereName){whereName=name;$('where').textContent=name}
+  let near=null,nd=22;for(const p of PLACES){const d=Math.min(Math.hypot(player.position.x-p.x,player.position.z-p.z),Math.hypot(player.position.x-p.lx,player.position.z-p.lz));if(d<nd){nd=d;near=p}}
+  // a squirrel you clicked (for a while, or till you walk off), else one you walk right up to
+  if(pickedSquirrel&&(t-pickedAt>12||pickedSquirrel.g.position.distanceTo(player.position)>80))pickedSquirrel=null;
+  if(pickedSquirrel)near=pickedSquirrel.info;
+  else for(const s of squirrels)if(Math.hypot(player.position.x-s.g.position.x,player.position.z-s.g.position.z)<6){near=s.info;break}
+  if(near!==cardPlace){cardPlace=near;if(near){$('cardTitle').textContent=near.name;$('cardText').textContent=near.text;$('card').classList.remove('empty')}else $('card').classList.add('empty')}
+  if(started&&hintTimer<15&&(hintTimer+=dt)>14)$('hint').style.opacity='0';
+  if(showLabels){const streetsOn=cam.fp||cam.effD<70,reach=cam.fp?0:cam.effD*2;
+    for(const l of labels){
+      if(l.street&&!streetsOn){l.el.style.display='none';continue}
+      tmpV.copy(l.v).project(camera);
+      const vis=tmpV.z<1&&tmpV.x>-1.1&&tmpV.x<1.1&&tmpV.y>-1.1&&tmpV.y<1.1&&camera.position.distanceTo(l.v)<(l.street?160:500)+reach;
+      l.el.style.display=vis?'':'none';
+      if(vis)l.el.style.transform=`translate(${((tmpV.x+1)/2*VW()).toFixed(1)}px,${((1-tmpV.y)/2*VH()).toFixed(1)}px) translate(-50%,${l.dy})`;
+    }}
+  renderer.render(scene,camera);
+  requestAnimationFrame(tick);
+}
+resize();
+requestAnimationFrame(tick);
+$('loadmsg').textContent='';
+$('startBtn').disabled=false;$('startBtn').textContent='Start walking';$('startBtn').focus();
+</script>
+<!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "1360dffe57804f1eba78f4a3256f47e8"}'></script><!-- End Cloudflare Web Analytics -->
+</body></html>
