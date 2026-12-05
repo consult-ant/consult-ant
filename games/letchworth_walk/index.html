@@ -85,6 +85,16 @@ kbd{display:inline-block;min-width:22px;padding:1px 6px;border-radius:5px;border
 .pickList button:hover{background:rgba(255,255,255,.14)}
 .pickList b{display:block;color:#fff}
 .pickList span{font-size:13px;opacity:.85}
+/* touch joystick: shown only on touch screens, bottom left above the map credit */
+#joy{display:none;position:absolute;left:16px;bottom:30px;width:116px;height:116px;border-radius:50%;background:rgba(31,42,34,.55);border:2px solid rgba(246,239,223,.7);
+ box-shadow:0 3px 10px rgba(0,0,0,.25);pointer-events:auto;touch-action:none;-webkit-user-select:none;user-select:none}
+#joyKnob{position:absolute;left:50%;top:50%;width:50px;height:50px;margin:-25px 0 0 -25px;border-radius:50%;background:rgba(140,58,38,.92);border:2px solid var(--cream);
+ box-shadow:0 2px 8px rgba(0,0,0,.35);transition:transform .15s ease-out}
+#joy.active #joyKnob{transition:none}
+@media (hover:none) and (pointer:coarse){
+ #joy{display:block}
+ #card{bottom:162px}
+}
 @media (max-width:640px){
  #controls{grid-template-columns:repeat(3,42px)}
  .cb{width:42px;height:42px;font-size:18px}
@@ -93,7 +103,7 @@ kbd{display:inline-block;min-width:22px;padding:1px 6px;border-radius:5px;border
  #tourBar:not(.hidden)~#card{top:104px} /* below the route bar, so its Stop and Look ahead buttons stay in view */
  #hint{display:none}
 }
-@media (prefers-reduced-motion:reduce){#card,#hint{transition:none}}
+@media (prefers-reduced-motion:reduce){#card,#hint,#joyKnob{transition:none}}
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"}}</script>
 </head><body>
@@ -132,6 +142,7 @@ kbd{display:inline-block;min-width:22px;padding:1px 6px;border-radius:5px;border
   </div>
   <div id="tourBar" class="hidden" role="status"><span id="tourText"></span><button type="button" id="tourLook" hidden title="Look the way you are walking">Look ahead</button><button type="button" id="tourStop">Stop</button></div>
   <div id="card" class="empty" aria-live="polite"><h2 id="cardTitle"></h2><p id="cardText"></p></div>
+  <div id="joy" aria-hidden="true"><div id="joyKnob"></div></div>
   <div id="attrib">&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors</div>
   <div id="hint">Drag to look round &middot; scroll to zoom (all the way in for first person) &middot; click the ground to walk</div>
 </div>
@@ -143,7 +154,7 @@ kbd{display:inline-block;min-width:22px;padding:1px 6px;border-radius:5px;border
     <p>A little 3D model of the world&rsquo;s first garden city, with its real streets and building outlines from OpenStreetMap. Stroll round Broadway Gardens, browse Leys Avenue and Eastcheap, and find the Spirella Building, the pirate ship off The Wynd, and Howard Park with its playpark and paddling pool. Head south to the tennis club, Letchworth Hall and the golf course.</p>
     <p style="font-size:13px;opacity:.85">Building heights, roofs and colours are estimated, so it&rsquo;s a likeness rather than a survey.</p>
     <dl class="keys">
-      <dt>Walk</dt><dd><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> or arrow keys, hold <kbd>Shift</kbd> to hurry. Or click or tap the ground.</dd>
+      <dt>Walk</dt><dd><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> or arrow keys, hold <kbd>Shift</kbd> to hurry. Or click or tap the ground. On a touch screen, use the joystick at the bottom left: push it further to go faster.</dd>
       <dt>Look</dt><dd>Drag the view to turn and tilt, right down to street level and up at the sky. Or <kbd>Q</kbd> / <kbd>E</kbd> to turn, <kbd>PgUp</kbd> / <kbd>PgDn</kbd> to look up and down. Click the compass to face north.</dd>
       <dt>Zoom</dt><dd>Mouse wheel, pinch, or <kbd>+</kbd> / <kbd>&minus;</kbd>. Zoom all the way in to step into first person, and out again to step back.</dd>
       <dt>First person</dt><dd><kbd>F</kbd> or the EYE button. Drag, or <kbd>&larr;</kbd> / <kbd>&rarr;</kbd>, to turn.</dd>
@@ -1108,6 +1119,30 @@ $('fpBtn').onclick=()=>setFP(!cam.fp);
 $('birdBtn').onclick=()=>setBird(!cam.bird);
 $('helpBtn').onclick=openIntro;
 $('compass').onclick=faceNorth;
+// touch joystick: joy.x is right, joy.y is forward, both -1..1; pushing it further goes faster
+const joy={x:0,y:0,id:null},joyEl=$('joy'),joyKnob=$('joyKnob');
+function joyMove(e){
+  const b=joyEl.getBoundingClientRect(),R=b.width/2-12;
+  let dx=e.clientX-(b.left+b.width/2),dy=e.clientY-(b.top+b.height/2);const d=Math.hypot(dx,dy);
+  if(d>R){dx*=R/d;dy*=R/d}
+  joyKnob.style.transform=`translate(${dx}px,${dy}px)`;
+  const m=Math.hypot(dx,dy)/R;
+  if(m<.15){joy.x=joy.y=0;return} // a small dead zone in the middle
+  joy.x=dx/R;joy.y=-dy/R;
+}
+function joyEnd(e){
+  if(e.pointerId!==joy.id)return;
+  joy.id=null;joy.x=joy.y=0;joyEl.classList.remove('active');joyKnob.style.transform='';
+}
+joyEl.addEventListener('pointerdown',e=>{
+  if(joy.id!==null)return;e.preventDefault();
+  joy.id=e.pointerId;try{joyEl.setPointerCapture(e.pointerId)}catch{}
+  joyEl.classList.add('active');if(!cam.bird)stopWalking();joyMove(e);
+});
+joyEl.addEventListener('pointermove',e=>{if(e.pointerId===joy.id)joyMove(e)});
+joyEl.addEventListener('pointerup',joyEnd);joyEl.addEventListener('pointercancel',joyEnd);
+joyEl.addEventListener('contextmenu',e=>e.preventDefault());
+addEventListener('blur',()=>{if(joy.id!==null)joyEnd({pointerId:joy.id})});
 canvas.addEventListener('wheel',e=>{e.preventDefault();zoomBy(Math.exp(-e.deltaY*.0015))},{passive:false});
 const pointers=new Map();let drag=null,pinch=null;
 canvas.addEventListener('pointerdown',e=>{
@@ -1248,14 +1283,17 @@ function moveTraveller(q,dt){
 function tick(now){
   timer.update(now);
   const dt=Math.min(timer.getDelta(),.05),t=timer.getElapsed();
-  let mx=0,mz=0;
+  let mx=0,mz=0,joyPace=0;
   if(started&&!modalOpen()){
-    const f=(keys.has('w')||keys.has('arrowup')?1:0)-(keys.has('s')||keys.has('arrowdown')?1:0);
+    const kf=(keys.has('w')||keys.has('arrowup')?1:0)-(keys.has('s')||keys.has('arrowdown')?1:0);
     const turn=cam.fp?(keys.has('arrowright')?1:0)-(keys.has('arrowleft')?1:0):0; // in first person the side arrows turn you
-    const r=(keys.has('d')||(!cam.fp&&keys.has('arrowright'))?1:0)-(keys.has('a')||(!cam.fp&&keys.has('arrowleft'))?1:0);
+    const kr=(keys.has('d')||(!cam.fp&&keys.has('arrowright'))?1:0)-(keys.has('a')||(!cam.fp&&keys.has('arrowleft'))?1:0);
+    // the joystick adds to the keys; when only the joystick is in use, how far it is pushed sets the pace
+    const f=THREE.MathUtils.clamp(kf+joy.y,-1,1),r=THREE.MathUtils.clamp(kr+joy.x,-1,1);
+    joyPace=kf||kr?0:Math.min(1,Math.hypot(joy.x,joy.y));
     if(turn)cam.yaw=cam.yawT=cam.yaw-turn*dt*1.8;
     const tilt=(keys.has('pagedown')?1:0)-(keys.has('pageup')?1:0);if(tilt&&!cam.bird)userLook(),cam.pitch=cam.pitchT=clampPitch(cam.pitch+tilt*dt*1.2);
-    if(cam.bird&&(f||r)){const sy=Math.sin(cam.yaw),cy=Math.cos(cam.yaw),v=cam.effD*(keys.has('shift')?1.6:.8)*dt;panBy((r*cy-f*sy)*v,(-r*sy-f*cy)*v)}
+    if(cam.bird&&(f||r)){const sy=Math.sin(cam.yaw),cy=Math.cos(cam.yaw),v=cam.effD*(keys.has('shift')?1.6:joyPace?1.6*joyPace:.8)*dt;panBy((r*cy-f*sy)*v,(-r*sy-f*cy)*v)}
     if(!cam.bird&&(f||r)){const sy=Math.sin(cam.yaw),cy=Math.cos(cam.yaw);mx=r*cy-f*sy;mz=-r*sy-f*cy}
     else if(walkTo){
       // follow the route, skipping ahead when the next corner is in plain sight
@@ -1270,7 +1308,7 @@ function tick(now){
   const len=Math.hypot(mx,mz);let speed=0;
   if(len>0){
     const far=walkTo&&(route.length>2||len>25);
-    const want=keys.has('shift')||(far&&!tour)?7.5:4;
+    const want=keys.has('shift')||(far&&!tour)?7.5:joyPace&&!cam.bird?1.5+6*joyPace:4; // joystick: a gentle stroll near the middle, a hurry at the rim
     before.copy(player.position);
     player.position.x+=mx/len*want*dt;player.position.z+=mz/len*want*dt;collide(player.position);
     const moved=player.position.distanceTo(before);speed=moved/dt;
