@@ -92,6 +92,7 @@ canvas{display:block;width:100%;height:100%}
   <dl>
     <dt>Vibed</dt><dd>Ant Pulley</dd>
     <dt>Build</dt><dd>Claude + three.js</dd>
+    <dt>Choir music</dt><dd>Mykola Leontovych, <i lang="uk-Latn">Shchedryk</i> (Carol of the Bells), public domain</dd>
   </dl>
   <form method="dialog"><button type="submit" class="site-info-close">Close</button></form>
 </dialog>
@@ -111,6 +112,7 @@ canvas{display:block;width:100%;height:100%}
   <h2 id="cardTitle"></h2>
   <div class="where" id="cardWhere"></div>
   <p id="cardDesc"></p>
+  <div id="cardMore"></div>
   <div class="actions" id="cardActions"></div>
  </div>
 </div>
@@ -154,7 +156,7 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 
 // ---------- portfolio content: read live from the section index pages, with a built-in copy as fallback ----------
 const ROOT=new URL('../../',location.href),abs=p=>new URL(p,ROOT).href;
-const FALLBACK={"visuals":[{"title":"Keepers of the Rock","kicker":"Interactive 3D map · 2026","desc":"Fly around 253 lighthouses and harbour lights of Britain and Ireland, flashing in their real light patterns, with shipwrecks and keepers at work.","url":"visuals/lighthouses/keepers_of_the_rock_uk_ireland_3d_lighthouse_diorama.html","thumb":"visuals/lighthouses/lighthouses-thumbnail.png"},{"title":"Is Final Fantasy VII the best Final Fantasy?","kicker":"Interactive visualisation · 2026","desc":"Weigh sales, reviews and staying power to crown the best Final Fantasy, then explore the party, materia and a playable battle.","url":"visuals/final_fantasy_7/Is%20Final%20Fantasy%20VII%20the%20best%20Final%20Fantasy.html","thumb":"visuals/final_fantasy_7/ff7-thumbnail.png"},{"title":"Los Santos Vehicle Database","kicker":"Interactive vehicle database · 2026","desc":"Explore GTA V vehicles by class, manufacturer, overall rating, speed, and handling.","url":"visuals/gta_v_vehicles/gta_vehicle_database.html","thumb":"visuals/gta_v_vehicles/gta-vehicle-database-thumbnail.png"},{"title":"The Great Balloon Registry","kicker":"Interactive visualisation · 2026","desc":"Explore 7,235 registered hot-air balloons through manufacturers, decades and balloon shapes.","url":"visuals/hot_air_balloons/The%20Great%20Balloon%20Registry.html","thumb":"visuals/hot_air_balloons/great-balloon-registry-thumbnail.png"},{"title":"How likely is “likely”?","kicker":"Interactive visualisation · 2026","desc":"Explore how people interpret probability words and how those meanings vary.","url":"visuals/what_does_likely_mean/What%20Do%20Probability%20Words%20Really%20Mean.html","thumb":"visuals/what_does_likely_mean/likely-thumbnail.png"},{"title":"The Great Cowbell Census","kicker":"Interactive infographic · 2026","desc":"Explore 659 songs by 450 artists, from the Cowbell Hall of Fame to song-title trends.","url":"visuals/cowbells/cowbell_infographic.html","thumb":"visuals/cowbells/cowbell_infographic_thumbnail.png"},{"title":"The Cowbell Chronicles","kicker":"Interactive story · 2026","desc":"Scroll through the week’s 659 songs, artist hall of fame, and cowbell canon.","url":"visuals/cowbells/cowbell_story.html","thumb":"visuals/cowbells/cowbell_story_thumbnail.png"},{"title":"Top Coffee Importing Countries","kicker":"Interactive visualisation · 2015–2019","desc":"A year-by-year Voronoi treemap of importing countries, sized by 60-kg bags.","url":"visuals/coffee_imports/coffee_imports.html","thumb":"visuals/coffee_imports/coffee_imports_thumbnail.png"},{"title":"Minnesota Turkey Industry","kicker":"Infographic · 2023 data","desc":"A fact sheet on Minnesota’s turkey production, poultry mix, leading states, and exports.","url":"visuals/minnesota_turkeys/minnesota_turrkey_viz.html","thumb":"visuals/minnesota_turkeys/minnesota_turkey_thumbnail.png"}],
+const FALLBACK={"visuals":[{"title":"The Elf Choir: Carol of the Bells","kicker":"Animated sing-along · 2026","desc":"A colour-coded elf choir sings Leontovych’s Shchedryk in four parts, with a sing-along score you can follow bar by bar or see whole.","url":"visuals/carol_of_the_bells/elf_choir_carol_of_the_bells.html","thumb":"visuals/carol_of_the_bells/elf-choir-thumbnail.png"},{"title":"Keepers of the Rock","kicker":"Interactive 3D map · 2026","desc":"Fly around 253 lighthouses and harbour lights of Britain and Ireland, flashing in their real light patterns, with shipwrecks and keepers at work.","url":"visuals/lighthouses/keepers_of_the_rock_uk_ireland_3d_lighthouse_diorama.html","thumb":"visuals/lighthouses/lighthouses-thumbnail.png"},{"title":"Is Final Fantasy VII the best Final Fantasy?","kicker":"Interactive visualisation · 2026","desc":"Weigh sales, reviews and staying power to crown the best Final Fantasy, then explore the party, materia and a playable battle.","url":"visuals/final_fantasy_7/Is%20Final%20Fantasy%20VII%20the%20best%20Final%20Fantasy.html","thumb":"visuals/final_fantasy_7/ff7-thumbnail.png"},{"title":"Los Santos Vehicle Database","kicker":"Interactive vehicle database · 2026","desc":"Explore GTA V vehicles by class, manufacturer, overall rating, speed, and handling.","url":"visuals/gta_v_vehicles/gta_vehicle_database.html","thumb":"visuals/gta_v_vehicles/gta-vehicle-database-thumbnail.png"},{"title":"The Great Balloon Registry","kicker":"Interactive visualisation · 2026","desc":"Explore 7,235 registered hot-air balloons through manufacturers, decades and balloon shapes.","url":"visuals/hot_air_balloons/The%20Great%20Balloon%20Registry.html","thumb":"visuals/hot_air_balloons/great-balloon-registry-thumbnail.png"},{"title":"How likely is “likely”?","kicker":"Interactive visualisation · 2026","desc":"Explore how people interpret probability words and how those meanings vary.","url":"visuals/what_does_likely_mean/What%20Do%20Probability%20Words%20Really%20Mean.html","thumb":"visuals/what_does_likely_mean/likely-thumbnail.png"},{"title":"The Great Cowbell Census","kicker":"Interactive infographic · 2026","desc":"Explore 659 songs by 450 artists, from the Cowbell Hall of Fame to song-title trends.","url":"visuals/cowbells/cowbell_infographic.html","thumb":"visuals/cowbells/cowbell_infographic_thumbnail.png"},{"title":"The Cowbell Chronicles","kicker":"Interactive story · 2026","desc":"Scroll through the week’s 659 songs, artist hall of fame, and cowbell canon.","url":"visuals/cowbells/cowbell_story.html","thumb":"visuals/cowbells/cowbell_story_thumbnail.png"},{"title":"Top Coffee Importing Countries","kicker":"Interactive visualisation · 2015–2019","desc":"A year-by-year Voronoi treemap of importing countries, sized by 60-kg bags.","url":"visuals/coffee_imports/coffee_imports.html","thumb":"visuals/coffee_imports/coffee_imports_thumbnail.png"},{"title":"Minnesota Turkey Industry","kicker":"Infographic · 2023 data","desc":"A fact sheet on Minnesota’s turkey production, poultry mix, leading states, and exports.","url":"visuals/minnesota_turkeys/minnesota_turrkey_viz.html","thumb":"visuals/minnesota_turkeys/minnesota_turkey_thumbnail.png"}],
 "looker":[{"title":"Looker Learning Game","kicker":"Looker project","desc":"Coding a fun looker learning challenge in Looker Data Apps","url":"looker/learning_game/index.html","thumb":"looker/learning_game/LookerLearningGame.gif"},{"title":"Build your Own Dashboard","kicker":"Looker project","desc":"A customisable dashboard where users can choose and resize their KPIs.","url":"looker/build_your_own/index.html","thumb":"looker/build_your_own/build_your_own.gif"},{"title":"Looker Comic Book","kicker":"Looker project","desc":"An animated Looker project presentation.","url":"looker/comic_book/index.html","thumb":"looker/comic_book/LookerComicBook.gif"},{"title":"Looker Data Apps","kicker":"Looker project","desc":"An animated overview of Looker data apps.","url":"looker/dataapps/index.html","thumb":"looker/dataapps/DataApps.gif"},{"title":"Looker Light Sabers","kicker":"Looker project","desc":"An animated Looker Light Sabers project.","url":"looker/lightsabers/index.html","thumb":"looker/lightsabers/LookerLightSabers.gif"}],
 "apps":[{"title":"Spelling Practice","kicker":"Recent project","desc":"Create spelling lists and practise with drawing, word matching, and written tests.","url":"apps/spelling_app/index.html","thumb":"apps/spelling_app/spelling-app-thumbnail.png"}],
 "games":[{"title":"A Walk Round Letchworth Garden City","kicker":"Interactive 3D","desc":"A stylised isometric model of Letchworth town centre. Walk round Broadway, the gardens and the shops, and turn and zoom the camera.","url":"games/letchworth_walk/index.html","thumb":"games/letchworth_walk/letchworth-walk-thumbnail.png"},{"title":"Frostmere – 3D RPG Proof of Concept","kicker":"Game prototype","desc":"A 3D snowy RPG world: explore the village, enter the houses, hunt wolves, raid a bandit camp and face a dragon.","url":"games/frostmere_poc/index.html","thumb":"games/frostmere_poc/frostmere-thumbnail.png"},{"title":"RPG Map Demo","kicker":"Game prototype","desc":"Testing out a working map you can move a character round, interact with chests and fight a troll!","url":"games/rpg_map_demo/RPG%20Map%20Demo.html","thumb":"games/rpg_map_demo/rpg-map-thumbnail.svg"},{"title":"Turn-Based Combat Prototype","kicker":"Game prototype","desc":"A quick prototyle to see how you can get a traditional RPG battle system set up","url":"games/rpg_battle_prototype/index.html","thumb":"games/rpg_battle_prototype/turn-based-combat-thumbnail.png"}]};
@@ -526,6 +528,129 @@ const deer=[];
  cyl(.36,.36,.08,matBlack,0,3.68,0,g,14);cyl(.26,.26,.5,matBlack,0,3.95,0,g,14);box(.53,.08,.52,matRed,0,3.76,0,g,false);
  const sc=new THREE.Mesh(new THREE.TorusGeometry(.5,.12,8,16),M(0x2f7a3a));sc.rotation.x=Math.PI/2;sc.position.y=2.75;g.add(sc);box(.2,.7,.08,M(0x2f7a3a),.25,2.4,.45,g);
  for(const sx of[-1,1]){const arm=cyl(.035,.035,1.2,matDark,sx*1.05,2.45,0,g,5);arm.rotation.z=sx*1}addCircle(x,z,1)}
+// ---------- the Elf Choir, just inside the gate: two elves per part sing Carol of the Bells on a loop ----------
+// A small copy of the Elf Choir page (visuals/carol_of_the_bells): the same arrangement, words and synthesised voices.
+// The music fades in as you walk up to them, and the sign in front opens a card about the song with a link to that page.
+const CHOIR_URL=abs('visuals/carol_of_the_bells/elf_choir_carol_of_the_bells.html'),CHOIR_THUMB=abs('visuals/carol_of_the_bells/elf-choir-thumbnail.png');
+const CHOIR={x:-7,z:26,rot:Math.atan2(7,4)},signs=[];
+CHOIR.cs=Math.cos(CHOIR.rot);CHOIR.sn=Math.sin(CHOIR.rot);CHOIR.toW=(lx,lz)=>({x:CHOIR.x+lx*CHOIR.cs+lz*CHOIR.sn,z:CHOIR.z-lx*CHOIR.sn+lz*CHOIR.cs});
+const CH_PARTS=[
+ {id:'S',name:'Sopranos',col:0xff6b6b,dark:0xb8394a,level:1,male:false,elves:[['Noelle the Soprano',0xc98a2b],['Merry the Soprano',0x2b1b12]],
+  lines:['We are the sopranos. We start on our own with the bells: four notes, round and round and round.','The words are Ukrainian. A swallow flies in to wish the household a good New Year.','Read the sign if you want the whole story, then come and sing along!']},
+ {id:'A',name:'Altos',col:0xffc94a,dark:0xb8861c,level:.85,male:false,elves:[['Ivy the Alto',0xb5532a],['Clementine the Alto',0x6b3e1f]],
+  lines:['Altos hum, then sing under the tune, then join the bells. We do a bit of everything.','That four-note bell pattern never stops. Not once. We counted.','The whole choir, all twenty-four of us, sings in Mrs Claus\'s Gallery. Follow the sign.']},
+ {id:'T',name:'Tenors',col:0x5ec8ff,dark:0x2a7fb3,level:.85,male:true,elves:[['Rowan the Tenor',0x3d2a1c],['Tannen the Tenor',0x8f8a84]],
+  lines:['Tenors here. In the big verse we get the tune, an octave below the sopranos.','Some of us came straight from the Workshop. Hammering keeps you in time.']},
+ {id:'B',name:'Basses',col:0xb18cff,dark:0x6d48c4,level:1.1,male:true,elves:[['Bram the Bass',0x2b1b12],['Garland the Bass',0xc98a2b]],
+  lines:['Basses. We hold the floor up: G, F, E flat, D, and round again.','Low notes are the best notes. Do not tell the sopranos.']}];
+const CH_PART=Object.fromEntries(CH_PARTS.map(p=>[p.id,p]));
+// the score: 35 bars of 3/4, built exactly as on the Elf Choir page
+const CH_SYL=[['Shche-','dryk,','shche-','dryk,','shched-','ri-','voch-','ka,'],['Pry-','le-','ti-','la','la-','sti-','voch-','ka,'],['Sta-','la','so-','bi','shche-','be-','ta-','ty,'],['Ho-','spo-','da-','rya','vy-','kly-','ka-','ty:'],
+ ['Viy-','dy,','viy-','dy,','ho-','spo-','da-','ryu,'],['Po-','dy-','vy-','sya','na','ko-','sha-','ry:'],['Tam','o-','vech-','ky','po-','ko-','ty-',"lys',"],['A','yah-','nych-','ky','na-','ro-','dy-',"lys'."],
+ ['V te-','be','to-','var',"ves'",'kho-','ro-','shyi,'],['Bu-','desh','ma-','ty','mir-','ku','hro-','shei.'],['Khoch','ne','hro-','shi,','to','po-','lo-','va,'],['V te-','be','zhin-','ka','chor-','no-','bro-','va.']];
+const CH_NOTES=[],CH_BPS=144/60;let CH_TOTAL=0;
+{const midi=n=>{const m=/^([A-G])(b|#)?(\d)$/.exec(n);return 12*(+m[3]+1)+{C:0,D:2,E:4,F:5,G:7,A:9,B:11}[m[1]]+(m[2]==='b'?-1:m[2]==='#'?1:0)};
+ const down8=n=>n.replace(/\d$/,d=>String(+d-1)),vowel=s=>{s=s.toLowerCase();if(s==='oo')return'u';const m=/[aeiou]/.exec(s);return m?m[0]:'y'};
+ const R_OST=[1,.5,.5,1],R_RUN=[1,1,.5,.5],four=(a,d)=>[a,a,a,d||a],seq=rows=>c=>rows[c][0].map((n,i)=>({n,d:rows[c][1][i]})),hold=arr=>c=>[{n:arr[c],d:3,pad:true}];
+ const BELL=['Bb4','A4','Bb4','G4'],S_MEL=[[['D5','D5','C5','Bb4'],R_RUN],[['C5','A4','Bb4','C5'],R_OST],[['Bb4','G4','Bb4','C5'],R_RUN],[['A4','G4','F#4','A4'],R_OST]];
+ const GEN={sBell:seq(four([BELL,R_OST])),sHigh:seq(four([['D5','C5','D5','Bb4'],R_OST],[['D5','C5','D5','A4'],R_OST])),aBell:seq(four([BELL,R_OST],[['Bb4','A4','Bb4','F#4'],R_OST])),
+  tBell:seq(four([['Bb3','A3','Bb3','G3'],R_OST],[['Bb3','A3','Bb3','F#3'],R_OST])),sMel:seq(S_MEL),
+  aMel:seq([[['Bb4','Bb4','A4','G4'],R_RUN],[['A4','F4','G4','A4'],R_OST],[['G4','Eb4','G4','G4'],R_RUN],[['F#4','E4','D4','F#4'],R_OST]]),tMel:seq(S_MEL.map(([ns,r])=>[ns.map(down8),r])),
+  aHum:hold(['D4','D4','Eb4','D4']),tHum:hold(['Bb3','A3','G3','F#3']),bHum:hold(['G2','F2','Eb2','D2']),
+  bWords:seq([['G2','G2','D3','G2'],['F2','F2','C3','F2'],['Eb2','Eb2','Bb2','Eb2'],['D2','D2','A2','D2']].map(ns=>[ns,R_OST]))};
+ const FULL={S:'sBell',A:'aHum',T:'tHum',B:'bHum'},MID={S:'sMel',A:'aMel',T:'tBell',B:'bHum'},PEAK={S:'sHigh',A:'aBell',T:'tMel',B:'bWords'};
+ const SECTIONS=[{lines:[0,1],dyn:[.5,.56],parts:{S:'sBell'}},{lines:[2,3],dyn:[.6,.64],parts:{S:'sBell',A:'aHum'}},{lines:[4,5],dyn:[.68,.72],parts:FULL},{lines:[6,7],dyn:[.78,.82],parts:MID},
+  {lines:[8,9],dyn:[.9,.95],parts:PEAK},{lines:[8,9],dyn:[1,1],parts:PEAK},{lines:[10,11],dyn:[.8,.72],parts:MID},{lines:[0,1],dyn:[.6,.5],parts:FULL},{lines:[0],dyn:[.4],parts:FULL}];
+ const note=(part,n,start,dur,syl,dyn,pad,fin)=>CH_NOTES.push({part,midi:midi(n),start,dur,vowel:vowel(syl),vel:dyn*(start%3===0?1.06:.95),pad:!!pad,final:!!fin});
+ let beat=0;
+ for(const sec of SECTIONS)sec.lines.forEach((li,k)=>{for(let h=0;h<2;h++){const c=(beat/3)%4;
+  for(const pid in sec.parts){let t=beat;GEN[sec.parts[pid]](c).forEach((x,j)=>{note(pid,x.n,t,x.d,x.pad?'oo':CH_SYL[li][h*4+j],sec.dyn[k],x.pad);t+=x.d})}beat+=3}});
+ for(const[p,n]of[['S','G4'],['A','D4'],['T','Bb3'],['B','G2']])note(p,n,beat,3,'oo',.38,true,true);
+ CH_TOTAL=beat+3;CH_NOTES.sort((a,b)=>a.start-b.start)}
+const CH_LOOP=CH_TOTAL+6; // two quiet bars, then from the top
+const CH_BY=Object.fromEntries(CH_PARTS.map(p=>[p.id,CH_NOTES.filter(n=>n.part===p.id)]));
+// the riser, an arch of four bells (one per part, as on the page) and the singers
+const chElves=[],chBells={};
+{const g=new THREE.Group();g.position.set(CHOIR.x,0,CHOIR.z);g.rotation.y=CHOIR.rot;scene.add(g);
+ box(4.2,.25,1.1,matWood,0,.125,.45,g);box(4.2,.65,1.1,matWood,0,.325,-.62,g);box(4.24,.06,1.12,matSnow,0,.67,-.62,g,false);box(4.24,.04,.2,matSnow,0,.27,.9,g,false);
+ addBox(CHOIR.x,CHOIR.z,2.15,1.25,CHOIR.rot);
+ for(const sx of[-1,1]){cyl(.1,.1,3.1,matStripe,sx*2.3,1.55,-.7,g,10);sph(.16,matGold,sx*2.3,3.18,-.7,g,10);const p=CHOIR.toW(sx*2.3,-.7);addCircle(p.x,p.z,.18)}
+ box(4.7,.16,.16,matGreen,0,3,-.7,g);for(let i=0;i<=14;i++){const p=CHOIR.toW(-2.2+i*4.4/14,-.58);bulb(p.x,2.92,p.z)}
+ CH_PARTS.forEach((P,i)=>{const pv=new THREE.Group();pv.position.set(-1.35+i*.9,2.92,-.7);g.add(pv);const bm=M(P.col,{metalness:.55,roughness:.3,emissive:P.dark,emissiveIntensity:.25});
+  cyl(.015,.015,.14,matDark,0,-.07,0,pv,4);cyl(.07,.2,.28,bm,0,-.28,0,pv,12);sph(.05,M(P.dark),0,-.44,0,pv,8);chBells[P.id]=pv});
+ const OPEN={a:1,o:.8,e:.75,u:.55,i:.5,y:.55},mouthMat=M(0x5b1622);
+ const slots={S:[[-1.35,.45],[-.45,.45]],A:[[.45,.45],[1.35,.45]],T:[[-1.55,-.62],[-.6,-.62]],B:[[.6,-.62],[1.55,-.62]]};
+ for(const P of CH_PARTS)P.elves.forEach(([name,hair],k)=>{const[lx,lz]=slots[P.id][k],front=lz>0,w=CHOIR.toW(lx,lz);
+  const m=makePerson({coat:P.col,pants:P.dark,hat:P.col,ears:true,bell:true,scale:.7,hair,skin:[0xf0c8a0,0xc98b62,0xe8b48f,0xa86b45][(k+P.id.charCodeAt(0))%4]});
+  m.position.set(w.x,front?.25:.65,w.z);m.rotation.y=CHOIR.rot;scene.add(m);const u=m.userData;
+  const mouth=box(.11,.05,.02,mouthMat,0,-.1,.178,u.head,false); // opens with each sung vowel
+  const book=new THREE.Group();book.position.set(0,1.2,.5);book.rotation.x=-.75;u.inner.add(book);box(.44,.3,.03,M(P.dark),0,0,0,book,false);box(.4,.27,.02,matWhite,0,0,.02,book,false);
+  const npc={mesh:m,name,lines:P.lines,pos:m.position,yaw:CHOIR.rot,t:0};npcs.push(npc);
+  chElves.push({part:P.id,mesh:m,mouth,npc,OPEN,open:0,sing:0,ph:rand(0,6.283),gusto:rand(.85,1.1)})});
+ // the sign in front of them
+ const sp=CHOIR.toW(-2.9,1.7),sr=CHOIR.rot-.55,sg=new THREE.Group();sg.position.set(sp.x,0,sp.z);sg.rotation.y=sr;scene.add(sg);
+ for(const sx of[-1,1])cyl(.06,.07,1.45,matDark,sx*.78,.72,0,sg,6);box(1.8,1.12,.08,matWood,0,.95,0,sg);box(1.86,.08,.16,matSnow,0,1.55,0,sg,false);
+ plane(1.68,1.0,new THREE.MeshBasicMaterial({map:canvasTex(768,456,(x,W,H)=>{x.fillStyle='#f7efe0';x.fillRect(0,0,W,H);x.strokeStyle='#b8902e';x.lineWidth=12;x.strokeRect(6,6,W-12,H-12);
+  x.textAlign='center';x.textBaseline='middle';x.fillStyle='#3a0d14';fitFont(x,'The Elf Choir',W-80,104,'700 #px '+FEST);x.fillText('The Elf Choir',W/2,92);
+  x.font='700 40px '+SERIF;x.fillStyle='#2f5d3a';x.fillText('sings Carol of the Bells',W/2,172);
+  CH_PARTS.forEach((P,i)=>{const cx=W/2+(i-1.5)*172;x.fillStyle='#'+new THREE.Color(P.col).getHexString();x.beginPath();x.arc(cx-56,262,13,0,7);x.fill();x.fillStyle='#3a0d14';x.font='500 24px '+SERIF;x.textAlign='left';x.fillText(P.name,cx-36,264)});
+  x.textAlign='center';x.font='italic 28px Georgia, serif';x.fillStyle='#3a0d14';x.fillText('The story of the song, and the full choir:',W/2,336);x.fillText('read this sign',W/2,378)}),color:0xe8e8e8}),0,.95,.045,sg);
+ addBox(sp.x,sp.z,.95,.15,sr);const fr=CHOIR.toW(-2.9,2);
+ signs.push({x:sp.x,z:sp.z,cx:fr.x,cz:fr.z,top:2,label:'Read the sign: The Elf Choir',open:()=>openChoirSign()})}
+// floating notes over whichever part is singing
+const chNoteTex=CH_PARTS.map(P=>canvasTex(64,64,(x,W)=>{x.fillStyle='#'+new THREE.Color(P.col).getHexString();x.font='700 52px Georgia, serif';x.textAlign='center';x.textBaseline='middle';x.fillText(Math.random()<.5?'♪':'♫',W/2,W/2+4)}));
+const chFloats=[];for(let i=0;i<10;i++){const s=new THREE.Sprite(new THREE.SpriteMaterial({transparent:true,depthWrite:false,opacity:0}));s.scale.setScalar(.32);s.visible=false;s.userData.noAO=true;scene.add(s);chFloats.push({s,t:1,x:0,y:0,z:0})}
+let chFloatN=0;
+function chFloat(pid,t){if(RM||Math.random()<.35)return;const es=chElves.filter(e=>e.part===pid),e=es[(Math.random()*es.length)|0],f=chFloats[chFloatN++%chFloats.length];
+ f.s.material.map=chNoteTex[CH_PARTS.indexOf(CH_PART[pid])];f.s.material.needsUpdate=true;f.t=0;f.x=e.mesh.position.x+rand(-.15,.15);f.y=e.mesh.position.y+1.65;f.z=e.mesh.position.z+rand(-.15,.15);f.dx=rand(-.3,.3);f.s.visible=true}
+// voices: sawtooth "singers" through vowel formant filters and a little reverb, as on the Elf Choir page
+let chBus=null,chPan=null,chT0=null,chOnAC=false,chLoopN=0,chIdx=0;const chLvl={},chVib={};
+const CH_FORM={a:[800,1150,2900],e:[500,1750,2500],i:[330,2000,2800],y:[400,1700,2500],o:[450,800,2830],u:[325,700,2530]};
+function chInitAudio(){try{const comp=AC.createDynamicsCompressor();comp.threshold.value=-18;comp.ratio.value=4;chBus=AC.createGain();chBus.gain.value=0;comp.connect(chBus);
+ if(AC.createStereoPanner){chPan=AC.createStereoPanner();chBus.connect(chPan).connect(master)}else chBus.connect(master);
+ const verb=AC.createConvolver(),len=Math.floor(AC.sampleRate*2.4),ir=AC.createBuffer(2,len,AC.sampleRate);
+ for(let c=0;c<2;c++){const d=ir.getChannelData(c);for(let i=0;i<len;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/len,3.2)}verb.buffer=ir;const wet=AC.createGain();wet.gain.value=.3;verb.connect(wet).connect(comp);
+ for(const P of CH_PARTS){const l=AC.createGain();l.gain.value=P.level;l.connect(comp);l.connect(verb);chLvl[P.id]=l;
+  const lfo=AC.createOscillator(),dep=AC.createGain();lfo.frequency.value=5+Math.random()*.8;dep.gain.value=16;lfo.connect(dep);lfo.start();chVib[P.id]=dep}}catch(e){chBus=null}}
+function chVoice(n,when,dur){const P=CH_PART[n.part],f0=440*Math.pow(2,(n.midi-69)/12),env=AC.createGain(),peak=.2*n.vel,atk=n.pad?.14:.03,rel=n.final?1.4:n.pad?.12:.06,end=when+dur,stopAt=end+rel*2+.05;
+ env.gain.setValueAtTime(0,when);env.gain.linearRampToValueAtTime(peak,when+atk);env.gain.setTargetAtTime(peak*.78,when+atk,.25);env.gain.setTargetAtTime(0,end,rel/3);
+ const src=AC.createGain();src.gain.value=.34;
+ const oscs=[-8,0,8].map(c=>{const o=AC.createOscillator();o.type='sawtooth';o.frequency.value=f0;o.detune.value=c;chVib[n.part].connect(o.detune);o.connect(src);o.start(when);o.stop(stopAt);return o});
+ const fm=CH_FORM[n.vowel]||CH_FORM.a,k=P.male?.88:1;
+ [3,2,1].forEach((gn,i)=>{const bp=AC.createBiquadFilter();bp.type='bandpass';bp.frequency.value=Math.max(fm[i]*k,i===0?f0*1.1:0);bp.Q.value=6+i*2;const bg=AC.createGain();bg.gain.value=gn;src.connect(bp).connect(bg).connect(env)});
+ const lp=AC.createBiquadFilter();lp.type='lowpass';lp.frequency.value=Math.min(1200,f0*4);const lg=AC.createGain();lg.gain.value=.45;src.connect(lp).connect(lg).connect(env);env.connect(chLvl[n.part]);
+ oscs[0].onended=()=>{for(const o of oscs)try{chVib[n.part].disconnect(o.detune)}catch(e){}env.disconnect()}}
+const chClock=()=>AC?AC.currentTime:performance.now()/1000;
+function chActive(pid,at){const a=CH_BY[pid];for(let i=0;i<a.length;i++){const n=a[i];if(n.start>at)break;if(at<n.start+n.dur*(n.pad?.99:.9))return i}return-1}
+const chState=Object.fromEntries(CH_PARTS.map(P=>[P.id,{idx:-1,note:null,onset:-10}]));
+function updateChoir(dt){const t=G.time;
+ if(chT0===null||chOnAC!==!!AC){chOnAC=!!AC;chT0=chClock()+.1;chLoopN=0;chIdx=0} // the song starts again from the top once the sound comes on
+ const nowB=(chClock()-chT0)*CH_BPS,at=((nowB%CH_LOOP)+CH_LOOP)%CH_LOOP;
+ // sound: louder as you get closer, panned to the side the choir is on, quiet indoors
+ const P=player.pos,dx=CHOIR.x-P.x,dz=CHOIR.z-P.z,d=Math.hypot(dx,dz)||1;
+ if(AC&&!chBus)chInitAudio();
+ // full volume up close, easing to a quiet background level that carries right round the village (fainter at the far side, and indoors)
+ const near=Math.pow(clamp((30-d)/24,0,1),1.5),far=.2*clamp(1-(d-30)/100,.55,1);
+ let vol=G.state==='menu'?0:(far+(1-far)*near)*(G.indoor?.4:1);if(muted)vol=0;
+ const audible=!!chBus&&vol>.01&&AC.state==='running';
+ if(chBus){chBus.gain.setTargetAtTime(vol*.9,AC.currentTime,.15);if(chPan)chPan.pan.setTargetAtTime(clamp((dx*Math.cos(player.yaw)-dz*Math.sin(player.yaw))/d*.7,-.7,.7),AC.currentTime,.1)}
+ // schedule the next few notes (and skip ahead if the tab was asleep)
+ const ab=()=>chLoopN*CH_LOOP+(chIdx<CH_NOTES.length?CH_NOTES[chIdx].start:CH_LOOP);
+ if(nowB-ab()>1){chLoopN=Math.floor(nowB/CH_LOOP);const r=nowB-chLoopN*CH_LOOP;chIdx=CH_NOTES.findIndex(n=>n.start>=r);if(chIdx<0)chIdx=CH_NOTES.length}
+ const horizon=nowB+.25*CH_BPS;
+ for(let guard=0;guard<400;guard++){if(chIdx>=CH_NOTES.length){chIdx=0;chLoopN++}const n=CH_NOTES[chIdx],b=chLoopN*CH_LOOP+n.start;if(b>=horizon)break;chIdx++;
+  if(audible&&b>=nowB-.2)chVoice(n,Math.max(AC.currentTime,chT0+b/CH_BPS),n.dur/CH_BPS*(n.pad?.98:.88))}
+ // bells swing, notes float up and the singers move with their part
+ for(const Pt of CH_PARTS){const st=chState[Pt.id],i=chActive(Pt.id,at);if(i!==-1&&i!==st.idx){st.onset=t;chFloat(Pt.id,t)}st.idx=i;st.note=i>=0?CH_BY[Pt.id][i]:null;
+  const e=t-st.onset;chBells[Pt.id].rotation.z=RM?0:.32*Math.exp(-e*2.4)*Math.sin(e*10)}
+ for(const f of chFloats){if(!f.s.visible)continue;f.t+=dt/1.6;if(f.t>=1){f.s.visible=false;continue}f.s.position.set(f.x+f.dx*f.t,f.y+f.t*.9,f.z);f.s.material.opacity=Math.min(1,f.t*6)*(1-f.t)}
+ for(const e of chElves){const n=chState[e.part].note,u=e.mesh.userData,sing=!!n&&!e.npc.talking;let target=0,round=false;
+  if(sing){target=(e.OPEN[n.vowel]||.7)*(.7+.3*Math.exp(-(at-n.start)/CH_BPS*5))*e.gusto;round=n.vowel==='o'||n.vowel==='u'}
+  e.open+=(target-e.open)*Math.min(1,dt*20);e.mouth.scale.set(round?.75:1+e.open*.3,.4+e.open*2.4,1);
+  e.sing+=((sing?1:0)-e.sing)*(1-Math.exp(-dt*6));
+  u.aL.rotation.set(-1.05,0,.38);u.aR.rotation.set(-1.05,0,-.38); // both hands on the songbook
+  if(RM){u.inner.position.y=0;u.head.rotation.z=0;continue}
+  const s=Math.sin(at*Math.PI);u.inner.position.y=lerp(Math.sin(t*1.3+e.ph)*.008+.008,s*s*.035,e.sing);u.head.rotation.z=Math.sin(at*Math.PI*2/3+e.ph)*.07*e.sing}}
 // pine forest beyond the village (instanced)
 {const pos=[];let tries=0;while(pos.length<300&&tries++<6000){const a=srand()*6.283,r=lerp(34,140,Math.pow(srand(),.8)),x=Math.cos(a)*r,z=Math.sin(a)*r;
   if(r<46&&(inBuilding(x,z,2.5)||pathMask(x,z)>.05||Math.hypot(x,z-GATE_Z)<7||r<31))continue;if(Math.abs(x)<10&&z>0)continue;pos.push([x,heightAt(x,z),z,.8+srand()*.9,srand()*6])}
@@ -597,7 +722,7 @@ function updateAnt(t){const aR=ant.userData.aR;
  const ph=t%WAVE_EVERY,e=clamp(Math.min(ph/.3,(WAVE_FOR-ph)/.3),0,1); // raise, wave, lower
  aR.rotation.z=e*(2.55+Math.sin(t*11)*.35);ant.userData.head.rotation.z=e*Math.sin(t*11)*-.06;
  antBubble.visible=ph<WAVE_FOR+.6;antBubble.position.y=2.75+(antBubble.visible?Math.min(ph,.3)*.3:0)}
-const ELF_LINES=['Every building here is a different part of the portfolio. Have you been in the Workshop yet?','If you get lost, press J for the village directory.','Rudolph is in charge of the Observatory. He says Looker is his favourite, because of the name.','The Gallery is Mrs Claus\'s pride and joy. Mind the wet paint.','I am not allowed in the Workshop arcade any more. Long story.','The reindeer are resting before the big night. Please do not feed them carrots, they get ideas.'];
+const ELF_LINES=['Every building here is a different part of the portfolio. Have you been in the Workshop yet?','If you get lost, press J for the village directory.','Rudolph is in charge of the Observatory. He says Looker is his favourite, because of the name.','The Gallery is Mrs Claus\'s pride and joy. Mind the wet paint.','I am not allowed in the Workshop arcade any more. Long story.','The reindeer are resting before the big night. Please do not feed them carrots, they get ideas.','Have you heard the choir by the gate? They have been rehearsing since October.'];
 const ELF_COLS=[[0x2f7a3a,0xb3202a],[0xb3202a,0x2f7a3a],[0x2a5aa8,0xf2efe6],[0x6a2a8a,0x2f7a3a]],ELF_NAMES=['Jingle','Sprout','Holly','Pip'];
 for(let i=0;i<4;i++){const[c,h]=ELF_COLS[i],m=makePerson({coat:c,pants:h,hat:h,ears:true,bell:true,scale:.7,hair:[0xa8642a,0x2a1a10,0xe8c060,0x8a3a1a][i]});
  const a=i*1.6,r=12;m.position.set(Math.cos(a)*r,0,Math.sin(a)*r);scene.add(m);npcs.push({mesh:m,name:ELF_NAMES[i]+' the Elf',lines:ELF_LINES,pos:m.position,yaw:0,t:rand(0,3),wander:true,tgt:null,wait:rand(0,3)})}
@@ -644,12 +769,24 @@ function backToPlay(noLock){G.state='play';if(!noLock)requestLock()} // Esc cann
 const NEW_TAB=' <span aria-hidden="true">&#8599;</span><span style="position:absolute;left:-9999px"> (opens in a new tab)</span>';
 function openCard(ex){const it=ex.it;openOverlay('card');sfx('open');
  const img=$('cardImg');img.parentElement.classList.toggle('hidden',!it.thumb);if(it.thumb)img.src=it.thumb;
- $('cardKicker').textContent=it.kicker;$('cardTitle').textContent=it.title;$('cardDesc').textContent=it.desc;$('cardWhere').textContent='Found in '+ex.B.name+' · '+ex.B.sub;
+ $('cardKicker').textContent=it.kicker;$('cardTitle').textContent=it.title;$('cardDesc').textContent=it.desc;$('cardMore').innerHTML='';$('cardWhere').textContent='Found in '+ex.B.name+' · '+ex.B.sub;
  const A=$('cardActions');A.innerHTML='';const link=(label,url,main,nt)=>{const a=document.createElement('a');a.className='btn'+(main?'':' btn-quiet');a.href=url;a.innerHTML=esc(label)+(nt?NEW_TAB:' <span aria-hidden="true">&rarr;</span>');if(nt){a.target='_blank';a.rel='noopener'}A.appendChild(a);return a};
  const first=link(it.label||'Open page',it.url,true,it.newTab);for(const l of it.links||[])link(l.label,l.url,false);
  const b=document.createElement('button');b.type='button';b.className='btn btn-quiet';b.textContent='Keep exploring';b.onclick=()=>closeCard();A.appendChild(b);
  $('card').classList.remove('hidden');first.focus();
  if(markSeen(it)){updateCount();const n=seenCount();say('★ Found: '+it.title+'  ('+n+'/'+TOTAL+')','#f3d77a');if(n===TOTAL)setTimeout(()=>banner('Merry Christmas!','You have found everything in the village'),400)}}
+// the choir's sign: the story of the song, with a link to the full Elf Choir page
+const CHOIR_STORY=['In the words, a swallow flies into a house and calls out to the master of the household about the good year to come: healthy sheep, newborn lambs, money and a dark-browed wife. Its four-note figure, repeated again and again, is the pattern everyone now hears as ringing bells.',
+ 'The Ukrainian National Chorus took it on tour, and in 1922 sang it at Carnegie Hall in New York. In 1936 Peter J. Wilhousky wrote new English words about bells, and it became the Christmas favourite Carol of the Bells.',
+ 'These eight elves sing a simplified four-part arrangement, two voices to a part. The full choir of twenty-four elves, with a colour-coded sing-along score, is on its own page.'];
+function openChoirSign(){openOverlay('card');sfx('open');const img=$('cardImg');img.parentElement.classList.remove('hidden');img.src=CHOIR_THUMB;
+ $('cardKicker').textContent='A sign by the village gate';$('cardTitle').textContent='The Elf Choir sings Carol of the Bells';$('cardWhere').textContent='Sopranos and altos at the front, tenors and basses behind';
+ $('cardDesc').textContent='The song the elves are singing began as Shchedryk, a Ukrainian New Year carol arranged for choir by the composer Mykola Leontovych and first performed in Kyiv in 1916.';
+ const more=$('cardMore');more.innerHTML='';for(const t of CHOIR_STORY){const p=document.createElement('p');p.textContent=t;more.appendChild(p)}
+ const A=$('cardActions');A.innerHTML='';const a=document.createElement('a');a.className='btn';a.href=CHOIR_URL;a.innerHTML='Sing along with the full choir <span aria-hidden="true">&rarr;</span>';A.appendChild(a);
+ const b=document.createElement('button');b.type='button';b.className='btn btn-quiet';b.textContent='Keep exploring';b.onclick=()=>closeCard();A.appendChild(b);
+ $('card').classList.remove('hidden');a.focus();
+ const ex=exhibits.find(x=>x.it.url===CHOIR_URL);if(ex&&markSeen(ex.it)){updateCount();const n=seenCount();say('★ Found: '+ex.it.title+'  ('+n+'/'+TOTAL+')','#f3d77a');if(n===TOTAL)setTimeout(()=>banner('Merry Christmas!','You have found everything in the village'),400)}}
 function closeCard(noLock){$('card').classList.add('hidden');backToPlay(noLock)}
 let dlg=null;
 function guideTo(B){G.guide=B;say('Follow the gold star on your compass to '+B.name+'.','#f3d77a')}
@@ -717,11 +854,12 @@ tbtn('tbE',interact);tbtn('tbJ',()=>keys.Space=true,()=>keys.Space=false);tbtn('
 let target=null;
 function findInteract(){let best=null,bd=1e9;const fx=-Math.sin(player.yaw),fz=-Math.cos(player.yaw),P=player.pos;
  for(const x of exhibits){if(x.B!==G.indoor)continue;const df=Math.hypot(x.x-P.x,x.z-P.z);if(df>2.4)continue;const dx=x.cx-P.x,dz=x.cz-P.z,d=Math.hypot(dx,dz)||1,dot=(dx*fx+dz*fz)/d;if(dot<.5)continue;const sc=df-dot*2;if(sc<bd){bd=sc;best={ex:x,label:'Look closer: '+x.it.title}}}
- if(!best)for(const n of npcs){const dx=n.pos.x-P.x,dz=n.pos.z-P.z,d=Math.hypot(dx,dz);if(d>2.8)continue;if(d>1.4&&(dx*fx+dz*fz)/d<.4)continue;if(d<bd){bd=d;best={npc:n,label:n.chat?'Ask '+n.name+' a question':'Talk to '+n.name}}}
+ if(!best&&!G.indoor)for(const s of signs){const dx=s.x-P.x,dz=s.z-P.z,d=Math.hypot(dx,dz);if(d>2.6)continue;if(d>1.2&&(dx*fx+dz*fz)/d<.4)continue;if(d<bd){bd=d;best={sign:s,label:s.label}}}
+ if(!best||best.sign)for(const n of npcs){const dx=n.pos.x-P.x,dz=n.pos.z-P.z,d=Math.hypot(dx,dz);if(d>2.8)continue;if(d>1.4&&(dx*fx+dz*fz)/d<.4)continue;if(d<bd){bd=d;best={npc:n,label:n.chat?'Ask '+n.name+' a question':'Talk to '+n.name}}}
  target=best;const p=$('prompt');
  if(best&&G.state==='play'){p.textContent=(IS_TOUCH?'Tap or USE':G.locked?'E / Click':'E')+'  —  '+best.label;p.classList.remove('hidden')}else p.classList.add('hidden');
- if(best&&best.ex){marker.visible=true;marker.position.set(best.ex.cx,best.ex.top+(RM?0:Math.sin(G.time*3)*.08),best.ex.cz)}else marker.visible=false}
-function interact(){if(G.state!=='play'||!target)return;if(target.ex)openCard(target.ex);else if(target.npc)(target.npc.chat?openChat:openDialog)(target.npc)}
+ const mk=best&&(best.ex||best.sign);if(mk){marker.visible=true;marker.position.set(mk.cx,mk.top+(RM?0:Math.sin(G.time*3)*.08),mk.cz)}else marker.visible=false}
+function interact(){if(G.state!=='play'||!target)return;if(target.ex)openCard(target.ex);else if(target.sign)target.sign.open();else if(target.npc)(target.npc.chat?openChat:openDialog)(target.npc)}
 
 // ---------- player & camera ----------
 function bldAt(x,z){for(const B of BLD){const dx=x-B.x,dz=z-B.z,lx=dx*B.cs-dz*B.sn,lz=dx*B.sn+dz*B.cs;if(Math.abs(lx)<B.w/2&&Math.abs(lz)<B.d/2)return B}return null}
@@ -754,7 +892,7 @@ function updateNPCs(dt){const t=G.time;for(const n of npcs){n.t+=dt;let speed=0,
     if(Math.hypot(n.pos.x-player.pos.x,n.pos.z-player.pos.z)<.9){n.pos.x=ox;n.pos.z=oz}if(bldAt(n.pos.x,n.pos.z)){n.pos.x=ox;n.pos.z=oz;n.tgt=null}}}}
  let dy=want-n.mesh.rotation.y;dy=Math.atan2(Math.sin(dy),Math.cos(dy));n.mesh.rotation.y+=dy*Math.min(1,dt*5);if(n.wander&&!n.talking)n.yaw=n.mesh.rotation.y;
  animPerson(n.mesh,speed,t+n.mesh.id,n.work&&!n.talking);if(n.santa&&!n.talking)n.mesh.userData.aR.rotation.z=RM?0:Math.max(0,Math.sin(t*1.3))*.5*(Math.sin(t*.4)>.6?1:0)}
- updateAnt(t);
+ updateAnt(t);updateChoir(dt);
  for(const d of deer){const u=d.m.userData,k=RM?0:Math.sin(t*.8+d.ph);u.neck.rotation.x=k>.7?(k-.7)*2.4:0;u.head.rotation.y=Math.sin(t*.5+d.ph)*.2}}
 function animateLights(t){const k=RM?.2:1;bulbMats.forEach((m,i)=>{const v=1.6+1.6*(.5+.5*Math.sin(t*1.7*k+i*1.57));m.color.set(BULB_COLS[i]).multiplyScalar(v)});
  TREE.star.material.color.setHex(0xffd04a).multiplyScalar(3+Math.sin(t*2*k));TREE.star.rotation.y=RM?0:t*.4;
