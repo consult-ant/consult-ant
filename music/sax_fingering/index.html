@@ -1,0 +1,1196 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Saxophone Fingering Chart — consult-ant</title>
+<meta name="description" content="An interactive saxophone fingering chart for soprano, alto, tenor and baritone sax. Click a note on the stave to see its standard and alternate fingerings, including altissimo, drawn on the instrument.">
+<link rel="icon" type="image/svg+xml" href="../../ap-negative-space-stamp-light-bg.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,800&family=IBM+Plex+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../back-button.css"><script src="../../back-button.js" defer></script>
+<link rel="stylesheet" href="../../info-button.css"><script src="../../info-button.js" defer></script>
+<style>
+:root{
+  --ink:#16110c; --ink-2:#221a12; --ink-3:#2f2418; --line:#4a3a28;
+  --cream:#f5ead2; --muted:#c9b99a; --brass:#d9a441; --brass-hi:#f3d27a; --brass-lo:#8a6420;
+  --on:#ff6b4a; --on-hi:#ffb199;
+  --low:#6fa8a0; --mid:#d9a441; --palm:#e0835a; --alt:#c46bd6;
+  --head:"Fraunces", Georgia, serif;
+  --body:"IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+*{box-sizing:border-box}
+html{background:var(--ink)}
+body{margin:0;min-height:100vh;color:var(--cream);font:16px/1.5 var(--body);
+  background:radial-gradient(1200px 600px at 75% -10%, #3a2a17 0%, transparent 60%), var(--ink)}
+button{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--brass-hi);outline-offset:2px}
+
+.page{max-width:1180px;margin:0 auto;padding:18px 20px 40px}
+header.top{padding:4px 56px 0;text-align:center}
+.eyebrow{margin:0;color:var(--brass);font-weight:700;font-size:.78rem;letter-spacing:.16em;text-transform:uppercase}
+h1{margin:.15em 0 .1em;font:800 clamp(1.8rem,4vw,2.8rem)/1.05 var(--head);letter-spacing:-.01em}
+.lede{margin:0 auto;max-width:60ch;color:var(--muted)}
+
+.controls{display:flex;flex-wrap:wrap;gap:12px 20px;justify-content:center;align-items:center;margin:18px 0 12px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:999px;padding:3px;background:var(--ink-2)}
+.seg button{border:0;background:transparent;border-radius:999px;padding:8px 16px;min-height:40px;cursor:pointer;font-weight:600;color:var(--muted)}
+.seg button:hover{color:var(--cream)}
+.seg button[aria-pressed="true"]{background:var(--brass);color:var(--ink)}
+.seg--small button{padding:6px 12px;min-height:36px}
+.label{font-size:.8rem;color:var(--muted);margin-right:6px;letter-spacing:.06em;text-transform:uppercase;font-weight:700}
+
+/* Stave */
+.stave-card{background:linear-gradient(#fbf5e6,#f2e7cc);color:#2a2014;border-radius:14px;box-shadow:0 10px 30px rgba(0,0,0,.35), inset 0 0 0 1px #e3d3ad;padding:10px 0 6px;position:relative}
+.stave-head{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;padding:0 16px 4px;font-size:.85rem;color:#6b5a3e}
+.legend{display:flex;gap:12px;flex-wrap:wrap}
+.legend span{display:inline-flex;align-items:center;gap:5px}
+.legend i{width:14px;height:6px;border-radius:3px;display:inline-block}
+.stave-scroll{overflow-x:auto;overflow-y:hidden;scrollbar-color:#c9b48a transparent;padding-bottom:4px}
+#stave{display:block;height:230px}
+#stave .note{cursor:pointer}
+#stave .note .hit{fill:transparent}
+#stave .note:hover .hit{fill:rgba(217,164,65,.16)}
+#stave .note[aria-checked="true"] .hit{fill:rgba(217,164,65,.32)}
+#stave .note:focus{outline:none}
+#stave .note:focus-visible .hit{stroke:#8a6420;stroke-width:2;fill:rgba(217,164,65,.32)}
+#stave .note[aria-checked="true"] .head{fill:#b8381f}
+#stave .note[aria-checked="true"] .acc{fill:#b8381f}
+#stave .note[aria-checked="true"] .nm{fill:#b8381f;font-weight:700}
+.stave-hint{padding:2px 16px 0;font-size:.8rem;color:#7a6a4e}
+
+/* Main */
+.main{display:grid;grid-template-columns:minmax(300px,440px) 1fr;gap:24px;margin-top:22px;align-items:start}
+.horn-card{background:var(--ink-2);border:1px solid var(--line);border-radius:14px;padding:8px 8px 4px;position:relative}
+#horn{display:block;width:100%;height:auto;max-height:78vh}
+#horn[hidden]{display:none}
+.horn-bar{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;padding:4px 4px 8px}
+.cam{display:flex;gap:4px;flex-wrap:wrap}
+.cam[hidden]{display:none}
+.cam button{border:1px solid var(--line);background:var(--ink-3);color:var(--muted);border-radius:8px;padding:4px 10px;min-height:32px;cursor:pointer;font-size:.82rem;font-weight:600}
+.cam button:hover{color:var(--cream);border-color:var(--brass-lo)}
+.seg button:disabled{opacity:.45;cursor:not-allowed}
+.stage3d{position:relative;width:100%;aspect-ratio:4/7;max-height:78vh;border-radius:10px;overflow:hidden;
+  background:radial-gradient(circle at 50% 38%, #3a2c1c 0%, #1c150e 70%)}
+.stage3d[hidden]{display:none}
+#c3d{display:block;width:100%;height:100%;touch-action:none;cursor:grab}
+#c3d:active{cursor:grabbing}
+#labels3d{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+#labels3d span{position:absolute;left:0;top:0;transform:translate(-50%,-50%);white-space:nowrap;font:600 11px/1 var(--body);color:var(--cream);
+  padding:2px 5px;border-radius:5px;background:rgba(22,17,12,.78);border:1px solid rgba(217,164,65,.45)}
+#labels3d span.on{color:#fff;border-color:var(--on);background:rgba(120,36,18,.88)}
+#tip3d{position:absolute;pointer-events:none;padding:4px 8px;border-radius:6px;background:rgba(22,17,12,.92);border:1px solid var(--brass);font-size:.8rem;white-space:nowrap;transform:translate(-50%,-140%)}
+#tip3d[hidden]{display:none}
+.far-note{position:absolute;left:8px;right:8px;bottom:30px;margin:0;display:flex;align-items:center;justify-content:space-between;gap:8px;
+  padding:6px 6px 6px 10px;border-radius:10px;background:rgba(58,31,22,.92);border:1px solid var(--on);font-size:.8rem;color:var(--cream)}
+.far-note[hidden]{display:none}
+.far-note button{flex:none;border:1px solid var(--on-hi);background:transparent;color:var(--on-hi);border-radius:999px;padding:4px 10px;min-height:32px;cursor:pointer;font-weight:700}
+.far-note button:hover{background:var(--on);color:#fff}
+.stage-hint{position:absolute;left:0;right:0;bottom:6px;margin:0;text-align:center;font-size:.74rem;color:var(--muted);pointer-events:none;text-shadow:0 1px 2px #000}
+.horn-cap{display:flex;justify-content:space-between;gap:8px;padding:2px 8px 6px;font-size:.82rem;color:var(--muted)}
+.key{cursor:default}
+.key .k{fill:url(#pearl);stroke:var(--brass-lo);stroke-width:1.6;transition:fill .15s, stroke .15s}
+.key.lever .k{fill:url(#brassKey)}
+.key.on .k{fill:var(--on);stroke:#fff;stroke-width:2.2}
+.key.on .glow{opacity:1}
+.key .glow{opacity:0;fill:none;stroke:var(--on);stroke-width:6;stroke-opacity:.35;transition:opacity .15s}
+.key-lab{font:600 9.5px/1 var(--body);fill:var(--cream);paint-order:stroke;stroke:var(--ink);stroke-width:3px;pointer-events:none;opacity:0;transition:opacity .15s}
+.show-labels .key-lab{opacity:1}
+.key.on + .key-lab, .show-labels .key-lab.on{fill:var(--on-hi)}
+.thumb-note{font:600 9px/1 var(--body);fill:var(--muted)}
+
+.panel{display:grid;gap:16px}
+.note-card{background:var(--ink-2);border:1px solid var(--line);border-radius:14px;padding:18px 20px}
+.note-top{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.note-name{font:800 3rem/1 var(--head);margin:0}
+.note-name small{font-size:1.1rem;font-weight:600;color:var(--muted);margin-left:.3em}
+.badge{display:inline-block;padding:3px 10px;border-radius:999px;font-size:.78rem;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--ink)}
+.concert{margin:.5em 0 0;color:var(--muted)}
+.concert b{color:var(--cream)}
+.play{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--brass);background:transparent;color:var(--brass-hi);border-radius:999px;padding:8px 16px;min-height:44px;cursor:pointer;font-weight:700}
+.play:hover{background:var(--brass);color:var(--ink)}
+.play svg{width:14px;height:14px}
+.autoplay{display:inline-flex;align-items:center;gap:6px;font-size:.85rem;color:var(--muted);margin-top:8px;cursor:pointer}
+.autoplay input{accent-color:var(--brass);width:16px;height:16px}
+
+.fing-tabs{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0 10px}
+.fing-tabs button{border:1px solid var(--line);background:var(--ink-3);border-radius:10px;padding:7px 14px;min-height:40px;cursor:pointer;font-weight:600;color:var(--muted)}
+.fing-tabs button:hover{color:var(--cream);border-color:var(--brass-lo)}
+.fing-tabs button[aria-pressed="true"]{border-color:var(--on);color:var(--cream);background:#3a1f16}
+.fing-note{margin:0 0 12px;color:var(--cream);min-height:1.5em}
+.keys-list{margin:0;display:grid;grid-template-columns:auto 1fr;gap:6px 14px;font-size:.95rem}
+.keys-list dt{color:var(--muted);font-weight:600}
+.keys-list dd{margin:0}
+.keys-list .none{color:var(--muted);font-style:italic}
+
+.notes{background:transparent;border:1px dashed var(--line);border-radius:14px;padding:14px 18px;color:var(--muted);font-size:.88rem}
+.notes h2{font:700 1rem/1.2 var(--head);color:var(--cream);margin:0 0 6px}
+.notes p{margin:.4em 0}
+
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+@media (max-width:820px){
+  .main{grid-template-columns:1fr}
+  .horn-card{max-width:440px;margin:0 auto;width:100%}
+}
+@media (prefers-reduced-motion:reduce){
+  *{transition:none!important;animation:none!important;scroll-behavior:auto!important}
+}
+</style>
+</head>
+<body>
+<a class="site-back" href="../" aria-label="Back" style="--site-back-bg:#d9a441cc;--site-back-fg:#16110c"><span class="site-back__icon" aria-hidden="true">&larr;</span><span class="site-back__label" aria-hidden="true">Back</span></a>
+<button type="button" class="site-info" aria-label="How this page was built" aria-haspopup="dialog" aria-controls="site-info-dialog" aria-expanded="false" style="--site-info-bg:#d9a441cc;--site-info-fg:#16110c"><span aria-hidden="true">i</span></button>
+<dialog id="site-info-dialog" class="site-info-dialog" aria-labelledby="site-info-title" style="--site-info-panel:linear-gradient(160deg,#2f2418,#16110c);--site-info-fg:#f5ead2;--site-info-edge:#d9a441;--site-info-close-hover:#2f2418">
+  <h2 id="site-info-title">How this page was built</h2>
+  <dl>
+    <dt>Idea</dt><dd>Ant Pulley</dd>
+    <dt>Visual Design and Build</dt><dd>Claude (Anthropic)</dd>
+    <dt>Fingering data</dt><dd>Standard saxophone fingerings compiled by Claude; altissimo fingerings checked against the SaxTeacher UK and The Whole Horn charts</dd>
+    <dt>Instrument drawing</dt><dd>3D model (three.js) and SVG diagram by Claude</dd>
+  </dl>
+  <form method="dialog"><button type="submit" class="site-info-close">Close</button></form>
+</dialog>
+
+<div class="page">
+  <header class="top">
+    <p class="eyebrow">Music</p>
+    <h1>Saxophone Fingering Chart</h1>
+    <p class="lede">Pick your saxophone, then click a note on the stave to see which keys to press. Notes are written pitch, so the same fingering works on every sax.</p>
+  </header>
+
+  <div class="controls">
+    <div role="group" aria-label="Saxophone">
+      <span class="label" aria-hidden="true">Sax</span>
+      <div class="seg" id="saxSeg">
+        <button type="button" data-sax="soprano" aria-pressed="false">Soprano</button>
+        <button type="button" data-sax="alto" aria-pressed="true">Alto</button>
+        <button type="button" data-sax="tenor" aria-pressed="false">Tenor</button>
+        <button type="button" data-sax="bari" aria-pressed="false">Baritone</button>
+      </div>
+    </div>
+    <div role="group" aria-label="Accidentals">
+      <span class="label" aria-hidden="true">Spell</span>
+      <div class="seg seg--small" id="spellSeg">
+        <button type="button" data-spell="sax" aria-pressed="true" aria-label="Saxophone spelling: C sharp, E flat, F sharp, G sharp, B flat">Sax</button>
+        <button type="button" data-spell="sharp" aria-pressed="false" aria-label="All sharps">&#9839;</button>
+        <button type="button" data-spell="flat" aria-pressed="false" aria-label="All flats">&#9837;</button>
+      </div>
+    </div>
+    <div role="group" aria-label="Key names">
+      <span class="label" aria-hidden="true">Key names</span>
+      <div class="seg seg--small" id="labelSeg">
+        <button type="button" data-labels="on" aria-pressed="false">Show</button>
+        <button type="button" data-labels="off" aria-pressed="true">Hide</button>
+      </div>
+    </div>
+  </div>
+
+  <section class="stave-card" aria-labelledby="stave-title">
+    <div class="stave-head">
+      <h2 id="stave-title" class="sr">Notes (written pitch)</h2>
+      <span aria-hidden="true">Written pitch · treble clef</span>
+      <div class="legend" aria-hidden="true">
+        <span><i style="background:var(--low)"></i>Low</span>
+        <span><i style="background:var(--mid)"></i>Octave key</span>
+        <span><i style="background:var(--palm)"></i>Palm keys</span>
+        <span><i style="background:var(--alt)"></i>Altissimo</span>
+      </div>
+    </div>
+    <div class="stave-scroll" id="staveScroll">
+      <svg id="stave" role="radiogroup" aria-labelledby="stave-title" xmlns="http://www.w3.org/2000/svg"></svg>
+    </div>
+    <p class="stave-hint">Click a note, or use the arrow keys once a note has focus.</p>
+  </section>
+
+  <div class="main">
+    <figure class="horn-card" style="margin:0">
+      <div class="horn-bar">
+        <div class="seg seg--small" id="viewSeg" role="group" aria-label="View">
+          <button type="button" data-view="3d" aria-pressed="false" disabled>3D</button>
+          <button type="button" data-view="2d" aria-pressed="true">Diagram</button>
+        </div>
+        <div class="cam" id="camBtns" role="group" aria-label="Turn the saxophone" hidden>
+          <button type="button" data-cam="front">Front</button>
+          <button type="button" data-cam="side">Side</button>
+          <button type="button" data-cam="back">Back</button>
+          <button type="button" data-cam="reset">Reset</button>
+        </div>
+      </div>
+      <div class="stage3d" id="stage3d" hidden>
+        <canvas id="c3d" role="img" aria-label="3D saxophone"></canvas>
+        <div id="labels3d" aria-hidden="true"></div>
+        <div id="tip3d" aria-hidden="true" hidden></div>
+        <p id="farNote" class="far-note" hidden><span></span> <button type="button">Turn round</button></p>
+        <p class="stage-hint">Drag to turn · right-drag or Shift-drag to pan · scroll or pinch to zoom</p>
+      </div>
+      <svg id="horn" viewBox="0 0 400 820" role="img" aria-labelledby="hornTitle" xmlns="http://www.w3.org/2000/svg">
+        <title id="hornTitle">Saxophone with the keys for the selected fingering highlighted</title>
+        <defs>
+          <linearGradient id="brassBody" x1="0" x2="1" y1="0" y2="0">
+            <stop offset="0" stop-color="#7a561a"/><stop offset=".28" stop-color="#e9c46a"/><stop offset=".45" stop-color="#fbe4a0"/><stop offset=".7" stop-color="#c8922f"/><stop offset="1" stop-color="#6e4c16"/>
+          </linearGradient>
+          <radialGradient id="bellIn" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#3b2a10"/><stop offset=".7" stop-color="#7a561a"/><stop offset="1" stop-color="#e9c46a"/></radialGradient>
+          <radialGradient id="pearl" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#ffffff"/><stop offset=".55" stop-color="#f1e6cf"/><stop offset="1" stop-color="#bfae8c"/></radialGradient>
+          <linearGradient id="brassKey" x1="0" x2="1"><stop offset="0" stop-color="#b98a2e"/><stop offset=".5" stop-color="#f6d98c"/><stop offset="1" stop-color="#a97a22"/></linearGradient>
+          <linearGradient id="mpGrad" x1="0" x2="1"><stop offset="0" stop-color="#050505"/><stop offset=".5" stop-color="#3a3a3a"/><stop offset="1" stop-color="#050505"/></linearGradient>
+        </defs>
+        <g id="hornShape"></g>
+        <g id="hornDeco"></g>
+        <g id="hornKeys"></g>
+      </svg>
+      <figcaption class="horn-cap"><span id="hornName">Alto sax in E♭</span><span id="hornTrans"></span></figcaption>
+    </figure>
+
+    <div class="panel">
+      <section class="note-card" aria-live="polite" aria-labelledby="noteName">
+        <div class="note-top">
+          <div>
+            <h2 class="note-name" id="noteName">C5</h2>
+            <p class="concert" id="concert"></p>
+          </div>
+          <div style="text-align:right">
+            <span class="badge" id="regBadge">Low</span><br>
+            <button type="button" class="play" id="playBtn" style="margin-top:10px"><svg viewBox="0 0 10 10" aria-hidden="true"><path d="M1 0l9 5-9 5z" fill="currentColor"/></svg>Hear it</button><br>
+            <label class="autoplay"><input type="checkbox" id="autoPlay"> Play on click</label>
+          </div>
+        </div>
+        <div class="fing-tabs" id="fingTabs" role="group" aria-label="Fingerings for this note"></div>
+        <p class="fing-note" id="fingNote"></p>
+        <dl class="keys-list" id="keysList"></dl>
+      </section>
+
+      <section class="notes" aria-labelledby="notes-title">
+        <h2 id="notes-title">Good to know</h2>
+        <p>All saxophones share the same written fingerings. What changes is the sounding (concert) pitch: soprano and tenor are in B♭, alto and baritone in E♭.</p>
+        <p>The octave key and the baritone's low A key sit on the back of the horn, under your left thumb: turn the 3D sax round to see them.</p>
+        <p>The low A key is only on the baritone, and some sopranos have a high G key. Altissimo notes (above high F♯) depend a lot on the instrument, mouthpiece and player, so try the alternates and listen to your tuning.</p>
+      </section>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+'use strict';
+const NS = 'http://www.w3.org/2000/svg';
+const $ = s => document.querySelector(s);
+const el = (tag, attrs = {}, parent) => {
+  const n = document.createElementNS(NS, tag);
+  for (const k in attrs) n.setAttribute(k, attrs[k]);
+  if (parent) parent.appendChild(n);
+  return n;
+};
+
+/* ---------- Instruments ---------- */
+const SAX = {
+  soprano: {name:'Soprano sax in B♭', trans:-2, transText:'Sounds a major 2nd lower than written', low:58},
+  alto:    {name:'Alto sax in E♭', trans:-9, transText:'Sounds a major 6th lower than written', low:58},
+  tenor:   {name:'Tenor sax in B♭', trans:-14, transText:'Sounds a major 9th lower than written', low:58},
+  bari:    {name:'Baritone sax in E♭', trans:-21, transText:'Sounds an octave and a major 6th lower than written', low:57}
+};
+const HIGH = 98; // written D7
+
+/* ---------- Keys ---------- */
+// group: which hand / finger presses it
+const KEYS = {
+  oct: {name:'Octave key', group:'Left thumb'},
+  la:  {name:'Low A key', group:'Left thumb'},
+  pd:  {name:'Palm D', group:'Left palm'},
+  peb: {name:'Palm E♭', group:'Left palm'},
+  pf:  {name:'Palm F', group:'Left palm'},
+  ff:  {name:'Front F', group:'Left hand'},
+  b:   {name:'B (1st finger)', group:'Left hand'},
+  bis: {name:'Bis B♭', group:'Left hand'},
+  a:   {name:'A (2nd finger)', group:'Left hand'},
+  g:   {name:'G (3rd finger)', group:'Left hand'},
+  gs:  {name:'G♯', group:'Left little finger'},
+  lcs: {name:'Low C♯', group:'Left little finger'},
+  lb:  {name:'Low B', group:'Left little finger'},
+  lbb: {name:'Low B♭', group:'Left little finger'},
+  f:   {name:'F (1st finger)', group:'Right hand'},
+  e:   {name:'E (2nd finger)', group:'Right hand'},
+  d:   {name:'D (3rd finger)', group:'Right hand'},
+  se:  {name:'Side E (high E)', group:'Right side keys'},
+  sc:  {name:'Side C', group:'Right side keys'},
+  sbb: {name:'Side B♭', group:'Right side keys'},
+  fs:  {name:'High F♯', group:'Right side keys'},
+  hg:  {name:'High G', group:'Right side keys'},
+  tfs: {name:'Side F♯', group:'Right side keys'},
+  leb: {name:'Low E♭', group:'Right little finger'},
+  lc:  {name:'Low C', group:'Right little finger'}
+};
+const GROUP_ORDER = ['Left thumb','Left palm','Left hand','Left little finger','Right hand','Right side keys','Right little finger'];
+
+// Positions on the drawing (viewBox 400 x 820). Body axis x = 200.
+const KEY_SHAPES = {
+  oct: {t:'thumb', x:138, y:334},
+  la:  {t:'thumb', x:138, y:372, only:'bari'},
+  pd:  {t:'palm', x:172, y:236, r:-20},
+  peb: {t:'palm', x:166, y:262, r:-12},
+  pf:  {t:'palm', x:164, y:290, r:-4},
+  ff:  {t:'drop', x:214, y:290},
+  b:   {t:'pearl', x:200, y:318, rr:12},
+  bis: {t:'pearl', x:200, y:342, rr:5},
+  a:   {t:'pearl', x:200, y:366, rr:12},
+  g:   {t:'pearl', x:200, y:404, rr:12},
+  gs:  {t:'pill', x:160, y:428, w:24, h:12},
+  lcs: {t:'pill', x:158, y:448, w:24, h:13},
+  lb:  {t:'pill', x:150, y:470, w:15, h:15},
+  lbb: {t:'pill', x:168, y:470, w:15, h:15},
+  hg:  {t:'side', x:246, y:398, w:10, h:18, only:'soprano'},
+  fs:  {t:'side', x:244, y:424, w:11, h:22},
+  se:  {t:'side', x:242, y:456, w:11, h:22},
+  sc:  {t:'side', x:243, y:482, w:11, h:22},
+  sbb: {t:'side', x:244, y:508, w:11, h:22},
+  f:   {t:'pearl', x:200, y:488, rr:12},
+  e:   {t:'pearl', x:200, y:530, rr:12},
+  tfs: {t:'pill', x:228, y:552, w:9, h:16},
+  d:   {t:'pearl', x:200, y:574, rr:12},
+  leb: {t:'pill', x:234, y:612, w:20, h:13},
+  lc:  {t:'pill', x:236, y:636, w:24, h:18}
+};
+const LABEL_POS = {
+  oct:['end',-16,4], la:['end',-16,4], pd:['end',-14,3], peb:['end',-14,3], pf:['end',-14,3],
+  ff:['start',12,3], b:['start',17,4], bis:['start',10,4], a:['start',17,4], g:['start',17,4],
+  gs:['end',-16,4], lcs:['end',-16,4], lb:['end',-10,16], lbb:['start',10,16],
+  hg:['start',10,4], fs:['start',10,4], se:['start',10,4], sc:['start',10,4], sbb:['start',10,4],
+  f:['start',17,4], e:['start',17,4], tfs:['start',8,4], d:['start',17,4], leb:['start',14,4], lc:['start',16,4]
+};
+const SHORT = {oct:'Octave',la:'Low A',pd:'D',peb:'E♭',pf:'F',ff:'Front F',b:'B',bis:'Bis',a:'A',g:'G',gs:'G♯',lcs:'C♯',lb:'B',lbb:'B♭',
+  hg:'High G',fs:'High F♯',se:'E',sc:'C',sbb:'B♭',f:'F',e:'E',tfs:'Side F♯',d:'D',leb:'E♭',lc:'C'};
+
+/* ---------- Fingerings ---------- */
+const F = (keys, label, note) => ({keys, label, note: note || ''});
+const LOW = { // written MIDI -> list of fingerings (first register)
+  57:[F(['b','a','g','lbb','la','f','e','d','lc'],'Standard','Low A key with your left thumb, on top of the low B♭ fingering. Baritone only.')],
+  58:[F(['b','a','g','lbb','f','e','d','lc'],'Standard')],
+  59:[F(['b','a','g','lb','f','e','d','lc'],'Standard')],
+  60:[F(['b','a','g','f','e','d','lc'],'Standard')],
+  61:[F(['b','a','g','lcs','f','e','d','lc'],'Standard')],
+  62:[F(['b','a','g','f','e','d'],'Standard')],
+  63:[F(['b','a','g','f','e','d','leb'],'Standard')],
+  64:[F(['b','a','g','f','e'],'Standard')],
+  65:[F(['b','a','g','f'],'Standard')],
+  66:[F(['b','a','g','e'],'Standard'), F(['b','a','g','f','tfs'],'Side F♯','F fingering plus the side F♯ key. Handy for F to F♯ trills and fast passages.')],
+  67:[F(['b','a','g'],'Standard')],
+  68:[F(['b','a','g','gs'],'Standard')],
+  69:[F(['b','a'],'Standard')],
+  70:[F(['b','bis'],'Bis B♭','Roll the first finger to cover the B key and the small bis key together.'),
+      F(['b','f'],'1 and 1','First finger of each hand. Good next to F♯ or when the right hand is already down.'),
+      F(['b','sbb'],'Side B♭','B key plus the lower side key. Good for chromatic runs and B to B♭ trills.')],
+  71:[F(['b'],'Standard')],
+  72:[F(['a'],'Standard'), F(['b','sc'],'Side C','B key plus the middle side key. Good for B to C trills.')],
+  73:[F([],'Standard','All keys open: nothing pressed.')]
+};
+const UPPER = {
+  86:[F(['oct','pd'],'Standard')],
+  87:[F(['oct','pd','peb'],'Standard')],
+  88:[F(['oct','pd','peb','se'],'Standard')],
+  89:[F(['oct','pd','peb','pf','se'],'Standard')],
+  90:[F(['oct','pd','peb','pf','se','fs'],'Standard')]
+};
+// Per-instrument alternates in the palm-key register
+const PALM_ALT = {
+  alto: {88:[F(['oct','ff','b','a','g'],'Front F','Front F fingering. Tends to sit slightly flat.')],
+         89:[F(['oct','ff','b','a'],'Front F','Front F key with the B and A keys.')],
+         90:[F(['oct','ff','b','a','sbb'],'No F♯ key','For horns without a high F♯ key. Tends to sit slightly flat.')]},
+  tenor:{88:[F(['oct','ff','b','a','g'],'Front F','Front F fingering. Tends to sit slightly flat.')],
+         89:[F(['oct','ff','b','a'],'Front F','Front F key with the B and A keys.')],
+         90:[F(['oct','ff','a','fs'],'Front F')]},
+  bari: {88:[F(['oct','ff','b','a','g','e'],'Front F')],
+         89:[F(['oct','ff','b','a'],'Front F','Front F key with the B and A keys.')],
+         90:[F(['oct','ff','b','a','fs'],'Front F')]},
+  soprano:{90:[F(['oct','ff','a','fs'],'Front F')]}
+};
+const SF = 'Tends to sit slightly flat.';
+const ALTISSIMO = {
+  alto: {
+    91:[F(['oct','b','fs'],'Standard',SF), F(['oct','b','f','sbb'],'Alt 1'), F(['oct','b','g','f'],'Alt 2')],
+    92:[F(['oct','b','a','f','sc'],'Standard'), F(['oct','b','g','f','sc'],'Alt 1')],
+    93:[F(['oct','a','g'],'Standard'), F(['oct','a','g','sbb'],'Alt 1'), F(['oct','a','g','f'],'Alt 2')],
+    94:[F(['oct','g','sbb','sc'],'Standard'), F(['oct','sbb','sc'],'Alt 1'), F(['oct','a','g','f','d'],'Alt 2')],
+    95:[F(['oct','pd'],'Standard'), F(['oct','pd','g','sbb','sc'],'Alt 1')],
+    96:[F(['oct','b','f','e'],'Standard'), F(['oct','pd','peb'],'Alt 1')],
+    97:[F(['oct','ff','b','f'],'Standard',SF), F(['oct','pd','peb','sc','se'],'Alt 1')],
+    98:[F(['oct','ff','b','sbb','sc'],'Standard'), F(['oct','b','sc'],'Alt 1')]
+  },
+  tenor: {
+    91:[F(['oct','b','sbb','fs'],'Standard'), F(['oct','ff','b','gs'],'Alt 1')],
+    92:[F(['oct','a','g','f','sbb'],'Standard'), F(['oct','b','e','sc'],'Alt 1')],
+    93:[F(['oct','a','g'],'Standard'), F(['oct','f','sbb'],'Alt 1')],
+    94:[F(['oct','pd','a','g','gs'],'Standard'), F(['oct','a','f','e'],'Alt 1')],
+    95:[F(['oct','pd','a','gs'],'Standard'), F(['oct','peb'],'Alt 1')],
+    96:[F(['oct','pd','peb','sbb','sc'],'Standard'), F(['oct','b','e','sbb'],'Alt 1')],
+    97:[F(['oct','ff','b','f'],'Standard'), F(['oct','b','sbb'],'Alt 1')],
+    98:[F(['oct','ff','pd','peb','b','se'],'Standard'), F(['oct','b','sc'],'Alt 1')]
+  },
+  bari: {
+    91:[F(['oct','b','fs'],'Standard',SF), F(['oct','b','sbb','fs'],'Alt 1'), F(['oct','b','a','g','la','f','e','d','lc'],'Low A','Uses the low A key.')],
+    92:[F(['oct','b','g','f','sc'],'Standard'), F(['oct','b','f','sc'],'Alt 1')],
+    93:[F(['oct','a','g'],'Standard'), F(['oct','a','g','gs'],'Alt 1',SF)],
+    94:[F(['oct','pd','a','g','gs'],'Standard'), F(['oct','pd','a','g'],'Alt 1')],
+    95:[F(['oct','peb'],'Standard'), F(['oct','pd','peb','a','g'],'Alt 1')],
+    96:[F(['oct','pd','peb','a','g','se'],'Standard'), F(['oct','peb','a','g','se'],'Alt 1')],
+    97:[F(['oct','ff','b','f'],'Standard'), F(['oct','pd','peb','pf','g','se'],'Alt 1')],
+    98:[F(['oct','ff','b','sc','sbb'],'Standard'), F(['oct','b','sc'],'Alt 1')]
+  },
+  soprano: {
+    91:[F(['oct','b','bis','f','fs'],'Standard'), F(['oct','b','fs'],'Alt 1',SF), F(['oct','pd','peb','pf','se','fs','hg'],'High G key','Only on sopranos that have a high G key: high F♯ fingering plus the G key.')],
+    92:[F(['oct','b','g','f','sc'],'Standard'), F(['oct','b','sbb','fs'],'Alt 1')],
+    93:[F(['oct','a','g'],'Standard'), F(['oct','a','g','lbb','e','d','lc'],'Alt 1')],
+    94:[F(['oct','g','sbb','sc'],'Standard'), F(['oct','sbb','sc','fs'],'Alt 1','Tends to sit slightly sharp.')],
+    95:[F(['oct','pd','g','sbb','sc'],'Standard'), F(['oct','pd','sbb','sc'],'Alt 1')],
+    96:[F(['oct','b','f','e'],'Standard'), F(['oct','b','g','d','leb'],'Alt 1')],
+    97:[F(['oct','b','sc'],'Standard'), F(['oct','ff','b','sc'],'Alt 1')],
+    98:[F(['oct','pd','sbb','sc'],'Standard'), F(['oct','ff','b','se','sc'],'Alt 1')]
+  }
+};
+
+function fingerings(sax, m) {
+  if (m < SAX[sax].low || m > HIGH) return [];
+  if (LOW[m]) return LOW[m];
+  if (m >= 74 && m <= 85) {
+    return LOW[m - 12].map(f => F(['oct', ...f.keys], f.label,
+      m === 85 ? 'Octave key only.' : f.note));
+  }
+  if (UPPER[m]) return [...UPPER[m], ...((PALM_ALT[sax] || {})[m] || [])];
+  return ALTISSIMO[sax][m] || [];
+}
+function register(m) {
+  if (m <= 73) return {name:'Low register', short:'Low', color:'var(--low)'};
+  if (m <= 85) return {name:'Middle register', short:'Octave key', color:'var(--mid)'};
+  if (m <= 90) return {name:'Palm keys', short:'Palm keys', color:'var(--palm)'};
+  return {name:'Altissimo', short:'Altissimo', color:'var(--alt)'};
+}
+
+/* ---------- Note names ---------- */
+const SHARP = ['C','C♯','D','D♯','E','F','F♯','G','G♯','A','A♯','B'];
+const FLAT  = ['C','D♭','D','E♭','E','F','G♭','G','A♭','A','B♭','B'];
+const MIXED = ['C','C♯','D','E♭','E','F','F♯','G','G♯','A','B♭','B'];
+const SPOKEN = {'♯':' sharp','♭':' flat'};
+const LETTER = {C:0,D:1,E:2,F:3,G:4,A:5,B:6};
+function spell(m, mode) {
+  const pc = ((m % 12) + 12) % 12, oct = Math.floor(m / 12) - 1;
+  const name = (mode === 'sharp' ? SHARP : mode === 'flat' ? FLAT : MIXED)[pc];
+  return {name, oct, letter:name[0], acc:name[1] || '', step: oct * 7 + LETTER[name[0]]};
+}
+const label = (m, mode) => { const s = spell(m, mode); return s.name + s.oct; };
+const spoken = (m, mode) => { const s = spell(m, mode); return s.letter + (SPOKEN[s.acc] || '') + ' ' + s.oct; };
+
+/* ---------- State ---------- */
+const state = {view:'3d', shown:'2d', sax:'alto', spell:'sax', note:72, fing:0, labels:false};
+(function readHash(){
+  const h = new URLSearchParams(location.hash.slice(1));
+  if (SAX[h.get('sax')]) state.sax = h.get('sax');
+  const n = parseInt(h.get('note'), 10);
+  if (n >= 57 && n <= HIGH) state.note = n;
+  if (['sharp','flat'].includes(h.get('spell'))) state.spell = h.get('spell');
+  if (h.get('labels') === '1') state.labels = true;
+  if (h.get('view') === '2d') state.view = '2d';
+  if (state.note < SAX[state.sax].low) state.note = SAX[state.sax].low;
+})();
+function writeHash(){
+  history.replaceState(null, '', '#sax=' + state.sax + '&note=' + state.note + (state.spell !== 'sax' ? '&spell=' + state.spell : '') + (state.labels ? '&labels=1' : '') + (state.view === '2d' ? '&view=2d' : ''));
+}
+
+/* ---------- Stave ---------- */
+const stave = $('#stave');
+const STEP = 6, BOTTOM = 160, E4 = 4 * 7 + 2, COL = 40, X0 = 74;
+const yOf = step => BOTTOM - (step - E4) * STEP;
+function drawStave() {
+  stave.textContent = '';
+  const low = SAX[state.sax].low, n = HIGH - low + 1;
+  const W = X0 + n * COL + 16;
+  stave.setAttribute('viewBox', `0 0 ${W} 230`);
+  stave.setAttribute('width', W);
+  // register bands
+  for (let m = low; m <= HIGH; m++) {
+    const x = X0 + (m - low) * COL;
+    el('rect', {x:x + 2, y:214, width:COL - 4, height:6, rx:3, style:'fill:' + register(m).color}, stave);
+  }
+  // staff lines
+  for (let i = 0; i < 5; i++) el('line', {x1:10, x2:W - 8, y1:yOf(E4 + i * 2), y2:yOf(E4 + i * 2), stroke:'#3b2f1f', 'stroke-width':1.2}, stave);
+  el('line', {x1:10, x2:10, y1:yOf(E4 + 8), y2:yOf(E4), stroke:'#3b2f1f', 'stroke-width':1.4}, stave);
+  const clef = el('text', {x:16, y:yOf(E4) + 14, 'font-size':78, fill:'#2a2014', 'font-family':'"Segoe UI Symbol","Noto Music","Bravura","Apple Symbols",serif', 'aria-hidden':'true'}, stave);
+  clef.textContent = '𝄞';
+  for (let m = low; m <= HIGH; m++) {
+    const s = spell(m, state.spell), x = X0 + (m - low) * COL, cx = x + COL / 2 + 4, y = yOf(s.step);
+    const g = el('g', {class:'note', role:'radio', tabindex:'-1', 'data-m':m,
+      'aria-label':spoken(m, state.spell) + ', ' + register(m).name}, stave);
+    el('rect', {class:'hit', x:x + 1, y:4, width:COL - 2, height:206, rx:6}, g);
+    // ledger lines
+    for (let k = E4 - 2; k >= s.step; k -= 2) el('line', {x1:cx - 12, x2:cx + 12, y1:yOf(k), y2:yOf(k), stroke:'#3b2f1f', 'stroke-width':1.2}, g);
+    for (let k = E4 + 10; k <= s.step; k += 2) el('line', {x1:cx - 12, x2:cx + 12, y1:yOf(k), y2:yOf(k), stroke:'#3b2f1f', 'stroke-width':1.2}, g);
+    el('ellipse', {class:'head', cx, cy:y, rx:7.4, ry:5.4, transform:`rotate(-22 ${cx} ${y})`, fill:'#2a2014'}, g);
+    if (s.acc) {
+      const t = el('text', {class:'acc', x:cx - 17, y:y + 5, 'font-size':17, 'text-anchor':'middle', fill:'#2a2014', 'font-family':'"Segoe UI Symbol","Noto Music","Apple Symbols",serif'}, g);
+      t.textContent = s.acc;
+    }
+    const nm = el('text', {class:'nm', x:x + COL / 2, y:206, 'font-size':10.5, 'text-anchor':'middle', fill:'#6b5a3e', 'font-family':'IBM Plex Sans, sans-serif'}, g);
+    nm.textContent = s.name + s.oct;
+  }
+}
+stave.addEventListener('click', e => {
+  const g = e.target.closest('.note'); if (!g) return;
+  selectNote(+g.dataset.m, true);
+});
+stave.addEventListener('keydown', e => {
+  const map = {ArrowRight:1, ArrowUp:1, ArrowLeft:-1, ArrowDown:-1};
+  let m = state.note;
+  if (map[e.key]) m += map[e.key];
+  else if (e.key === 'Home') m = SAX[state.sax].low;
+  else if (e.key === 'End') m = HIGH;
+  else if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); play(); return; }
+  else return;
+  e.preventDefault();
+  m = Math.max(SAX[state.sax].low, Math.min(HIGH, m));
+  selectNote(m, true, true);
+});
+function markStave(focus, scroll, instant) {
+  let sel = null;
+  stave.querySelectorAll('.note').forEach(g => {
+    const on = +g.dataset.m === state.note;
+    g.setAttribute('aria-checked', on);
+    g.setAttribute('tabindex', on ? '0' : '-1');
+    if (on) sel = g;
+  });
+  if (!sel) return;
+  if (focus) sel.focus({preventScroll:true});
+  if (scroll) {
+    const sc = $('#staveScroll'), x = X0 + (state.note - SAX[state.sax].low) * COL;
+    const left = sc.scrollLeft, w = sc.clientWidth;
+    if (x < left + 40 || x + COL > left + w - 40) {
+      sc.scrollTo({left: x - w / 2 + COL / 2, behavior: instant || matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'});
+    }
+  }
+}
+
+/* ---------- Instrument drawing ---------- */
+const shapeG = $('#hornShape'), decoG = $('#hornDeco'), keysG = $('#hornKeys');
+const tmpPath = el('path', {d:'M0 0', fill:'none', stroke:'none'}, $('#horn'));
+// Build a tapered tube outline along a centreline path. rad(t) gives the radius at 0..1.
+function tube(d, rad, steps = 120) {
+  tmpPath.setAttribute('d', d);
+  const L = tmpPath.getTotalLength(), left = [], right = [];
+  for (let i = 0; i <= steps; i++) {
+    const t = i / steps, p = tmpPath.getPointAtLength(t * L);
+    const q = tmpPath.getPointAtLength(Math.min(L, t * L + 0.5)), q0 = tmpPath.getPointAtLength(Math.max(0, t * L - 0.5));
+    let dx = q.x - q0.x, dy = q.y - q0.y; const len = Math.hypot(dx, dy) || 1; dx /= len; dy /= len;
+    const r = rad(t);
+    left.push([p.x - dy * r, p.y + dx * r]); right.push([p.x + dy * r, p.y - dx * r]);
+  }
+  const pts = left.concat(right.reverse());
+  return {d: 'M' + pts.map(p => p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join('L') + 'Z',
+    end: tmpPath.getPointAtLength(L), endDir: (() => { const a = tmpPath.getPointAtLength(L - 2), b = tmpPath.getPointAtLength(L); const l = Math.hypot(b.x - a.x, b.y - a.y) || 1; return [(b.x - a.x) / l, (b.y - a.y) / l]; })(),
+    start: tmpPath.getPointAtLength(0), startDir: (() => { const a = tmpPath.getPointAtLength(0), b = tmpPath.getPointAtLength(2); const l = Math.hypot(b.x - a.x, b.y - a.y) || 1; return [(a.x - b.x) / l, (a.y - b.y) / l]; })()};
+}
+const lerp = (a, b, t) => a + (b - a) * t;
+const SHAPES = {
+  alto: {
+    body:'M200 168 L200 650 C200 712 310 712 310 650 L310 540',
+    bodyR: t => t < .62 ? lerp(15, 27, t / .62) : t < .93 ? lerp(27, 33, (t - .62) / .31) : lerp(33, 68, Math.pow((t - .93) / .07, 1.8)),
+    neck:'M200 172 C200 128 188 106 160 96 L120 84', neckR: t => lerp(14, 7, t)
+  },
+  tenor: {
+    body:'M200 168 L200 650 C200 718 318 718 318 650 L318 538',
+    bodyR: t => t < .6 ? lerp(17, 30, t / .6) : t < .93 ? lerp(30, 37, (t - .6) / .33) : lerp(37, 80, Math.pow((t - .93) / .07, 1.8)),
+    neck:'M200 172 C200 116 198 84 172 76 C150 70 138 84 116 100', neckR: t => lerp(15, 7.5, t)
+  },
+  bari: {
+    body:'M200 168 L200 648 C200 724 326 724 326 648 L326 548',
+    bodyR: t => t < .58 ? lerp(19, 33, t / .58) : t < .93 ? lerp(33, 41, (t - .58) / .35) : lerp(41, 90, Math.pow((t - .93) / .07, 1.8)),
+    neck:'M200 172 L200 112 C200 58 272 52 274 100 C276 146 226 152 214 118 C204 92 166 70 120 74', neckR: t => lerp(17, 8, t)
+  },
+  soprano: {
+    body:'M200 168 L200 770',
+    bodyR: t => t < .86 ? lerp(13, 24, t / .86) : lerp(24, 58, Math.pow((t - .86) / .14, 2)),
+    neck:'M200 172 L200 92', neckR: t => lerp(12, 7, t)
+  }
+};
+function drawHorn() {
+  const S = SHAPES[state.sax];
+  shapeG.textContent = ''; decoG.textContent = ''; keysG.textContent = '';
+  // shadow
+  el('ellipse', {cx:220, cy:798, rx:130, ry:10, fill:'#000', opacity:.35}, shapeG);
+  const neck = tube(S.neck, S.neckR);
+  const body = tube(S.body, S.bodyR);
+  el('path', {d:neck.d, fill:'url(#brassBody)', stroke:'#4a3410', 'stroke-width':1.5, 'stroke-linejoin':'round'}, shapeG);
+  el('path', {d:body.d, fill:'url(#brassBody)', stroke:'#4a3410', 'stroke-width':1.5, 'stroke-linejoin':'round'}, shapeG);
+  // bell opening
+  const be = body.end, bd = body.endDir, br = S.bodyR(1);
+  el('ellipse', {cx:be.x, cy:be.y, rx:br, ry:br * .28, transform:`rotate(${Math.atan2(bd[1], bd[0]) * 180 / Math.PI + 90} ${be.x} ${be.y})`, fill:'url(#bellIn)', stroke:'#4a3410', 'stroke-width':1.5}, shapeG);
+  // neck joint ring
+  el('rect', {x:182, y:164, width:36, height:10, rx:3, fill:'url(#brassKey)', stroke:'#4a3410'}, shapeG);
+  // mouthpiece along neck end direction
+  const ne = neck.end, nd = neck.endDir, ang = Math.atan2(nd[1], nd[0]) * 180 / Math.PI;
+  const mp = el('g', {transform:`translate(${ne.x} ${ne.y}) rotate(${ang})`}, shapeG);
+  el('path', {d:'M-4 -9 L40 -7 Q52 -6 54 -2 L54 3 Q50 7 40 7 L-4 9 Z', fill:'url(#mpGrad)', stroke:'#000'}, mp);
+  el('rect', {x:6, y:-10.5, width:12, height:21, rx:2, fill:'#c9ccd1', stroke:'#6b6f75'}, mp); // ligature
+  el('path', {d:'M2 7.5 L50 5.5', stroke:'#e2c98a', 'stroke-width':2.4}, mp); // reed edge
+  // decorative pad cups & rod on the far side of the body
+  const cups = state.sax === 'soprano'
+    ? [200, 230, 300, 380, 450, 520, 600, 660, 700]
+    : [200, 230, 300, 380, 450, 520, 590, 625];
+  cups.forEach((y, i) => {
+    const side = i % 2 ? 1 : -1, w = S.bodyR((y - 168) / (state.sax === 'soprano' ? 602 : 700)) + 3;
+    el('ellipse', {cx:200 + side * w, cy:y, rx:5, ry:9, fill:'url(#brassKey)', stroke:'#5a3f12', 'stroke-width':1, opacity:.9}, decoG);
+  });
+  el('line', {x1:186, y1:228, x2:186, y2:600, stroke:'#5a3f12', 'stroke-width':2, opacity:.55}, decoG);
+  el('line', {x1:214, y1:300, x2:214, y2:600, stroke:'#5a3f12', 'stroke-width':2, opacity:.55}, decoG);
+  el('path', {d:'M226 388 C252 392 256 412 256 440 L256 500 C256 516 250 524 228 528', stroke:'#8a6420', 'stroke-width':3, fill:'none', 'stroke-linecap':'round'}, decoG);
+  // thumb rest + note
+  el('path', {d:'M226 610 q10 0 10 8', stroke:'#5a3f12', 'stroke-width':3, fill:'none'}, decoG);
+  const tn = el('text', {x:138, y:316, class:'thumb-note', 'text-anchor':'middle'}, decoG); tn.textContent = 'back';
+  drawKeys();
+}
+function drawKeys() {
+  keysG.textContent = '';
+  for (const id in KEY_SHAPES) {
+    const k = KEY_SHAPES[id];
+    if (k.only && k.only !== state.sax) continue;
+    const g = el('g', {class:'key' + (k.t === 'palm' || k.t === 'side' || k.t === 'thumb' || k.t === 'pill' ? ' lever' : ''), 'data-key':id}, keysG);
+    const t = el('title', {}, g); t.textContent = KEYS[id].name + ' (' + KEYS[id].group.toLowerCase() + ')';
+    let shape, glow;
+    if (k.t === 'pearl') {
+      el('circle', {cx:k.x, cy:k.y, r:k.rr + 4, fill:'url(#brassKey)', stroke:'#5a3f12'}, g); // key cup rim
+      glow = el('circle', {class:'glow', cx:k.x, cy:k.y, r:k.rr + 5}, g);
+      shape = el('circle', {class:'k', cx:k.x, cy:k.y, r:k.rr}, g);
+    } else if (k.t === 'palm') {
+      glow = el('ellipse', {class:'glow', cx:k.x, cy:k.y, rx:9, ry:14, transform:`rotate(${k.r} ${k.x} ${k.y})`}, g);
+      shape = el('ellipse', {class:'k', cx:k.x, cy:k.y, rx:7, ry:12, transform:`rotate(${k.r} ${k.x} ${k.y})`}, g);
+    } else if (k.t === 'drop') {
+      const d = `M${k.x} ${k.y - 10} C${k.x + 9} ${k.y - 2} ${k.x + 7} ${k.y + 8} ${k.x} ${k.y + 8} C${k.x - 7} ${k.y + 8} ${k.x - 9} ${k.y - 2} ${k.x} ${k.y - 10}Z`;
+      glow = el('path', {class:'glow', d}, g);
+      shape = el('path', {class:'k', d}, g);
+    } else if (k.t === 'thumb') {
+      glow = el('circle', {class:'glow', cx:k.x, cy:k.y, r:11}, g);
+      shape = el('circle', {class:'k', cx:k.x, cy:k.y, r:9}, g);
+      el('line', {x1:k.x + 9, y1:k.y, x2:180, y2:k.y, stroke:'#5a3f12', 'stroke-width':2.5}, g);
+    } else { // pill / side
+      const w = k.w, h = k.h;
+      glow = el('rect', {class:'glow', x:k.x - w / 2 - 2, y:k.y - h / 2 - 2, width:w + 4, height:h + 4, rx:Math.min(w, h) / 2 + 2}, g);
+      shape = el('rect', {class:'k', x:k.x - w / 2, y:k.y - h / 2, width:w, height:h, rx:Math.min(w, h) / 2}, g);
+    }
+    const [anchor, dx, dy] = LABEL_POS[id];
+    const lab = el('text', {class:'key-lab', x:k.x + dx, y:k.y + dy, 'text-anchor':anchor, 'data-key':id, 'aria-hidden':'true'}, keysG);
+    lab.textContent = SHORT[id];
+  }
+}
+function lightKeys(keys) {
+  const on = new Set(keys);
+  keysG.querySelectorAll('[data-key]').forEach(n => n.classList.toggle('on', on.has(n.dataset.key)));
+  if (window.sax3d) window.sax3d.light(keys);
+}
+
+/* ---------- Panel ---------- */
+function renderPanel() {
+  const m = state.note, list = fingerings(state.sax, m);
+  if (state.fing >= list.length) state.fing = 0;
+  const f = list[state.fing] || F([], 'Standard');
+  const reg = register(m);
+  const s = spell(m, state.spell);
+  $('#noteName').innerHTML = `${s.name}<small>${s.oct}</small> <span class="sr">written</span>`;
+  $('#concert').innerHTML = `Written ${label(m, state.spell)} · sounds <b>${label(m + SAX[state.sax].trans, state.spell)}</b> concert`;
+  const badge = $('#regBadge'); badge.textContent = reg.short; badge.style.background = reg.color;
+  const tabs = $('#fingTabs'); tabs.textContent = '';
+  list.forEach((fg, i) => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.textContent = fg.label; b.setAttribute('aria-pressed', i === state.fing);
+    b.addEventListener('click', () => { state.fing = i; renderPanel(); });
+    tabs.appendChild(b);
+  });
+  $('#fingNote').textContent = f.note || (list.length > 1 ? `${list.length} fingerings for this note.` : '');
+  const dl = $('#keysList'); dl.textContent = '';
+  if (!f.keys.length) {
+    const dd = document.createElement('dd'); dd.className = 'none'; dd.style.gridColumn = '1 / -1';
+    dd.textContent = 'No keys pressed.'; dl.appendChild(dd);
+  }
+  GROUP_ORDER.forEach(gname => {
+    const ks = f.keys.filter(k => KEYS[k].group === gname);
+    if (!ks.length) return;
+    const dt = document.createElement('dt'); dt.textContent = gname;
+    const dd = document.createElement('dd'); dd.textContent = ks.map(k => KEYS[k].name).join(', ');
+    dl.append(dt, dd);
+  });
+  lightKeys(f.keys);
+}
+function renderInstrument() {
+  $('#hornName').textContent = SAX[state.sax].name;
+  $('#hornTrans').textContent = SAX[state.sax].transText;
+  document.querySelectorAll('#saxSeg button').forEach(b => b.setAttribute('aria-pressed', b.dataset.sax === state.sax));
+  drawHorn();
+  if (window.sax3d) window.sax3d.build(state.sax);
+}
+function selectNote(m, fromUser, focus) {
+  state.note = m; state.fing = 0;
+  markStave(focus, true);
+  renderPanel();
+  writeHash();
+  if (fromUser && $('#autoPlay').checked) play();
+}
+
+/* ---------- Controls ---------- */
+$('#saxSeg').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  state.sax = b.dataset.sax;
+  if (state.note < SAX[state.sax].low) state.note = SAX[state.sax].low;
+  renderInstrument(); drawStave(); markStave(false, true, true); renderPanel(); writeHash();
+});
+$('#spellSeg').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  state.spell = b.dataset.spell;
+  document.querySelectorAll('#spellSeg button').forEach(x => x.setAttribute('aria-pressed', x === b));
+  drawStave(); markStave(false, false); renderPanel(); writeHash();
+});
+$('#labelSeg').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  state.labels = b.dataset.labels === 'on';
+  document.querySelectorAll('#labelSeg button').forEach(x => x.setAttribute('aria-pressed', x === b));
+  $('#horn').classList.toggle('show-labels', state.labels);
+  if (window.sax3d) window.sax3d.labels(state.labels);
+  writeHash();
+});
+$('#viewSeg').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b || b.disabled) return;
+  state.view = b.dataset.view; setView(state.view); writeHash();
+});
+$('#camBtns').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (b && window.sax3d) window.sax3d.camera(b.dataset.cam);
+});
+function setView(v) {
+  if (v === '3d' && !window.sax3d) v = '2d';
+  state.shown = v;
+  $('#stage3d').hidden = v !== '3d';
+  $('#horn').hidden = v === '3d';
+  $('#camBtns').hidden = v !== '3d';
+  document.querySelectorAll('#viewSeg button').forEach(x => x.setAttribute('aria-pressed', x.dataset.view === v));
+  if (v === '3d') window.sax3d.resize();
+}
+$('#playBtn').addEventListener('click', play);
+
+/* ---------- Sound (concert pitch) ---------- */
+let ctx;
+function play() {
+  try { ctx = ctx || new (window.AudioContext || window.webkitAudioContext)(); } catch (err) { return; }
+  if (ctx.state === 'suspended') ctx.resume();
+  const freq = 440 * Math.pow(2, (state.note + SAX[state.sax].trans - 69) / 12);
+  const t = ctx.currentTime, dur = 1.3;
+  const out = ctx.createGain(); out.gain.setValueAtTime(0, t);
+  out.gain.linearRampToValueAtTime(.22, t + .06); out.gain.setValueAtTime(.2, t + dur - .25); out.gain.linearRampToValueAtTime(0, t + dur);
+  const filt = ctx.createBiquadFilter(); filt.type = 'lowpass'; filt.Q.value = 2.5;
+  filt.frequency.setValueAtTime(Math.min(9000, freq * 2), t); filt.frequency.linearRampToValueAtTime(Math.min(10000, freq * 5), t + .12);
+  const vib = ctx.createOscillator(), vibG = ctx.createGain(); vib.frequency.value = 5.2;
+  vibG.gain.setValueAtTime(0, t); vibG.gain.linearRampToValueAtTime(freq * .006, t + .5);
+  vib.connect(vibG);
+  [['sawtooth', 0, .6], ['square', 4, .25]].forEach(([type, det, g]) => {
+    const o = ctx.createOscillator(), og = ctx.createGain();
+    o.type = type; o.frequency.value = freq; o.detune.value = det; og.gain.value = g;
+    vibG.connect(o.frequency); o.connect(og).connect(filt);
+    o.start(t); o.stop(t + dur + .05);
+  });
+  filt.connect(out).connect(ctx.destination);
+  vib.start(t); vib.stop(t + dur + .05);
+}
+
+/* ---------- Init ---------- */
+document.querySelectorAll('#spellSeg button').forEach(x => x.setAttribute('aria-pressed', x.dataset.spell === state.spell));
+document.querySelectorAll('#labelSeg button').forEach(x => x.setAttribute('aria-pressed', (x.dataset.labels === 'on') === state.labels));
+$('#horn').classList.toggle('show-labels', state.labels);
+renderInstrument(); drawStave(); markStave(false, true, true); renderPanel();
+
+window.saxApp = {
+  state, KEYS, SHORT, SHAPES,
+  sample(d, n) {
+    tmpPath.setAttribute('d', d);
+    const L = tmpPath.getTotalLength(), pts = [];
+    for (let i = 0; i <= n; i++) { const p = tmpPath.getPointAtLength(L * i / n); pts.push([p.x, p.y]); }
+    return {pts, L};
+  },
+  currentKeys() { const list = fingerings(state.sax, state.note); return (list[state.fing] || {keys:[]}).keys; },
+  ready3d(api) {
+    window.sax3d = api;
+    api.build(state.sax); api.labels(state.labels); api.light(this.currentKeys());
+    $('#viewSeg [data-view="3d"]').disabled = false;
+    setView(state.view);
+  },
+  fail3d() {
+    const b = $('#viewSeg [data-view="3d"]'); b.disabled = true; b.title = '3D view is not available in this browser';
+    setView('2d');
+  }
+};
+})();
+</script>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"}}</script>
+<script type="module">
+const app = window.saxApp;
+let THREE, OrbitControls, RoomEnvironment, renderer;
+try {
+  THREE = await import('three');
+  ({OrbitControls} = await import('three/addons/controls/OrbitControls.js'));
+  ({RoomEnvironment} = await import('three/addons/environments/RoomEnvironment.js'));
+  renderer = new THREE.WebGLRenderer({canvas: document.getElementById('c3d'), antialias: true, alpha: true});
+} catch (err) {
+  app.fail3d();
+  throw err;
+}
+const canvas = renderer.domElement, stage = document.getElementById('stage3d');
+const labelsEl = document.getElementById('labels3d'), tip = document.getElementById('tip3d');
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
+const S = 100, OY = 420;                       // 2D diagram px -> 3D units
+const P = (x, y, z = 0) => V((x - 200) / S, -(y - OY) / S, z);
+const lerp = (a, b, t) => a + (b - a) * t;
+const smooth = (a, b, t) => { const x = Math.min(1, Math.max(0, (t - a) / (b - a))); return x * x * (3 - 2 * x); };
+
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.05;
+const scene = new THREE.Scene();
+const pmrem = new THREE.PMREMGenerator(renderer);
+scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+const camera = new THREE.PerspectiveCamera(30, 4 / 7, 0.1, 100);
+const controls = new OrbitControls(camera, canvas);
+controls.enableDamping = !reduce;
+controls.dampingFactor = 0.08;
+controls.screenSpacePanning = true;
+controls.minDistance = 1.5;
+controls.maxDistance = 30;
+const sun = new THREE.DirectionalLight(0xfff1d6, 1.5); sun.position.set(4, 6, 8); scene.add(sun);
+const back = new THREE.DirectionalLight(0xffc88a, 0.8); back.position.set(-6, 2, -5); scene.add(back);
+scene.add(new THREE.HemisphereLight(0xfff4e0, 0x2a1d10, 0.35));
+
+const shadowTex = (() => {
+  const c = document.createElement('canvas'); c.width = c.height = 128;
+  const g = c.getContext('2d'), grd = g.createRadialGradient(64, 64, 0, 64, 64, 64);
+  grd.addColorStop(0, 'rgba(0,0,0,.55)'); grd.addColorStop(1, 'rgba(0,0,0,0)');
+  g.fillStyle = grd; g.fillRect(0, 0, 128, 128);
+  return new THREE.CanvasTexture(c);
+})();
+const M = {
+  brass: new THREE.MeshStandardMaterial({color: 0xd9aa4c, metalness: 1, roughness: 0.26, side: THREE.DoubleSide}),
+  keyBrass: new THREE.MeshStandardMaterial({color: 0xe6bf66, metalness: 1, roughness: 0.2}),
+  rod: new THREE.MeshStandardMaterial({color: 0xb48934, metalness: 1, roughness: 0.35}),
+  pearl: new THREE.MeshStandardMaterial({color: 0xf4ecdc, roughness: 0.18, metalness: 0}),
+  on: new THREE.MeshStandardMaterial({color: 0xff4a24, emissive: 0xc8260a, emissiveIntensity: 0.45, roughness: 0.4}),
+  black: new THREE.MeshStandardMaterial({color: 0x141414, roughness: 0.3, metalness: 0.1, side: THREE.DoubleSide}),
+  silver: new THREE.MeshStandardMaterial({color: 0xd5d9de, metalness: 1, roughness: 0.2}),
+  band: new THREE.MeshStandardMaterial({color: 0xd5d9de, metalness: 1, roughness: 0.2, side: THREE.DoubleSide}),
+  reed: new THREE.MeshStandardMaterial({color: 0xe6cf8f, roughness: 0.7}),
+  shadow: new THREE.MeshBasicMaterial({map: shadowTex, transparent: true, depthWrite: false})
+};
+
+// Tapered tube along a list of points; rFn(t) gives the radius for t in 0..1.
+function taper(pts, rFn, mat, radial = 36) {
+  const n = pts.length, pos = [], uv = [], idx = [], lens = [0];
+  for (let i = 1; i < n; i++) lens.push(lens[i - 1] + pts[i].distanceTo(pts[i - 1]));
+  const L = lens[n - 1] || 1, ref = V(0, 0, 1), T = V(), B = V(), N = V(), v = V();
+  for (let i = 0; i < n; i++) {
+    T.subVectors(pts[Math.min(n - 1, i + 1)], pts[Math.max(0, i - 1)]).normalize();
+    B.crossVectors(T, ref); if (B.lengthSq() < 1e-6) B.set(1, 0, 0); B.normalize();
+    N.crossVectors(B, T).normalize();
+    const r = rFn(lens[i] / L);
+    for (let j = 0; j <= radial; j++) {
+      const a = j / radial * Math.PI * 2;
+      v.copy(pts[i]).addScaledVector(N, Math.cos(a) * r).addScaledVector(B, Math.sin(a) * r);
+      pos.push(v.x, v.y, v.z); uv.push(j / radial, lens[i] / L);
+    }
+  }
+  for (let i = 0; i < n - 1; i++) for (let j = 0; j < radial; j++) {
+    const a = i * (radial + 1) + j, b = a + radial + 1;
+    idx.push(a, b, a + 1, b, b + 1, a + 1);
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  geo.setIndex(idx); geo.computeVertexNormals();
+  return new THREE.Mesh(geo, mat);
+}
+function orient(obj, from, dir) { obj.quaternion.setFromUnitVectors(from, dir.clone().normalize()); return obj; }
+
+// Where each key sits round the body: th = angle from the front (+ is the player's right).
+const K3 = {
+  oct: {k: 'thumb', th: -2.7, y: 334}, la: {k: 'thumb', th: -2.7, y: 380, only: 'bari'},
+  pd: {k: 'lever', th: -1.15, y: 236, w: .11, h: .24}, peb: {k: 'lever', th: -1.3, y: 262, w: .11, h: .24}, pf: {k: 'lever', th: -1.42, y: 290, w: .11, h: .24},
+  ff: {k: 'pearl', th: .42, y: 290, r: .06},
+  b: {k: 'pearl', th: 0, y: 318, r: .12}, bis: {k: 'pearl', th: 0, y: 342, r: .05}, a: {k: 'pearl', th: 0, y: 366, r: .12}, g: {k: 'pearl', th: 0, y: 404, r: .12},
+  gs: {k: 'lever', th: -1.0, y: 428, w: .24, h: .11}, lcs: {k: 'lever', th: -1.02, y: 449, w: .24, h: .12},
+  lb: {k: 'lever', th: -1.3, y: 471, w: .12, h: .13}, lbb: {k: 'lever', th: -.8, y: 471, w: .12, h: .13},
+  hg: {k: 'lever', th: 1.3, y: 398, w: .09, h: .17, only: 'soprano'},
+  fs: {k: 'lever', th: 1.3, y: 424, w: .1, h: .22}, se: {k: 'lever', th: 1.32, y: 454, w: .1, h: .22},
+  sc: {k: 'lever', th: 1.34, y: 481, w: .1, h: .22}, sbb: {k: 'lever', th: 1.36, y: 508, w: .1, h: .22},
+  f: {k: 'pearl', th: 0, y: 488, r: .12}, e: {k: 'pearl', th: 0, y: 530, r: .12}, d: {k: 'pearl', th: 0, y: 574, r: .12},
+  tfs: {k: 'lever', th: .72, y: 552, w: .08, h: .16},
+  leb: {k: 'lever', th: .8, y: 612, w: .2, h: .12}, lc: {k: 'lever', th: .85, y: 637, w: .25, h: .17}
+};
+
+const horn = new THREE.Group(); scene.add(horn);
+let keyObjs = {}, hitList = [], showLabels = false, dirty = true, tween = null, fit = null, lit = new Set();
+
+function clear() {
+  horn.traverse(o => { if (o.geometry) o.geometry.dispose(); });
+  horn.clear(); labelsEl.textContent = ''; keyObjs = {}; hitList = [];
+}
+function build(sax) {
+  clear();
+  const sh = app.SHAPES[sax];
+  const body = app.sample(sh.body, 240);
+  const bodyPts = body.pts.map(([x, y]) => P(x, y));
+  horn.add(taper(bodyPts, t => sh.bodyR(t) / S, M.brass, 56));
+  const bEnd = bodyPts.at(-1), bDir = bEnd.clone().sub(bodyPts.at(-3)).normalize();
+  const rim = new THREE.Mesh(new THREE.TorusGeometry(sh.bodyR(1) / S, .025, 12, 72), M.brass);
+  rim.position.copy(bEnd); orient(rim, V(0, 0, 1), bDir); horn.add(rim);
+  // neck (the baritone's loop steps forward so it clears itself)
+  const neck = app.sample(sh.neck, 160);
+  const zf = sax === 'bari' ? t => .42 * smooth(.5, .72, t) : () => 0;
+  const neckPts = neck.pts.map(([x, y], i, a) => P(x, y, zf(i / (a.length - 1))));
+  horn.add(taper(neckPts, t => sh.neckR(t) / S, M.brass, 36));
+  const joint = new THREE.Mesh(new THREE.CylinderGeometry(sh.bodyR(0) / S + .025, sh.bodyR(0) / S + .025, .1, 36), M.keyBrass);
+  joint.position.copy(P(200, 170)); horn.add(joint);
+  // mouthpiece, ligature and reed
+  // The reed sits on the mouthpiece's flat table, on the side that rests on the player's lower lip:
+  // underneath on the curved saxes, and facing the player (the thumb-key side) on the straight soprano.
+  const ne = neckPts.at(-1), nd = ne.clone().sub(neckPts.at(-4)).normalize();
+  const pref = sax === 'soprano' ? V(0, 0, -1) : V(0, -1, 0);
+  const down = pref.clone().addScaledVector(nd, -pref.dot(nd)).normalize();   // table normal, square to the mouthpiece
+  const MP0 = -.04, MPL = .58, R0 = .086;                                      // shank start, length, shank radius
+  // Height drops into the beak towards the tip; width stays nearly full, as on a real mouthpiece.
+  const mpH = t => t < .72 ? lerp(R0, .076, t / .72) : lerp(.076, .02, Math.pow((t - .72) / .28, .8));
+  const mpW = t => t < .72 ? lerp(R0, .078, t / .72) : lerp(.078, .066, (t - .72) / .28);
+  const across = V().crossVectors(down, nd).normalize();
+  {
+    const RAD = 32, ROWS = 36, pos = [], idx = [], c = V(), v = V();
+    for (let k = 0; k <= ROWS; k++) {
+      const t = k / ROWS, h = mpH(t), w = mpW(t);
+      // keep the underside (the table) on one straight line: lift the centre as the beak gets thinner
+      c.copy(ne).addScaledVector(nd, MP0 + t * MPL).addScaledVector(down, R0 - h);
+      for (let j = 0; j <= RAD; j++) {
+        const a = j / RAD * Math.PI * 2, sd = Math.sin(a);
+        // flatten the table side so the reed has a flat face to sit on
+        v.copy(c).addScaledVector(across, Math.cos(a) * w).addScaledVector(down, (sd > 0 ? Math.min(sd * 1.25, 1) : sd) * h);
+        pos.push(v.x, v.y, v.z);
+      }
+    }
+    for (let k = 0; k < ROWS; k++) for (let j = 0; j < RAD; j++) {
+      const a = k * (RAD + 1) + j, b = a + RAD + 1;
+      idx.push(a, a + 1, b, b, a + 1, b + 1);
+    }
+    // close the tip
+    const tipC = pos.length / 3; c.copy(ne).addScaledVector(nd, MP0 + MPL).addScaledVector(down, R0 - mpH(1));
+    pos.push(c.x, c.y, c.z);
+    for (let j = 0; j < RAD; j++) { const a = ROWS * (RAD + 1) + j; idx.push(a, a + 1, tipC); }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals();
+    horn.add(new THREE.Mesh(g, M.black));
+  }
+  // a local frame for the reed: x across it, y outwards from the table (so -y is the flat side), z towards the tip
+  const frame = new THREE.Matrix4().makeBasis(across, down, nd);
+  const tipS = MP0 + MPL - .006, reedL = .44, reedT = .016;
+  const reedGeo = new THREE.BoxGeometry(.118, reedT, reedL, 1, 1, 8);
+  const rp = reedGeo.attributes.position;
+  for (let i = 0; i < rp.count; i++) {   // vamp thins towards the tip; the flat side stays on the table
+    const along = (rp.getZ(i) + reedL / 2) / reedL;
+    if (rp.getY(i) > 0) rp.setY(i, -reedT / 2 + reedT * lerp(1, .18, Math.max(0, (along - .35) / .65)));
+  }
+  reedGeo.computeVertexNormals();
+  const reed = new THREE.Mesh(reedGeo, M.reed);
+  reed.quaternion.setFromRotationMatrix(frame);
+  reed.position.copy(ne).addScaledVector(nd, tipS - reedL / 2).addScaledVector(down, R0 + reedT / 2);
+  horn.add(reed);
+  // ligature clamps the butt of the reed, near the shank
+  // shaped like a real ligature: round over the mouthpiece, flat across the reed
+  const ligS = tipS - reedL + .13, ligT = (ligS - MP0) / MPL;
+  const lig = new THREE.Object3D(); lig.position.copy(ne).addScaledVector(nd, ligS); horn.add(lig);
+  {
+    const RAD = 40, pos = [], idx = [], v = V(), h = mpH(ligT);
+    const c = ne.clone().addScaledVector(nd, ligS).addScaledVector(down, R0 - h);
+    const W = mpW(ligT) + .014, top = h + .012, bot = (R0 + reedT + .007) - (R0 - h);
+    for (const e of [-.055, .055]) for (let j = 0; j <= RAD; j++) {
+      const a = j / RAD * Math.PI * 2, sd = Math.sin(a);
+      v.copy(c).addScaledVector(nd, e).addScaledVector(across, Math.cos(a) * W)
+        .addScaledVector(down, sd > 0 ? Math.min(sd * 1.6, 1) * bot : sd * top);
+      pos.push(v.x, v.y, v.z);
+    }
+    for (let j = 0; j < RAD; j++) idx.push(j, j + 1, j + RAD + 1, j + RAD + 1, j + 1, j + RAD + 2);
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals();
+    horn.add(new THREE.Mesh(g, M.band));
+  }
+  for (const off of [-.035, .035]) {   // the two tightening screws, on the side away from the reed
+    const screw = new THREE.Mesh(new THREE.CylinderGeometry(.012, .012, .045, 10), M.silver);
+    screw.position.copy(lig.position).addScaledVector(nd, off).addScaledVector(down, -.105);
+    orient(screw, V(0, 1, 0), down); horn.add(screw);
+  }
+
+  // keys
+  const rAt = y2 => sh.bodyR(Math.max(0, (y2 - 168) / body.L)) / S;
+  for (const id in K3) {
+    const k = K3[id];
+    if (k.only && k.only !== sax) continue;
+    const n = V(Math.sin(k.th), 0, Math.cos(k.th)), base = P(200, k.y).addScaledVector(n, rAt(k.y));
+    const g = new THREE.Group(); g.position.copy(base); g.lookAt(base.clone().add(n)); horn.add(g);
+    let mesh, baseMat, out;
+    if (k.k === 'pearl' || k.k === 'thumb') {
+      const r = k.k === 'thumb' ? .075 : k.r;
+      const cup = new THREE.Mesh(new THREE.CylinderGeometry(r + .03, r + .035, .06, 32), M.keyBrass);
+      cup.rotation.x = Math.PI / 2; cup.position.z = .04; g.add(cup);
+      baseMat = k.k === 'thumb' ? M.keyBrass : M.pearl;
+      mesh = new THREE.Mesh(new THREE.SphereGeometry(r, 32, 16), baseMat);
+      mesh.scale.z = .35; mesh.position.z = .075; g.add(mesh); out = .14;
+    } else {
+      const rad = Math.min(k.w, k.h) / 2, len = Math.abs(k.w - k.h);
+      mesh = new THREE.Mesh(new THREE.CapsuleGeometry(rad, len, 6, 16), M.keyBrass);
+      if (k.w > k.h) mesh.rotation.z = Math.PI / 2;
+      mesh.scale.z = .42; mesh.position.z = .085; g.add(mesh); baseMat = M.keyBrass; out = .16;
+      const post = new THREE.Mesh(new THREE.CylinderGeometry(.014, .014, .08, 8), M.rod);
+      post.rotation.x = Math.PI / 2; post.position.z = .04; g.add(post);
+    }
+    mesh.userData.id = id; hitList.push(mesh);
+    const lab = document.createElement('span'); lab.textContent = app.SHORT[id]; labelsEl.appendChild(lab);
+    // label sits beside the key, away from the body, so the key colour stays visible
+    const side = Math.abs(n.x) > .5 ? Math.sign(n.x) : (k.th < 0 ? -1 : 1);
+    const labPt = base.clone().addScaledVector(n, out).add(V(side * (.2 + (k.k === 'thumb' ? .075 : k.r || Math.max(k.w, k.h) / 2)), 0, 0));
+    keyObjs[id] = {mesh, baseMat, n, anchor: base.clone().addScaledVector(n, out), labPt, lab};
+  }
+  // rods and closed pad cups for detail
+  const rodYs = [[228, 600, -.55], [300, 600, .55]];
+  rodYs.forEach(([y0, y1, th]) => {
+    const n = V(Math.sin(th), 0, Math.cos(th)), pts = [];
+    for (let y = y0; y <= y1; y += 8) pts.push(P(200, y).addScaledVector(n, rAt(y) + .03));
+    horn.add(taper(pts, () => .012, M.rod, 8));
+  });
+  const cupYs = sax === 'soprano' ? [210, 300, 380, 450, 520, 600, 680, 730] : [210, 300, 380, 450, 520, 590];
+  cupYs.forEach((y, i) => {
+    const th = i % 2 ? 1.95 : -1.95, n = V(Math.sin(th), 0, Math.cos(th));
+    const c = new THREE.Mesh(new THREE.CylinderGeometry(.085, .085, .05, 28), M.keyBrass);
+    c.position.copy(P(200, y)).addScaledVector(n, rAt(y) + .02); orient(c, V(0, 1, 0), n); horn.add(c);
+  });
+  const rest = new THREE.Mesh(new THREE.TorusGeometry(.06, .016, 8, 20, Math.PI), M.rod);
+  rest.position.copy(P(200, 600)).addScaledVector(V(0, 0, -1), rAt(600) + .03); rest.rotation.y = Math.PI / 2; horn.add(rest);
+
+  // soft floor shadow
+  const box = new THREE.Box3().setFromObject(horn), size = box.getSize(V()), ctr = box.getCenter(V());
+  const sh2 = new THREE.Mesh(new THREE.PlaneGeometry(size.x * 1.6 + 1, 1.6), M.shadow);
+  sh2.rotation.x = -Math.PI / 2; sh2.position.set(ctr.x, box.min.y - .02, 0); horn.add(sh2);
+
+  // keep the current viewing angle, refit the distance
+  const dir = fit ? camera.position.clone().sub(controls.target).normalize() : VIEWS.reset.clone().normalize();
+  fit = {ctr, size};
+  placeCamera(dir, distFor(), ctr, true);
+  applyLight(); applyLabels();
+}
+const VIEWS = {reset: V(-.3, .1, 1), front: V(0, 0, 1), side: V(-1, .05, .12), back: V(-.3, .06, -1)};
+function distFor() {
+  const f = THREE.MathUtils.degToRad(camera.fov / 2), a = camera.aspect || .57;
+  return Math.max(fit.size.y / 2 / Math.tan(f), fit.size.x / 2 / (Math.tan(f) * a)) * 1.08 + fit.size.z / 2;
+}
+function placeCamera(dir, dist, target, instant) {
+  const to = target.clone().addScaledVector(dir.clone().normalize(), dist);
+  if (instant || reduce) {
+    camera.position.copy(to); controls.target.copy(target); controls.update(); dirty = true; tween = null; return;
+  }
+  tween = {t0: performance.now(), p0: camera.position.clone(), q0: controls.target.clone(), p1: to, q1: target.clone(),
+    d0: camera.position.distanceTo(controls.target), d1: dist};
+}
+function stepTween(now) {
+  const k = Math.min(1, (now - tween.t0) / 550), e = k < .5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
+  const tgt = tween.q0.clone().lerp(tween.q1, e);
+  const d0 = tween.p0.clone().sub(tween.q0).normalize(), d1 = tween.p1.clone().sub(tween.q1).normalize();
+  const dir = d0.lerp(d1, e); if (dir.lengthSq() < 1e-4) dir.set(-1, 0, 0); dir.normalize();
+  camera.position.copy(tgt).addScaledVector(dir, lerp(tween.d0, tween.d1, e));
+  controls.target.copy(tgt); dirty = true;
+  if (k >= 1) tween = null;
+}
+function cameraPreset(name, dir) { if (fit) placeCamera(dir || VIEWS[name] || VIEWS.reset, distFor(), fit.ctr, false); }
+
+function applyLight() {
+  const names = [];
+  for (const id in keyObjs) {
+    const o = keyObjs[id], on = lit.has(id);
+    o.mesh.material = on ? M.on : o.baseMat; o.lab.classList.toggle('on', on);
+    if (on) names.push(app.KEYS[id].name);
+  }
+  canvas.setAttribute('aria-label', `3D ${app.state.sax === 'bari' ? 'baritone' : app.state.sax} saxophone. ` +
+    (names.length ? 'Keys pressed: ' + names.join(', ') + '.' : 'No keys pressed.'));
+  dirty = true;
+}
+const farNote = document.getElementById('farNote');
+function updateFar() {
+  const toCam = V(), hidden = [];
+  for (const id of lit) {
+    const o = keyObjs[id]; if (!o) continue;
+    toCam.subVectors(camera.position, o.anchor);
+    if (o.n.dot(toCam.normalize()) < -.3) hidden.push(app.KEYS[id].name);
+  }
+  const txt = !hidden.length ? '' : hidden.length <= 2 ? 'Also pressed, on the far side: ' + hidden.join(' and ')
+    : hidden.length + ' pressed keys are on the far side';
+  if (farNote.dataset.txt !== txt) {
+    farNote.dataset.txt = txt; farNote.hidden = !txt;
+    farNote.querySelector('span').textContent = txt;
+  }
+}
+farNote.querySelector('button').addEventListener('click', () => {
+  const d = camera.position.clone().sub(controls.target); d.y = 0;
+  cameraPreset(null, V(-d.x, .08 * d.length(), -d.z));
+});
+function applyLabels() { labelsEl.hidden = !showLabels; dirty = true; }
+function placeLabels() {
+  const w = canvas.clientWidth, h = canvas.clientHeight, p = V(), toCam = V();
+  for (const id in keyObjs) {
+    const o = keyObjs[id];
+    toCam.subVectors(camera.position, o.anchor);
+    p.copy(o.labPt).project(camera);
+    const vis = o.n.dot(toCam.normalize()) > -.3 && p.z < 1;
+    o.lab.style.display = vis ? '' : 'none';
+    if (vis) o.lab.style.transform = `translate(${((p.x + 1) / 2 * w).toFixed(1)}px,${((1 - p.y) / 2 * h).toFixed(1)}px) translate(-50%,-50%)`;
+  }
+}
+
+// hover names
+const ray = new THREE.Raycaster(), ptr = new THREE.Vector2();
+canvas.addEventListener('pointermove', e => {
+  if (e.buttons) { tip.hidden = true; return; }
+  const r = canvas.getBoundingClientRect();
+  ptr.set((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1);
+  ray.setFromCamera(ptr, camera);
+  const hit = ray.intersectObjects(hitList, false)[0];
+  if (!hit) { tip.hidden = true; canvas.style.cursor = ''; return; }
+  const id = hit.object.userData.id;
+  tip.textContent = app.KEYS[id].name + (lit.has(id) ? ' · pressed' : '');
+  tip.style.left = (e.clientX - r.left) + 'px'; tip.style.top = (e.clientY - r.top) + 'px';
+  tip.hidden = false; canvas.style.cursor = 'help';
+});
+canvas.addEventListener('pointerleave', () => { tip.hidden = true; });
+
+function resize() {
+  const w = stage.clientWidth, h = stage.clientHeight;
+  if (!w || !h) return;
+  renderer.setSize(w, h, false);
+  camera.aspect = w / h; camera.updateProjectionMatrix(); dirty = true;
+}
+new ResizeObserver(resize).observe(stage);
+controls.addEventListener('change', () => { dirty = true; });
+renderer.setAnimationLoop(now => {
+  if (stage.hidden) return;
+  if (tween) stepTween(now);
+  const moved = controls.update();
+  if (moved || dirty) {
+    renderer.render(scene, camera);
+    if (showLabels) placeLabels();
+    updateFar();
+    dirty = false;
+  }
+});
+
+app.ready3d({
+  build,
+  light(keys) { lit = new Set(keys); applyLight(); },
+  labels(on) { showLabels = on; applyLabels(); },
+  camera: cameraPreset,
+  resize() { resize(); if (fit) placeCamera(camera.position.clone().sub(controls.target), distFor(), controls.target.clone(), true); }
+});
+</script>
+<!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "1360dffe57804f1eba78f4a3256f47e8"}'></script><!-- End Cloudflare Web Analytics -->
+</body>
+</html>

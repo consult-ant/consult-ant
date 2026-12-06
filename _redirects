@@ -1,2 +1,3 @@
 /apps /educational/ 301
 /apps/* /educational/:splat 301
+/visuals/carol_of_the_bells/* /music/carol_of_the_bells/:splat 301

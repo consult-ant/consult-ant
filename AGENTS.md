@@ -12,7 +12,7 @@
 
 Before building a new sub page (app, game, Looker detail or visualisation), ask the user clarifying questions and wait for answers. Do not invent credits or content. At minimum confirm:
 
-- **Section**: which section it belongs to (`educational/`, `games/`, `looker/`, `visuals/`), its folder and file name, and its title.
+- **Section**: which section it belongs to (`educational/`, `games/`, `looker/`, `music/`, `visuals/`), its folder and file name, and its title.
 - **Info button ("i")**: whether the page gets one and, if so, exactly what the "How this page was built" dialog lists. For example: Idea, Visual Design and Build, Data source, Images/assets, and who or what produced each.
 - **Theme**: the colors for the Back button (`--site-back-bg`, `--site-back-fg`) and the info button and dialog (`--site-info-bg`, `--site-info-fg`, `--site-info-panel`, `--site-info-edge`), or whether to take them from the page's own palette.
 - **Section index card**: the card text and the thumbnail image to add to the section's `index.html`.
