@@ -24,7 +24,7 @@ Prefer one primary action per group. Do not make every link look like a button.
 
 ## Back button
 
-Every sub page (apps, games, Looker details and visualisations) uses the shared floating Back button instead of its own back link. Load `back-button.css` and `back-button.js` from the site root in the page head, then add:
+Every sub page (educational apps, games, Looker details and visualisations) uses the shared floating Back button instead of its own back link. Load `back-button.css` and `back-button.js` from the site root in the page head, then add:
 
 ```html
 <a class="site-back" href="../" aria-label="Back"><span class="site-back__icon" aria-hidden="true">&larr;</span><span class="site-back__label" aria-hidden="true">Back</span></a>
