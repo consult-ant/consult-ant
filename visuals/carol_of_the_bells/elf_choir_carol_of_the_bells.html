@@ -7,6 +7,8 @@
   <meta name="description" content="An animated elf choir sings Leontovych's Shchedryk, the carol behind Carol of the Bells, with a colour-coded sing-along score.">
   <link rel="stylesheet" href="../../back-button.css">
   <script src="../../back-button.js" defer></script>
+  <link rel="stylesheet" href="../../info-button.css">
+  <script src="../../info-button.js" defer></script>
   <style>
     :root {
       --night: #0a1330;
@@ -240,6 +242,16 @@
 </head>
 <body>
   <a class="site-back" href="../" aria-label="Back" style="--site-back-bg:#0d1b38;--site-back-fg:#ffd98a"><span class="site-back__icon" aria-hidden="true">&larr;</span><span class="site-back__label" aria-hidden="true">Back</span></a>
+  <button type="button" class="site-info" aria-label="How this page was built" aria-haspopup="dialog" aria-controls="site-info-dialog" aria-expanded="false" style="--site-info-bg:#0d1b38;--site-info-fg:#ffd98a"><span aria-hidden="true">i</span></button>
+  <dialog id="site-info-dialog" class="site-info-dialog" aria-labelledby="site-info-title" style="--site-info-panel:linear-gradient(180deg,#1d2d5c,#0d1b38 55%,#0a1330);--site-info-fg:#f3ecdf;--site-info-edge:#ffd98a">
+    <h2 id="site-info-title">How this page was built</h2>
+    <dl>
+      <dt>Idea</dt><dd>Ant</dd>
+      <dt>Design and Build</dt><dd>Claude</dd>
+      <dt>Music</dt><dd>Mykola Leontovych, public domain</dd>
+    </dl>
+    <form method="dialog"><button type="submit" class="site-info-close">Close</button></form>
+  </dialog>
 
   <main>
     <header class="intro">
