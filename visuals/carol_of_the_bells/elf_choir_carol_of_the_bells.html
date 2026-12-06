@@ -1,0 +1,1317 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Elf Choir: Carol of the Bells</title>
+  <meta name="description" content="An animated elf choir sings Leontovych's Shchedryk, the carol behind Carol of the Bells, with a colour-coded sing-along score.">
+  <link rel="stylesheet" href="../../back-button.css">
+  <script src="../../back-button.js" defer></script>
+  <style>
+    :root {
+      --night: #0a1330;
+      --panel: #111d40;
+      --edge: rgba(255, 255, 255, .12);
+      --ink: #f3ecdf;
+      --muted: #b9b2a6;
+      --gold: #ffd98a;
+      --focus: #8fd3ff;
+      --sop: #ff6b6b;
+      --alt: #ffc94a;
+      --ten: #5ec8ff;
+      --bas: #b18cff;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: radial-gradient(1200px 600px at 50% -10%, #1d2d5c, transparent 60%), var(--night);
+      color: var(--ink);
+      font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+    }
+    main { max-width: 1120px; margin: 0 auto; padding: 64px 20px 48px; }
+
+    .intro { text-align: center; margin-bottom: 22px; }
+    .eyebrow { margin: 0; color: var(--gold); font-size: .8rem; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; }
+    h1 { margin: .2em 0 .3em; font: 700 clamp(1.8rem, 4.4vw, 2.8rem)/1.15 Georgia, "Times New Roman", serif; }
+    h1 span { color: var(--gold); }
+    .lede { max-width: 680px; margin: 0 auto; color: var(--muted); }
+
+    /* Stage */
+    .stage {
+      position: relative;
+      overflow: hidden;
+      border: 1px solid var(--edge);
+      border-radius: 20px;
+      background: #0b1633;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, .35);
+    }
+    .stage svg { display: block; width: 100%; height: auto; }
+    .snow { position: absolute; inset: 0; pointer-events: none; }
+    .snow i {
+      position: absolute;
+      top: -8px;
+      border-radius: 50%;
+      background: #fff;
+      animation: fall linear infinite;
+    }
+    @keyframes fall { to { transform: translate(var(--drift), 540px); } }
+    .star { animation: twinkle 3s ease-in-out infinite alternate; }
+    @keyframes twinkle { from { opacity: .25; } to { opacity: .9; } }
+    .float-note {
+      font: 700 20px Georgia, serif;
+      pointer-events: none;
+      animation: floatUp 1.8s ease-out forwards;
+    }
+    @keyframes floatUp {
+      from { transform: translate(0, 0); opacity: 0; }
+      15% { opacity: .95; }
+      to { transform: translate(var(--dx), -70px); opacity: 0; }
+    }
+
+    /* Now singing */
+    .now {
+      margin: 16px 0;
+      padding: 14px 18px 16px;
+      border: 1px solid var(--edge);
+      border-radius: 16px;
+      background: rgba(255, 255, 255, .04);
+      text-align: center;
+    }
+    .now__label { margin: 0; color: var(--muted); font-size: .75rem; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; }
+    .now__words { margin: .15em 0 .1em; min-height: 1.4em; font: 700 clamp(1.3rem, 3.4vw, 2.1rem)/1.3 Georgia, "Times New Roman", serif; }
+    .now__words span { transition: color .12s, opacity .12s; }
+    .now__words span.sung { opacity: .5; }
+    .now__words span.cur { color: var(--sop); text-shadow: 0 0 14px rgba(255, 107, 107, .55); }
+    .now__gloss { margin: 0; min-height: 1.5em; color: var(--muted); font-style: italic; }
+
+    /* Controls */
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px 20px;
+      margin-bottom: 16px;
+    }
+    .transport, .parts { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      min-height: 44px;
+      min-width: 44px;
+      padding: 0 16px;
+      border: 1px solid rgba(255, 255, 255, .2);
+      border-radius: 999px;
+      background: rgba(255, 255, 255, .07);
+      color: var(--ink);
+      font: 600 .95rem/1 system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+      cursor: pointer;
+    }
+    .btn:hover { background: rgba(255, 255, 255, .14); }
+    .btn.icon { padding: 0; }
+    .btn.primary { min-width: 110px; border-color: var(--gold); background: var(--gold); color: #24180a; }
+    .btn.primary:hover { background: #ffe6b0; }
+    .btn svg { width: 16px; height: 16px; fill: currentColor; }
+    button:focus-visible, input:focus-visible, select:focus-visible {
+      outline: 3px solid var(--focus);
+      outline-offset: 2px;
+    }
+    .pos { min-width: 92px; color: var(--muted); font-size: .9rem; font-variant-numeric: tabular-nums; }
+    .tempo { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: .9rem; }
+    .tempo input { width: 130px; accent-color: var(--gold); }
+    .tempo output { min-width: 3ch; color: var(--ink); font-weight: 700; font-variant-numeric: tabular-nums; }
+    .part-chip { padding: 0 14px; }
+    .part-chip .dot {
+      width: 12px;
+      height: 12px;
+      border: 2px solid var(--c);
+      border-radius: 50%;
+      background: var(--c);
+    }
+    .part-chip[aria-pressed="false"] { color: var(--muted); text-decoration: line-through; }
+    .part-chip[aria-pressed="false"] .dot { background: transparent; }
+
+    /* Score */
+    .score-panel {
+      padding: 14px 14px 16px;
+      border: 1px solid var(--edge);
+      border-radius: 16px;
+      background: var(--panel);
+    }
+    .score-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px 18px;
+      margin-bottom: 12px;
+    }
+    .score-head h2 { margin: 0 auto 0 4px; font: 700 1.25rem Georgia, "Times New Roman", serif; }
+    .seg { display: inline-flex; padding: 3px; border: 1px solid rgba(255, 255, 255, .2); border-radius: 999px; }
+    .seg button {
+      min-height: 38px;
+      padding: 0 14px;
+      border: 0;
+      border-radius: 999px;
+      background: transparent;
+      color: var(--muted);
+      font: 600 .9rem system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+      cursor: pointer;
+    }
+    .seg button[aria-pressed="true"] { background: var(--gold); color: #24180a; }
+    .field { display: inline-flex; align-items: center; gap: 8px; color: var(--muted); font-size: .9rem; }
+    .field select {
+      min-height: 38px;
+      padding: 0 8px;
+      border: 1px solid rgba(255, 255, 255, .2);
+      border-radius: 10px;
+      background: #0d1838;
+      color: var(--ink);
+      font: inherit;
+    }
+    .field input[type="checkbox"] { width: 18px; height: 18px; accent-color: var(--gold); }
+    .field[hidden] { display: none; }
+
+    .score { position: relative; }
+    .system { position: relative; }
+    .system:last-child { margin-bottom: 0 !important; }
+    .system svg { display: block; }
+    .score.whole .lane-label { gap: 4px; font-size: .72rem; }
+    .score.whole .lane-label .dot { width: 7px; height: 7px; }
+    .follow { position: relative; overflow: hidden; }
+    .follow .strip { position: absolute; top: 0; will-change: transform; }
+    .lane-labels { position: absolute; top: 0; left: 0; z-index: 1; height: 100%; background: var(--panel); }
+    .lane-label {
+      position: absolute;
+      left: 0;
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      padding-left: 4px;
+      color: var(--c);
+      font-size: .82rem;
+      font-weight: 700;
+    }
+    .lane-label .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--c); }
+    .playhead {
+      position: absolute;
+      z-index: 2;
+      width: 2px;
+      border-radius: 2px;
+      background: #fff;
+      box-shadow: 0 0 8px 2px rgba(255, 217, 138, .75);
+      pointer-events: none;
+    }
+    .score-svg { cursor: pointer; }
+    .lane-bg { fill: var(--c); fill-opacity: .07; }
+    .barline { stroke: rgba(255, 255, 255, .13); }
+    .barline.ls { stroke: rgba(255, 255, 255, .34); }
+    .barnum { fill: rgba(243, 236, 223, .45); font: 10px system-ui, sans-serif; }
+    .note { fill: var(--c); opacity: .72; transition: opacity .15s; }
+    .note.now { opacity: 1; stroke: #fff; stroke-width: 1.5; filter: drop-shadow(0 0 5px var(--c)); }
+    .note.past { opacity: .28; }
+    .syl { fill: #efe7d8; font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; }
+    .syl.now { fill: var(--c); font-weight: 700; }
+    .syl.past { fill-opacity: .38; }
+    .nn { display: none; fill: var(--c); font: 700 9px system-ui, sans-serif; }
+    .score.names .nn { display: inline; }
+    .lane, .lane-label { transition: opacity .2s; }
+    .score.mute-S [data-part="S"], .score.mute-A [data-part="A"],
+    .score.mute-T [data-part="T"], .score.mute-B [data-part="B"] { opacity: .28; }
+    .hint { margin: 10px 4px 0; color: var(--muted); font-size: .85rem; }
+
+    .credits { margin-top: 22px; color: var(--muted); font-size: .85rem; text-align: center; }
+    .credits p { max-width: 760px; margin: .3em auto; }
+    .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+    @media (max-width: 640px) {
+      main { padding-top: 60px; }
+      .controls { justify-content: center; }
+      .tempo input { width: 110px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .snow, .float-note { display: none; }
+      .star { animation: none; }
+      .note, .lane, .lane-label, .now__words span { transition: none; }
+    }
+  </style>
+</head>
+<body>
+  <a class="site-back" href="../" aria-label="Back" style="--site-back-bg:#0d1b38;--site-back-fg:#ffd98a"><span class="site-back__icon" aria-hidden="true">&larr;</span><span class="site-back__label" aria-hidden="true">Back</span></a>
+
+  <main>
+    <header class="intro">
+      <p class="eyebrow">A sing-along</p>
+      <h1>The Elf Choir sings <span>Carol of the Bells</span></h1>
+      <p class="lede">Mykola Leontovych's <i lang="uk-Latn">Shchedryk</i>, the Ukrainian New Year carol that became &ldquo;Carol of the Bells&rdquo;, in a simplified four-part arrangement. Each part has its own colour: find your elves, follow your line and sing along.</p>
+    </header>
+
+    <section class="stage" aria-label="The elf choir">
+      <svg id="choir" viewBox="0 0 1000 430" role="img" aria-label="Twenty-four elves in choir robes on two risers, grouped by part: sopranos in red and altos in gold at the front, tenors in blue and basses in violet behind, with a conductor elf in the middle and four coloured bells hanging above. Each group sings when its part is singing."></svg>
+      <div class="snow" aria-hidden="true"></div>
+    </section>
+
+    <div class="now">
+      <p class="now__label">Now singing</p>
+      <p class="now__words" id="nowWords" lang="uk-Latn"></p>
+      <p class="now__gloss" id="nowGloss"></p>
+    </div>
+
+    <section class="controls" aria-label="Playback">
+      <div class="transport">
+        <button type="button" class="btn icon" id="prevBtn" aria-label="Previous line"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 2h2v12H3zM14 2v12L6 8z"/></svg></button>
+        <button type="button" class="btn primary" id="playBtn"><svg viewBox="0 0 16 16" aria-hidden="true"><path id="playIcon" d="M4 2l10 6-10 6z"/></svg><span id="playLabel">Play</span></button>
+        <button type="button" class="btn icon" id="nextBtn" aria-label="Next line"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M11 2h2v12h-2zM2 2v12l8-6z"/></svg></button>
+        <button type="button" class="btn" id="restartBtn">Restart</button>
+        <span class="pos" id="pos" aria-live="off">Bar 1 of 35</span>
+      </div>
+      <label class="tempo">Tempo <input type="range" id="tempo" min="72" max="168" step="4" value="120"> <output id="tempoOut" for="tempo">120</output> bpm</label>
+      <div class="parts" role="group" aria-label="Parts: turn each part's voice on or off" id="parts"></div>
+    </section>
+
+    <section class="score-panel" aria-labelledby="scoreTitle">
+      <div class="score-head">
+        <h2 id="scoreTitle">Score</h2>
+        <div class="seg" role="group" aria-label="Score view">
+          <button type="button" data-mode="follow" aria-pressed="true">Follow along</button>
+          <button type="button" data-mode="whole" aria-pressed="false">Whole song</button>
+        </div>
+        <label class="field" id="winField">Show
+          <select id="win">
+            <option value="2">2 bars</option>
+            <option value="4" selected>4 bars</option>
+            <option value="8">8 bars</option>
+          </select>
+        </label>
+        <label class="field"><input type="checkbox" id="noteNames"> Note names</label>
+      </div>
+      <div id="score" class="score follow-mode" aria-describedby="scoreHint"></div>
+      <p class="hint" id="scoreHint">Higher notes sit higher in each coloured lane, and longer notes are longer bars. &ldquo;oo&rdquo; marks a hummed note. Click a bar to jump to it, or press Space to play and pause.</p>
+    </section>
+
+    <footer class="credits">
+      <p>Music: Mykola Leontovych, <i lang="uk-Latn">Shchedryk</i> (1916), public domain. The four-part arrangement here is a simplified version made for this page.</p>
+      <p>Words: the traditional Ukrainian text, transliterated. The English lines give the meaning and are not meant for singing. The voices are synthesised in your browser.</p>
+    </footer>
+  </main>
+
+  <script>
+  (() => {
+    'use strict';
+
+    const RM = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const NS = 'http://www.w3.org/2000/svg';
+    const $ = (s) => document.querySelector(s);
+
+    /* ---------- Parts ---------- */
+    const PARTS = [
+      { id: 'S', name: 'Sopranos', short: 'Soprano', color: '#ff6b6b', dark: '#b8394a', level: 1.0, male: false },
+      { id: 'A', name: 'Altos', short: 'Alto', color: '#ffc94a', dark: '#b8861c', level: 0.85, male: false },
+      { id: 'T', name: 'Tenors', short: 'Tenor', color: '#5ec8ff', dark: '#2a7fb3', level: 0.85, male: true },
+      { id: 'B', name: 'Basses', short: 'Bass', color: '#b18cff', dark: '#6d48c4', level: 1.1, male: true }
+    ];
+    const PART = Object.fromEntries(PARTS.map((p, i) => [p.id, Object.assign(p, { row: i })]));
+
+    /* ---------- Words (8 syllables per line, 4 per bar) ---------- */
+    const LINES = [
+      { syl: ['Shche-', 'dryk,', 'shche-', 'dryk,', 'shched-', 'ri-', 'voch-', 'ka,'], gloss: 'Shchedryk, shchedryk, a little New Year carol:' },
+      { syl: ['Pry-', 'le-', 'ti-', 'la', 'la-', 'sti-', 'voch-', 'ka,'], gloss: 'a little swallow came flying in,' },
+      { syl: ['Sta-', 'la', 'so-', 'bi', 'shche-', 'be-', 'ta-', 'ty,'], gloss: 'she began to twitter,' },
+      { syl: ['Ho-', 'spo-', 'da-', 'rya', 'vy-', 'kly-', 'ka-', 'ty:'], gloss: 'calling out the master of the house:' },
+      { syl: ['Viy-', 'dy,', 'viy-', 'dy,', 'ho-', 'spo-', 'da-', 'ryu,'], gloss: '“Come out, come out, master,' },
+      { syl: ['Po-', 'dy-', 'vy-', 'sya', 'na', 'ko-', 'sha-', 'ry:'], gloss: 'take a look at the sheepfold:' },
+      { syl: ['Tam', 'o-', 'vech-', 'ky', 'po-', 'ko-', 'ty-', "lys',"], gloss: 'the ewes there have had their young,' },
+      { syl: ['A', 'yah-', 'nych-', 'ky', 'na-', 'ro-', 'dy-', "lys'."], gloss: 'and the little lambs are born.' },
+      { syl: ['V te-', 'be', 'to-', 'var', "ves'", 'kho-', 'ro-', 'shyi,'], gloss: 'All your livestock is in fine shape,' },
+      { syl: ['Bu-', 'desh', 'ma-', 'ty', 'mir-', 'ku', 'hro-', 'shei.'], gloss: 'you will have a measure of money.' },
+      { syl: ['Khoch', 'ne', 'hro-', 'shi,', 'to', 'po-', 'lo-', 'va,'], gloss: 'If not money, then chaff:' },
+      { syl: ['V te-', 'be', 'zhin-', 'ka', 'chor-', 'no-', 'bro-', 'va.'], gloss: 'you have a dark-browed wife.”' }
+    ];
+
+    /* ---------- Notes ---------- */
+    const STEP = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
+    const midiOf = (n) => {
+      const m = /^([A-G])(b|#)?(\d)$/.exec(n);
+      return 12 * (+m[3] + 1) + STEP[m[1]] + (m[2] === 'b' ? -1 : m[2] === '#' ? 1 : 0);
+    };
+    const pretty = (n) => n.replace(/\d$/, '').replace('b', '♭').replace('#', '♯');
+    const down8 = (n) => n.replace(/\d$/, (d) => String(+d - 1));
+
+    // The harmony repeats every four bars over a falling bass: G, F, E-flat, D.
+    const R_OST = [1, 0.5, 0.5, 1];
+    const R_RUN = [1, 1, 0.5, 0.5];
+    const four = (a, d) => [a, a, a, d || a];
+    const seq = (rows) => (c) => rows[c][0].map((n, i) => ({ n, d: rows[c][1][i] }));
+    const hold = (arr) => (c) => [{ n: arr[c], d: 3, pad: true }];
+    const BELL = ['Bb4', 'A4', 'Bb4', 'G4'];
+    const S_MEL = [
+      [['D5', 'D5', 'C5', 'Bb4'], R_RUN],
+      [['C5', 'A4', 'Bb4', 'C5'], R_OST],
+      [['Bb4', 'G4', 'Bb4', 'C5'], R_RUN],
+      [['A4', 'G4', 'F#4', 'A4'], R_OST]
+    ];
+    const GEN = {
+      sBell: seq(four([BELL, R_OST])),
+      sHigh: seq(four([['D5', 'C5', 'D5', 'Bb4'], R_OST], [['D5', 'C5', 'D5', 'A4'], R_OST])),
+      aBell: seq(four([BELL, R_OST], [['Bb4', 'A4', 'Bb4', 'F#4'], R_OST])),
+      tBell: seq(four([['Bb3', 'A3', 'Bb3', 'G3'], R_OST], [['Bb3', 'A3', 'Bb3', 'F#3'], R_OST])),
+      sMel: seq(S_MEL),
+      aMel: seq([
+        [['Bb4', 'Bb4', 'A4', 'G4'], R_RUN],
+        [['A4', 'F4', 'G4', 'A4'], R_OST],
+        [['G4', 'Eb4', 'G4', 'G4'], R_RUN],
+        [['F#4', 'E4', 'D4', 'F#4'], R_OST]
+      ]),
+      tMel: seq(S_MEL.map(([ns, r]) => [ns.map(down8), r])),
+      aHum: hold(['D4', 'D4', 'Eb4', 'D4']),
+      tHum: hold(['Bb3', 'A3', 'G3', 'F#3']),
+      bHum: hold(['G2', 'F2', 'Eb2', 'D2']),
+      bWords: seq([
+        ['G2', 'G2', 'D3', 'G2'], ['F2', 'F2', 'C3', 'F2'], ['Eb2', 'Eb2', 'Bb2', 'Eb2'], ['D2', 'D2', 'A2', 'D2']
+      ].map((ns) => [ns, R_OST]))
+    };
+    const FULL = { S: 'sBell', A: 'aHum', T: 'tHum', B: 'bHum' };
+    const MID = { S: 'sMel', A: 'aMel', T: 'tBell', B: 'bHum' };
+    const PEAK = { S: 'sHigh', A: 'aBell', T: 'tMel', B: 'bWords' };
+    const SECTIONS = [
+      { lines: [0, 1], dyn: [0.5, 0.56], parts: { S: 'sBell' } },
+      { lines: [2, 3], dyn: [0.6, 0.64], parts: { S: 'sBell', A: 'aHum' } },
+      { lines: [4, 5], dyn: [0.68, 0.72], parts: FULL },
+      { lines: [6, 7], dyn: [0.78, 0.82], parts: MID },
+      { lines: [8, 9], dyn: [0.9, 0.95], parts: PEAK },
+      { lines: [8, 9], dyn: [1, 1], parts: PEAK },
+      { lines: [10, 11], dyn: [0.8, 0.72], parts: MID },
+      { lines: [0, 1], dyn: [0.6, 0.5], parts: FULL },
+      { lines: [0], dyn: [0.4], parts: FULL }
+    ];
+
+    const vowelOf = (syl) => {
+      const s = syl.toLowerCase();
+      if (s === 'oo') return 'u';
+      const m = /[aeiou]/.exec(s);
+      return m ? m[0] : 'y';
+    };
+
+    const BARS = [];
+    const NOTES = [];
+    const makeNote = (part, name, start, dur, syl, sylIdx, bar, pad, final) => ({
+      part, name, midi: midiOf(name), start, dur, syl, sylIdx, bar, pad: !!pad, final: !!final,
+      vowel: vowelOf(syl), vel: bar.dyn * (start % 3 === 0 ? 1.06 : 0.95), els: [], state: -1
+    });
+    let beatCursor = 0;
+    SECTIONS.forEach((sec) => sec.lines.forEach((li, k) => {
+      for (let h = 0; h < 2; h++) {
+        const bar = { i: BARS.length, start: beatCursor, len: 3, line: li, half: h, dyn: sec.dyn[k] };
+        BARS.push(bar);
+        const c = bar.i % 4;
+        Object.keys(sec.parts).forEach((pid) => {
+          let t = beatCursor;
+          GEN[sec.parts[pid]](c).forEach((x, j) => {
+            const syl = x.pad ? 'oo' : LINES[li].syl[h * 4 + j];
+            NOTES.push(makeNote(pid, x.n, t, x.d, syl, x.pad ? -1 : h * 4 + j, bar, x.pad));
+            t += x.d;
+          });
+        });
+        beatCursor += 3;
+      }
+    }));
+    const finalBar = { i: BARS.length, start: beatCursor, len: 3, line: -1, half: 0, dyn: 0.38 };
+    BARS.push(finalBar);
+    [['S', 'G4'], ['A', 'D4'], ['T', 'Bb3'], ['B', 'G2']].forEach(([p, n]) =>
+      NOTES.push(makeNote(p, n, beatCursor, 3, 'oo', -1, finalBar, true, true)));
+    beatCursor += 3;
+    const TOTAL = beatCursor;
+    NOTES.sort((a, b) => a.start - b.start || PART[a.part].row - PART[b.part].row);
+    const BY_PART = Object.fromEntries(PARTS.map((p) => [p.id, NOTES.filter((n) => n.part === p.id)]));
+    const RANGE = Object.fromEntries(PARTS.map((p) => {
+      const ms = BY_PART[p.id].map((n) => n.midi);
+      return [p.id, [Math.min(...ms), Math.max(...ms)]];
+    }));
+    const LINE_STARTS = BARS.filter((b) => b.half === 0).map((b) => b.start);
+    const barAt = (pos) => BARS[Math.max(0, Math.min(BARS.length - 1, Math.floor(pos / 3)))];
+
+    /* ---------- State ---------- */
+    let pos = 0;          // song position in beats (crotchets)
+    let bpm = 120;
+    let playing = false;
+    let anchorBeat = 0;
+    let anchorT = 0;
+    let nextIdx = 0;
+    let timer = null;
+    const muted = { S: false, A: false, T: false, B: false };
+
+    /* ---------- Audio: formant "voices" through a little reverb ---------- */
+    let ctx = null;
+    let audioFailed = false;
+    const buses = {};
+    const vibrato = {};
+    const voices = new Set();
+    const FORMANTS = {
+      a: [800, 1150, 2900], e: [500, 1750, 2500], i: [330, 2000, 2800],
+      y: [400, 1700, 2500], o: [450, 800, 2830], u: [325, 700, 2530]
+    };
+
+    function initAudio() {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return false;
+      try {
+        ctx = new AC();
+      } catch (e) {
+        return false;
+      }
+      const comp = ctx.createDynamicsCompressor();
+      comp.threshold.value = -18;
+      comp.ratio.value = 4;
+      comp.connect(ctx.destination);
+      const master = ctx.createGain();
+      master.gain.value = 0.9;
+      master.connect(comp);
+      const verb = ctx.createConvolver();
+      const len = Math.floor(ctx.sampleRate * 2.4);
+      const ir = ctx.createBuffer(2, len, ctx.sampleRate);
+      for (let ch = 0; ch < 2; ch++) {
+        const d = ir.getChannelData(ch);
+        for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 3.2);
+      }
+      verb.buffer = ir;
+      const wet = ctx.createGain();
+      wet.gain.value = 0.3;
+      verb.connect(wet);
+      wet.connect(comp);
+      PARTS.forEach((p) => {
+        const bus = ctx.createGain();
+        bus.gain.value = muted[p.id] ? 0 : 1;
+        const lvl = ctx.createGain();
+        lvl.gain.value = p.level;
+        bus.connect(lvl);
+        lvl.connect(master);
+        lvl.connect(verb);
+        buses[p.id] = bus;
+        const lfo = ctx.createOscillator();
+        lfo.frequency.value = 5 + Math.random() * 0.8;
+        const depth = ctx.createGain();
+        depth.gain.value = 16;
+        lfo.connect(depth);
+        lfo.start();
+        vibrato[p.id] = depth;
+      });
+      return true;
+    }
+
+    function voiceNote(n, when, durSec) {
+      const p = PART[n.part];
+      const f0 = 440 * Math.pow(2, (n.midi - 69) / 12);
+      const env = ctx.createGain();
+      const peak = 0.2 * n.vel;
+      const atk = n.pad ? 0.14 : 0.03;
+      const rel = n.final ? 1.4 : n.pad ? 0.12 : 0.06;
+      const end = when + durSec;
+      env.gain.setValueAtTime(0, when);
+      env.gain.linearRampToValueAtTime(peak, when + atk);
+      env.gain.setTargetAtTime(peak * 0.78, when + atk, 0.25);
+      env.gain.setTargetAtTime(0, end, rel / 3);
+      const stopAt = end + rel * 2 + 0.05;
+
+      const src = ctx.createGain();
+      src.gain.value = 0.34;
+      const oscs = [-8, 0, 8].map((cents) => {
+        const o = ctx.createOscillator();
+        o.type = 'sawtooth';
+        o.frequency.value = f0;
+        o.detune.value = cents;
+        vibrato[n.part].connect(o.detune);
+        o.connect(src);
+        o.start(when);
+        o.stop(stopAt);
+        return o;
+      });
+      const scale = p.male ? 0.88 : 1;
+      const fm = FORMANTS[n.vowel] || FORMANTS.a;
+      [3, 2, 1].forEach((g, i) => {
+        const bp = ctx.createBiquadFilter();
+        bp.type = 'bandpass';
+        bp.frequency.value = Math.max(fm[i] * scale, i === 0 ? f0 * 1.1 : 0);
+        bp.Q.value = 6 + i * 2;
+        const bg = ctx.createGain();
+        bg.gain.value = g;
+        src.connect(bp);
+        bp.connect(bg);
+        bg.connect(env);
+      });
+      const lp = ctx.createBiquadFilter();
+      lp.type = 'lowpass';
+      lp.frequency.value = Math.min(1200, f0 * 4);
+      const lg = ctx.createGain();
+      lg.gain.value = 0.45;
+      src.connect(lp);
+      lp.connect(lg);
+      lg.connect(env);
+      env.connect(buses[n.part]);
+
+      const v = { env, oscs };
+      voices.add(v);
+      oscs[0].onended = () => {
+        voices.delete(v);
+        oscs.forEach((o) => { try { vibrato[n.part].disconnect(o.detune); } catch (e) { /* already gone */ } });
+        env.disconnect();
+      };
+    }
+
+    function silenceAll() {
+      if (!ctx) return;
+      const now = ctx.currentTime;
+      voices.forEach((v) => {
+        v.env.gain.cancelScheduledValues(now);
+        v.env.gain.setValueAtTime(v.env.gain.value, now);
+        v.env.gain.setTargetAtTime(0, now, 0.03);
+        v.oscs.forEach((o) => { try { o.stop(now + 0.2); } catch (e) { /* already stopped */ } });
+      });
+    }
+
+    const clock = () => (ctx ? ctx.currentTime : performance.now() / 1000);
+    const posNow = () => (playing ? anchorBeat + Math.max(0, clock() - anchorT) * bpm / 60 : pos);
+    const firstNoteFrom = (b) => {
+      const i = NOTES.findIndex((n) => n.start >= b - 1e-6);
+      return i < 0 ? NOTES.length : i;
+    };
+
+    function tick() {
+      if (!playing || !ctx) return;
+      const now = ctx.currentTime;
+      const horizon = anchorBeat + (now + 0.2 - anchorT) * bpm / 60;
+      while (nextIdx < NOTES.length && NOTES[nextIdx].start < horizon) {
+        const n = NOTES[nextIdx++];
+        let when = anchorT + (n.start - anchorBeat) * 60 / bpm;
+        if (when < now) {
+          if (now - when > 0.1) continue;
+          when = now;
+        }
+        voiceNote(n, when, n.dur * 60 / bpm * (n.pad ? 0.98 : 0.88));
+      }
+    }
+
+    function anchor(at) {
+      pos = at;
+      anchorBeat = at;
+      anchorT = clock() + 0.05;
+      nextIdx = firstNoteFrom(at);
+    }
+
+    function play() {
+      if (!ctx && !audioFailed && !initAudio()) audioFailed = true;
+      if (ctx && ctx.state !== 'running') ctx.resume().catch(() => {});
+      if (pos >= TOTAL - 0.01) pos = 0;
+      anchor(pos);
+      playing = true;
+      clearInterval(timer);
+      timer = setInterval(tick, 25);
+      tick();
+      updatePlayButton();
+    }
+
+    function pause() {
+      pos = posNow();
+      playing = false;
+      clearInterval(timer);
+      silenceAll();
+      updatePlayButton();
+    }
+
+    function seek(beat) {
+      const target = Math.max(0, Math.min(TOTAL, beat));
+      if (playing) {
+        silenceAll();
+        anchor(target);
+      } else {
+        pos = target;
+      }
+    }
+
+    function updatePlayButton() {
+      $('#playLabel').textContent = playing ? 'Pause' : 'Play';
+      $('#playIcon').setAttribute('d', playing ? 'M3 2h4v12H3zM9 2h4v12H9z' : 'M4 2l10 6-10 6z');
+    }
+
+    /* ---------- Choir ---------- */
+    const SKINS = ['#f6d2b3', '#e8b48f', '#c98b62', '#a86b45', '#f3c9a4', '#7d4b2e'];
+    const HAIRS = ['#6b3e1f', '#2b1b12', '#c98a2b', '#8f8a84', '#b5532a', '#3d2a1c'];
+    const rand = (a, b) => a + Math.random() * (b - a);
+    const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
+
+    function elfMarkup(o) {
+      const book = o.book ? `
+        <g transform="rotate(${o.tilt.toFixed(1)})">
+          <rect x="-16" y="-44" width="32" height="18" rx="2" fill="${o.dark}"/>
+          <rect x="-14" y="-43" width="28" height="15" rx="1.5" fill="#fff6e2"/>
+          <path d="M0 -43v15M-11 -39h8M-11 -35h6M-11 -31h7M3 -39h8M3 -35h7M3 -31h5" stroke="#cdbb96" stroke-width="1"/>
+          <circle cx="-16" cy="-33" r="4.5" fill="${o.skin}"/><circle cx="16" cy="-33" r="4.5" fill="${o.skin}"/>
+        </g>` : `
+        <path d="M-13 -46 L-22 -24" stroke="${o.color}" stroke-width="7" stroke-linecap="round"/>
+        <circle cx="-22" cy="-22" r="4.5" fill="${o.skin}"/>`;
+      const arm = o.book ? '' : `
+        <g class="arm" transform="rotate(60 12 -46)">
+          <path d="M12 -46 L33 -46" stroke="${o.color}" stroke-width="7" stroke-linecap="round"/>
+          <circle cx="35" cy="-46" r="4.5" fill="${o.skin}"/>
+          <path d="M37 -47 L60 -54" stroke="#fffaf0" stroke-width="2.2" stroke-linecap="round"/>
+        </g>`;
+      return `
+      <g class="bob">
+        <ellipse cx="-9" cy="-2" rx="8" ry="4" fill="#3a2316"/><ellipse cx="9" cy="-2" rx="8" ry="4" fill="#3a2316"/>
+        <path d="M-23 -3 L-17 -50 Q0 -57 17 -50 L23 -3 Q0 2 -23 -3Z" fill="${o.color}" stroke="${o.dark}" stroke-width="1.5"/>
+        <path d="M-8 -52 L-11 -6 L-4 -6 L-2 -50Z M8 -52 L11 -6 L4 -6 L2 -50Z" fill="${o.stole}" opacity=".9"/>
+        ${book}
+        <ellipse cx="0" cy="-52" rx="15" ry="5" fill="#fffaf0"/>
+        <g class="head">
+          <path d="M-16 -77 L-32 -88 L-17 -66Z" fill="${o.skin}"/><path d="M16 -77 L32 -88 L17 -66Z" fill="${o.skin}"/>
+          <path d="M-18 -75 L-27 -83 L-18 -70Z M18 -75 L27 -83 L18 -70Z" fill="#e79a8a" opacity=".5"/>
+          <circle cx="0" cy="-73" r="19" fill="${o.skin}"/>
+          <path d="M-17 -82 Q-11 -76 -5 -82 Q1 -76 7 -82 Q12 -77 17 -82 L17 -88 L-17 -88Z" fill="${o.hair}"/>
+          <circle cx="-11" cy="-66" r="4" fill="#ff8a8a" opacity=".45"/><circle cx="11" cy="-66" r="4" fill="#ff8a8a" opacity=".45"/>
+          <ellipse class="eye" cx="-6.5" cy="-74" rx="2.3" ry="2.8" fill="#24160f"/>
+          <ellipse class="eye" cx="6.5" cy="-74" rx="2.3" ry="2.8" fill="#24160f"/>
+          <ellipse cx="0" cy="-69.5" rx="2.6" ry="2.1" fill="rgba(120,55,35,.35)"/>
+          <ellipse class="mouth" cx="0" cy="-62.5" rx="3.6" ry="1" fill="#5b1622"/>
+          <g transform="scale(${o.dir},1)">
+            <path d="M-17 -88 C-13 -110 4 -126 27 -123 C15 -114 11 -103 17 -88Z" fill="${o.hat}" stroke="${o.dark}" stroke-width="1.2"/>
+            <circle cx="27" cy="-123" r="5.5" fill="#fffaf0"/>
+          </g>
+          <rect x="-20" y="-93" width="40" height="8" rx="4" fill="${o.band}"/>
+        </g>
+        ${arm}
+      </g>`;
+    }
+
+    const elves = [];
+    const bells = {};
+    const lights = [];
+    let conductor = null;
+    let floatLayer = null;
+
+    function buildChoir() {
+      const svg = $('#choir');
+      let stars = '';
+      for (let i = 0; i < 55; i++) {
+        stars += `<circle class="star" cx="${rand(0, 1000).toFixed(0)}" cy="${rand(70, 240).toFixed(0)}" r="${rand(0.6, 1.8).toFixed(1)}" fill="#fff" style="animation-delay:${rand(0, 3).toFixed(2)}s"/>`;
+      }
+      let bellMarkup = '';
+      PARTS.forEach((p, i) => {
+        const x = 125 + i * 250;
+        bellMarkup += `
+          <g transform="translate(${x} 50)">
+            <g class="swing" data-part="${p.id}">
+              <path d="M0 0v12" stroke="#d9b45a" stroke-width="2"/>
+              <path d="M-17 42 C-17 18 -11 12 0 12 C11 12 17 18 17 42 L22 48 L-22 48Z" fill="${p.color}" stroke="${p.dark}" stroke-width="2"/>
+              <path d="M-9 38 C-9 24 -6 18 -1 17" stroke="#fff" stroke-opacity=".5" stroke-width="3" fill="none" stroke-linecap="round"/>
+              <circle cy="51" r="4.5" fill="${p.dark}"/>
+            </g>
+            <path d="M0 2 l-13 -7 v12z M0 2 l13 -7 v12z" fill="#c8102e"/><circle r="3.2" fill="#9b0c22"/>
+          </g>`;
+      });
+      svg.innerHTML = `
+        <defs>
+          <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#091230"/><stop offset="1" stop-color="#1c2b58"/>
+          </linearGradient>
+          <radialGradient id="spot" cx="50%" cy="85%" r="65%">
+            <stop offset="0" stop-color="#ffd98a" stop-opacity=".24"/><stop offset="1" stop-color="#ffd98a" stop-opacity="0"/>
+          </radialGradient>
+          <linearGradient id="woodBack" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#6b4529"/><stop offset="1" stop-color="#3f2716"/>
+          </linearGradient>
+          <linearGradient id="woodFront" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#875a36"/><stop offset="1" stop-color="#4c2f1b"/>
+          </linearGradient>
+        </defs>
+        <rect width="1000" height="430" fill="url(#sky)"/>
+        ${stars}
+        <rect width="1000" height="430" fill="url(#spot)"/>
+        <path id="garland" d="M-10 28 Q125 78 250 34 Q375 78 500 34 Q625 78 750 34 Q875 78 1010 28" fill="none" stroke="#1d5634" stroke-width="16" stroke-linecap="round"/>
+        <path d="M-10 28 Q125 78 250 34 Q375 78 500 34 Q625 78 750 34 Q875 78 1010 28" fill="none" stroke="#2f7a4a" stroke-width="6" stroke-dasharray="3 5"/>
+        <g id="lights"></g>
+        ${bellMarkup}
+        <rect x="50" y="290" width="900" height="90" rx="6" fill="url(#woodBack)"/>
+        <rect x="50" y="290" width="900" height="4" fill="#9a6c45"/>
+        <g id="backRow"></g>
+        <rect x="30" y="372" width="940" height="70" rx="6" fill="url(#woodFront)"/>
+        <rect x="30" y="372" width="940" height="4" fill="#b0804f"/>
+        <g id="frontRow"></g>
+        <g id="floats"></g>`;
+
+      // Fairy lights along the garland, cycling through the part colours.
+      const g = svg.querySelector('#garland');
+      const L = g.getTotalLength();
+      const lightG = svg.querySelector('#lights');
+      for (let i = 0; i < 40; i++) {
+        const pt = g.getPointAtLength((i + 0.5) / 40 * L);
+        const p = PARTS[i % 4];
+        const c = document.createElementNS(NS, 'circle');
+        c.setAttribute('cx', pt.x.toFixed(1));
+        c.setAttribute('cy', (pt.y + 7).toFixed(1));
+        c.setAttribute('r', '4');
+        c.setAttribute('fill', p.color);
+        c.setAttribute('fill-opacity', '.35');
+        lightG.appendChild(c);
+        lights.push({ el: c, part: p.id, lit: false });
+      }
+      PARTS.forEach((p) => {
+        bells[p.id] = { el: svg.querySelector(`.swing[data-part="${p.id}"]`), onset: -10 };
+      });
+
+      const rows = [
+        { layer: '#backRow', y: 296, s: 0.93, groups: [['T', 124], ['B', 586]] },
+        { layer: '#frontRow', y: 378, s: 1, groups: [['S', 95], ['A', 615]] }
+      ];
+      rows.forEach((row) => {
+        const layer = svg.querySelector(row.layer);
+        row.groups.forEach(([pid, x0]) => {
+          const p = PART[pid];
+          for (let k = 0; k < 6; k++) {
+            const x = x0 + k * 58 + rand(-3, 3);
+            const s = row.s * rand(0.94, 1.05);
+            const wrap = document.createElementNS(NS, 'g');
+            wrap.setAttribute('transform', `translate(${x.toFixed(1)} ${row.y}) scale(${s.toFixed(3)})`);
+            wrap.innerHTML = elfMarkup({
+              color: p.color, dark: p.dark, stole: p.dark, hat: p.color, band: '#fffaf0',
+              skin: pick(SKINS), hair: pick(HAIRS), dir: Math.random() < 0.5 ? -1 : 1,
+              tilt: rand(-6, 6), book: true
+            });
+            layer.appendChild(wrap);
+            elves.push(makeElfState(wrap, pid, x, row.y, s));
+          }
+        });
+      });
+
+      // Conductor, front and centre.
+      const cWrap = document.createElementNS(NS, 'g');
+      cWrap.setAttribute('transform', 'translate(500 426) scale(1.05)');
+      cWrap.innerHTML = elfMarkup({
+        color: '#2b6e4a', dark: '#174230', stole: '#e8b84a', hat: '#2b6e4a', band: '#ffd98a',
+        skin: pick(SKINS), hair: '#e9e4dc', dir: 1, tilt: 0, book: false
+      });
+      svg.querySelector('#frontRow').appendChild(cWrap);
+      conductor = makeElfState(cWrap, null, 500, 426, 1.05);
+      conductor.arm = cWrap.querySelector('.arm');
+      floatLayer = svg.querySelector('#floats');
+
+      // Snow
+      const snow = $('.snow');
+      for (let i = 0; i < 45; i++) {
+        const f = document.createElement('i');
+        const size = rand(2, 5);
+        f.style.cssText = `left:${rand(0, 100).toFixed(1)}%;width:${size.toFixed(1)}px;height:${size.toFixed(1)}px;` +
+          `opacity:${rand(0.35, 0.85).toFixed(2)};--drift:${rand(-40, 40).toFixed(0)}px;` +
+          `animation-duration:${rand(7, 15).toFixed(1)}s;animation-delay:${rand(-15, 0).toFixed(1)}s`;
+        snow.appendChild(f);
+      }
+    }
+
+    function makeElfState(wrap, part, x, y, s) {
+      return {
+        part, x, y, s,
+        bob: wrap.querySelector('.bob'),
+        head: wrap.querySelector('.head'),
+        mouth: wrap.querySelector('.mouth'),
+        eyes: [...wrap.querySelectorAll('.eye')],
+        open: 0,
+        phase: rand(0, Math.PI * 2),
+        gusto: rand(0.8, 1.1),
+        nextBlink: performance.now() / 1000 + rand(1, 5),
+        blinkUntil: 0
+      };
+    }
+
+    const OPEN = { a: 1, o: 0.8, e: 0.75, u: 0.55, i: 0.5, y: 0.55 };
+    const partState = Object.fromEntries(PARTS.map((p) => [p.id, { idx: -1, note: null, lastFloat: 0 }]));
+
+    function activeIndex(pid, at) {
+      const arr = BY_PART[pid];
+      for (let i = 0; i < arr.length; i++) {
+        const n = arr[i];
+        if (n.start > at) break;
+        if (at < n.start + n.dur * (n.pad ? 0.99 : 0.9)) return i;
+      }
+      return -1;
+    }
+
+    function spawnFloat(pid, t) {
+      const st = partState[pid];
+      if (RM.matches || t - st.lastFloat < 0.2 || Math.random() < 0.3) return;
+      st.lastFloat = t;
+      const group = elves.filter((e) => e.part === pid);
+      const e = pick(group);
+      const el = document.createElementNS(NS, 'text');
+      el.setAttribute('x', (e.x + rand(-10, 10)).toFixed(1));
+      el.setAttribute('y', (e.y - 132 * e.s).toFixed(1));
+      el.setAttribute('fill', PART[pid].color);
+      el.setAttribute('class', 'float-note');
+      el.style.setProperty('--dx', `${rand(-22, 22).toFixed(0)}px`);
+      el.textContent = Math.random() < 0.5 ? '♪' : '♫';
+      el.addEventListener('animationend', () => el.remove());
+      floatLayer.appendChild(el);
+    }
+
+    function conductAngle(p) {
+      const keys = [48, 18, -42, 48];
+      const i = Math.min(2, Math.floor(p));
+      const f = p - i;
+      const e = f < 0.5 ? 2 * f * f : 1 - Math.pow(-2 * f + 2, 2) / 2;
+      return keys[i] + (keys[i + 1] - keys[i]) * e;
+    }
+
+    function updateChoir(at, t) {
+      const still = RM.matches;
+      PARTS.forEach((p) => {
+        const st = partState[p.id];
+        const i = playing && !muted[p.id] ? activeIndex(p.id, at) : -1;
+        if (i !== -1 && i !== st.idx) {
+          bells[p.id].onset = t;
+          spawnFloat(p.id, t);
+        }
+        st.idx = i;
+        st.note = i >= 0 ? BY_PART[p.id][i] : null;
+        const dt = t - bells[p.id].onset;
+        const a = still ? 0 : 18 * Math.exp(-dt * 2.4) * Math.sin(dt * 10);
+        bells[p.id].el.setAttribute('transform', `rotate(${a.toFixed(2)})`);
+      });
+      lights.forEach((l) => {
+        const lit = !!partState[l.part].note;
+        if (lit !== l.lit) {
+          l.lit = lit;
+          l.el.setAttribute('fill-opacity', lit ? '1' : '.35');
+          l.el.setAttribute('r', lit ? '5' : '4');
+        }
+      });
+
+      elves.forEach((e) => {
+        const n = partState[e.part].note;
+        let target = 0;
+        let round = false;
+        if (n) {
+          const since = (at - n.start) * 60 / bpm;
+          target = (OPEN[n.vowel] || 0.7) * (0.7 + 0.3 * Math.exp(-since * 5)) * e.gusto;
+          round = n.vowel === 'o' || n.vowel === 'u';
+        }
+        e.open += (target - e.open) * 0.35;
+        const ry = 0.9 + e.open * 5.2;
+        e.mouth.setAttribute('rx', (round ? 2.6 + e.open * 1.2 : 3.6 + e.open * 1.6).toFixed(2));
+        e.mouth.setAttribute('ry', ry.toFixed(2));
+        e.mouth.setAttribute('cy', (-63 + ry * 0.45).toFixed(2));
+
+        if (t > e.nextBlink) {
+          e.blinkUntil = t + 0.13;
+          e.nextBlink = t + rand(2, 6);
+        }
+        const closed = t < e.blinkUntil || (n && n.pad);
+        const eyeRy = closed ? '0.6' : '2.8';
+        if (e.eyes[0].getAttribute('ry') !== eyeRy) e.eyes.forEach((el) => el.setAttribute('ry', eyeRy));
+
+        let bob = 0;
+        let tilt = 0;
+        if (!still) {
+          if (n) {
+            bob = -Math.abs(Math.sin(at * Math.PI)) * 2.2;
+            tilt = Math.sin(at * Math.PI * 2 / 3 + e.phase) * 4;
+          } else {
+            bob = Math.sin(t * 1.3 + e.phase) * 0.6;
+          }
+        }
+        e.bob.setAttribute('transform', `translate(0 ${bob.toFixed(2)})`);
+        e.head.setAttribute('transform', `rotate(${tilt.toFixed(2)} 0 -60)`);
+      });
+
+      // Conductor
+      const c = conductor;
+      let ang = 62 + (still ? 0 : Math.sin(t * 1.1) * 3);
+      if (playing && at < TOTAL) ang = conductAngle(at % 3);
+      c.arm.setAttribute('transform', `rotate(${ang.toFixed(2)} 12 -46)`);
+      const cb = !still && playing ? -Math.abs(Math.sin(at * Math.PI)) * 1.5 : 0;
+      c.bob.setAttribute('transform', `translate(0 ${cb.toFixed(2)})`);
+      if (t > c.nextBlink) {
+        c.blinkUntil = t + 0.13;
+        c.nextBlink = t + rand(2, 6);
+      }
+      const cEye = t < c.blinkUntil ? '0.6' : '2.8';
+      c.eyes.forEach((el) => el.setAttribute('ry', cEye));
+      const smile = playing ? 2.2 : 1.2;
+      c.mouth.setAttribute('ry', smile);
+      c.mouth.setAttribute('cy', (-63 + smile * 0.45).toFixed(2));
+    }
+
+    /* ---------- Score ---------- */
+    // Follow along uses roomy lanes with bar lines; Whole song uses compact lanes
+    // with no bar lines, sized so the whole song fits on one screen without scrolling.
+    const LAYOUTS = {
+      follow: { laneH: 58, top: 18, labelW: 88, barLines: true, noteH: 8, pitchTop: 14, pitchSpan: 16, textY: 43, rowH: 11, gap: 0 },
+      whole: { laneH: 32, top: 2, labelW: 30, barLines: false, noteH: 5, pitchTop: 6, pitchSpan: 8, textY: 23, rowH: 7.5, gap: 6 }
+    };
+    const svgH = (L) => L.top + 4 * L.laneH + 2;
+    const scoreEl = $('#score');
+    const view = { mode: 'follow', win: 4, bw: 0, viewW: 0, strip: null, ph: null, systems: [], L: LAYOUTS.follow };
+
+    function svgEl(tag, attrs) {
+      const e = document.createElementNS(NS, tag);
+      Object.keys(attrs).forEach((k) => e.setAttribute(k, attrs[k]));
+      return e;
+    }
+
+    function buildSystem(b0, b1, bw, L) {
+      const startBeat = BARS[b0].start;
+      const endBeat = BARS[b1 - 1].start + BARS[b1 - 1].len;
+      const W = Math.ceil((endBeat - startBeat) * bw) + 2;
+      const H = svgH(L);
+      const svg = svgEl('svg', { class: 'score-svg', width: W, height: H, viewBox: `0 0 ${W} ${H}`, 'aria-hidden': 'true' });
+      svg.dataset.start = startBeat;
+      svg.dataset.bw = bw;
+      const compact = !L.barLines;
+      const fs = compact ? Math.max(6.5, Math.min(10, bw * 0.3)) : bw < 44 ? 10 : 11.5;
+      const lanes = {};
+      PARTS.forEach((p) => {
+        const y0 = L.top + p.row * L.laneH;
+        const g = svgEl('g', { class: 'lane', 'data-part': p.id, style: `--c:${p.color}` });
+        g.appendChild(svgEl('rect', {
+          class: 'lane-bg', x: 0, y: y0 + (compact ? 1 : 2), width: W, height: L.laneH - (compact ? 2 : 4), rx: compact ? 4 : 6
+        }));
+        svg.appendChild(g);
+        lanes[p.id] = g;
+      });
+      if (L.barLines) {
+        for (let b = b0; b <= b1; b++) {
+          const x = b === b1 ? W - 1 : (BARS[b].start - startBeat) * bw + 0.5;
+          const strong = b === b1 || BARS[b].half === 0;
+          svg.appendChild(svgEl('line', { class: strong ? 'barline ls' : 'barline', x1: x, x2: x, y1: L.top, y2: H - 2 }));
+          if (b < b1) {
+            const num = svgEl('text', { class: 'barnum', x: x + 4, y: 12 });
+            num.textContent = b + 1;
+            svg.appendChild(num);
+          }
+        }
+      }
+      const textEnds = {};
+      NOTES.forEach((n) => {
+        if (n.start < startBeat - 1e-6 || n.start >= endBeat - 1e-6) return;
+        const p = PART[n.part];
+        const g = lanes[n.part];
+        const y0 = L.top + p.row * L.laneH;
+        const [lo, hi] = RANGE[n.part];
+        const frac = hi === lo ? 0.5 : 1 - (n.midi - lo) / (hi - lo);
+        const py = y0 + L.pitchTop + frac * L.pitchSpan;
+        const x = (n.start - startBeat) * bw;
+        const rect = svgEl('rect', {
+          class: 'note', x: x + 1, y: py - L.noteH / 2,
+          width: Math.max(2, n.dur * bw - (compact ? 2 : 4)), height: L.noteH, rx: L.noteH / 2
+        });
+        const nn = svgEl('text', { class: 'nn', x: x + 1, y: py - L.noteH / 2 - 2, 'font-size': compact ? fs * 0.85 : 9 });
+        nn.textContent = pretty(n.name);
+        const ends = textEnds[n.part] || (textEnds[n.part] = [-1e9, -1e9]);
+        const row = x >= ends[0] + 2 ? 0 : x >= ends[1] + 2 ? 1 : 0;
+        ends[row] = x + 1 + n.syl.length * fs * 0.58;
+        const syl = svgEl('text', { class: 'syl', x: x + 1, y: y0 + L.textY + row * L.rowH, 'font-size': fs });
+        syl.textContent = n.syl;
+        g.append(rect, nn, syl);
+        n.els.push(rect, syl);
+      });
+      return svg;
+    }
+
+    function labelsEl(L) {
+      const d = document.createElement('div');
+      d.className = 'lane-labels';
+      d.style.width = `${L.labelW}px`;
+      d.setAttribute('aria-hidden', 'true');
+      PARTS.forEach((p) => {
+        const l = document.createElement('div');
+        l.className = 'lane-label';
+        l.dataset.part = p.id;
+        l.style.cssText = `--c:${p.color};top:${L.top + p.row * L.laneH}px;height:${L.laneH}px`;
+        l.innerHTML = `<span class="dot"></span>${L.barLines ? p.short : p.id}`;
+        if (!L.barLines) l.title = p.name;
+        d.appendChild(l);
+      });
+      return d;
+    }
+
+    function playheadEl(L) {
+      const ph = document.createElement('div');
+      ph.className = 'playhead';
+      ph.style.top = `${L.top - 1}px`;
+      ph.style.height = `${4 * L.laneH + 2}px`;
+      return ph;
+    }
+
+    function renderScore() {
+      NOTES.forEach((n) => { n.els = []; n.state = -1; });
+      scoreEl.innerHTML = '';
+      view.systems = [];
+      const L = view.L = LAYOUTS[view.mode];
+      scoreEl.classList.toggle('whole', view.mode === 'whole');
+      const width = scoreEl.clientWidth;
+      lastWidth = width;
+      const avail = Math.max(160, width - L.labelW - 6);
+      const H = svgH(L);
+      if (view.mode === 'whole') {
+        // Fewest rows that fit the screen height, keeping two-bar lines together.
+        const maxH = Math.max(300, window.innerHeight * 0.85 - 120);
+        let rows = 1;
+        for (let n = BARS.length; n >= 1; n--) {
+          if (n * H + (n - 1) * L.gap <= maxH) { rows = n; break; }
+        }
+        let per = Math.ceil(BARS.length / rows);
+        if (per > 1) per += per % 2;
+        const bw = avail / (per * 3);
+        view.bw = bw;
+        for (let b0 = 0; b0 < BARS.length; b0 += per) {
+          const b1 = Math.min(BARS.length, b0 + per);
+          const sys = document.createElement('div');
+          sys.className = 'system';
+          sys.style.height = `${H}px`;
+          sys.style.marginBottom = `${L.gap}px`;
+          const svg = buildSystem(b0, b1, bw, L);
+          svg.style.marginLeft = `${L.labelW}px`;
+          const ph = playheadEl(L);
+          sys.append(labelsEl(L), svg, ph);
+          scoreEl.appendChild(sys);
+          view.systems.push({ el: sys, ph, start: BARS[b0].start, end: BARS[b1 - 1].start + 3 });
+        }
+      } else {
+        const bw = avail / (view.win * 3);
+        view.bw = bw;
+        view.viewW = avail;
+        const wrap = document.createElement('div');
+        wrap.className = 'follow';
+        wrap.style.height = `${H}px`;
+        const strip = document.createElement('div');
+        strip.className = 'strip';
+        strip.style.left = `${L.labelW}px`;
+        strip.appendChild(buildSystem(0, BARS.length, bw, L));
+        const ph = playheadEl(L);
+        wrap.append(strip, labelsEl(L), ph);
+        scoreEl.appendChild(wrap);
+        view.strip = strip;
+        view.ph = ph;
+      }
+    }
+
+    function updateScore(at) {
+      NOTES.forEach((n) => {
+        const s = at >= n.start + n.dur ? 2 : at >= n.start ? 1 : 0;
+        if (s !== n.state) {
+          n.state = s;
+          n.els.forEach((el) => {
+            el.classList.toggle('now', s === 1);
+            el.classList.toggle('past', s === 2);
+          });
+        }
+      });
+      const bw = view.bw;
+      const lw = view.L.labelW;
+      if (view.mode === 'follow') {
+        let tx;
+        let phx;
+        if (RM.matches) {
+          const span = view.win * 3;
+          const ws = Math.min(Math.floor(at / span) * span, Math.max(0, TOTAL - span));
+          tx = -ws * bw;
+          phx = (at - ws) * bw;
+        } else {
+          phx = view.viewW * 0.25;
+          tx = phx - at * bw;
+        }
+        view.strip.style.transform = `translate3d(${tx.toFixed(1)}px,0,0)`;
+        view.ph.style.left = `${(lw + phx - 1).toFixed(1)}px`;
+      } else {
+        let cur = view.systems.findIndex((s) => at >= s.start && at < s.end);
+        if (cur < 0) cur = view.systems.length - 1;
+        view.systems.forEach((s, i) => {
+          s.ph.style.display = i === cur ? 'block' : 'none';
+        });
+        const s = view.systems[cur];
+        s.ph.style.left = `${(lw + Math.min(Math.max(at, 0) - s.start, s.end - s.start) * bw - 1).toFixed(1)}px`;
+      }
+    }
+
+    /* ---------- Caption ---------- */
+    const nowWords = $('#nowWords');
+    const nowGloss = $('#nowGloss');
+    let capKey = null;
+    let capSpans = [];
+
+    function updateCaption(at) {
+      const bar = barAt(Math.min(at, TOTAL - 0.001));
+      const first = bar.half === 1 ? BARS[bar.i - 1] : bar;
+      const key = first.i;
+      if (key !== capKey) {
+        capKey = key;
+        if (bar.line < 0) {
+          nowWords.textContent = 'oo…';
+          nowGloss.textContent = 'The whole choir hums the closing chord.';
+          capSpans = [];
+        } else {
+          const line = LINES[bar.line];
+          nowWords.innerHTML = '';
+          capSpans = line.syl.map((s, i) => {
+            const hyphen = s.endsWith('-');
+            const span = document.createElement('span');
+            span.textContent = hyphen ? s.slice(0, -1) : s;
+            nowWords.appendChild(span);
+            if (!hyphen && i < line.syl.length - 1) nowWords.appendChild(document.createTextNode(' '));
+            return span;
+          });
+          nowGloss.textContent = line.gloss;
+        }
+      }
+      if (!capSpans.length) return;
+      let cur = -1;
+      let sung = -1;
+      const lineStart = first.start;
+      BY_PART.S.forEach((n) => {
+        if (n.sylIdx < 0 || n.start < lineStart || n.start >= lineStart + 6 || n.start > at) return;
+        if (at < n.start + n.dur) cur = n.sylIdx;
+        else sung = Math.max(sung, n.sylIdx);
+      });
+      capSpans.forEach((sp, i) => {
+        sp.classList.toggle('cur', i === cur);
+        sp.classList.toggle('sung', i !== cur && i <= sung);
+      });
+    }
+
+    /* ---------- Controls ---------- */
+    const partsEl = $('#parts');
+    PARTS.forEach((p) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'btn part-chip';
+      b.dataset.part = p.id;
+      b.style.setProperty('--c', p.color);
+      b.setAttribute('aria-pressed', 'true');
+      b.innerHTML = `<span class="dot" aria-hidden="true"></span>${p.name}`;
+      b.addEventListener('click', () => {
+        muted[p.id] = !muted[p.id];
+        b.setAttribute('aria-pressed', String(!muted[p.id]));
+        scoreEl.classList.toggle(`mute-${p.id}`, muted[p.id]);
+        if (ctx) buses[p.id].gain.setTargetAtTime(muted[p.id] ? 0 : 1, ctx.currentTime, 0.02);
+      });
+      partsEl.appendChild(b);
+    });
+
+    $('#playBtn').addEventListener('click', () => (playing ? pause() : play()));
+    $('#restartBtn').addEventListener('click', () => {
+      seek(0);
+      if (!playing) play();
+    });
+    $('#prevBtn').addEventListener('click', () => {
+      const at = posNow();
+      let target = 0;
+      for (let i = LINE_STARTS.length - 1; i >= 0; i--) {
+        if (LINE_STARTS[i] < at - 1) { target = LINE_STARTS[i]; break; }
+      }
+      seek(target);
+    });
+    $('#nextBtn').addEventListener('click', () => {
+      const at = posNow();
+      const target = LINE_STARTS.find((s) => s > at + 0.01);
+      seek(target === undefined ? TOTAL : target);
+    });
+
+    const tempo = $('#tempo');
+    tempo.addEventListener('input', () => {
+      const v = +tempo.value;
+      if (playing) {
+        const at = posNow();
+        anchorBeat = at;
+        anchorT = clock();
+        pos = at;
+      }
+      bpm = v;
+      $('#tempoOut').textContent = v;
+    });
+
+    document.querySelectorAll('.seg button').forEach((b) => {
+      b.addEventListener('click', () => {
+        view.mode = b.dataset.mode;
+        document.querySelectorAll('.seg button').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+        $('#winField').hidden = view.mode !== 'follow';
+        renderScore();
+      });
+    });
+    $('#win').addEventListener('change', (e) => {
+      view.win = +e.target.value;
+      renderScore();
+    });
+    $('#noteNames').addEventListener('change', (e) => scoreEl.classList.toggle('names', e.target.checked));
+
+    scoreEl.addEventListener('click', (e) => {
+      const svg = e.target.closest('svg.score-svg');
+      if (!svg) return;
+      const r = svg.getBoundingClientRect();
+      const beat = +svg.dataset.start + (e.clientX - r.left) / +svg.dataset.bw;
+      seek(barAt(beat).start);
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if (e.code !== 'Space' || e.target.closest('button, input, select, textarea, a')) return;
+      e.preventDefault();
+      if (playing) pause();
+      else play();
+    });
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden && playing) pause();
+    });
+
+    let lastWidth = 0;
+    let resizeTimer = null;
+    new ResizeObserver(() => {
+      const w = scoreEl.clientWidth;
+      if (Math.abs(w - lastWidth) < 2) return;
+      lastWidth = w;
+      clearTimeout(resizeTimer);
+      resizeTimer = setTimeout(renderScore, 120);
+    }).observe(scoreEl);
+    let lastHeight = window.innerHeight;
+    window.addEventListener('resize', () => {
+      if (view.mode !== 'whole' || Math.abs(window.innerHeight - lastHeight) < 40) return;
+      lastHeight = window.innerHeight;
+      clearTimeout(resizeTimer);
+      resizeTimer = setTimeout(renderScore, 120);
+    });
+
+    /* ---------- Main loop ---------- */
+    let lastPosLabel = '';
+    function frame() {
+      const t = performance.now() / 1000;
+      if (playing) {
+        pos = posNow();
+        if (pos >= TOTAL + 1) {
+          playing = false;
+          clearInterval(timer);
+          pos = TOTAL;
+          updatePlayButton();
+        }
+      }
+      // Before the first Play, nothing is highlighted as being sung yet.
+      const at = !playing && pos === 0 ? -0.001 : Math.min(pos, TOTAL);
+      updateScore(at);
+      updateChoir(at, t);
+      updateCaption(at);
+      const label = `Bar ${barAt(Math.min(Math.max(at, 0), TOTAL - 0.001)).i + 1} of ${BARS.length}`;
+      if (label !== lastPosLabel) {
+        lastPosLabel = label;
+        $('#pos').textContent = label;
+      }
+      requestAnimationFrame(frame);
+    }
+
+    buildChoir();
+    lastWidth = scoreEl.clientWidth;
+    if (lastWidth < 560) {
+      view.win = 2;
+      $('#win').value = '2';
+    }
+    renderScore();
+    requestAnimationFrame(frame);
+  })();
+  </script>
+<!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "1360dffe57804f1eba78f4a3256f47e8"}'></script><!-- End Cloudflare Web Analytics -->
+</body>
+</html>
