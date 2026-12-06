@@ -1,0 +1,865 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Jazz Improv Helper — consult-ant</title>
+<meta name="description" content="Snap a photo of a chord chart, or type the changes, and see which scales and target notes to play over each chord, transposed for your instrument, with audio.">
+<link rel="icon" type="image/svg+xml" href="../../ap-negative-space-stamp-light-bg.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,600;0,9..144,800;1,9..144,600&family=IBM+Plex+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../back-button.css"><script src="../../back-button.js" defer></script>
+<style>
+:root{
+  --night:#0d1322; --night-2:#141c30; --night-3:#1c2741; --line:#2e3b5c;
+  --cream:#f3ead8; --muted:#aab2c8; --brass:#d4a24c; --brass-hi:#f2cf7e; --brass-lo:#8c6624;
+  --blue:#6f9cff; --wine:#c2566a;
+  --head:"Fraunces", Georgia, serif;
+  --body:"IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+*{box-sizing:border-box}
+html{background:var(--night)}
+body{margin:0;min-height:100vh;color:var(--cream);font:16px/1.5 var(--body);
+  background:
+    radial-gradient(900px 500px at 85% -10%, rgba(212,162,76,.18) 0%, transparent 60%),
+    radial-gradient(700px 500px at -10% 30%, rgba(111,156,255,.10) 0%, transparent 60%),
+    var(--night)}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--brass-hi);outline-offset:2px}
+.visually-hidden{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+.page{max-width:1120px;margin:0 auto;padding:18px 20px 48px}
+header.top{padding:6px 56px 0;text-align:center}
+.eyebrow{margin:0;color:var(--brass);font-weight:700;font-size:.78rem;letter-spacing:.16em;text-transform:uppercase}
+h1{margin:.15em 0 .15em;font:800 clamp(2rem,5vw,3.1rem)/1.05 var(--head);letter-spacing:-.01em}
+h1 em{font-style:italic;font-weight:600;color:var(--brass-hi)}
+.lede{margin:0 auto;max-width:62ch;color:var(--muted)}
+
+.panel{background:linear-gradient(180deg,var(--night-2),rgba(20,28,48,.85));border:1px solid var(--line);border-radius:18px;padding:20px;margin-top:22px}
+.panel h2{margin:0 0 4px;font:700 1.25rem/1.2 var(--head)}
+.panel .hint{margin:0 0 14px;color:var(--muted);font-size:.92rem}
+
+.input-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);gap:20px}
+@media (max-width:820px){.input-grid{grid-template-columns:1fr}}
+
+.drop{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center;
+  min-height:220px;border:2px dashed var(--line);border-radius:14px;padding:18px;background:rgba(13,19,34,.5);transition:border-color .2s,background .2s}
+.drop.is-over{border-color:var(--brass);background:rgba(212,162,76,.08)}
+.drop img{max-width:100%;max-height:180px;border-radius:8px;box-shadow:0 6px 20px rgba(0,0,0,.4)}
+.drop p{margin:0;color:var(--muted);font-size:.92rem}
+.drop .icon{font-size:2rem;line-height:1}
+
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:10px 18px;border-radius:999px;border:1px solid var(--brass);
+  background:transparent;color:var(--brass-hi);font-weight:700;cursor:pointer;text-decoration:none;transition:background .15s,color .15s}
+.btn:hover{background:rgba(212,162,76,.14)}
+.btn--primary{background:var(--brass);color:var(--night)}
+.btn--primary:hover{background:var(--brass-hi)}
+.btn--quiet{border-color:var(--line);color:var(--cream)}
+.btn--quiet:hover{border-color:var(--muted);background:rgba(255,255,255,.04)}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.btn--small{min-height:36px;padding:6px 14px;font-size:.88rem}
+.btn-row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+
+label.field{display:block;font-weight:700;font-size:.9rem;margin-bottom:6px}
+textarea{width:100%;min-height:150px;resize:vertical;border-radius:12px;border:1px solid var(--line);background:var(--night);padding:12px 14px;
+  font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:1rem;line-height:1.7}
+textarea:focus-visible{outline-offset:0}
+select{min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--night);padding:8px 12px}
+.status{min-height:1.5em;margin:10px 0 0;font-size:.92rem;color:var(--muted)}
+.status.is-error{color:#ff9aa9}
+.status.is-ok{color:var(--brass-hi)}
+
+.presets{margin-top:12px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.presets span{color:var(--muted);font-size:.88rem;margin-right:2px}
+
+.options{display:flex;flex-wrap:wrap;gap:14px 24px;align-items:end;margin-top:16px;padding-top:16px;border-top:1px solid var(--line)}
+.options .opt{display:flex;flex-direction:column;gap:6px}
+.options .opt span{font-weight:700;font-size:.9rem}
+
+/* Summary */
+.summary{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;align-items:start}
+@media (max-width:820px){.summary{grid-template-columns:1fr}}
+.key-badge{display:inline-block;margin:6px 0 10px;padding:4px 12px;border-radius:999px;background:rgba(212,162,76,.16);border:1px solid var(--brass-lo);color:var(--brass-hi);font-weight:700}
+.overall-scale{margin:0 0 12px}
+.overall-scale h3{margin:0;font:600 1.05rem/1.3 var(--body)}
+.overall-scale p{margin:2px 0 0;color:var(--muted);font-size:.9rem}
+.overall-scale .notes{margin-top:6px}
+.legend{display:flex;flex-wrap:wrap;gap:14px;margin-top:8px;font-size:.85rem;color:var(--muted)}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:6px;vertical-align:-1px}
+
+/* Notes chips */
+.notes{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 0;padding:0;list-style:none}
+.notes li{min-width:2.4em;text-align:center;padding:3px 8px;border-radius:8px;background:var(--night-3);border:1px solid var(--line);font-weight:700}
+.notes li.tone{background:var(--brass);border-color:var(--brass);color:var(--night)}
+.notes li.blue{background:transparent;border-color:var(--blue);color:var(--blue)}
+
+/* Chord cards */
+.chords{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:16px;margin-top:16px;padding:0;list-style:none}
+.chord-card{position:relative;background:var(--night-2);border:1px solid var(--line);border-radius:16px;padding:16px;transition:border-color .2s,box-shadow .2s,transform .2s}
+.chord-card.is-playing{border-color:var(--brass);box-shadow:0 0 0 3px rgba(212,162,76,.25),0 10px 30px rgba(0,0,0,.35);transform:translateY(-2px)}
+.chord-head{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+.chord-name{margin:0;font:800 1.9rem/1 var(--head);letter-spacing:-.01em}
+.chord-name small{font:600 .8rem/1 var(--body);color:var(--muted);margin-left:6px;letter-spacing:0}
+.bars{color:var(--muted);font-size:.82rem;white-space:nowrap}
+.scale-name{margin:12px 0 0;font-weight:700;color:var(--brass-hi)}
+.why{margin:2px 0 0;color:var(--muted);font-size:.88rem}
+.sub{margin:12px 0 0;font-size:.78rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+.also{margin:6px 0 0;padding:0;list-style:none;font-size:.9rem}
+.also li{margin:4px 0}
+.also b{color:var(--cream)}
+.also span{color:var(--muted)}
+.card-actions{display:flex;gap:8px;margin-top:12px}
+
+.keys{display:block;width:100%;height:auto;margin-top:12px}
+.keys .white{fill:#ece4d2;stroke:#0d1322;stroke-width:1}
+.keys .black{fill:#151a26;stroke:#0d1322;stroke-width:1}
+.keys .dot{fill:var(--blue)}
+.keys .dot.tone{fill:var(--brass)}
+.keys .dot.root{stroke:#fff;stroke-width:2}
+.keys .lbl{font:700 9px var(--body);fill:#0d1322;text-anchor:middle}
+.keys .lbl.on-black{fill:#f3ead8}
+
+.empty{color:var(--muted);text-align:center;padding:24px 0 6px;margin:0}
+.unknown{color:#ff9aa9;font-size:.9rem;margin:10px 0 0}
+.chart-note{color:var(--muted);font-size:.9rem;margin:10px 0 0}
+
+footer.foot{margin-top:28px;text-align:center;color:var(--muted);font-size:.85rem}
+
+@media (prefers-reduced-motion: reduce){
+  *,*::before,*::after{transition:none!important;animation:none!important;scroll-behavior:auto!important}
+  .chord-card.is-playing{transform:none}
+}
+</style>
+</head>
+<body>
+<a class="site-back" href="../" aria-label="Back" style="--site-back-bg:#d4a24ccc;--site-back-fg:#0d1322"><span class="site-back__icon" aria-hidden="true">&larr;</span><span class="site-back__label" aria-hidden="true">Back</span></a>
+
+<div class="page">
+  <header class="top">
+    <p class="eyebrow">Music · Improvisation</p>
+    <h1>Jazz Improv <em>Helper</em></h1>
+    <p class="lede">Snap a photo of your chord chart, or type the changes, and see which scales and target notes work over each chord. Transposed for your instrument, with a listen button.</p>
+  </header>
+
+  <section class="panel" aria-labelledby="in-title">
+    <h2 id="in-title">1. Your chord sequence</h2>
+    <p class="hint">Upload a photo of a chart or lead sheet and the chords will be read for you. Check them, fix anything that’s wrong, then press Show me what to play.</p>
+    <div class="input-grid">
+      <div>
+        <div class="drop" id="drop">
+          <div class="icon" aria-hidden="true">📷</div>
+          <img id="preview" alt="Your uploaded chart" hidden>
+          <p id="drop-text">Drop a photo here, or</p>
+          <div class="btn-row" style="justify-content:center">
+            <label class="btn btn--primary" for="photo">Choose or take a photo</label>
+          </div>
+          <input id="photo" class="visually-hidden" type="file" accept="image/*">
+        </div>
+        <p class="status" id="photo-status" role="status" aria-live="polite"></p>
+      </div>
+      <div>
+        <label class="field" for="changes">Chords (bars split with <code>|</code>)</label>
+        <textarea id="changes" spellcheck="false" autocomplete="off" autocapitalize="off">| Dm7 | G7 | Cmaj7 | Cmaj7 |</textarea>
+        <div class="presets" role="group" aria-label="Example progressions">
+          <span>Try:</span>
+          <button type="button" class="btn btn--quiet btn--small" data-preset="blues">12-bar blues in F</button>
+          <button type="button" class="btn btn--quiet btn--small" data-preset="twofive">Major ii–V–I</button>
+          <button type="button" class="btn btn--quiet btn--small" data-preset="minor">Minor ii–V–i</button>
+          <button type="button" class="btn btn--quiet btn--small" data-preset="rhythm">Rhythm changes A</button>
+          <button type="button" class="btn btn--quiet btn--small" data-preset="modal">Modal vamp</button>
+        </div>
+      </div>
+    </div>
+    <div class="options">
+      <label class="opt"><span>Chart is written for</span>
+        <select id="chart-pitch">
+          <option value="0">Concert pitch (C)</option>
+          <option value="2">B♭ instruments</option>
+          <option value="9">E♭ instruments</option>
+          <option value="7">F instruments</option>
+        </select>
+      </label>
+      <label class="opt"><span>I play</span>
+        <select id="instrument">
+          <option value="0">Concert pitch (piano, guitar, bass, flute, vibes)</option>
+          <option value="2">B♭ (tenor/soprano sax, trumpet, clarinet)</option>
+          <option value="9">E♭ (alto/baritone sax)</option>
+          <option value="7">F (French horn)</option>
+        </select>
+      </label>
+      <div class="btn-row">
+        <button type="button" class="btn btn--primary" id="analyse">Show me what to play</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" aria-labelledby="out-title" id="results">
+    <h2 id="out-title">2. What to play</h2>
+    <div id="output"><p class="empty">Your suggestions will appear here.</p></div>
+  </section>
+
+  <footer class="foot">Gold notes are chord tones: aim for them on strong beats. Blue notes are the colour notes in between. Audio plays at concert pitch.</footer>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  var LOCAL = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
+  var ENDPOINT = LOCAL ? 'http://localhost:8788' : 'https://consult-ant-jazz-chords.consult-ant.workers.dev';
+  var REDUCED = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  // ---------- Pitch spelling ----------
+  var LETTERS = ['C', 'D', 'E', 'F', 'G', 'A', 'B'];
+  var NATURAL = [0, 2, 4, 5, 7, 9, 11];
+  var ACC = { '-2': '𝄫', '-1': '♭', '0': '', '1': '♯', '2': '𝄪' };
+  var FLAT_NAMES = ['C', 'D♭', 'D', 'E♭', 'E', 'F', 'G♭', 'G', 'A♭', 'A', 'B♭', 'B'];
+  var SHARP_NAMES = ['C', 'C♯', 'D', 'D♯', 'E', 'F', 'F♯', 'G', 'G♯', 'A', 'A♯', 'B'];
+  // Preferred spelling of each root, as letter index + accidental (jazz-friendly: flats except F#).
+  var ROOT_SPELL = [[0,0],[1,-1],[1,0],[2,-1],[2,0],[3,0],[3,1],[4,0],[5,-1],[5,0],[6,-1],[6,0]];
+
+  function mod(n, m) { return ((n % m) + m) % m; }
+  function spell(letter, pc) {
+    var acc = mod(pc - NATURAL[letter] + 6, 12) - 6;
+    return LETTERS[letter] + (ACC[acc] !== undefined ? ACC[acc] : '');
+  }
+  function rootName(root) { return spell(root.letter, root.pc); }
+  function transposeRoot(root, semis) {
+    if (!semis) return root;
+    var pc = mod(root.pc + semis, 12);
+    var s = ROOT_SPELL[pc];
+    // Keep a sharp-side spelling for sharp keys that read badly as flats.
+    if (root.acc > 0 && SHARP_NAMES[pc].length > 1) s = [mod(s[0] - 1, 7), 1];
+    return { pc: pc, letter: s[0], acc: s[1] };
+  }
+
+  // ---------- Scales: [semitones, letter offsets] ----------
+  var SCALES = {
+    ionian:      { name: 'Major (Ionian)',            st: [0,2,4,5,7,9,11],    lt: [0,1,2,3,4,5,6] },
+    lydian:      { name: 'Lydian',                    st: [0,2,4,6,7,9,11],    lt: [0,1,2,3,4,5,6] },
+    mixolydian:  { name: 'Mixolydian',                st: [0,2,4,5,7,9,10],    lt: [0,1,2,3,4,5,6] },
+    bebopDom:    { name: 'Bebop dominant',            st: [0,2,4,5,7,9,10,11], lt: [0,1,2,3,4,5,6,6] },
+    lydianDom:   { name: 'Lydian dominant',           st: [0,2,4,6,7,9,10],    lt: [0,1,2,3,4,5,6] },
+    altered:     { name: 'Altered (super-Locrian)',   st: [0,1,3,4,6,8,10],    lt: [0,1,2,2,4,5,6] },
+    halfWhole:   { name: 'Half-whole diminished',     st: [0,1,3,4,6,7,9,10],  lt: [0,1,2,2,3,4,5,6] },
+    wholeHalf:   { name: 'Whole-half diminished',     st: [0,2,3,5,6,8,9,11],  lt: [0,1,2,3,4,5,5,6] },
+    wholeTone:   { name: 'Whole tone',                st: [0,2,4,6,8,10],      lt: [0,1,2,3,4,6] },
+    phrygDom:    { name: 'Phrygian dominant',         st: [0,1,4,5,7,8,10],    lt: [0,1,2,3,4,5,6] },
+    dorian:      { name: 'Dorian',                    st: [0,2,3,5,7,9,10],    lt: [0,1,2,3,4,5,6] },
+    aeolian:     { name: 'Natural minor (Aeolian)',   st: [0,2,3,5,7,8,10],    lt: [0,1,2,3,4,5,6] },
+    phrygian:    { name: 'Phrygian',                  st: [0,1,3,5,7,8,10],    lt: [0,1,2,3,4,5,6] },
+    melMinor:    { name: 'Melodic minor',             st: [0,2,3,5,7,9,11],    lt: [0,1,2,3,4,5,6] },
+    harmMinor:   { name: 'Harmonic minor',            st: [0,2,3,5,7,8,11],    lt: [0,1,2,3,4,5,6] },
+    locrian2:    { name: 'Locrian ♮2',                st: [0,2,3,5,6,8,10],    lt: [0,1,2,3,4,5,6] },
+    locrian:     { name: 'Locrian',                   st: [0,1,3,5,6,8,10],    lt: [0,1,2,3,4,5,6] },
+    majPent:     { name: 'Major pentatonic',          st: [0,2,4,7,9],         lt: [0,1,2,4,5] },
+    minPent:     { name: 'Minor pentatonic',          st: [0,3,5,7,10],        lt: [0,2,3,4,6] },
+    blues:       { name: 'Blues scale',               st: [0,3,5,6,7,10],      lt: [0,2,3,3,4,6] },
+    majBlues:    { name: 'Major blues',               st: [0,2,3,4,7,9],       lt: [0,1,2,2,4,5] },
+    augmented:   { name: 'Augmented',                 st: [0,3,4,7,8,11],      lt: [0,2,2,4,4,6] }
+  };
+
+  function scaleNotes(root, key) {
+    var s = SCALES[key];
+    return s.st.map(function (st, i) {
+      var pc = mod(root.pc + st, 12);
+      return { pc: pc, name: spell(mod(root.letter + s.lt[i], 7), pc), st: st };
+    });
+  }
+
+  // ---------- Chord parsing ----------
+  // Each family: chord tones as [semitones, letter offset], primary scale, alternatives and a reason.
+  var T = { r: [0,0], b2: [1,1], n2: [2,1], b3: [3,2], n3: [4,2], n4: [5,3], s4: [6,3], b5: [6,4], n5: [7,4], s5: [8,4], n6: [9,5], bb7: [9,6], b7: [10,6], n7: [11,6] };
+
+  function classify(q) {
+    var raw = q;
+    q = q.replace(/\s+/g, '')
+         .replace(/Δ|∆|\^/g, 'maj')
+         .replace(/ø/g, 'm7b5')
+         .replace(/°|o(?=7|$)/g, 'dim')
+         .replace(/♭/g, 'b').replace(/♯/g, '#')
+         .replace(/[()]/g, '')
+         .replace(/^min|^mi(?!n)|^-/, 'm')
+         .replace(/^M(?=7|9|13|aj|$)/, 'maj')
+         .replace(/^ma(?=7|9|13)/, 'maj');
+    var has = function (re) { return re.test(q); };
+
+    if (has(/^m(maj|M)7|^mmaj/)) return fam('mMaj7', 'm(maj7)', [T.r,T.b3,T.n5,T.n7], 'melMinor',
+      [['harmMinor','darker, with the ♭6'],['minPent','simple and safe']], 'The major 7th over a minor chord comes straight from melodic minor.');
+    if (has(/^m7b5|^m7-5|^mb5/)) return fam('m7b5', 'm7♭5', [T.r,T.b3,T.b5,T.b7], 'locrian2',
+      [['locrian','the plain version, with ♭2'],['minPent','start it on the ♭3 for a cool sound']], 'Half-diminished: usually the ii in a minor ii–V–i. Locrian ♮2 keeps the 9th sweet.');
+    if (has(/^dim7|^dim$|^dim/)) return fam('dim7', 'dim7', [T.r,T.b3,T.b5,T.bb7], 'wholeHalf',
+      [['halfWhole','from a note a half step above the root'],['harmMinor','from a note a half step above the root']], 'Symmetrical chord: every minor 3rd up is the same chord.');
+    if (has(/^(aug|\+)$/)) return fam('aug', '+', [T.r,T.n3,T.s5], 'wholeTone',
+      [['augmented','brighter, with the major 7th']], 'Augmented triad: the raised 5th belongs to the whole-tone scale.');
+    if (has(/^m6|^m69/)) return fam('m6', 'm6', [T.r,T.b3,T.n5,T.n6], 'dorian',
+      [['melMinor','for a more modern sound'],['minPent','simple and bluesy']], 'Minor 6 is a tonic minor sound: Dorian has the natural 6th.');
+    if (has(/^m(7|9|11|13)/)) return fam('m7', 'm7', [T.r,T.b3,T.n5,T.b7], 'dorian',
+      [['minPent','easy and bluesy'],['blues','the root’s blues scale'],['aeolian','if it’s the vi or i chord']], 'Minor 7: usually the ii chord in a ii–V. Dorian fits it best.');
+    if (has(/^m(add9)?$|^m$/)) return fam('m', 'm', [T.r,T.b3,T.n5], 'dorian',
+      [['aeolian','darker, if it’s a minor-key tonic'],['minPent','simple and safe'],['blues','add the ♭5 for grit']], 'Minor triad: Dorian or natural minor both fit.');
+    if (has(/^maj7?#11|^maj9#11|^majb5|^lyd/)) return fam('maj7#11', 'maj7♯11', [T.r,T.n3,T.n5,T.n7], 'lydian',
+      [['majPent','start it on the 2nd for an airy sound']], 'The ♯11 in the symbol asks for Lydian.');
+    if (has(/^maj(7|9|13)|^maj$/)) return fam('maj7', 'maj7', [T.r,T.n3,T.n5,T.n7], 'lydian',
+      [['ionian','the plain major scale; avoid holding the 4th'],['majPent','simple and singable']], 'Major 7: Lydian’s ♯4 avoids the clash between the 4th and the 3rd.');
+    if (has(/^(6|69|6\/9|add9|add2|2)$/)) return fam('6', '6', [T.r,T.n3,T.n5,T.n6], 'ionian',
+      [['majPent','the classic sound for a 6 chord'],['majBlues','for a bluesy, swinging feel']], 'Major 6: a tonic chord, home base.');
+    if (has(/^(7|9|13)?sus|^sus/)) return fam('7sus4', '7sus4', [T.r,T.n4,T.n5,T.b7], 'mixolydian',
+      [['dorian','from a 5th above the root, like the ii over a pedal'],['minPent','from a 5th above the root']], 'Suspended: the 4th replaces the 3rd, so don’t lean on the 3rd.');
+    if (has(/alt/)) return fam('7alt', '7alt', [T.r,T.n3,T.b7], 'altered',
+      [['halfWhole','keeps the natural 5th'],['wholeTone','if only the 5th is altered']], 'Altered dominant: maximum tension before resolving.');
+    if (has(/^(7|9|13)?(b9|-9)/) && has(/#9|\+9|b13|#5|\+5/)) return fam('7alt', '7♭9♯9', [T.r,T.n3,T.b7], 'altered',
+      [['halfWhole','if the 5th is natural']], 'Several altered tensions: the altered scale has them all.');
+    if (has(/^(7)?(b9|-9)/)) return fam('7b9', '7♭9', [T.r,T.n3,T.n5,T.b7], 'halfWhole',
+      [['phrygDom','if it resolves to a minor chord'],['altered','for more tension']], '♭9 with a natural 5th: half-whole diminished.');
+    if (has(/^(7)?(#5|\+5|b13|\+)/) || has(/^\+7|^aug7|^7aug/)) return fam('7#5', '7♯5', [T.r,T.n3,T.s5,T.b7], 'wholeTone',
+      [['altered','for more tension']], 'Raised 5th: the whole-tone scale has it.');
+    if (has(/^(7)?#9/)) return fam('7#9', '7♯9', [T.r,T.n3,T.n5,T.b7], 'altered',
+      [['blues','the blues scale has the ♯9 (♭3) too'],['halfWhole','keeps the natural 5th']], 'The “Hendrix” chord: altered or bluesy.');
+    if (has(/^(7|9|13)?#11|^7b5/)) return fam('7#11', '7♯11', [T.r,T.n3,T.n5,T.b7], 'lydianDom',
+      [['wholeTone','if the 5th is flattened as well']], 'Dominant with ♯11: Lydian dominant (melodic minor from the 5th).');
+    if (has(/^(7|9|11|13)/)) return fam('7', '7', [T.r,T.n3,T.n5,T.b7], 'mixolydian',
+      [['bebopDom','adds a passing major 7th so chord tones land on the beat'],['blues','the root’s blues scale, in a blues'],['altered','if it resolves down a 5th and you want tension']], 'Dominant 7: Mixolydian, or the blues scale in a blues.');
+    if (q === '' || q === 'maj' || q === 'M') return fam('maj', '', [T.r,T.n3,T.n5], 'ionian',
+      [['majPent','simple and singable'],['lydian','brighter, with a ♯4']], 'Major triad: home base.');
+    return null;
+
+    function fam(id, label, tones, scale, alts, why) {
+      return { id: id, label: label, tones: tones, scale: scale, alts: alts, why: why, raw: raw };
+    }
+  }
+
+  var CHORD_RE = /^([A-Ga-g])([#b♯♭]?)(.*?)(?:\/([A-Ga-g][#b♯♭]?))?$/;
+  function parseChord(sym) {
+    var m = CHORD_RE.exec(sym);
+    if (!m) return null;
+    var letter = LETTERS.indexOf(m[1].toUpperCase());
+    var acc = m[2] === '#' || m[2] === '♯' ? 1 : (m[2] === 'b' || m[2] === '♭' ? -1 : 0);
+    var quality = classify(m[3]);
+    if (!quality) return null;
+    var bass = null;
+    if (m[4]) {
+      var bl = LETTERS.indexOf(m[4][0].toUpperCase());
+      var ba = /[#♯]/.test(m[4]) ? 1 : (/[b♭]/.test(m[4].slice(1)) ? -1 : 0);
+      bass = { letter: bl, acc: ba, pc: mod(NATURAL[bl] + ba, 12) };
+    }
+    return { root: { letter: letter, acc: acc, pc: mod(NATURAL[letter] + acc, 12) }, q: quality, bass: bass, text: sym };
+  }
+
+  // Text -> list of { chord, bar } in order.
+  function parseChanges(text) {
+    var bars = text.replace(/\|\|/g, '|').replace(/[\[\]:]/g, '|').split(/\||\n/);
+    var out = [], unknown = [], bar = 0, prev = null;
+    bars.forEach(function (b) {
+      var tokens = b.trim().split(/[\s,]+/).filter(Boolean);
+      if (!tokens.length) return;
+      bar++;
+      tokens.forEach(function (t) {
+        if (t === '%' || t === '/' || t === '-' || t === '.') {
+          if (prev) out.push({ chord: prev, bar: bar });
+          return;
+        }
+        var c = parseChord(t);
+        if (c) { out.push({ chord: c, bar: bar }); prev = c; }
+        else unknown.push(t);
+      });
+    });
+    return { items: out, unknown: unknown, bars: bar };
+  }
+
+  // ---------- Key guess ----------
+  // Score each major and minor key by how well the chords fit it diatonically.
+  function guessKey(items) {
+    if (!items.length) return null;
+    var best = null;
+    var MAJ = { 0: ['maj','maj7','6','maj7#11'], 2: ['m','m7','m6'], 4: ['m','m7'], 5: ['maj','maj7','6','maj7#11'], 7: ['7','maj','7sus4','7alt','7b9','7#9','7#11'], 9: ['m','m7','7'], 11: ['m7b5'] };
+    var MIN = { 0: ['m','m7','m6','mMaj7'], 2: ['m7b5'], 3: ['maj','maj7','6'], 5: ['m','m7','m6'], 7: ['7','7alt','7b9','7#9','m','m7'], 8: ['maj','maj7','7','7#11'], 10: ['7','maj'] };
+    var doms = 0;
+    items.forEach(function (it) { if (/^7/.test(it.chord.q.id)) doms++; });
+    var first = items[0].chord, last = items[items.length - 1].chord;
+
+    for (var tonic = 0; tonic < 12; tonic++) {
+      [['major', MAJ], ['minor', MIN]].forEach(function (mode) {
+        var score = 0;
+        items.forEach(function (it, i) {
+          var deg = mod(it.chord.root.pc - tonic, 12);
+          var ok = mode[1][deg];
+          if (ok && ok.indexOf(it.chord.q.id) >= 0) score += 2;
+          else if (ok) score += 0.5;
+          // V -> I resolution
+          var next = items[i + 1];
+          if (next && /^7/.test(it.chord.q.id) && mod(next.chord.root.pc - it.chord.root.pc, 12) === 5 && next.chord.root.pc === tonic) score += 2;
+        });
+        if (first.root.pc === tonic) score += 1.5;
+        if (last.root.pc === tonic) score += 2;
+        if (!best || score > best.score) best = { tonic: tonic, mode: mode[0], score: score };
+      });
+    }
+
+    // Blues: dominant chords on I and IV, and lots of dominants overall.
+    var t = first.root.pc;
+    var hasI7 = items.some(function (it) { return it.chord.root.pc === t && /^7/.test(it.chord.q.id); });
+    var hasIV7 = items.some(function (it) { return it.chord.root.pc === mod(t + 5, 12) && /^7|^m7$/.test(it.chord.q.id); });
+    var isMinorI = /^m/.test(first.q.id) && first.q.id !== 'maj' && first.q.id !== 'maj7';
+    var hasIVm = items.some(function (it) { return it.chord.root.pc === mod(t + 5, 12) && /^m/.test(it.chord.q.id); });
+    if (hasI7 && hasIV7 && doms / items.length >= 0.5) {
+      return { tonic: t, root: first.root, mode: 'blues' };
+    }
+    if (isMinorI && hasIVm && items.some(function (it) { return it.chord.root.pc === mod(t + 7, 12) && /^7/.test(it.chord.q.id); }) && items.length >= 8) {
+      return { tonic: t, root: first.root, mode: 'minor blues' };
+    }
+    // Prefer the spelling used in the chart for the tonic.
+    var root = null;
+    items.forEach(function (it) { if (!root && it.chord.root.pc === best.tonic) root = it.chord.root; });
+    if (!root) { var s = ROOT_SPELL[best.tonic]; root = { pc: best.tonic, letter: s[0], acc: s[1] }; }
+    return { tonic: best.tonic, root: root, mode: best.mode };
+  }
+
+  // ---------- Rendering ----------
+  var $ = function (id) { return document.getElementById(id); };
+  var output = $('output');
+  var lastRender = null;
+
+  function chordTonesFor(chord, root) {
+    return chord.q.tones.map(function (t) {
+      var pc = mod(root.pc + t[0], 12);
+      return { pc: pc, name: spell(mod(root.letter + t[1], 7), pc) };
+    });
+  }
+
+  function notesList(notes, tonePcs) {
+    var ul = el('ul', { class: 'notes' });
+    notes.forEach(function (n) {
+      var isTone = tonePcs && tonePcs.indexOf(n.pc) >= 0;
+      var li = el('li', { class: isTone ? 'tone' : 'blue' }, n.name);
+      if (isTone) li.setAttribute('title', 'Chord tone');
+      ul.append(li);
+    });
+    return ul;
+  }
+
+  // Two octaves of keys from C, with scale notes dotted and chord tones in gold.
+  function keyboard(scale, tonePcs, rootPc) {
+    var NS = 'http://www.w3.org/2000/svg';
+    var W = 20, H = 70, BW = 12, BH = 42, octaves = 2;
+    var svg = document.createElementNS(NS, 'svg');
+    svg.setAttribute('viewBox', '0 0 ' + (W * 7 * octaves) + ' ' + H);
+    svg.setAttribute('class', 'keys');
+    svg.setAttribute('aria-hidden', 'true');
+    var inScale = {};
+    scale.forEach(function (n) { inScale[n.pc] = n.name; });
+    var whitePcs = [0, 2, 4, 5, 7, 9, 11], blackPcs = [[1, 0], [3, 1], [6, 3], [8, 4], [10, 5]];
+    var dots = [];
+    for (var o = 0; o < octaves; o++) {
+      whitePcs.forEach(function (pc, i) {
+        var x = (o * 7 + i) * W;
+        svg.append(rect(x, 0, W, H, 'white'));
+        if (inScale[pc] !== undefined) dots.push([x + W / 2, H - 12, pc, false]);
+      });
+    }
+    for (o = 0; o < octaves; o++) {
+      blackPcs.forEach(function (b) {
+        var x = (o * 7 + b[1] + 1) * W - BW / 2;
+        svg.append(rect(x, 0, BW, BH, 'black'));
+        if (inScale[b[0]] !== undefined) dots.push([x + BW / 2, BH - 10, b[0], true]);
+      });
+    }
+    dots.forEach(function (d) {
+      var c = document.createElementNS(NS, 'circle');
+      c.setAttribute('cx', d[0]); c.setAttribute('cy', d[1]); c.setAttribute('r', 6);
+      var cls = 'dot' + (tonePcs.indexOf(d[2]) >= 0 ? ' tone' : '') + (d[2] === rootPc ? ' root' : '');
+      c.setAttribute('class', cls);
+      svg.append(c);
+    });
+    return svg;
+    function rect(x, y, w, h, cls) {
+      var r = document.createElementNS(NS, 'rect');
+      r.setAttribute('x', x); r.setAttribute('y', y); r.setAttribute('width', w); r.setAttribute('height', h);
+      r.setAttribute('rx', 2); r.setAttribute('class', cls);
+      return r;
+    }
+  }
+
+  function el(tag, attrs, text) {
+    var n = document.createElement(tag);
+    if (attrs) Object.keys(attrs).forEach(function (k) { n.setAttribute(k, attrs[k]); });
+    if (text !== undefined) n.textContent = text;
+    return n;
+  }
+
+  function analyse() {
+    stopAll();
+    var parsed = parseChanges($('changes').value);
+    var chartPitch = +$('chart-pitch').value;
+    var instr = +$('instrument').value;
+    // Written chart -> concert: subtract chart offset. Concert -> my written: add my offset.
+    var toConcert = -chartPitch;
+    var toMine = instr;
+    output.textContent = '';
+
+    if (!parsed.items.length) {
+      output.append(el('p', { class: 'empty' }, 'No chords recognised yet. Type chords like Dm7 G7 Cmaj7, split bars with |.'));
+      if (parsed.unknown.length) output.append(el('p', { class: 'unknown' }, 'Couldn’t read: ' + parsed.unknown.join(', ')));
+      return;
+    }
+
+    // Merge consecutive repeats into one card with a bar range.
+    // Chords sharing a bar split it equally; g.bars is each card's length in bars.
+    var perBar = {};
+    parsed.items.forEach(function (it) { perBar[it.bar] = (perBar[it.bar] || 0) + 1; });
+    var groups = [];
+    parsed.items.forEach(function (it) {
+      var last = groups[groups.length - 1];
+      var len = 1 / perBar[it.bar];
+      if (last && last.chord.text === it.chord.text) { last.toBar = it.bar; last.bars += len; }
+      else groups.push({ chord: it.chord, fromBar: it.bar, toBar: it.bar, bars: len });
+    });
+
+    var concertItems = parsed.items.map(function (it) {
+      return { chord: Object.assign({}, it.chord, { root: transposeRoot(it.chord.root, toConcert) }), bar: it.bar };
+    });
+    var key = guessKey(concertItems);
+
+    // Summary
+    var summary = el('div', { class: 'summary' });
+    var left = el('div');
+    var keyRoot = transposeRoot(key.root, toMine);
+    var keyLabel = rootName(keyRoot) + ' ' + key.mode;
+    left.append(el('h3', { class: 'visually-hidden' }, 'Whole tune'));
+    left.append(el('p', { style: 'margin:0;color:var(--muted)' }, 'Sounds like'));
+    left.append(el('span', { class: 'key-badge' }, keyLabel + (instr ? ' (your key)' : '')));
+    var overall = overallScales(key);
+    overall.forEach(function (o) {
+      var box = el('div', { class: 'overall-scale' });
+      var notes = scaleNotes(transposeRoot(o.root, toMine), o.scale);
+      var tonic = transposeRoot(key.root, toMine);
+      box.append(el('h3', null, rootName(transposeRoot(o.root, toMine)) + ' ' + SCALES[o.scale].name));
+      box.append(el('p', null, o.why));
+      box.append(notesList(notes, [tonic.pc, mod(tonic.pc + (key.mode.indexOf('minor') >= 0 ? 3 : 4), 12), mod(tonic.pc + 7, 12)]));
+      left.append(box);
+    });
+    var right = el('div');
+    right.append(el('p', { style: 'margin:0 0 6px' }, parsed.bars + ' bars, ' + groups.length + ' chord changes. Use the whole-tune scale to get going, then follow the changes with the scale on each card.'));
+    var legend = el('div', { class: 'legend' });
+    legend.innerHTML = '<span><i style="background:var(--brass)"></i>Chord tones: target these</span><span><i style="border:2px solid var(--blue)"></i>Scale notes</span>';
+    right.append(legend);
+    var actions = el('div', { class: 'btn-row', style: 'margin-top:14px' });
+    var playAll = el('button', { type: 'button', class: 'btn btn--primary', id: 'play-all' }, '▶ Play the changes');
+    playAll.addEventListener('click', function () { if (playing) stopAll(); else playChanges(groups, toConcert); });
+    var tempo = el('label', { class: 'opt', style: 'display:flex;align-items:center;gap:8px;font-size:.9rem' });
+    tempo.innerHTML = '<span>Tempo</span>';
+    var tempoSel = el('select', { id: 'tempo' });
+    [['90', 'Slow (90)'], ['120', 'Medium (120)'], ['160', 'Up (160)']].forEach(function (t) {
+      var o = el('option', { value: t[0] }, t[1]); if (t[0] === '120') o.selected = true; tempoSel.append(o);
+    });
+    tempo.append(tempoSel);
+    actions.append(playAll, tempo);
+    right.append(actions);
+    if (parsed.unknown.length) right.append(el('p', { class: 'unknown' }, 'Skipped (not recognised): ' + parsed.unknown.join(', ')));
+    if (lastChartNote) right.append(el('p', { class: 'chart-note' }, lastChartNote));
+    summary.append(left, right);
+    output.append(summary);
+
+    // Cards
+    var list = el('ol', { class: 'chords', 'aria-label': 'Chords in order' });
+    groups.forEach(function (g, idx) {
+      var c = g.chord;
+      var concertRoot = transposeRoot(c.root, toConcert);
+      var myRoot = transposeRoot(concertRoot, toMine);
+      var mine = Object.assign({}, c, { root: myRoot });
+      var tones = chordTonesFor(mine, myRoot);
+      var tonePcs = tones.map(function (t) { return t.pc; });
+      var scaleKey = pickScale(c, key, concertRoot);
+      var notes = scaleNotes(myRoot, scaleKey.scale);
+
+      var li = el('li', { class: 'chord-card', id: 'card-' + idx });
+      var head = el('div', { class: 'chord-head' });
+      var name = el('h3', { class: 'chord-name' }, rootName(myRoot) + c.q.label);
+      if (c.bass) {
+        var bassName = rootName(transposeRoot(transposeRoot(c.bass, toConcert), toMine));
+        name.textContent += '/' + bassName;
+      }
+      if (toConcert + toMine !== 0) name.append(el('small', null, 'chart: ' + c.text));
+      head.append(name, el('span', { class: 'bars' }, g.fromBar === g.toBar ? 'bar ' + g.fromBar : 'bars ' + g.fromBar + '–' + g.toBar));
+      li.append(head);
+
+      li.append(el('p', { class: 'sub' }, 'Target notes (chord tones)'));
+      li.append(notesList(tones, tonePcs));
+
+      li.append(el('p', { class: 'scale-name' }, rootName(myRoot) + ' ' + SCALES[scaleKey.scale].name));
+      li.append(el('p', { class: 'why' }, scaleKey.why || c.q.why));
+      li.append(notesList(notes, tonePcs));
+      li.append(keyboard(notes, tonePcs, myRoot.pc));
+
+      var alts = c.q.alts.filter(function (a) { return a[0] !== scaleKey.scale; });
+      if (scaleKey.scale !== c.q.scale) alts.unshift([c.q.scale, 'the standard choice for this chord']);
+      if (alts.length) {
+        li.append(el('p', { class: 'sub' }, 'Also try'));
+        var ul = el('ul', { class: 'also' });
+        alts.slice(0, 3).forEach(function (a) {
+          var item = el('li');
+          var names = scaleNotes(myRoot, a[0]).map(function (n) { return n.name; }).join(' ');
+          item.append(el('b', null, rootName(myRoot) + ' ' + SCALES[a[0]].name), document.createTextNode(': ' + names + ' '), el('span', null, '(' + a[1] + ')'));
+          ul.append(item);
+        });
+        li.append(ul);
+      }
+
+      var act = el('div', { class: 'card-actions' });
+      var b1 = el('button', { type: 'button', class: 'btn btn--quiet btn--small' }, '▶ Chord');
+      var b2 = el('button', { type: 'button', class: 'btn btn--quiet btn--small' }, '▶ Scale');
+      b1.setAttribute('aria-label', 'Play ' + rootName(myRoot) + c.q.label + ' chord');
+      b2.setAttribute('aria-label', 'Play ' + rootName(myRoot) + ' ' + SCALES[scaleKey.scale].name);
+      b1.addEventListener('click', function () { stopAll(); playChord(c, concertRoot, now(), 1.4); });
+      b2.addEventListener('click', function () { stopAll(); playScale(concertRoot, scaleKey.scale, c); });
+      act.append(b1, b2);
+      li.append(act);
+      list.append(li);
+    });
+    output.append(list);
+    lastRender = { groups: groups, toConcert: toConcert };
+  }
+
+  // Context-aware tweaks: blues tunes get the blues scale over dominants, minor ii-V gets altered V.
+  function pickScale(c, key, concertRoot) {
+    var id = c.q.id;
+    if (key.mode === 'blues' && id === '7') {
+      return { scale: 'mixolydian', why: 'In a blues, Mixolydian follows each chord. For the bluesy sound, use the blues scale from the card above on every chord.' };
+    }
+    if (key.mode.indexOf('minor') >= 0 && /^7/.test(id) && mod(concertRoot.pc - key.tonic, 12) === 7) {
+      return { scale: 'phrygDom', why: 'The V chord in a minor key: Phrygian dominant (harmonic minor from the 5th) leads home to the minor i.' };
+    }
+    if (key.mode === 'minor' && id === 'm' && concertRoot.pc === key.tonic) {
+      return { scale: 'aeolian', why: 'The tonic of a minor key: natural minor fits, or Dorian for a brighter sound.' };
+    }
+    return { scale: c.q.scale, why: '' };
+  }
+
+  function overallScales(key) {
+    var r = key.root;
+    if (key.mode === 'blues') return [
+      { root: r, scale: 'blues', why: 'Works over the whole blues. Bend the ♭5 and lean on the ♭3 for the classic sound.' },
+      { root: r, scale: 'majBlues', why: 'Sweeter and more major. Mix the two for a Count Basie feel.' }
+    ];
+    if (key.mode === 'minor blues') return [
+      { root: r, scale: 'blues', why: 'The go-to over a minor blues.' },
+      { root: r, scale: 'dorian', why: 'For the i and iv chords; switch to the card scale on the V7.' }
+    ];
+    if (key.mode === 'minor') return [
+      { root: r, scale: 'blues', why: 'The minor blues scale: a safe, soulful choice across most of the tune.' },
+      { root: r, scale: 'minPent', why: 'Five notes with no wrong ones. Great for getting started.' }
+    ];
+    // Relative minor: a major 6th up, spelled on the 6th letter.
+    var relPc = mod(r.pc + 9, 12), relLetter = mod(r.letter + 5, 7);
+    var rel = { pc: relPc, letter: relLetter, acc: mod(relPc - NATURAL[relLetter] + 6, 12) - 6 };
+    return [
+      { root: r, scale: 'majPent', why: 'Five notes that fit nearly every chord in a major key.' },
+      { root: rel, scale: 'blues', why: 'The relative minor’s blues scale (same notes as the major blues): add grit and blue notes.' }
+    ];
+  }
+
+  // ---------- Audio ----------
+  var ctx = null, master = null, playing = false, timers = [], voices = [];
+  function audio() {
+    if (!ctx) {
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return null;
+      ctx = new AC();
+      master = ctx.createGain(); master.gain.value = 0.5;
+      var comp = ctx.createDynamicsCompressor();
+      master.connect(comp); comp.connect(ctx.destination);
+    }
+    if (ctx.state === 'suspended') ctx.resume();
+    return ctx;
+  }
+  function now() { var a = audio(); return a ? a.currentTime + 0.05 : 0; }
+  function freq(midi) { return 440 * Math.pow(2, (midi - 69) / 12); }
+
+  function tone(midi, start, dur, vol, type) {
+    var a = audio(); if (!a) return;
+    var o = a.createOscillator(), o2 = a.createOscillator(), g = a.createGain(), f = a.createBiquadFilter();
+    o.type = type || 'triangle'; o2.type = 'sine';
+    o.frequency.value = freq(midi); o2.frequency.value = freq(midi) * 2;
+    var g2 = a.createGain(); g2.gain.value = 0.15;
+    f.type = 'lowpass'; f.frequency.value = 2400;
+    g.gain.setValueAtTime(0.0001, start);
+    g.gain.exponentialRampToValueAtTime(vol, start + 0.015);
+    g.gain.exponentialRampToValueAtTime(vol * 0.5, start + 0.25);
+    g.gain.exponentialRampToValueAtTime(0.0001, start + dur);
+    o.connect(f); o2.connect(g2); g2.connect(f); f.connect(g); g.connect(master);
+    o.start(start); o2.start(start); o.stop(start + dur + 0.05); o2.stop(start + dur + 0.05);
+    voices.push(o, o2);
+  }
+
+  // Close voicing above C3, with the bass note an octave below.
+  function playChord(c, concertRoot, start, dur) {
+    var base = 48 + concertRoot.pc; if (base > 54) base -= 12;
+    // A slash bass keeps its distance from the root, so it transposes with the chord.
+    var bassPc = c.bass ? mod(concertRoot.pc + c.bass.pc - c.root.pc, 12) : concertRoot.pc;
+    tone(36 + bassPc, start, dur, 0.22, 'sine');
+    c.q.tones.forEach(function (t) { tone(base + 12 + t[0], start, dur, 0.09); });
+  }
+
+  function playScale(concertRoot, scaleKey, c) {
+    var start = now();
+    var base = 60 + concertRoot.pc; if (base > 66) base -= 12;
+    playChord(c, concertRoot, start, 0.9);
+    var st = SCALES[scaleKey].st.concat([12]);
+    st.forEach(function (s, i) { tone(base + s, start + 0.9 + i * 0.22, 0.32, 0.16); });
+  }
+
+  function playChanges(groups, toConcert) {
+    var a = audio(); if (!a) return;
+    stopAll();
+    playing = true;
+    var btn = $('play-all'); if (btn) btn.textContent = '■ Stop';
+    var bpm = +($('tempo') ? $('tempo').value : 120);
+    var beat = 60 / bpm, bar = beat * 4;
+    var t = now(), offset = 0;
+    groups.forEach(function (g, idx) {
+      var concertRoot = transposeRoot(g.chord.root, toConcert);
+      var len = g.bars * bar;
+      var startAt = t + offset;
+      // Comp on beats 1 and the "and" of 2 of each bar.
+      for (var b = 0; b < len - 0.01; b += bar) {
+        playChord(g.chord, concertRoot, startAt + b, Math.min(beat * 1.4, len - b));
+        if (len - b > beat * 2) playChord(g.chord, concertRoot, startAt + b + beat * 2.5, beat * 1.2);
+      }
+      timers.push(setTimeout(function () { highlight(idx); }, (startAt - a.currentTime) * 1000));
+      offset += len;
+    });
+    timers.push(setTimeout(stopAll, (t + offset - a.currentTime) * 1000 + 200));
+  }
+
+  function highlight(idx) {
+    document.querySelectorAll('.chord-card.is-playing').forEach(function (n) { n.classList.remove('is-playing'); });
+    var card = $('card-' + idx);
+    if (!card) return;
+    card.classList.add('is-playing');
+    var r = card.getBoundingClientRect();
+    if (r.top < 0 || r.bottom > window.innerHeight) card.scrollIntoView({ block: 'nearest', behavior: REDUCED ? 'auto' : 'smooth' });
+  }
+
+  function stopAll() {
+    timers.forEach(clearTimeout); timers = [];
+    voices.forEach(function (v) { try { v.stop(); } catch (e) { /* already stopped */ } });
+    voices = [];
+    playing = false;
+    var btn = $('play-all'); if (btn) btn.textContent = '▶ Play the changes';
+    document.querySelectorAll('.chord-card.is-playing').forEach(function (n) { n.classList.remove('is-playing'); });
+  }
+
+  // ---------- Photo upload ----------
+  var lastChartNote = '';
+  var drop = $('drop'), photo = $('photo'), status = $('photo-status');
+
+  function setStatus(msg, kind) {
+    status.textContent = msg;
+    status.className = 'status' + (kind ? ' is-' + kind : '');
+  }
+
+  // Shrink to 1600px on the long edge as JPEG, to keep uploads small.
+  function shrink(file) {
+    return new Promise(function (resolve, reject) {
+      var url = URL.createObjectURL(file);
+      var img = new Image();
+      img.onload = function () {
+        var scale = Math.min(1, 1600 / Math.max(img.naturalWidth, img.naturalHeight));
+        var c = document.createElement('canvas');
+        c.width = Math.round(img.naturalWidth * scale);
+        c.height = Math.round(img.naturalHeight * scale);
+        var g = c.getContext('2d');
+        g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height);
+        g.drawImage(img, 0, 0, c.width, c.height);
+        URL.revokeObjectURL(url);
+        resolve(c.toDataURL('image/jpeg', 0.85));
+      };
+      img.onerror = function () { URL.revokeObjectURL(url); reject(new Error('That file isn’t an image this browser can open.')); };
+      img.src = url;
+    });
+  }
+
+  function handleFile(file) {
+    if (!file) return;
+    if (!/^image\//.test(file.type) && !/\.(heic|heif)$/i.test(file.name)) { setStatus('Please choose an image file.', 'error'); return; }
+    setStatus('Preparing photo…');
+    shrink(file).then(function (dataUrl) {
+      var prev = $('preview'); prev.src = dataUrl; prev.hidden = false;
+      $('drop-text').textContent = 'Got it. Choose another photo, or';
+      drop.querySelector('.icon').hidden = true;
+      setStatus('Reading the chords… this can take up to 30 seconds.');
+      return fetch(ENDPOINT, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ image: dataUrl.split(',')[1], mediaType: 'image/jpeg' })
+      });
+    }).then(function (res) {
+      return res.json().catch(function () { return {}; }).then(function (data) {
+        if (!res.ok) throw new Error(data.error || 'The chord reader is unavailable right now.');
+        return data;
+      });
+    }).then(function (data) {
+      if (!data.bars || !data.bars.length) {
+        setStatus(data.note || 'No chords found in that photo. Try a clearer, closer shot, or type them in.', 'error');
+        return;
+      }
+      $('changes').value = formatBars(data.bars);
+      lastChartNote = [data.title ? 'Chart: ' + data.title + '.' : '', data.inferred ? 'No chord symbols were written, so these chords were worked out from the notes. Check them.' : '', data.note || ''].filter(Boolean).join(' ');
+      setStatus('Read ' + data.bars.length + ' bars. Check them against your chart, then see the suggestions below.', 'ok');
+      analyse();
+      $('results').scrollIntoView({ behavior: REDUCED ? 'auto' : 'smooth', block: 'start' });
+    }).catch(function (err) {
+      var msg = err && err.message && !/Failed to fetch|NetworkError|Load failed/i.test(err.message) ? err.message : 'Couldn’t reach the chord reader. You can still type the chords in.';
+      setStatus(msg, 'error');
+    });
+  }
+
+  function formatBars(bars) {
+    var lines = [];
+    for (var i = 0; i < bars.length; i += 4) {
+      lines.push('| ' + bars.slice(i, i + 4).map(function (b) { return b.join(' '); }).join(' | ') + ' |');
+    }
+    return lines.join('\n');
+  }
+
+  photo.addEventListener('change', function () { handleFile(photo.files[0]); photo.value = ''; });
+  ['dragenter', 'dragover'].forEach(function (ev) {
+    drop.addEventListener(ev, function (e) { e.preventDefault(); drop.classList.add('is-over'); });
+  });
+  ['dragleave', 'drop'].forEach(function (ev) {
+    drop.addEventListener(ev, function (e) { e.preventDefault(); drop.classList.remove('is-over'); });
+  });
+  drop.addEventListener('drop', function (e) { handleFile(e.dataTransfer.files[0]); });
+
+  // ---------- Presets & wiring ----------
+  var PRESETS = {
+    blues: '| F7 | Bb7 | F7 | F7 |\n| Bb7 | Bb7 | F7 | D7 |\n| Gm7 | C7 | F7 D7 | Gm7 C7 |',
+    twofive: '| Dm7 | G7 | Cmaj7 | Cmaj7 |',
+    minor: '| Dm7b5 | G7b9 | Cm6 | Cm6 |',
+    rhythm: '| Bb6 G7 | Cm7 F7 | Dm7 G7 | Cm7 F7 |\n| Fm7 Bb7 | Ebmaj7 Ebm6 | Dm7 G7 | Cm7 F7 |',
+    modal: '| Dm7 | Dm7 | Dm7 | Dm7 |\n| Ebm7 | Ebm7 | Dm7 | Dm7 |'
+  };
+  document.querySelectorAll('[data-preset]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      $('changes').value = PRESETS[b.getAttribute('data-preset')];
+      lastChartNote = '';
+      analyse();
+    });
+  });
+  $('analyse').addEventListener('click', analyse);
+  $('chart-pitch').addEventListener('change', function () { if (lastRender) analyse(); });
+  $('instrument').addEventListener('change', function () { if (lastRender) analyse(); });
+  $('changes').addEventListener('keydown', function (e) {
+    if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); analyse(); }
+  });
+
+  analyse();
+
+  // Exposed for testing.
+  window.jazzImprov = { parseChord: parseChord, parseChanges: parseChanges, scaleNotes: scaleNotes, guessKey: guessKey, transposeRoot: transposeRoot };
+})();
+</script>
+<!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "1360dffe57804f1eba78f4a3256f47e8"}'></script><!-- End Cloudflare Web Analytics -->
+</body>
+</html>
