@@ -1,0 +1,2 @@
+/apps /educational/ 301
+/apps/* /educational/:splat 301
