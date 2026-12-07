@@ -207,7 +207,8 @@ footer.foot{margin-top:28px;text-align:center;color:var(--muted);font-size:.85re
   'use strict';
 
   var LOCAL = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
-  var ENDPOINT = LOCAL ? 'http://localhost:8788' : 'https://consult-ant-jazz-chords.consult-ant.workers.dev';
+  // The photo reader is the /chords path of the site's chat Worker (consult-ant-chat repo).
+  var ENDPOINT = (LOCAL ? 'http://localhost:8787' : 'https://consult-ant-chat.consult-ant.workers.dev') + '/chords';
   var REDUCED = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   // ---------- Pitch spelling ----------
