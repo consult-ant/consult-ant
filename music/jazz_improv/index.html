@@ -61,6 +61,11 @@ h1 em{font-style:italic;font-weight:600;color:var(--brass-hi)}
 .btn:disabled{opacity:.5;cursor:not-allowed}
 .btn--small{min-height:36px;padding:6px 14px;font-size:.88rem}
 .btn-row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+/* The photo inputs are hidden, so show their keyboard focus on the button that opens them. */
+.drop:has(#camera:focus-visible) label[for="camera"],
+.drop:has(#photo:focus-visible) label[for="photo"]{outline:3px solid var(--brass-hi);outline-offset:2px}
+/* "Take a photo" is for phones and tablets; with a mouse it would only open the file picker. */
+@media (hover:hover) and (pointer:fine){.camera-only{display:none}}
 
 label.field{display:block;font-weight:700;font-size:.9rem;margin-bottom:6px}
 textarea{width:100%;min-height:150px;resize:vertical;border-radius:12px;border:1px solid var(--line);background:var(--night);padding:12px 14px;
@@ -155,7 +160,7 @@ footer.foot{margin-top:28px;text-align:center;color:var(--muted);font-size:.85re
 
   <section class="panel" aria-labelledby="in-title">
     <h2 id="in-title">1. Your chord sequence</h2>
-    <p class="hint">Upload a photo of a chart or lead sheet and the chords will be read for you. Check them, fix anything that’s wrong, then press Show me what to play.</p>
+    <p class="hint">Take or upload a photo of a chart or lead sheet and the chords will be read for you. Check them, fix anything that’s wrong, then press Show me what to play.</p>
     <div class="input-grid">
       <div>
         <div class="drop" id="drop">
@@ -163,8 +168,11 @@ footer.foot{margin-top:28px;text-align:center;color:var(--muted);font-size:.85re
           <img id="preview" alt="Your uploaded chart" hidden>
           <p id="drop-text">Drop a photo here, or</p>
           <div class="btn-row" style="justify-content:center">
-            <label class="btn btn--primary" for="photo">Choose or take a photo</label>
+            <label class="btn btn--primary camera-only" for="camera">Take a photo</label>
+            <label class="btn" for="photo">Choose a photo</label>
           </div>
+          <!-- capture opens the rear camera straight away on phones; desktops hide it, since there it only opens the file picker. -->
+          <input id="camera" class="visually-hidden camera-only" type="file" accept="image/*" capture="environment">
           <input id="photo" class="visually-hidden" type="file" accept="image/*">
         </div>
         <p class="status" id="photo-status" role="status" aria-live="polite"></p>
@@ -798,7 +806,7 @@ footer.foot{margin-top:28px;text-align:center;color:var(--muted);font-size:.85re
     setStatus('Preparing photo…');
     shrink(file).then(function (dataUrl) {
       var prev = $('preview'); prev.src = dataUrl; prev.hidden = false;
-      $('drop-text').textContent = 'Got it. Choose another photo, or';
+      $('drop-text').textContent = 'Got it. To try another, drop a photo here, or';
       drop.querySelector('.icon').hidden = true;
       setStatus('Reading the chords… this can take up to 30 seconds.');
       return fetch(ENDPOINT, {
@@ -835,7 +843,9 @@ footer.foot{margin-top:28px;text-align:center;color:var(--muted);font-size:.85re
     return lines.join('\n');
   }
 
-  photo.addEventListener('change', function () { handleFile(photo.files[0]); photo.value = ''; });
+  [photo, $('camera')].forEach(function (input) {
+    input.addEventListener('change', function () { handleFile(input.files[0]); input.value = ''; });
+  });
   ['dragenter', 'dragover'].forEach(function (ev) {
     drop.addEventListener(ev, function (e) { e.preventDefault(); drop.classList.add('is-over'); });
   });
