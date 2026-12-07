@@ -871,8 +871,19 @@ footer.foot{margin-top:28px;text-align:center;color:var(--muted);font-size:.85re
     });
   });
   $('analyse').addEventListener('click', analyse);
-  $('chart-pitch').addEventListener('change', function () { if (lastRender) analyse(); });
-  $('instrument').addEventListener('change', function () { if (lastRender) analyse(); });
+  // Remember the chart pitch and instrument between visits, on this device only.
+  // Storage can be blocked (some private modes), so the page then just uses the defaults.
+  ['chart-pitch', 'instrument'].forEach(function (id) {
+    var select = $(id), key = 'jazzImprov.' + id;
+    try {
+      var saved = localStorage.getItem(key);
+      if (saved !== null && select.querySelector('option[value="' + saved.replace(/\D/g, '') + '"]')) select.value = saved;
+    } catch (e) {}
+    select.addEventListener('change', function () {
+      try { localStorage.setItem(key, select.value); } catch (e) {}
+      if (lastRender) analyse();
+    });
+  });
   $('changes').addEventListener('keydown', function (e) {
     if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); analyse(); }
   });
