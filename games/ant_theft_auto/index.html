@@ -355,10 +355,11 @@ function update(){
   if(c){
     const s=VT[c.c],top=s.t*(1+.08*u('turbo')),gr=1+.15*u('grip');
     if(J.m>.1){const da=wr(J.a-c.a),tv=J.m*top*(Math.abs(da)>1.9?.4:1);
-      c.v+=c.v<tv?s.a:-.08;c.a+=cl(da,-.12*s.r*gr,.12*s.r*gr)*cl(Math.abs(c.v)/1.5,.5,1)}
+      c.v+=c.v<tv?s.a:-.08;c.a+=cl(da,-.12*s.r*gr,.12*s.r*gr)*cl(Math.abs(c.v)/1.5,.85,1)}
     else{
       if(U)c.v+=s.a;if(D)c.v-=.16;
-      c.a+=((Rt?1:0)-(L?1:0))*.05*s.r*gr*cl(c.v/3,-1,1);
+      // Rides can spin on the spot when slow or stopped, so you can turn away from an obstacle. Steering only flips when properly reversing.
+      c.a+=((Rt?1:0)-(L?1:0))*.05*s.r*gr*(c.v<-.8?cl(c.v/3,-1,0):Math.max(.7,Math.min(1,c.v/3)));
     }
     c.v=cl(c.v*.985,-2,top);
     if(move(c,Math.cos(c.a)*c.v,Math.sin(c.a)*c.v,12))c.v*=-.35;
