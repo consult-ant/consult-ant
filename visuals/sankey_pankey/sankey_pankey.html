@@ -1,0 +1,1311 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sankey Pankey: Westerosi Entanglements</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Cinzel Decorative for the title, Cinzel for headings, IM Fell English for old-print prose -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700;900&family=Cinzel:wght@500;600;700;800&family=IM+Fell+English:ital@0;1&display=swap" rel="stylesheet" />
+  <!-- D3.js v7 and d3-sankey v0.12.3 -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.8.5/d3.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/d3-sankey/0.12.3/d3-sankey.min.js"></script>
+  <!-- Shared site Back and info buttons -->
+  <link rel="stylesheet" href="../../back-button.css">
+  <script src="../../back-button.js" defer></script>
+  <link rel="stylesheet" href="../../info-button.css">
+  <script src="../../info-button.js" defer></script>
+
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            title: ['"Cinzel Decorative"', 'Cinzel', 'Georgia', 'serif'],
+            display: ['Cinzel', 'Georgia', 'serif'],
+            fell: ['"IM Fell English"', 'Georgia', 'serif'],
+            sans: ['"IM Fell English"', 'Georgia', 'serif'],
+          },
+          colors: {
+            obsidian: '#0a0806',
+            iron: '#16120e',
+            ironLight: '#221b15',
+            parchment: '#e9dcb8',
+            ink: '#2a1a0c',
+            blood: '#8e1b1b',
+            ember: '#e0702a',
+            frost: '#a9c4d8',
+            gold: {
+              300: '#f0d995',
+              400: '#d9b45a',
+              500: '#b8902f',
+              600: '#8f6b1f',
+              900: '#3a2a0b',
+            },
+          },
+        },
+      },
+    };
+  </script>
+
+  <style>
+    :root {
+      --gold: #d9b45a;
+      --gold-dim: rgba(217, 180, 90, 0.38);
+      --blood: #8e1b1b;
+      --iron: #16120e;
+      --frost: #a9c4d8;
+    }
+
+    /* ---------- The realm: dark stone, ember glow from below, frost from above ---------- */
+    body {
+      background-color: #0a0806;
+      background-image:
+        radial-gradient(ellipse 60% 70% at 0% 0%, rgba(150, 200, 240, 0.26) 0%, transparent 70%),
+        radial-gradient(ellipse 45% 60% at 0% 60%, rgba(91, 132, 168, 0.18) 0%, transparent 70%),
+        radial-gradient(ellipse 65% 70% at 100% 100%, rgba(240, 100, 20, 0.30) 0%, transparent 70%),
+        radial-gradient(ellipse 45% 55% at 100% 35%, rgba(142, 27, 27, 0.22) 0%, transparent 70%),
+        linear-gradient(90deg, #0b1016 0%, #0a0806 45%, #0a0806 55%, #140805 100%),
+        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.6 0 0 0 0 0.5 0 0 0 0 0.4 0 0 0 0.09 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+      background-attachment: fixed;
+      color: #e8dcc0;
+      font-family: "IM Fell English", Georgia, serif;
+    }
+
+    #ice-and-fire {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .realm { position: relative; z-index: 1; }
+
+    /* Frost creeping in from the top-left corner, fire licking up from the bottom of the screen */
+    .frost-veil,
+    .fire-veil {
+      position: fixed;
+      pointer-events: none;
+      z-index: 0;
+    }
+    .frost-veil {
+      top: 0;
+      left: 0;
+      width: min(55vw, 720px);
+      height: min(60vh, 560px);
+      background:
+        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='260' height='260'%3E%3Cfilter id='f'%3E%3CfeTurbulence type='turbulence' baseFrequency='0.018 0.06' numOctaves='4' seed='7'/%3E%3CfeColorMatrix values='0 0 0 0 0.85 0 0 0 0 0.93 0 0 0 0 1 0 0 0 0.55 -0.12'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23f)'/%3E%3C/svg%3E");
+      -webkit-mask-image: radial-gradient(ellipse at 0% 0%, #000 0%, rgba(0, 0, 0, 0.5) 35%, transparent 70%);
+      mask-image: radial-gradient(ellipse at 0% 0%, #000 0%, rgba(0, 0, 0, 0.5) 35%, transparent 70%);
+      opacity: 0.55;
+    }
+    .fire-veil {
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: 34vh;
+      background:
+        radial-gradient(ellipse 70% 100% at 80% 100%, rgba(255, 120, 30, 0.45) 0%, transparent 70%),
+        radial-gradient(ellipse 50% 80% at 30% 100%, rgba(200, 50, 20, 0.30) 0%, transparent 70%),
+        linear-gradient(0deg, rgba(255, 90, 20, 0.22) 0%, transparent 100%);
+      transform-origin: bottom center;
+      animation: fire-breathe 3.2s ease-in-out infinite alternate;
+    }
+    @keyframes fire-breathe {
+      0%   { opacity: 0.75; transform: scaleY(0.92); }
+      40%  { opacity: 1;    transform: scaleY(1.04); }
+      70%  { opacity: 0.85; transform: scaleY(0.97); }
+      100% { opacity: 1;    transform: scaleY(1.08); }
+    }
+
+    /* Title: the first word carved from ice, the second burning */
+    .ice-text {
+      background: linear-gradient(180deg, #ffffff 0%, #d6ecff 35%, #8fb8dc 65%, #e9f5ff 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      filter: drop-shadow(0 2px 0 rgba(0, 0, 0, 0.9)) drop-shadow(0 0 16px rgba(150, 205, 255, 0.55));
+      animation: ice-shimmer 5s ease-in-out infinite;
+    }
+    .fire-text {
+      background: linear-gradient(180deg, #fff6c2 0%, #ffcf4a 30%, #f07a1e 60%, #a3170f 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      filter: drop-shadow(0 2px 0 rgba(0, 0, 0, 0.9)) drop-shadow(0 0 16px rgba(255, 110, 20, 0.7));
+      animation: fire-flicker 1.6s ease-in-out infinite;
+    }
+    @keyframes ice-shimmer {
+      0%, 100% { filter: drop-shadow(0 2px 0 rgba(0, 0, 0, 0.9)) drop-shadow(0 0 12px rgba(150, 205, 255, 0.45)); }
+      50%      { filter: drop-shadow(0 2px 0 rgba(0, 0, 0, 0.9)) drop-shadow(0 0 24px rgba(190, 225, 255, 0.8)); }
+    }
+    @keyframes fire-flicker {
+      0%, 100% { filter: drop-shadow(0 2px 0 rgba(0, 0, 0, 0.9)) drop-shadow(0 0 14px rgba(255, 110, 20, 0.6)); }
+      25%      { filter: drop-shadow(0 2px 0 rgba(0, 0, 0, 0.9)) drop-shadow(0 -3px 22px rgba(255, 150, 40, 0.95)); }
+      55%      { filter: drop-shadow(0 2px 0 rgba(0, 0, 0, 0.9)) drop-shadow(0 0 10px rgba(230, 70, 10, 0.55)); }
+      80%      { filter: drop-shadow(0 2px 0 rgba(0, 0, 0, 0.9)) drop-shadow(0 -2px 26px rgba(255, 170, 60, 0.9)); }
+    }
+
+    /* Icicles hanging from the underside of the header */
+    .icicles {
+      position: absolute;
+      left: 6px;
+      right: 6px;
+      top: 100%;
+      height: 26px;
+      pointer-events: none;
+      z-index: 2;
+      background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='96' height='26' viewBox='0 0 96 26'%3E%3Cdefs%3E%3ClinearGradient id='i' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%23eaf6ff' stop-opacity='0.95'/%3E%3Cstop offset='1' stop-color='%238fb8dc' stop-opacity='0.15'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath fill='url(%23i)' d='M0 0h96v2l-4 9-3-9-5 22-5-22-3 6-3-6-6 15-5-15-4 7-3-7-7 24-6-24-3 5-3-5-5 13-4-13-4 10-3-10-6 18-5-18-4 4z'/%3E%3C/svg%3E") repeat-x;
+      -webkit-mask-image: linear-gradient(90deg, #000 0%, #000 45%, transparent 75%);
+      mask-image: linear-gradient(90deg, #000 0%, #000 45%, transparent 75%);
+      filter: drop-shadow(0 0 4px rgba(170, 215, 255, 0.5));
+    }
+
+    /* The main board: frost-tinted on the left where stories begin, scorched on the right where they end */
+    .forged.ice-to-fire {
+      background:
+        linear-gradient(90deg, rgba(120, 175, 220, 0.16) 0%, transparent 35%, transparent 62%, rgba(230, 90, 20, 0.18) 100%),
+        linear-gradient(180deg, rgba(40, 31, 23, 0.94) 0%, rgba(20, 16, 12, 0.96) 100%);
+    }
+
+    /* ---------- Forged panels: iron plate with a gilded double border and corner studs ---------- */
+    .forged {
+      position: relative;
+      background:
+        linear-gradient(180deg, rgba(40, 31, 23, 0.94) 0%, rgba(20, 16, 12, 0.96) 100%);
+      /* Border runs from rime-blue on the left, through gold, to ember-orange on the right */
+      border: 1.5px solid transparent;
+      border-image: linear-gradient(90deg, #bfe2ff 0%, #6f9cc4 22%, #d9b45a 50%, #e0702a 78%, #ff9a3c 100%) 1;
+      outline: 1px solid rgba(0, 0, 0, 0.85);
+      outline-offset: 3px;
+      box-shadow:
+        -10px -8px 28px -14px rgba(160, 210, 255, 0.55),
+        10px 10px 30px -12px rgba(255, 110, 25, 0.55),
+        0 18px 40px -12px rgba(0, 0, 0, 0.9),
+        inset 6px 0 24px -14px rgba(180, 220, 255, 0.6),
+        inset -6px 0 24px -14px rgba(255, 120, 40, 0.6),
+        inset 0 0 60px rgba(0, 0, 0, 0.55);
+    }
+
+    .forged::before,
+    .forged::after {
+      content: "";
+      position: absolute;
+      width: 9px;
+      height: 9px;
+      background: radial-gradient(circle at 35% 35%, #f0d995, #8f6b1f 60%, #3a2a0b);
+      transform: rotate(45deg);
+      top: -5px;
+      box-shadow: 0 0 6px rgba(217, 180, 90, 0.45);
+    }
+    .forged::before {
+      left: -5px;
+      background: radial-gradient(circle at 35% 35%, #ffffff, #8fb8dc 60%, #2c4a66);
+      box-shadow: 0 0 8px rgba(170, 215, 255, 0.8);
+    }
+    .forged::after {
+      right: -5px;
+      background: radial-gradient(circle at 35% 35%, #fff3b0, #f07a1e 60%, #6e1a08);
+      box-shadow: 0 0 8px rgba(255, 120, 30, 0.85);
+    }
+
+    /* Gilded engraved title */
+    .gilded {
+      background: linear-gradient(180deg, #fff3c7 0%, #e7c46a 38%, #a87a22 62%, #f0d995 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      filter: drop-shadow(0 2px 0 rgba(0, 0, 0, 0.9)) drop-shadow(0 0 18px rgba(224, 112, 42, 0.25));
+    }
+
+    /* Ornamental divider:  ——— ✦ ——— */
+    .flourish {
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+      color: var(--gold);
+    }
+    .flourish::before,
+    .flourish::after {
+      content: "";
+      flex: 1;
+      height: 1px;
+      background: linear-gradient(90deg, transparent, var(--gold-dim), transparent);
+    }
+
+    /* ---------- Banner buttons: bevelled iron plates; the chosen one is dyed crimson ---------- */
+    .sigil-btn {
+      font-family: Cinzel, Georgia, serif;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: #d8c9a3;
+      background: linear-gradient(180deg, #2a2119 0%, #15110d 100%);
+      border: 1px solid rgba(217, 180, 90, 0.35);
+      clip-path: polygon(8px 0, calc(100% - 8px) 0, 100% 50%, calc(100% - 8px) 100%, 8px 100%, 0 50%);
+      padding: 0.6rem 1.15rem;
+      transition: color 0.2s ease, background 0.2s ease, filter 0.2s ease;
+    }
+    .sigil-btn:hover { color: #fff3c7; filter: brightness(1.25); }
+    .sigil-btn.active {
+      color: #fff3c7;
+      background: linear-gradient(180deg, #a52323 0%, #5e0f0f 100%);
+      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.8);
+    }
+    .sigil-btn:focus-visible,
+    #reset-btn:focus-visible {
+      outline: 2px solid #f0d995;
+      outline-offset: 3px;
+    }
+    .sigil-btn[data-filter="all"].active {
+      background: linear-gradient(90deg, #3d6a90 0%, #6b2a2a 50%, #b8401a 100%);
+    }
+    .sigil-btn[data-filter="survivors"].active {
+      background: linear-gradient(180deg, #8fb8dc 0%, #2c4a66 100%);
+    }
+    .sigil-btn[data-filter="tragic"].active {
+      background: linear-gradient(180deg, #f07a1e 0%, #8e1b1b 70%, #4a0909 100%);
+    }
+    .sigil-btn .glyph { color: var(--gold); margin-right: 0.35rem; }
+
+    /* Sideways-scrolling diagram on phones: themed scrollbar and a visible keyboard focus ring */
+    .sankey-scroll { scrollbar-color: #8f6b1f transparent; scrollbar-width: thin; }
+    .sankey-scroll:focus-visible { outline: 2px solid #f0d995; outline-offset: 4px; }
+    .sigil-btn.active .glyph { color: #f0d995; }
+
+    /* Heraldic shield shape for legend chips and stat crests */
+    .shield {
+      clip-path: polygon(0 0, 100% 0, 100% 58%, 50% 100%, 0 58%);
+    }
+
+    .crest {
+      width: 2.9rem;
+      height: 3.3rem;
+      display: flex;
+      align-items: flex-start;
+      justify-content: center;
+      padding-top: 0.55rem;
+      font-size: 1.25rem;
+      color: #fff3c7;
+      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.9);
+      box-shadow: inset 0 0 0 2px rgba(240, 217, 149, 0.5);
+      flex-shrink: 0;
+    }
+
+    /* ---------- Sankey marks ---------- */
+    .sankey-link {
+      fill: none;
+      stroke-opacity: 0.45;
+      mix-blend-mode: screen;
+      transition: stroke-opacity 0.22s ease;
+      cursor: pointer;
+    }
+
+    .sankey-link:hover,
+    .sankey-link.highlighted {
+      stroke-opacity: 0.92;
+      filter: drop-shadow(0 0 6px rgba(224, 112, 42, 0.45));
+    }
+
+    .sankey-link.dimmed { stroke-opacity: 0.06; }
+
+    .sankey-node rect {
+      cursor: pointer;
+      transition: opacity 0.22s ease, filter 0.22s ease;
+    }
+
+    .sankey-node:hover rect.banner { filter: brightness(1.25); }
+
+    .sankey-node.dimmed rect,
+    .sankey-node.dimmed text { opacity: 0.22; }
+
+    .sankey-node.locked rect.banner {
+      stroke: #f0d995 !important;
+      stroke-width: 2.5px !important;
+      filter: drop-shadow(0 0 10px rgba(224, 112, 42, 0.8));
+    }
+
+    /* ---------- Raven scroll tooltip: parchment, ink and a wax seal ---------- */
+    #tooltip {
+      pointer-events: none;
+      transition: opacity 0.14s ease, transform 0.14s ease;
+      color: #2a1a0c;
+      background:
+        radial-gradient(ellipse at 50% 50%, rgba(255, 248, 225, 0.6) 0%, transparent 70%),
+        linear-gradient(180deg, #efe2bf 0%, #e0cb98 100%);
+      border-top: 6px solid #6b4a22;
+      border-bottom: 6px solid #6b4a22;
+      box-shadow:
+        inset 0 0 28px rgba(107, 74, 34, 0.55),
+        0 20px 40px -8px rgba(0, 0, 0, 0.9);
+    }
+
+    #tooltip-badge {
+      background: radial-gradient(circle at 35% 30%, #c43a3a 0%, #8e1b1b 55%, #4a0909 100%);
+      color: #f6e7c4;
+      box-shadow: 0 2px 4px rgba(0, 0, 0, 0.5), inset 0 0 0 2px rgba(0, 0, 0, 0.25);
+      text-shadow: 0 1px 1px rgba(0, 0, 0, 0.6);
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        transition: none !important;
+        animation: none !important;
+      }
+    }
+  </style>
+</head>
+<body class="min-h-screen antialiased flex flex-col justify-between selection:bg-blood selection:text-gold-300">
+
+  <!-- Drifting snow from the North and embers from the South (static if reduced motion is preferred) -->
+  <a class="site-back" href="../" aria-label="Back" style="--site-back-bg:#16120e;--site-back-fg:#d9b45a"><span class="site-back__icon" aria-hidden="true">&larr;</span><span class="site-back__label" aria-hidden="true">Back</span></a>
+  <button type="button" class="site-info" aria-label="How this page was built" aria-haspopup="dialog" aria-controls="site-info-dialog" aria-expanded="false" style="--site-info-bg:#16120e;--site-info-fg:#d9b45a"><span aria-hidden="true">i</span></button>
+  <dialog id="site-info-dialog" class="site-info-dialog" aria-labelledby="site-info-title" style="--site-info-panel:linear-gradient(180deg,#1c2a38,#16120e 55%,#2a0f06);--site-info-fg:#e8dcc0;--site-info-edge:#d9b45a">
+    <h2 id="site-info-title">How this page was built</h2>
+    <dl>
+      <dt>Idea</dt><dd>From the mind of Ant</dd>
+      <dt>Visual Design and Build</dt><dd>Claude</dd>
+    </dl>
+    <form method="dialog"><button type="submit" class="site-info-close">Close</button></form>
+  </dialog>
+
+  <div class="frost-veil" aria-hidden="true"></div>
+  <div class="fire-veil" aria-hidden="true"></div>
+  <canvas id="ice-and-fire" aria-hidden="true"></canvas>
+
+  <!-- Main Container -->
+  <div class="realm w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-10 space-y-7">
+
+    <!-- Header Section -->
+    <header class="forged ice-to-fire rounded-sm p-6 sm:p-9 space-y-6">
+      <div class="icicles" aria-hidden="true"></div>
+      <div class="text-center space-y-3">
+        <div class="flourish text-[11px] sm:text-xs font-display font-semibold tracking-[0.3em] uppercase max-w-xl mx-auto">
+          <span>&#10022; A Song of Love &amp; Betrayal &#10022;</span>
+        </div>
+        <h1 class="font-title text-3xl sm:text-5xl lg:text-6xl font-black tracking-wide leading-tight">
+          <span class="ice-text">Sankey</span> <span class="fire-text">Pankey</span>
+        </h1>
+        <div class="font-display text-sm sm:text-lg tracking-[0.35em] uppercase text-gold-400/90">
+          Westerosi Entanglements
+        </div>
+        <p class="font-fell italic text-base sm:text-lg text-[#cdbf9c] max-w-3xl mx-auto leading-relaxed">
+          Twenty alliances, secret affairs and ill-fated romances across the Seven Kingdoms, traced from the first spark through the scheming of the realm to the final body count. Seasons&nbsp;1&ndash;8.
+        </p>
+      </div>
+
+      <!-- Filter Pills & Reset Controls -->
+      <div class="flex flex-wrap items-center justify-center gap-2 sm:gap-3" role="toolbar" aria-label="Visualization Filters">
+        <button type="button" data-filter="all" aria-pressed="true" class="filter-btn sigil-btn active text-[11px] sm:text-xs">
+          <span class="glyph" aria-hidden="true">&#9876;</span>All Entanglements
+        </button>
+        <button type="button" data-filter="tragic" aria-pressed="false" class="filter-btn sigil-btn text-[11px] sm:text-xs">
+          <span class="glyph" aria-hidden="true">&#9760;</span>Tragic Ends
+        </button>
+        <button type="button" data-filter="survivors" aria-pressed="false" class="filter-btn sigil-btn text-[11px] sm:text-xs">
+          <span class="glyph" aria-hidden="true">&#10086;</span>Survivors
+        </button>
+        <button type="button" data-filter="lannister" aria-pressed="false" class="filter-btn sigil-btn text-[11px] sm:text-xs">
+          <span class="glyph" aria-hidden="true">&#9819;</span>Schemes &amp; Secrets
+        </button>
+        <button type="button" id="reset-btn" class="hidden px-4 py-2 font-display font-bold uppercase tracking-wider text-[11px] sm:text-xs text-[#f6e7c4] bg-gradient-to-b from-[#3a1010] to-[#1a0606] border border-red-700/60 hover:brightness-125 items-center gap-1.5 transition">
+          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
+          </svg>
+          <span>Break the Seal</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Active Selection / Instruction Banner -->
+    <div id="status-bar" class="relative z-[1] border-y border-gold-500/30 bg-gradient-to-r from-transparent via-[#1c1610]/90 to-transparent px-4 py-3 flex flex-wrap items-center justify-between gap-3 text-sm text-[#d8c9a3]">
+      <div class="flex items-center gap-2.5">
+        <span class="text-base whitespace-nowrap" aria-hidden="true"><span class="text-frost">&#10052;</span>&#128293;</span>
+        <span id="status-text" class="italic">Hover any ribbon for couple dossiers &amp; episode drama. <strong>Click a node</strong> to lock its path.</span>
+      </div>
+      <div class="flex flex-wrap items-center gap-4 text-xs font-display tracking-wider uppercase text-[#b9aa86]">
+        <span class="flex items-center gap-1.5"><span class="shield w-3 h-3.5 bg-[#9b1c1c]"></span>Lannister / Blood</span>
+        <span class="flex items-center gap-1.5"><span class="shield w-3 h-3.5 bg-[#c9a227]"></span>Crown / Gold</span>
+        <span class="flex items-center gap-1.5"><span class="shield w-3 h-3.5 bg-[#8a9299]"></span>Stark / Duty</span>
+        <span class="flex items-center gap-1.5"><span class="shield w-3 h-3.5 bg-[#5a8f3c]"></span>Sole Survivors</span>
+      </div>
+    </div>
+
+    <!-- Main Sankey Canvas Card -->
+    <main class="forged ice-to-fire rounded-sm p-4 sm:p-7 relative overflow-hidden">
+      <p class="sm:hidden mb-3 text-center font-fell italic text-sm text-[#b9aa86]" aria-hidden="true">Swipe sideways to follow the whole story &rarr;</p>
+      <!-- On narrow screens the diagram keeps a readable width and scrolls sideways -->
+      <div class="sankey-scroll overflow-x-auto" tabindex="0" role="region" aria-label="Sankey diagram, scrolls sideways on small screens">
+      <div class="min-w-[640px]">
+      <!-- Column Headers: the story moves from ice to fire -->
+      <div class="grid grid-cols-3 gap-2 mb-4 pb-4 border-b border-gold-500/25 text-center sm:text-left">
+        <div class="sm:pl-2">
+          <span class="font-display text-[10px] sm:text-[11px] uppercase tracking-[0.3em] text-frost font-semibold block">&#10052; Act I</span>
+          <h2 class="font-display text-sm sm:text-xl font-bold text-[#d6ecff]" style="text-shadow: 0 0 12px rgba(150,205,255,0.6)">The Spark</h2>
+        </div>
+        <div class="text-center">
+          <span class="font-display text-[10px] sm:text-[11px] uppercase tracking-[0.3em] text-gold-400 font-semibold block">&#9876; Act II</span>
+          <h2 class="font-display text-sm sm:text-xl font-bold text-gold-300">The Complication</h2>
+        </div>
+        <div class="text-right sm:pr-2">
+          <span class="font-display text-[10px] sm:text-[11px] uppercase tracking-[0.3em] text-ember font-semibold block">Act III &#128293;</span>
+          <h2 class="font-display text-sm sm:text-xl font-bold text-[#ffc07a]" style="text-shadow: 0 0 12px rgba(255,110,20,0.7)">The Body Count</h2>
+        </div>
+      </div>
+
+      <!-- Responsive SVG Container -->
+      <div id="sankey-container" class="w-full relative select-none"></div>
+      </div>
+      </div>
+    </main>
+
+    <!-- Bottom Summary Stats Bar -->
+    <section aria-label="Westeros Relationship Statistics" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5">
+      <div class="forged rounded-sm p-4 flex items-center gap-3.5">
+        <div class="crest shield bg-gradient-to-b from-[#c9a227] to-[#6e520f]" aria-hidden="true">&#9819;</div>
+        <div>
+          <div class="font-display text-[11px] text-[#b9aa86] uppercase tracking-[0.18em] font-semibold">Pairings Tracked</div>
+          <div class="font-display text-xl sm:text-2xl font-bold text-gold-300">20 Couples</div>
+        </div>
+      </div>
+
+      <div class="forged rounded-sm p-4 flex items-center gap-3.5">
+        <div class="crest shield bg-gradient-to-b from-[#5a8f3c] to-[#23401a]" aria-hidden="true">&#10086;</div>
+        <div>
+          <div class="font-display text-[11px] text-[#b9aa86] uppercase tracking-[0.18em] font-semibold">Survival Rate</div>
+          <div class="font-display text-xl sm:text-2xl font-bold text-[#9fd17f]">5% <span class="text-xs font-fell italic font-normal text-[#b9aa86]">(1 of 20)</span></div>
+        </div>
+      </div>
+
+      <div class="forged rounded-sm p-4 flex items-center gap-3.5">
+        <div class="crest shield bg-gradient-to-b from-[#a52323] to-[#3f0808]" aria-hidden="true">&#9876;</div>
+        <div>
+          <div class="font-display text-[11px] text-[#b9aa86] uppercase tracking-[0.18em] font-semibold">Lethal Outcomes</div>
+          <div class="font-display text-xl sm:text-2xl font-bold text-[#f08a7a]">16 Pairings <span class="text-xs font-fell italic font-normal text-[#b9aa86]">(80%)</span></div>
+        </div>
+      </div>
+
+      <div class="forged rounded-sm p-4 flex items-center gap-3.5">
+        <div class="crest shield bg-gradient-to-b from-[#3b3f46] to-[#14161a]" aria-hidden="true">&#128481;</div>
+        <div>
+          <div class="font-display text-[11px] text-[#b9aa86] uppercase tracking-[0.18em] font-semibold">Lover-on-Lover Kills</div>
+          <div class="font-display text-xl sm:text-2xl font-bold text-ember">3 Murders</div>
+        </div>
+      </div>
+    </section>
+
+    <footer class="text-center pb-4 space-y-2">
+      <div class="flourish max-w-md mx-auto text-sm" aria-hidden="true"><span>&#10022;</span></div>
+      <p class="font-fell italic text-base text-[#b9aa86]">"When you play the game of thrones, you win or you die." <span class="not-italic text-[#8a7d62]">Mostly you die.</span></p>
+      <p class="font-display text-[10px] tracking-[0.3em] uppercase text-[#6f6450]">An interactive D3.js Sankey</p>
+    </footer>
+  </div>
+
+  <!-- Raven scroll tooltip -->
+  <div id="tooltip" class="fixed top-0 left-0 z-50 opacity-0 max-w-xs sm:max-w-sm rounded-sm px-5 py-4 text-left">
+    <div id="tooltip-header" class="flex items-center justify-between gap-3 pb-2 mb-2 border-b border-[#6b4a22]/40">
+      <span id="tooltip-flow" class="font-display text-xs sm:text-sm font-bold text-[#7a1414] leading-snug"></span>
+      <span id="tooltip-badge" class="shrink-0 px-2.5 py-1 rounded-full font-display text-[10px] font-bold uppercase tracking-wide"></span>
+    </div>
+    <div id="tooltip-couples" class="font-display text-xs sm:text-sm font-semibold text-[#2a1a0c] mb-1.5 leading-snug"></div>
+    <p id="tooltip-commentary" class="font-fell text-sm text-[#4a3418] italic leading-relaxed"></p>
+  </div>
+
+  <script>
+    /**
+     * SANKEY PANKEY: WESTEROSI ENTANGLEMENTS
+     * Self-contained D3.js + d3-sankey visualization with interactive path locking,
+     * thematic presets, responsive resizing, and rich couple metadata tooltips.
+     */
+    (function () {
+      // 1. Define Nodes with Westerosi House-inspired palette & column metadata
+      const rawNodes = [
+        // Column 0: I. The Spark
+        { id: "Political Marriage", column: 0, color: "#c9a227", house: "Crown / Baratheon-Lannister", tagline: "Dynastic pacts forged in septs and war rooms." },
+        { id: "Forbidden / Secret", column: 0, color: "#9b1c1c", house: "House Lannister / Night's Watch", tagline: "Vows broken behind closed doors and beyond the Wall." },
+        { id: "Seduction / Scheme", column: 0, color: "#6b3f8a", house: "Harrenhal / Asshai", tagline: "Desire weaponized for thrones, shadow babies, and chaos." },
+        { id: "Genuine Romance", column: 0, color: "#5b84a8", house: "Stark / Targaryen / Tarly", tagline: "Rare sparks of authentic affection in a brutal realm." },
+
+        // Column 1: II. The Complication
+        { id: "Unexpected Loyalty", column: 1, color: "#8a9299", house: "House Stark", tagline: "Honor and devotion surviving against the odds." },
+        { id: "Betrayal / Toxic Abuse", column: 1, color: "#b3261e", house: "Dreadfort / Red Keep", tagline: "Cruelty, perjury, and knives in the dark." },
+        { id: "Secret Pregnancy / Heir", column: 1, color: "#b7791f", house: "Casterly Rock / Riverrun", tagline: "Bloodlines that shattered truces and ignited wars." },
+        { id: "Tragic Duty / Rival Sides", column: 1, color: "#7a1717", house: "Targaryen / Free Folk", tagline: "Love is the death of duty—and vice versa." },
+        { id: "Annulled / Dissolved", column: 1, color: "#56606b", house: "Highgarden / Winterfell", tagline: "Unconsummated vows or sudden royal succession." },
+
+        // Column 2: III. The Body Count
+        { id: "Survived Together", column: 2, color: "#5a8f3c", house: "Citadel / Horn Hill", tagline: "The lone unicorn ending in all of Westeros." },
+        { id: "One/Both Executed", column: 2, color: "#8e1b1b", house: "The Executioner's Block", tagline: "Beheadings, shadow assassins, and mountain justice." },
+        { id: "Both Died", column: 2, color: "#4f1010", house: "Red Wedding / Sept of Baelor", tagline: "Neither partner made it to the final credits." },
+        { id: "One Killed the Other", column: 2, color: "#d0452a", house: "Throne Room / Moon Door", tagline: "The ultimate Westerosi breakup." },
+        { id: "Walked Away / Separated", column: 2, color: "#a9c4d8", house: "West of Westeros", tagline: "Alive, unattached, and choosing their own fate." }
+      ];
+
+      // 2. Define Links with exact weights, couple lists, and witty Westerosi commentary
+      const rawLinks = [
+        // Act I -> Act II
+        {
+          source: "Political Marriage",
+          target: "Unexpected Loyalty",
+          value: 1,
+          couples: "Ned & Catelyn (S1)",
+          commentary: "Started as duty, ended as genuine devotion.",
+          tags: ["tragic"]
+        },
+        {
+          source: "Political Marriage",
+          target: "Betrayal / Toxic Abuse",
+          value: 3,
+          couples: "Robert & Cersei (S1), Ramsay & Sansa (S5), Drogo & Daenerys (S1)",
+          commentary: "Dynastic alliances gone horribly wrong.",
+          tags: ["tragic", "lannister"]
+        },
+        {
+          source: "Political Marriage",
+          target: "Annulled / Dissolved",
+          value: 2,
+          couples: "Tyrion & Sansa (S3–S4), Margaery & Tommen (S5–S6)",
+          commentary: "Weddings that never stood a chance.",
+          tags: ["lannister"]
+        },
+        {
+          source: "Forbidden / Secret",
+          target: "Secret Pregnancy / Heir",
+          value: 2,
+          couples: "Jaime & Cersei (S1–S8), Robb & Talisa (S2–S3)",
+          commentary: "Secret heirs that sparked entire wars.",
+          tags: ["tragic", "lannister"]
+        },
+        {
+          source: "Forbidden / Secret",
+          target: "Tragic Duty / Rival Sides",
+          value: 2,
+          couples: "Jon & Ygritte (S2–S4), Missandei & Grey Worm (S3–S8)",
+          commentary: "Caught between sworn oaths and heart.",
+          tags: ["tragic"]
+        },
+        {
+          source: "Forbidden / Secret",
+          target: "One/Both Executed",
+          value: 1,
+          couples: "Renly & Loras (S1–S2)",
+          commentary: "Shadow-baby assassination cut it short.",
+          tags: ["tragic", "lannister"]
+        },
+        {
+          source: "Seduction / Scheme",
+          target: "Betrayal / Toxic Abuse",
+          value: 2,
+          couples: "Littlefinger & Lysa (S4), Melisandre & Stannis (S2–S5)",
+          commentary: "Pure manipulation disguised as passion.",
+          tags: ["tragic", "lannister"]
+        },
+        {
+          source: "Genuine Romance",
+          target: "Tragic Duty / Rival Sides",
+          value: 1,
+          couples: "Jon & Daenerys (S7–S8)",
+          commentary: "Fire and ice colliding over the Iron Throne.",
+          tags: ["tragic"]
+        },
+        {
+          source: "Genuine Romance",
+          target: "Betrayal / Toxic Abuse",
+          value: 2,
+          couples: "Tyrion & Shae (S1–S4), Jaime & Brienne (S8)",
+          commentary: "Heartbreak in the Red Keep and Winterfell.",
+          tags: ["lannister"]
+        },
+        {
+          source: "Genuine Romance",
+          target: "Unexpected Loyalty",
+          value: 3,
+          couples: "Sam & Gilly (S2–S8), Oberyn & Ellaria (S4), Arya & Gendry (S8)",
+          commentary: "Rare pockets of real affection.",
+          tags: ["survivors"]
+        },
+
+        // Act II -> Act III
+        {
+          source: "Unexpected Loyalty",
+          target: "Survived Together",
+          value: 1,
+          couples: "Sam & Gilly",
+          commentary: "The sole surviving couple in Westeros.",
+          tags: ["survivors"]
+        },
+        {
+          source: "Unexpected Loyalty",
+          target: "One/Both Executed",
+          value: 2,
+          couples: "Ned & Catelyn (Beheaded / Red Wedding), Oberyn & Ellaria (The Mountain / Cersei's dungeon)",
+          commentary: "Honor and vengeance proved equally fatal.",
+          tags: ["tragic"]
+        },
+        {
+          source: "Unexpected Loyalty",
+          target: "Walked Away / Separated",
+          value: 1,
+          couples: "Arya & Gendry",
+          commentary: "'I'm not a lady.' Sail west instead.",
+          tags: ["survivors"]
+        },
+        {
+          source: "Secret Pregnancy / Heir",
+          target: "Both Died",
+          value: 2,
+          couples: "Jaime & Cersei (Crushed under the Red Keep), Robb & Talisa (The Red Wedding)",
+          commentary: "Neither bloodline nor castle walls could save them.",
+          tags: ["tragic", "lannister"]
+        },
+        {
+          source: "Tragic Duty / Rival Sides",
+          target: "One Killed the Other",
+          value: 1,
+          couples: "Jon & Daenerys",
+          commentary: "'You are my queen. Now and always.' (Stabbed in the throne room).",
+          tags: ["tragic"]
+        },
+        {
+          source: "Tragic Duty / Rival Sides",
+          target: "One/Both Executed",
+          value: 2,
+          couples: "Jon & Ygritte (Arrow from Olly), Missandei & Grey Worm (Beheaded by the Mountain)",
+          commentary: "Casualties of the wars their leaders waged.",
+          tags: ["tragic"]
+        },
+        {
+          source: "Betrayal / Toxic Abuse",
+          target: "One Killed the Other",
+          value: 2,
+          couples: "Tyrion & Shae (Strangled in Tywin's bed), Littlefinger & Lysa (Pushed through the Moon Door)",
+          commentary: "When schemes unravel, lovers become executioners.",
+          tags: ["tragic", "lannister"]
+        },
+        {
+          source: "Betrayal / Toxic Abuse",
+          target: "One/Both Executed",
+          value: 4,
+          couples: "Robert & Cersei (Boar / Bricks), Ramsay & Sansa (Fed to hounds), Drogo & Daenerys (Smothered), Melisandre & Stannis (Brienne / Dawn)",
+          commentary: "A grim harvest of poison, hounds, pyres, and steel.",
+          tags: ["tragic", "lannister"]
+        },
+        {
+          source: "Betrayal / Toxic Abuse",
+          target: "Walked Away / Separated",
+          value: 1,
+          couples: "Jaime & Brienne",
+          commentary: "Left crying in the Winterfell courtyard.",
+          tags: ["lannister"]
+        },
+        {
+          source: "Annulled / Dissolved",
+          target: "Walked Away / Separated",
+          value: 1,
+          couples: "Tyrion & Sansa",
+          commentary: "Survived the war apart, as respectful allies.",
+          tags: ["survivors"]
+        },
+        {
+          source: "Annulled / Dissolved",
+          target: "Both Died",
+          value: 1,
+          couples: "Margaery & Tommen",
+          commentary: "Wildfire at the Sept & window leap.",
+          tags: ["tragic", "lannister"]
+        }
+      ];
+
+      // Application State
+      let lockedNodeId = null;
+      let activePreset = "all";
+      let graphCache = null;
+
+      // DOM Elements
+      const container = document.getElementById("sankey-container");
+      const tooltip = document.getElementById("tooltip");
+      const tooltipFlow = document.getElementById("tooltip-flow");
+      const tooltipBadge = document.getElementById("tooltip-badge");
+      const tooltipCouples = document.getElementById("tooltip-couples");
+      const tooltipCommentary = document.getElementById("tooltip-commentary");
+      const statusText = document.getElementById("status-text");
+      const resetBtn = document.getElementById("reset-btn");
+      const filterBtns = document.querySelectorAll(".filter-btn");
+
+      // Helper: Format couple badge text
+      function formatCoupleCount(n) {
+        return n === 1 ? "1 Couple" : `${n} Couples`;
+      }
+
+      // Helper: Show and position floating tooltip within viewport bounds
+      function showTooltip(event, { flowTitle, badgeText, couplesText, commentaryText }) {
+        tooltipFlow.textContent = flowTitle;
+        tooltipBadge.textContent = badgeText;
+        tooltipCouples.textContent = couplesText;
+        tooltipCommentary.textContent = commentaryText;
+
+        tooltip.style.opacity = "1";
+        moveTooltip(event);
+      }
+
+      function moveTooltip(event) {
+        const padding = 16;
+        const rect = tooltip.getBoundingClientRect();
+        let x = event.clientX + 18;
+        let y = event.clientY + 18;
+
+        // Prevent overflow on right edge
+        if (x + rect.width + padding > window.innerWidth) {
+          x = event.clientX - rect.width - 18;
+        }
+        // Prevent overflow on bottom edge
+        if (y + rect.height + padding > window.innerHeight) {
+          y = event.clientY - rect.height - 18;
+        }
+        // Clamp to top/left minimum
+        x = Math.max(padding, x);
+        y = Math.max(padding, y);
+
+        tooltip.style.transform = `translate3d(${x}px, ${y}px, 0)`;
+      }
+
+      function hideTooltip() {
+        tooltip.style.opacity = "0";
+      }
+
+      // Helper: Split a ribbon's couples text into bare couple names, e.g.
+      // "Robert & Cersei (Boar / Bricks), Ramsay & Sansa (Fed to hounds)" -> ["Robert & Cersei", "Ramsay & Sansa"]
+      function parseCouples(text) {
+        return text
+          .split(/,\s*(?![^()]*\))/)
+          .map(part => part.replace(/\s*\(.*\)\s*$/, "").trim())
+          .filter(Boolean);
+      }
+
+      // Each ribbon knows which couples travel along it
+      rawLinks.forEach(link => { link.pairs = parseCouples(link.couples); });
+
+      // Helper: Follow the couples who pass through a node. Only ribbons that carry
+      // at least one of those couples are lit, so paths never jump between different couples.
+      function getConnectedSet(nodeId, graph) {
+        const tracedCouples = new Set();
+        graph.links.forEach(link => {
+          if (link.source.id === nodeId || link.target.id === nodeId) {
+            link.pairs.forEach(p => tracedCouples.add(p));
+          }
+        });
+
+        const connectedNodes = new Set([nodeId]);
+        const connectedLinks = new Set();
+        graph.links.forEach(link => {
+          if (link.pairs.some(p => tracedCouples.has(p))) {
+            connectedLinks.add(link.index);
+            connectedNodes.add(link.source.id);
+            connectedNodes.add(link.target.id);
+          }
+        });
+
+        return { connectedNodes, connectedLinks, tracedCouples };
+      }
+
+      // Apply visual highlighting based on lockedNodeId, hoveredNodeId, or activePreset
+      function updateHighlights(hoveredNodeId = null) {
+        if (!graphCache) return;
+
+        const svg = d3.select(container).select("svg");
+        const linkSel = svg.selectAll(".sankey-link");
+        const nodeSel = svg.selectAll(".sankey-node");
+
+        const targetNodeId = hoveredNodeId || lockedNodeId;
+
+        // Update Reset Button & Status Bar
+        if (lockedNodeId) {
+          resetBtn.classList.remove("hidden");
+          resetBtn.classList.add("inline-flex");
+          const traced = [...getConnectedSet(lockedNodeId, graphCache).tracedCouples];
+          statusText.innerHTML = `Sealed: <strong class="not-italic font-display text-gold-300">${lockedNodeId}</strong> — following ${traced.length === 1 ? "1 couple" : traced.length + " couples"}: ${traced.join(", ")}. Click the node again or <em>Break the Seal</em> to clear.`;
+        } else {
+          resetBtn.classList.add("hidden");
+          resetBtn.classList.remove("inline-flex");
+          if (activePreset === "all") {
+            statusText.innerHTML = `Hover any ribbon for couple dossiers &amp; episode drama. <strong>Click a node</strong> to follow its couples from start to finish.`;
+          } else {
+            const presetNames = {
+              tragic: "Tragic Ends (Executions, Murders & Red Weddings)",
+              survivors: "Survivors & Walk-Aways (Sam & Gilly, Arya, Sansa & Tyrion)",
+              lannister: "Schemes, Secrets & Lannister Intrigue"
+            };
+            statusText.innerHTML = `By decree: <strong class="not-italic font-display text-gold-300">${presetNames[activePreset]}</strong> — click a node to inspect deeper.`;
+          }
+        }
+
+        // Case 1: Specific node hovered or locked
+        if (targetNodeId) {
+          const { connectedNodes, connectedLinks } = getConnectedSet(targetNodeId, graphCache);
+
+          // Match by the link's own index: hovering raises ribbons, so DOM order drifts from data order
+          linkSel
+            .classed("highlighted", d => connectedLinks.has(d.index))
+            .classed("dimmed", d => !connectedLinks.has(d.index));
+
+          nodeSel
+            .classed("dimmed", d => !connectedNodes.has(d.id))
+            .classed("locked", d => d.id === lockedNodeId);
+          return;
+        }
+
+        // Case 2: Preset filter pill active (and no node locked/hovered)
+        nodeSel.classed("locked", false);
+
+        if (activePreset === "all") {
+          linkSel.classed("highlighted", false).classed("dimmed", false);
+          nodeSel.classed("dimmed", false);
+        } else {
+          const activeNodes = new Set();
+          linkSel
+            .classed("highlighted", d => {
+              const match = d.tags && d.tags.includes(activePreset);
+              if (match) {
+                activeNodes.add(d.source.id);
+                activeNodes.add(d.target.id);
+              }
+              return match;
+            })
+            .classed("dimmed", d => !(d.tags && d.tags.includes(activePreset)));
+
+          nodeSel.classed("dimmed", d => !activeNodes.has(d.id));
+        }
+      }
+
+      // Render or re-render responsive Sankey diagram
+      function renderSankey() {
+        container.innerHTML = "";
+
+        const containerWidth = container.clientWidth || 960;
+        const isMobile = containerWidth < 640;
+        const height = isMobile ? 540 : 620;
+        const margin = {
+          top: 16,
+          right: isMobile ? 12 : 18,
+          bottom: 16,
+          left: isMobile ? 12 : 18
+        };
+
+        const width = Math.max(300, containerWidth - margin.left - margin.right);
+        const innerHeight = height - margin.top - margin.bottom;
+
+        // Create SVG element
+        const svg = d3
+          .select(container)
+          .append("svg")
+          .attr("width", "100%")
+          .attr("height", height)
+          .attr("viewBox", `0 0 ${containerWidth} ${height}`)
+          .attr("class", "overflow-visible");
+
+        const defs = svg.append("defs");
+
+        const g = svg
+          .append("g")
+          .attr("transform", `translate(${margin.left},${margin.top})`);
+
+        // Configure d3-sankey generator
+        const sankey = d3
+          .sankey()
+          .nodeId(d => d.id)
+          .nodeAlign(d3.sankeyJustify)
+          .nodeWidth(isMobile ? 14 : 20)
+          .nodePadding(isMobile ? 16 : 22)
+          .extent([[0, 0], [width, innerHeight]]);
+
+        // Deep copy data so d3-sankey mutations don't corrupt raw arrays on resize
+        const graph = sankey({
+          nodes: rawNodes.map(d => ({ ...d })),
+          links: rawLinks.map(d => ({ ...d }))
+        });
+        graphCache = graph;
+
+        // Create linear gradients for every link so colors blend smoothly from Source to Target
+        graph.links.forEach((link, idx) => {
+          const gradId = `link-grad-${idx}`;
+          const grad = defs
+            .append("linearGradient")
+            .attr("id", gradId)
+            .attr("gradientUnits", "userSpaceOnUse")
+            .attr("x1", link.source.x1)
+            .attr("x2", link.target.x0);
+
+          grad.append("stop").attr("offset", "0%").attr("stop-color", link.source.color);
+          grad.append("stop").attr("offset", "100%").attr("stop-color", link.target.color);
+        });
+
+        // Draw Ribbons (Links)
+        const linkSelection = g
+          .append("g")
+          .attr("fill", "none")
+          .selectAll("path")
+          .data(graph.links)
+          .join("path")
+          .attr("class", "sankey-link")
+          .attr("d", d3.sankeyLinkHorizontal())
+          .attr("stroke", (d, idx) => `url(#link-grad-${idx})`)
+          .attr("stroke-width", d => Math.max(3, d.width))
+          .on("mouseenter", function (event, d) {
+            d3.select(this).raise().classed("highlighted", true);
+            let badgeText = formatCoupleCount(d.value);
+            let couplesText = d.couples;
+            // While a node is sealed, say which of this ribbon's couples are being followed
+            if (lockedNodeId) {
+              const { tracedCouples } = getConnectedSet(lockedNodeId, graphCache);
+              const followed = d.pairs.filter(p => tracedCouples.has(p));
+              if (followed.length && followed.length < d.pairs.length) {
+                const others = d.pairs.filter(p => !tracedCouples.has(p));
+                badgeText = `${followed.length} of ${d.value} followed`;
+                couplesText = `Following: ${followed.join(", ")}. Also on this ribbon: ${others.join(", ")}.`;
+              } else if (!followed.length) {
+                badgeText = `${formatCoupleCount(d.value)} · not followed`;
+              }
+            }
+            showTooltip(event, {
+              flowTitle: `${d.source.id} → ${d.target.id}`,
+              badgeText,
+              couplesText,
+              commentaryText: `"${d.commentary}"`
+            });
+          })
+          .on("mousemove", function (event) {
+            moveTooltip(event);
+          })
+          .on("mouseleave", function () {
+            hideTooltip();
+            updateHighlights(null);
+          });
+
+        // Draw Nodes
+        const nodeSelection = g
+          .append("g")
+          .selectAll("g")
+          .data(graph.nodes)
+          .join("g")
+          .attr("class", "sankey-node");
+
+        // Metallic sheen laid over each banner
+        const sheen = defs
+          .append("linearGradient")
+          .attr("id", "banner-sheen")
+          .attr("x1", "0").attr("x2", "1").attr("y1", "0").attr("y2", "0");
+        sheen.append("stop").attr("offset", "0%").attr("stop-color", "#000").attr("stop-opacity", 0.35);
+        sheen.append("stop").attr("offset", "45%").attr("stop-color", "#fff").attr("stop-opacity", 0.18);
+        sheen.append("stop").attr("offset", "100%").attr("stop-color", "#000").attr("stop-opacity", 0.45);
+
+        nodeSelection
+          .append("rect")
+          .attr("class", "banner")
+          .attr("x", d => d.x0)
+          .attr("y", d => d.y0)
+          .attr("height", d => Math.max(6, d.y1 - d.y0))
+          .attr("width", d => d.x1 - d.x0)
+          .attr("rx", 1)
+          .attr("fill", d => d.color)
+          .attr("stroke", "#d9b45a")
+          .attr("stroke-opacity", 0.8)
+          .attr("stroke-width", 1.4)
+          .on("mouseenter", function (event, d) {
+            updateHighlights(d.id);
+            const totalCouples = d.value;
+            showTooltip(event, {
+              flowTitle: d.id,
+              badgeText: formatCoupleCount(totalCouples),
+              couplesText: d.house,
+              commentaryText: `${d.tagline} (Click node to lock/unlock path)`
+            });
+          })
+          .on("mousemove", function (event) {
+            moveTooltip(event);
+          })
+          .on("mouseleave", function () {
+            hideTooltip();
+            updateHighlights(null);
+          })
+          .on("click", function (event, d) {
+            event.stopPropagation();
+            lockedNodeId = lockedNodeId === d.id ? null : d.id;
+            updateHighlights(null);
+          });
+
+        nodeSelection
+          .append("rect")
+          .attr("x", d => d.x0)
+          .attr("y", d => d.y0)
+          .attr("height", d => Math.max(6, d.y1 - d.y0))
+          .attr("width", d => d.x1 - d.x0)
+          .attr("rx", 1)
+          .attr("fill", "url(#banner-sheen)")
+          .style("pointer-events", "none");
+
+        // Label room: the last column's labels run leftwards and every other column's run
+        // rightwards, so the gap before the last column is shared (half each) and other gaps are not.
+        const LABEL_GAP = 10;
+        const colX0 = [];
+        const colX1 = [];
+        graph.nodes.forEach(n => {
+          colX0[n.layer] = n.x0;
+          colX1[n.layer] = n.x1;
+        });
+        const lastLayer = colX0.length - 1;
+
+        function labelRoom(n) {
+          if (n.layer === lastLayer) {
+            return (n.x0 - colX1[lastLayer - 1]) / 2 - LABEL_GAP * 1.5;
+          }
+          const gap = colX0[n.layer + 1] - n.x1;
+          return n.layer + 1 === lastLayer ? gap / 2 - LABEL_GAP * 1.5 : gap - LABEL_GAP * 2;
+        }
+
+        // Wrap a label's words onto as many lines as it needs to stay within maxWidth
+        function wrapLabel(textSel, words, x, maxWidth, lineHeight) {
+          textSel.text(null);
+          let line = [];
+          let tspan = textSel.append("tspan").attr("x", x);
+          let lines = 1;
+          words.forEach(word => {
+            line.push(word);
+            tspan.text(line.join(" "));
+            if (line.length > 1 && tspan.node().getComputedTextLength() > maxWidth) {
+              line.pop();
+              tspan.text(line.join(" "));
+              line = [word];
+              tspan = textSel.append("tspan").attr("x", x).attr("dy", lineHeight).text(word);
+              lines++;
+            }
+          });
+          return lines;
+        }
+
+        // Draw Node Labels
+        nodeSelection.each(function (d) {
+          const nodeGroup = d3.select(this);
+          const isRight = d.layer === lastLayer;
+
+          const textX = isRight ? d.x0 - LABEL_GAP : d.x1 + LABEL_GAP;
+          const textAnchor = isRight ? "end" : "start";
+          const centerY = (d.y0 + d.y1) / 2;
+          const titleLineHeight = isMobile ? 12 : 15;
+          const subtitleGap = isMobile ? 13 : 15;
+
+          // Label title
+          const label = nodeGroup
+            .append("text")
+            .attr("x", textX)
+            .attr("text-anchor", textAnchor)
+            .attr("dominant-baseline", "middle")
+            .attr("fill", "#f3e7c9")
+            .attr("font-family", "Cinzel, Georgia, serif")
+            .attr("font-size", isMobile ? "10.5px" : "13px")
+            .attr("font-weight", "700")
+            .attr("letter-spacing", "0.03em")
+            .style("text-shadow", "0 1px 0 #000, 0 2px 8px rgba(0,0,0,0.95)")
+            .style("pointer-events", "none");
+
+          const titleLines = wrapLabel(label, d.id.split(" "), textX, labelRoom(d), titleLineHeight);
+
+          // Centre the title block plus subtitle on the node
+          const blockHeight = (titleLines - 1) * titleLineHeight + subtitleGap;
+          const titleY = centerY - blockHeight / 2;
+          label.attr("y", titleY);
+
+          // Subtitle count badge
+          nodeGroup
+            .append("text")
+            .attr("x", textX)
+            .attr("y", titleY + (titleLines - 1) * titleLineHeight + subtitleGap)
+            .attr("text-anchor", textAnchor)
+            .attr("dominant-baseline", "middle")
+            .attr("fill", "#d9b45a")
+            .attr("font-family", "'IM Fell English', Georgia, serif")
+            .attr("font-style", "italic")
+            .attr("font-size", isMobile ? "10px" : "12px")
+            .style("text-shadow", "0 2px 6px rgba(0,0,0,0.95)")
+            .style("pointer-events", "none")
+            .text(`${d.value} ${d.value === 1 ? "pairing" : "pairings"}`);
+        });
+
+        // Re-apply active highlights after resize
+        updateHighlights(null);
+      }
+
+      // Filter button interactions
+      filterBtns.forEach(btn => {
+        btn.addEventListener("click", () => {
+          lockedNodeId = null;
+          activePreset = btn.getAttribute("data-filter");
+
+          filterBtns.forEach(b => {
+            const isActive = b === btn;
+            b.classList.toggle("active", isActive);
+            b.setAttribute("aria-pressed", String(isActive));
+          });
+
+          updateHighlights(null);
+        });
+      });
+
+      // Reset Lock button interaction
+      resetBtn.addEventListener("click", () => {
+        lockedNodeId = null;
+        updateHighlights(null);
+      });
+
+      // Click background SVG to unlock node
+      container.addEventListener("click", () => {
+        if (lockedNodeId) {
+          lockedNodeId = null;
+          updateHighlights(null);
+        }
+      });
+
+      // Debounced ResizeObserver for crisp responsiveness
+      let resizeTimer;
+      window.addEventListener("resize", () => {
+        clearTimeout(resizeTimer);
+        resizeTimer = setTimeout(renderSankey, 120);
+      });
+
+      // Initial Render (re-render once the heraldic fonts arrive so label widths are right)
+      renderSankey();
+      if (document.fonts && document.fonts.ready) {
+        document.fonts.ready.then(renderSankey);
+      }
+    })();
+
+    /**
+     * ICE AND FIRE: snow drifts down from the North while embers rise from below.
+     * Skipped entirely when the visitor prefers reduced motion.
+     */
+    (function () {
+      const canvas = document.getElementById("ice-and-fire");
+      const motionQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
+      if (!canvas || motionQuery.matches) return;
+
+      const ctx = canvas.getContext("2d");
+      let w = 0, h = 0, particles = [], frame = null;
+
+      function spawn(kind, anywhere) {
+        const isSnow = kind === "snow";
+        // Snow gathers on the left (the North), embers on the right
+        const bias = Math.pow(Math.random(), 1.7);
+        return {
+          kind,
+          x: (isSnow ? bias : 1 - bias) * w,
+          y: anywhere ? Math.random() * h : (isSnow ? -10 : h + 10),
+          r: isSnow ? 0.6 + Math.pow(Math.random(), 2) * 3.4 : 0.8 + Math.random() * 2.2,
+          vy: isSnow ? 0.3 + Math.random() * 0.7 : -(0.5 + Math.random() * 1.3),
+          vx: isSnow ? 0.1 + Math.random() * 0.35 : -(0.05 + Math.random() * 0.3),
+          spin: Math.random() * Math.PI,
+          phase: Math.random() * Math.PI * 2,
+          life: Math.random()
+        };
+      }
+
+      function resize() {
+        w = canvas.width = window.innerWidth;
+        h = canvas.height = window.innerHeight;
+        const count = Math.round(Math.min(240, (w * h) / 7000));
+        particles = [];
+        for (let i = 0; i < count; i++) {
+          particles.push(spawn(i % 2 ? "snow" : "ember", true));
+        }
+      }
+
+      function tick(t) {
+        ctx.clearRect(0, 0, w, h);
+        for (let i = 0; i < particles.length; i++) {
+          const p = particles[i];
+          p.x += p.vx + Math.sin(t / 1600 + p.phase) * (p.kind === "snow" ? 0.35 : 0.25);
+          p.y += p.vy;
+
+          if (p.kind === "snow") {
+            // Snow is strongest at the top-left and melts away as it nears the fire
+            const fade = Math.max(0, 1 - p.y / (h * 0.92)) * Math.max(0, 1 - p.x / (w * 1.1));
+            const alpha = 0.8 * fade;
+            if (p.r > 2.4) {
+              // Big flakes are drawn as slowly turning six-armed crystals
+              p.spin += 0.004;
+              ctx.save();
+              ctx.translate(p.x, p.y);
+              ctx.rotate(p.spin);
+              ctx.strokeStyle = `rgba(235, 246, 255, ${alpha})`;
+              ctx.lineWidth = 0.9;
+              ctx.shadowColor = "rgba(170, 215, 255, 0.9)";
+              ctx.shadowBlur = 5;
+              ctx.beginPath();
+              for (let k = 0; k < 6; k++) {
+                const a = (k * Math.PI) / 3;
+                const ex = Math.cos(a) * p.r * 1.6, ey = Math.sin(a) * p.r * 1.6;
+                ctx.moveTo(0, 0);
+                ctx.lineTo(ex, ey);
+                // little side barbs
+                const bx = Math.cos(a) * p.r, by = Math.sin(a) * p.r;
+                ctx.moveTo(bx, by);
+                ctx.lineTo(bx + Math.cos(a + 0.8) * p.r * 0.5, by + Math.sin(a + 0.8) * p.r * 0.5);
+                ctx.moveTo(bx, by);
+                ctx.lineTo(bx + Math.cos(a - 0.8) * p.r * 0.5, by + Math.sin(a - 0.8) * p.r * 0.5);
+              }
+              ctx.stroke();
+              ctx.restore();
+            } else {
+              ctx.fillStyle = `rgba(226, 238, 248, ${alpha})`;
+              ctx.shadowColor = "rgba(170, 215, 255, 0.8)";
+              ctx.shadowBlur = 3;
+              ctx.beginPath();
+              ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+              ctx.fill();
+              ctx.shadowBlur = 0;
+            }
+            if (p.y > h * 0.95 || p.x > w + 10) particles[i] = spawn("snow", false);
+          } else {
+            // Embers glow brightest near the bottom-right, leave a short trail and flicker as they rise
+            const fade = Math.max(0, p.y / h) * Math.min(1, 0.25 + p.x / w);
+            const flicker = 0.55 + 0.45 * Math.sin(t / 110 + p.phase * 7);
+            const g = 110 + Math.round(80 * flicker);
+            ctx.shadowColor = "rgba(255, 110, 30, 0.95)";
+            ctx.shadowBlur = 10;
+            ctx.strokeStyle = `rgba(255, ${g - 30}, 30, ${0.45 * fade * flicker})`;
+            ctx.lineWidth = p.r;
+            ctx.lineCap = "round";
+            ctx.beginPath();
+            ctx.moveTo(p.x, p.y);
+            ctx.lineTo(p.x - p.vx * 7, p.y - p.vy * 7);
+            ctx.stroke();
+            ctx.fillStyle = `rgba(255, ${g}, 50, ${0.95 * fade * flicker})`;
+            ctx.beginPath();
+            ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.shadowBlur = 0;
+            if (p.y < h * 0.05 || p.x < -10) particles[i] = spawn("ember", false);
+          }
+        }
+        frame = requestAnimationFrame(tick);
+      }
+
+      function start() { if (!frame) frame = requestAnimationFrame(tick); }
+      function stop() { if (frame) cancelAnimationFrame(frame); frame = null; }
+
+      resize();
+      start();
+      window.addEventListener("resize", resize);
+      document.addEventListener("visibilitychange", () => (document.hidden ? stop() : start()));
+      motionQuery.addEventListener("change", e => {
+        if (e.matches) { stop(); ctx.clearRect(0, 0, w, h); } else { start(); }
+      });
+    })();
+  </script>
+<!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "1360dffe57804f1eba78f4a3256f47e8"}'></script><!-- End Cloudflare Web Analytics -->
+</body>
+</html>
