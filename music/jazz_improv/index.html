@@ -50,6 +50,15 @@ h1 em{font-style:italic;font-weight:600;color:var(--brass-hi)}
 .drop img{max-width:100%;max-height:180px;border-radius:8px;box-shadow:0 6px 20px rgba(0,0,0,.4)}
 .drop p{margin:0;color:var(--muted);font-size:.92rem}
 .drop .icon{font-size:2rem;line-height:1}
+.drop-mode{display:flex;flex-direction:column;align-items:center;gap:10px;width:100%}
+.drop-mode[hidden]{display:none}
+.drop p.private{color:var(--cream)}
+.examples{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;width:100%;margin:0;padding:0;list-style:none}
+.example{display:flex;flex-direction:column;gap:6px;width:100%;height:100%;padding:6px;border:1px solid var(--line);border-radius:10px;
+  background:var(--night-2);font-size:.85rem;font-weight:700;cursor:pointer;transition:border-color .15s}
+.drop .example img{width:100%;height:auto;aspect-ratio:3/2;object-fit:contain;background:#30241b;max-height:none;border-radius:6px;box-shadow:none}
+.example:hover{border-color:var(--muted)}
+.example[aria-pressed="true"]{border-color:var(--brass);box-shadow:0 0 0 2px rgba(212,162,76,.3)}
 
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:10px 18px;border-radius:999px;border:1px solid var(--brass);
   background:transparent;color:var(--brass-hi);font-weight:700;cursor:pointer;text-decoration:none;transition:background .15s,color .15s}
@@ -148,6 +157,7 @@ footer.foot{margin-top:28px;text-align:center;color:var(--muted);font-size:.85re
     <dt>Idea</dt><dd>Ant Pulley</dd>
     <dt>Visual Design and Build</dt><dd>Claude (Anthropic)</dd>
     <dt>Chord reading</dt><dd>Claude Sonnet 5.5</dd>
+    <dt>Example charts</dt><dd>Claude (Anthropic)</dd>
   </dl>
   <form method="dialog"><button type="submit" class="site-info-close">Close</button></form>
 </dialog>
@@ -161,20 +171,33 @@ footer.foot{margin-top:28px;text-align:center;color:var(--muted);font-size:.85re
 
   <section class="panel" aria-labelledby="in-title">
     <h2 id="in-title">1. Your chord sequence</h2>
-    <p class="hint">Take or upload a photo of a chart or lead sheet and the chords will be read for you. Check them, fix anything that’s wrong, then press Show me what to play.</p>
+    <p class="hint" id="photo-hint">Take or upload a photo of a chart or lead sheet and the chords will be read for you. Check them, fix anything that’s wrong, then press Show me what to play.</p>
     <div class="input-grid">
       <div>
         <div class="drop" id="drop">
-          <div class="icon" aria-hidden="true">📷</div>
           <img id="preview" alt="Your uploaded chart" hidden>
-          <p id="drop-text">Drop a photo here, or</p>
-          <div class="btn-row" style="justify-content:center">
-            <label class="btn btn--primary camera-only" for="camera">Take a photo</label>
-            <label class="btn" for="photo">Choose a photo</label>
+          <!-- Photo mode: only on devices that have opened the owner's one-time key link (#key=...). -->
+          <div class="drop-mode" id="photo-mode" hidden>
+            <div class="icon" aria-hidden="true">📷</div>
+            <p id="drop-text">Drop a photo here, or</p>
+            <div class="btn-row" style="justify-content:center">
+              <label class="btn btn--primary camera-only" for="camera">Take a photo</label>
+              <label class="btn" for="photo">Choose a photo</label>
+            </div>
+            <!-- capture opens the rear camera straight away on phones; desktops hide it, since there it only opens the file picker. -->
+            <input id="camera" class="visually-hidden camera-only" type="file" accept="image/*" capture="environment">
+            <input id="photo" class="visually-hidden" type="file" accept="image/*">
           </div>
-          <!-- capture opens the rear camera straight away on phones; desktops hide it, since there it only opens the file picker. -->
-          <input id="camera" class="visually-hidden camera-only" type="file" accept="image/*" capture="environment">
-          <input id="photo" class="visually-hidden" type="file" accept="image/*">
+          <!-- Everyone else: example charts with answers read ahead of time. -->
+          <div class="drop-mode" id="example-mode">
+            <p class="private"><strong>Full photo mode is private.</strong> Tap an example chart to see how it works.</p>
+            <ul class="examples">
+              <li><button type="button" class="example" data-example="blues" aria-pressed="false"><img src="examples/blues-in-f.svg" alt="" width="980" height="720"><span>12-bar blues in F</span></button></li>
+              <li><button type="button" class="example" data-example="twofive" aria-pressed="false"><img src="examples/major-two-five-one.svg" alt="" width="980" height="420"><span>Major ii–V–I</span></button></li>
+              <li><button type="button" class="example" data-example="minor" aria-pressed="false"><img src="examples/minor-two-five-one.svg" alt="" width="980" height="420"><span>Minor ii–V–i</span></button></li>
+              <li><button type="button" class="example" data-example="rhythm" aria-pressed="false"><img src="examples/rhythm-changes-a.svg" alt="" width="980" height="570"><span>Rhythm changes A</span></button></li>
+            </ul>
+          </div>
         </div>
         <p class="status" id="photo-status" role="status" aria-live="polite"></p>
       </div>
@@ -780,6 +803,27 @@ footer.foot{margin-top:28px;text-align:center;color:var(--muted);font-size:.85re
     status.className = 'status' + (kind ? ' is-' + kind : '');
   }
 
+  // Photo reading is private. The owner unlocks it on each device by opening the page once
+  // with #key=... on the end; the key is saved here and taken out of the address bar.
+  // The Worker checks it before calling Claude. Everyone else gets the example charts.
+  var KEY_STORE = 'jazzImprov.chordsKey';
+  var chordsKey = null;
+  var keyLink = /(?:^#|&)key=([^&]+)/.exec(location.hash);
+  if (keyLink) {
+    try { chordsKey = decodeURIComponent(keyLink[1]); } catch (e) { chordsKey = keyLink[1]; }
+    try { localStorage.setItem(KEY_STORE, chordsKey); } catch (e) {} // if storage is blocked, it lasts until the page closes
+    history.replaceState(null, '', location.pathname + location.search);
+  } else {
+    try { chordsKey = localStorage.getItem(KEY_STORE); } catch (e) {}
+  }
+  $('photo-mode').hidden = !chordsKey;
+  $('example-mode').hidden = !!chordsKey;
+  if (!chordsKey) {
+    $('photo-hint').textContent = 'Photo reading turns a picture of a chart into chords. Tap an example to see it in action, or type your own chords and press Show me what to play.';
+  } else if (keyLink) {
+    setStatus('Photo reading is unlocked on this device.', 'ok');
+  }
+
   // Shrink to 1600px on the long edge as JPEG, to keep uploads small.
   function shrink(file) {
     return new Promise(function (resolve, reject) {
@@ -803,20 +847,22 @@ footer.foot{margin-top:28px;text-align:center;color:var(--muted);font-size:.85re
 
   function handleFile(file) {
     if (!file) return;
+    if (!chordsKey) { setStatus('Full photo mode is private. Tap an example chart, or type the chords in.', 'error'); return; }
     if (!/^image\//.test(file.type) && !/\.(heic|heif)$/i.test(file.name)) { setStatus('Please choose an image file.', 'error'); return; }
     setStatus('Preparing photo…');
     shrink(file).then(function (dataUrl) {
-      var prev = $('preview'); prev.src = dataUrl; prev.hidden = false;
+      var prev = $('preview'); prev.src = dataUrl; prev.alt = 'Your uploaded chart'; prev.hidden = false;
       $('drop-text').textContent = 'Got it. To try another, drop a photo here, or';
       drop.querySelector('.icon').hidden = true;
       setStatus('Reading the chords… this can take up to 30 seconds.');
       return fetch(ENDPOINT, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', 'X-Chords-Key': chordsKey },
         body: JSON.stringify({ image: dataUrl.split(',')[1], mediaType: 'image/jpeg' })
       });
     }).then(function (res) {
       return res.json().catch(function () { return {}; }).then(function (data) {
+        if (res.status === 401) throw new Error('Photo reading didn’t accept this device’s key. Open your key link on this device again.');
         if (!res.ok) throw new Error(data.error || 'The chord reader is unavailable right now.');
         return data;
       });
@@ -871,6 +917,32 @@ footer.foot{margin-top:28px;text-align:center;color:var(--muted);font-size:.85re
     });
   });
   $('analyse').addEventListener('click', analyse);
+
+  // Example charts for visitors without the key: each answer is the matching preset,
+  // exactly what photo mode reads from that image (the images use jazz shorthand such as
+  // D–7, CΔ7, Dø7 and % for "same again", which the reader turns into plain chords).
+  var EXAMPLES = {
+    blues: { file: 'blues-in-f.svg', title: '12-bar blues in F' },
+    twofive: { file: 'major-two-five-one.svg', title: 'Major ii–V–I in C' },
+    minor: { file: 'minor-two-five-one.svg', title: 'Minor ii–V–i in C' },
+    rhythm: { file: 'rhythm-changes-a.svg', title: 'Rhythm changes, A section' }
+  };
+  var exampleButtons = document.querySelectorAll('[data-example]');
+  exampleButtons.forEach(function (b) {
+    b.addEventListener('click', function () {
+      var id = b.getAttribute('data-example'), ex = EXAMPLES[id];
+      exampleButtons.forEach(function (o) { o.setAttribute('aria-pressed', String(o === b)); });
+      var prev = $('preview');
+      prev.src = 'examples/' + ex.file; prev.alt = 'Example hand-written chart: ' + ex.title; prev.hidden = false;
+      $('changes').value = PRESETS[id];
+      var bars = PRESETS[id].split('|').filter(function (s) { return s.trim(); }).length;
+      lastChartNote = 'Example chart: ' + ex.title + '. These are the chords photo mode reads from it.';
+      setStatus('Example: photo mode read ' + bars + ' bars from this chart. Full photo mode is private, but you can edit the chords or type your own.', 'ok');
+      analyse();
+      $('results').scrollIntoView({ behavior: REDUCED ? 'auto' : 'smooth', block: 'start' });
+    });
+  });
+
   // Remember the chart pitch and instrument between visits, on this device only.
   // Storage can be blocked (some private modes), so the page then just uses the defaults.
   ['chart-pitch', 'instrument'].forEach(function (id) {
