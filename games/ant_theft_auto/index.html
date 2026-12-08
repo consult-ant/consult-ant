@@ -26,13 +26,17 @@ canvas{display:block;width:100%;height:100%}
 #tc .b{padding:0;opacity:.8;font-size:22px;touch-action:none;-webkit-touch-callout:none}
 #tc .b:active{opacity:1}
 #ac{width:84px;height:84px;border-radius:50%}
+#say{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(24px + env(safe-area-inset-bottom,0px));width:min(440px,calc(100vw - 32px));box-sizing:border-box;background:#000d;border:3px solid var(--gold);padding:10px 14px;color:#fff;font-family:system-ui,sans-serif;font-size:15px;line-height:1.45;z-index:4}
+#say b{display:block;color:var(--gold);font-family:'Arial Black',Impact,sans-serif;font-weight:normal;margin-bottom:2px}
+.touch #say{bottom:calc(180px + env(safe-area-inset-bottom,0px))}
 </style></head><body>
 <a class="site-back" href="../" aria-label="Back" style="--site-back-bg:#000c;--site-back-fg:#f4d03f"><span class="site-back__icon" aria-hidden="true">&larr;</span><span class="site-back__label" aria-hidden="true">Back</span></a>
 <canvas id="c"></canvas>
 <div id="hud"><span id="sc">0</span><span id="st"></span><span id="hpb"><span id="hp"></span></span></div>
 <div id="hint"></div><div id="mi"></div><div id="toast"></div>
+<div id="say" role="status" aria-live="polite" hidden><b>Queen Ant</b><span id="sayt"></span></div>
 <div id="tc"><div id="js"><div id="kn"></div></div><button class="b" id="ac">Hop</button></div>
-<div id="ov"><h1>Ant Theft Auto</h1><p>You’re a small ant in a big garden. Hop onto a ladybug, squash aphids for crumbs, and outrun the wasps. Arrow keys or WASD to move, E to hop on and off.</p><button id="go">Start</button></div>
+<div id="ov"><h1>Ant Theft Auto</h1><p>You’re a small ant in a big garden. The Queen Ant hands out quests from the anthill in the middle of the garden. Hop onto a ladybug, squash aphids for crumbs, and outrun the wasps. Arrow keys or WASD to move, E to hop on and off or talk to the Queen.</p><button id="go">Start</button></div>
 <script>
 const cv=document.getElementById('c'),g=cv.getContext('2d');
 const T=300,N=8,W=T*N,R=100,MG=12;
@@ -40,7 +44,19 @@ const roofs=['#b5543f','#4f7a8a','#c9a34a','#6a6f80','#7c9a62','#a8a094'];
 const cols=['#c0392b','#2e86c1','#27ae60','#f1c40f','#8e44ad','#1abc9c','#e67e22'];
 const VT={'#c0392b':{n:'ladybug',t:4,a:.13,r:1,d:1},'#f1c40f':{n:'bumblebee',t:4.8,a:.16,r:.7,d:1.1},'#2e86c1':{n:'beetle',t:3.2,a:.09,r:.9,d:.5},'#27ae60':{n:'grasshopper',t:4.4,a:.24,r:1.1,d:1},'#8e44ad':{n:'stag beetle',t:3,a:.08,r:.7,d:.35},'#1abc9c':{n:'dragonfly',t:5.2,a:.2,r:.8,d:1.6},'#e67e22':{n:'cricket',t:3.8,a:.18,r:1.3,d:.9}};
 const rnd=(a,b)=>a+Math.random()*(b-a),wr=a=>Math.atan2(Math.sin(a),Math.cos(a)),cl=(v,a,b)=>Math.max(a,Math.min(b,v));
-let K={},P,cars,peds,cops,splats,heat,score,dead=true,fr=0,spawnT=0,M={wait:1,k:-1,t:0},tt=0,SH=null;
+let K={},P,cars,peds,cops,splats,heat,score,dead=true,fr=0,spawnT=0,M=null,Q=0,tt=0,SH=null;
+// Anthill: entrance in the middle of the garden; underground is its own small map of rooms joined by tunnels.
+const HILL={x:1250,y:1250},UG={rooms:[{x:0,y:0,r:80},{x:0,y:-340,r:140}],links:[[0,1]],tw:28};
+const EX={x:0,y:40},QN={x:0,y:-400},QT={x:0,y:-320};
+const HD=[],UGD=[];
+for(let i=0;i<26;i++){const a=rnd(0,6.28),d=rnd(20,56);HD.push({x:Math.cos(a)*d,y:Math.sin(a)*d,r:rnd(2,4.5)})}
+for(const m of UG.rooms)for(let i=0;i<m.r/5;i++){const a=rnd(0,6.28),d=rnd(0,m.r-8);UGD.push({x:m.x+Math.cos(a)*d,y:m.y+Math.sin(a)*d,r:rnd(2,5)})}
+function ugSolid(x,y,r){
+  if(Math.hypot(x-QN.x,y-QN.y+10)<40+r)return true;
+  for(const m of UG.rooms)if(Math.hypot(x-m.x,y-m.y)<m.r-r)return false;
+  for(const [i,j] of UG.links){const a=UG.rooms[i],b=UG.rooms[j],dx=b.x-a.x,dy=b.y-a.y,t=cl(((x-a.x)*dx+(y-a.y)*dy)/(dx*dx+dy*dy),0,1);if(Math.hypot(x-a.x-dx*t,y-a.y-dy*t)<UG.tw-r)return false}
+  return true;
+}
 const $=id=>document.getElementById(id);const J={a:0,m:0};
 
 function solid(px,py,r){
@@ -49,9 +65,9 @@ function solid(px,py,r){
   return false;
 }
 function move(o,dx,dy,r){
-  let hit=false;
-  if(!solid(o.x+dx,o.y,r))o.x+=dx;else hit=true;
-  if(!solid(o.x,o.y+dy,r))o.y+=dy;else hit=true;
+  let hit=false;const S=o.ug?ugSolid:solid;
+  if(!S(o.x+dx,o.y,r))o.x+=dx;else hit=true;
+  if(!S(o.x,o.y+dy,r))o.y+=dy;else hit=true;
   return hit;
 }
 const BASE=['#2f6b2f','#6b4a2e','#8a8d8f','#3a8fc4','#1f5a28'],PATHS=[],PD=[],obs=[];
@@ -84,35 +100,61 @@ function newPed(){
   return {x,y,d:rnd(0,6.28),t:rnd(40,200),c:['#7bd34a','#a8e063','#55c27a','#c3e88d','#9be564','#6ab04c'][Math.floor(rnd(0,6))]};
 }
 const MN=['Crumb run','Aphid squash','Wasp swatter','Express delivery'];
-function pickPt(){for(let t=0;t<30;t++){const [x,y]=roadPt(),d=Math.hypot(x-P.x,y-P.y);if(d>500&&d<1300)return {x,y}}return {x:W/2,y:W/2}}
+function pickPt(){for(let t=0;t<30;t++){const [x,y]=roadPt(),d=Math.hypot(x-HILL.x,y-HILL.y);if(d>500&&d<1300)return {x,y}}return {x:W/2,y:W/2}}
 function toast(s){$('toast').textContent=s;tt=150}
-function startMission(n,pre=''){
-  const k=n%4;
-  M={n,k,step:0,cnt:0,wait:0,a:pickPt(),b:pickPt(),t:[100,60,90,100][k],col:Object.keys(VT)[Math.floor(rnd(0,7))]};
+function say(s){$('sayt').textContent=s;$('say').hidden=false}
+const nearQ=()=>P.ug&&Math.hypot(P.x-QN.x,P.y-QN.y)<100;
+// Quests come only from the Queen: she gives one, you finish it outside, then return to her for the reward.
+function giveQuest(){
+  const k=Q%4;
+  M={n:Q,k,cnt:0,ok:0,a:pickPt(),t:[100,60,90,100][k],col:Object.keys(VT)[Math.floor(rnd(0,7))]};
   if(k==2)heat=Math.max(heat,3);
-  toast(pre+'New mission: '+MN[k]);
+  return ['A crumb has fallen out in the garden. Fetch it and bring it back to me.',
+    'Aphids are draining our garden. Go and squash five of them.',
+    'Wasps are circling the anthill. Ram two of them while you ride.',
+    'Show me your riding. Bring a '+VT[M.col].n+' right up to the anthill entrance.'][k];
 }
-function done(){const r=500+250*Math.floor(M.n/4);score+=r;M.wait=150;toast('Mission complete! +'+r+' crumbs')}
-function mTargets(){const s=SH?[[SH,'#17a2b8']]:[];if(M.wait)return s;if(M.k==0)return s.concat(M.step?[[M.b,'#fff']]:[[M.a,'#ffd54a']]);if(M.k==3)return s.concat([[M.b,'#fff']]);return s}
+function talk(){
+  if(M&&M.ok){const r=500+250*Math.floor(M.n/4);score+=r;Q++;M=null;toast('+'+r+' crumbs');say('Splendid work, little one. Take these '+r+' crumbs. Come and see me when you are ready for more.')}
+  else if(M)say('The colony is counting on you. '+objective()+', then come back to me.');
+  else say(giveQuest()+' Do not dawdle: the clock starts once you are outside.');
+}
+function objective(){return M.k==0?'Grab the crumb':M.k==1?'Squash aphids '+M.cnt+'/5':M.k==2?'Ram wasps '+M.cnt+'/2':'Ride a '+VT[M.col].n+' to the anthill'}
+function mTargets(){
+  if(P.ug)return [[M&&!M.ok?EX:QT,'#ffd54a']];
+  const s=SH?[[SH,'#17a2b8']]:[];
+  if(!M||M.ok)return s.concat([[HILL,'#ffd54a']]);
+  if(M.k==0)return s.concat([[M.a,'#ffd54a']]);
+  if(M.k==3)return s.concat([[HILL,'#fff']]);
+  return s;
+}
+function questDone(s){M.ok=1;toast(s)}
 function missionUpdate(){
-  if(M.wait){if(--M.wait==0)startMission(M.n+1);return}
+  if(!M||M.ok)return;
   M.t-=1/60;
-  if(M.t<=0){startMission(M.n,'Time up! ');return}
-  const dA=Math.hypot(P.x-M.a.x,P.y-M.a.y),dB=Math.hypot(P.x-M.b.x,P.y-M.b.y);
-  if(M.k==0){if(!M.step&&dA<32){M.step=1;toast('Got the crumb! Take it to the anthill.')}else if(M.step&&dB<36)done()}
-  else if(M.k==1&&M.cnt>=5)done();
-  else if(M.k==2&&M.cnt>=2)done();
-  else if(M.k==3&&P.car&&P.car.c==M.col&&dB<36)done();
+  if(M.t<=0){M=null;toast('Time up! Ask the Queen for another go.');return}
+  const dA=Math.hypot(P.x-M.a.x,P.y-M.a.y),dH=Math.hypot(P.x-HILL.x,P.y-HILL.y);
+  if(M.k==0&&dA<32)questDone('Got the crumb! Bring it to the Queen.');
+  else if(M.k==1&&M.cnt>=5||M.k==2&&M.cnt>=2||M.k==3&&P.car&&P.car.c==M.col&&dH<50)questDone('Quest done! Report back to the Queen.');
+}
+function enterHill(){P.ug=1;P.x=0;P.y=-20;P.a=-1.57;toast('The anthill')}
+function leaveHill(){P.ug=0;P.x=HILL.x;P.y=HILL.y+34;P.a=1.57;$('say').hidden=true}
+function ugUpdate(){
+  P.hp=Math.min(100,P.hp+.05);
+  if(Math.hypot(P.x-EX.x,P.y-EX.y)<16)leaveHill();
+  else if(Math.hypot(P.x-QN.x,P.y-QN.y)>140)$('say').hidden=true;
 }
 function reset(){
-  P={x:1250,y:1250,a:0,car:null,hp:100};
+  P={x:QT.x,y:QT.y+10,a:-1.57,car:null,hp:100,ug:1};
   cars=[{x:1360,y:1250,a:0,v:0,c:cols[0]}];
   for(let i=0;i<16;i++){const [x,y,a]=roadPt();cars.push({x,y,a,v:0,c:cols[i%cols.length]})}
   peds=[];for(let i=0;i<45;i++)peds.push(newPed());
-  cops=[];splats=[];heat=0;score=0;dead=false;SH=null;startMission(0);
+  cops=[];splats=[];heat=0;score=0;dead=false;SH=null;M=null;Q=0;$('say').hidden=true;
+  toast('Talk to the Queen Ant');
 }
 function act(){
   if(dead)return;
+  if(P.ug){if(nearQ())talk();return}
   const c=P.car;
   if(c){
     c.v=0;P.car=null;
@@ -131,7 +173,7 @@ function kill(p){
   splats.push({x:p.x,y:p.y});if(splats.length>60)splats.shift();
   Object.assign(p,newPed());
   if(Math.hypot(p.x-P.x,p.y-P.y)<300)Object.assign(p,newPed());
-  score+=100;heat+=1.2;if(M.k==1)M.cnt++;
+  score+=100;heat+=1.2;if(M&&!M.ok&&M.k==1)M.cnt++;
 }
 function update(){
   fr++;
@@ -152,6 +194,9 @@ function update(){
     else{const dx=(Rt?1:0)-(L?1:0),dy=(D?1:0)-(U?1:0);
     if(dx||dy){const m=Math.hypot(dx,dy);P.a=Math.atan2(dy,dx);move(P,dx/m*1.9,dy/m*1.9,6)}}
   }
+  // The garden pauses while you are underground.
+  if(P.ug){ugUpdate();return}
+  if(!c&&Math.hypot(P.x-HILL.x,P.y-HILL.y)<18){enterHill();return}
   for(const p of peds){
     p.t--;
     if(p.t<=0||move(p,Math.cos(p.d)*.6,Math.sin(p.d)*.6,4)){p.d=rnd(0,6.28);p.t=rnd(60,200)}
@@ -159,7 +204,7 @@ function update(){
   }
   heat=Math.max(0,heat-.0015);
   const st0=Math.ceil(heat/1.5);
-  if(st0>=3&&!SH){for(let t=0;t<80;t++){const x=rnd(120,W-120),y=rnd(120,W-120),d=Math.hypot(x-P.x,y-P.y);if(d>500&&d<1100&&!solid(x,y,100)){SH={x,y};toast('The spray shop is open! Follow the teal arrow.');break}}}
+  if(st0>=3&&!SH){for(let t=0;t<80;t++){const x=rnd(120,W-120),y=rnd(120,W-120),d=Math.hypot(x-P.x,y-P.y);if(d>500&&d<1100&&!solid(x,y,100)&&Math.hypot(x-HILL.x,y-HILL.y)>250){SH={x,y};toast('The spray shop is open! Follow the teal arrow.');break}}}
   if(st0<3)SH=null;
   if(SH&&Math.hypot(P.x-SH.x,P.y-SH.y)<70){heat=0;cops=[];SH=null;toast('Fresh coat of dew! Stars cleared.')}
   const stars=Math.min(5,Math.ceil(heat/1.5));
@@ -173,7 +218,7 @@ function update(){
     k.v=Math.min(k.v+.1,2.6+stars*.25);
     if(move(k,Math.cos(k.a)*k.v,Math.sin(k.a)*k.v,12)){k.v*=-.4;k.a+=rnd(-.9,.9)}
     if(d<24){
-      if(c&&Math.abs(c.v)>2.6){cops.splice(i,1);score+=300;heat+=1.5;c.v*=.7;if(M.k==2)M.cnt++}
+      if(c&&Math.abs(c.v)>2.6){cops.splice(i,1);score+=300;heat+=1.5;c.v*=.7;if(M&&!M.ok&&M.k==2)M.cnt++}
       else{P.hp-=.35*(P.car?VT[P.car.c].d:1);if(d>0){P.x-=(k.x-P.x)/d*-.5;P.y-=(k.y-P.y)/d*-.5}}
     }
   }
@@ -203,8 +248,67 @@ function drawCar(c,col,cop){
   if(col=='#1abc9c'&&!cop){g.fillStyle='rgba(255,255,255,.55)';g.beginPath();g.ellipse(2,-11,10,3,.3,0,7);g.fill();g.beginPath();g.ellipse(2,11,10,3,-.3,0,7);g.fill()}
   g.restore();
 }
+function drawAnt(x,y,a,s,col,wig,queen){
+  g.save();g.translate(x,y);g.rotate(a);g.scale(s,s);
+  g.strokeStyle='#000';g.lineWidth=1.5;
+  const w2=Math.sin(fr*.5)*wig;
+  g.beginPath();for(const o of[-3,0,3]){g.moveTo(o,0);g.lineTo(o+w2*(o?1:-1),-8);g.moveTo(o,0);g.lineTo(o-w2*(o?1:-1),8)}
+  g.moveTo(8,-1);g.lineTo(13,-4);g.moveTo(8,1);g.lineTo(13,4);g.stroke();
+  g.fillStyle=col;
+  g.beginPath();queen?g.ellipse(-10,0,9.5,6,0,0,7):g.ellipse(-7,0,6,4.5,0,0,7);g.fill();g.beginPath();g.arc(0,0,3.5,0,7);g.fill();g.beginPath();g.arc(6,0,3.5,0,7);g.fill();
+  if(queen){
+    g.strokeStyle='#0003';g.lineWidth=.8;g.beginPath();for(const k of[-14,-10,-6]){g.moveTo(k,-5);g.quadraticCurveTo(k-1.5,0,k,5)}g.stroke();
+    g.fillStyle='#f4d03f';g.strokeStyle='#7a5c00';g.lineWidth=.5;
+    for(let i=0;i<5;i++){const an=i*1.2566;g.beginPath();g.moveTo(6+Math.cos(an)*2,Math.sin(an)*2);g.lineTo(6+Math.cos(an-.3)*1.6,Math.sin(an-.3)*1.6);g.lineTo(6+Math.cos(an)*4.2,Math.sin(an)*4.2);g.lineTo(6+Math.cos(an+.3)*1.6,Math.sin(an+.3)*1.6);g.closePath();g.fill();g.stroke()}
+    g.beginPath();g.arc(6,0,2,0,7);g.fill();g.stroke();
+  }
+  g.restore();
+}
+function drawHill(){
+  const {x,y}=HILL;
+  g.fillStyle='rgba(0,0,0,.2)';g.beginPath();g.arc(x+5,y+7,60,0,7);g.fill();
+  g.fillStyle='#8a5a32';g.beginPath();g.arc(x,y,60,0,7);g.fill();
+  g.fillStyle='#a06b3c';g.beginPath();g.arc(x,y,40,0,7);g.fill();
+  g.fillStyle='#c08850';for(const d of HD){g.beginPath();g.arc(x+d.x,y+d.y,d.r,0,7);g.fill()}
+  g.fillStyle='#5e3a1d';g.beginPath();g.arc(x,y,21,0,7);g.fill();
+  g.fillStyle='#1a0f08';g.beginPath();g.arc(x,y+1,16,0,7);g.fill();
+}
+function drawMarks(){for(const [pt,col] of mTargets()){const r=14+Math.sin(fr*.1)*3;g.strokeStyle=col;g.lineWidth=4;g.beginPath();g.arc(pt.x,pt.y,r,0,7);g.stroke();g.fillStyle=col;g.globalAlpha=.35;g.beginPath();g.arc(pt.x,pt.y,r,0,7);g.fill();g.globalAlpha=1}}
+function drawUG(w,h,z){
+  g.fillStyle='#140d08';g.fillRect(0,0,w,h);
+  g.setTransform(z,0,0,z,w/2-P.x*z,h/2-P.y*z);
+  g.lineCap='round';
+  for(const [col,e] of [['#3b2716',14],['#6b4a2b',0]]){
+    g.strokeStyle=g.fillStyle=col;g.lineWidth=UG.tw*2+e*2;
+    for(const [i,j] of UG.links){const a=UG.rooms[i],b=UG.rooms[j];g.beginPath();g.moveTo(a.x,a.y);g.lineTo(b.x,b.y);g.stroke()}
+    for(const m of UG.rooms){g.beginPath();g.arc(m.x,m.y,m.r+e,0,7);g.fill()}
+  }
+  g.fillStyle='#5a3d22';for(const d of UGD){g.beginPath();g.arc(d.x,d.y,d.r,0,7);g.fill()}
+  const lg=g.createRadialGradient(EX.x,EX.y,4,EX.x,EX.y,75);lg.addColorStop(0,'rgba(255,236,170,.7)');lg.addColorStop(1,'rgba(255,236,170,0)');
+  g.fillStyle=lg;g.beginPath();g.arc(EX.x,EX.y,75,0,7);g.fill();
+  g.fillStyle='#e9d9a6';g.beginPath();g.arc(EX.x,EX.y,16,0,7);g.fill();
+  g.fillStyle='#fffbe8';g.strokeStyle='#d8cfb0';g.lineWidth=1;
+  for(const [ex,ey,ea] of [[-62,-20,.4],[-74,4,-.2],[-56,18,.9],[62,-20,-.4],[74,4,.2],[56,18,-.9],[-46,-48,.1],[46,-48,-.1]]){g.beginPath();g.ellipse(QN.x+ex,QN.y+ey,7,4.5,ea,0,7);g.fill();g.stroke()}
+  drawMarks();
+  drawAnt(QN.x,QN.y,1.57+Math.sin(fr*.02)*.08,2.8,'#8e2a14',.3,1);
+  drawAnt(P.x,P.y,P.a,1,'#b5391c',2);
+}
 function draw(){
   const w=cv.width=cv.clientWidth,h=cv.height=cv.clientHeight,z=w<700?.8:1;
+  if(P.ug)drawUG(w,h,z);else drawWorld(w,h,z);
+  g.setTransform(1,0,0,1,0,0);
+  if(!P.ug)drawMini(w);
+  for(const [pt,col] of mTargets()){const dx=pt.x-P.x,dy=pt.y-P.y;if(Math.hypot(dx,dy)>220){const an=Math.atan2(dy,dx);g.save();g.translate(w/2+Math.cos(an)*90,h/2+Math.sin(an)*90);g.rotate(an);g.fillStyle=col;g.strokeStyle='#000';g.lineWidth=2;g.beginPath();g.moveTo(10,0);g.lineTo(-6,-7);g.lineTo(-6,7);g.closePath();g.fill();g.stroke();g.restore()}}
+  const stars=Math.min(5,Math.ceil(heat/1.5));
+  $('sc').textContent=score+' crumbs';
+  $('mi').textContent=!M?'No quest\n'+(P.ug?'Talk to the Queen':'Visit the Queen in the anthill'):MN[M.k]+'\n'+(M.ok?(M.k==0?'Bring the crumb to the Queen':'Report back to the Queen'):objective()+'\n'+Math.ceil(M.t)+'s');
+  $('toast').style.opacity=tt>0?1:0;if(tt>0)tt--;
+  $('st').textContent='★'.repeat(stars)+'☆'.repeat(5-stars);
+  $('hp').style.width=Math.max(0,P.hp)+'%';
+  $('hint').textContent=P.ug?(nearQ()?'E: talk to the Queen':''):P.car?(Math.hypot(P.x-HILL.x,P.y-HILL.y)<80?'Hop off to crawl into the anthill':'E: hop off the '+VT[P.car.c].n):nearCar()?'E: hop on the '+VT[nearCar().c].n:'';
+  const al=P.ug?'Talk':'Hop';if($('ac').textContent!=al)$('ac').textContent=al;
+}
+function drawWorld(w,h,z){
   g.fillStyle='#2a3a1f';g.fillRect(0,0,w,h);
   g.setTransform(z,0,0,z,w/2-P.x*z,h/2-P.y*z);
   const x0=P.x-w/2/z,x1=P.x+w/2/z,y0=P.y-h/2/z,y1=P.y+h/2/z;
@@ -218,30 +322,24 @@ function draw(){
     g.fillStyle=BASE[o.t];g.beginPath();g.arc(o.x,o.y,o.r,0,7);g.fill();
     for(const s of o.s){g.fillStyle=s.c;g.beginPath();g.arc(o.x+s.x,o.y+s.y,s.r,0,7);g.fill()}
   }
+  drawHill();
   g.fillStyle='#4f7d1b';
   for(const s of splats){g.beginPath();g.arc(s.x,s.y,6,0,7);g.fill()}
-  for(const [pt,col] of mTargets()){const r=14+Math.sin(fr*.1)*3;g.strokeStyle=col;g.lineWidth=4;g.beginPath();g.arc(pt.x,pt.y,r,0,7);g.stroke();g.fillStyle=col;g.globalAlpha=.35;g.beginPath();g.arc(pt.x,pt.y,r,0,7);g.fill();g.globalAlpha=1}
+  drawMarks();
   if(SH)drawShop();
   for(const p of peds){g.fillStyle=p.c;g.beginPath();g.arc(p.x,p.y,4,0,7);g.fill()}
   for(const c of cars)drawCar(c,c.c,false);
   for(const k of cops)drawCar(k,'#f4f4f4',true);
-  if(!P.car){
-    g.save();g.translate(P.x,P.y);g.rotate(P.a);
-    g.strokeStyle='#000';g.lineWidth=1.5;
-    const w2=Math.sin(fr*.5)*2;
-    g.beginPath();for(const o of[-3,0,3]){g.moveTo(o,0);g.lineTo(o+w2*(o?1:-1),-8);g.moveTo(o,0);g.lineTo(o-w2*(o?1:-1),8)}
-    g.moveTo(8,-1);g.lineTo(13,-4);g.moveTo(8,1);g.lineTo(13,4);g.stroke();
-    g.fillStyle='#b5391c';
-    g.beginPath();g.ellipse(-7,0,6,4.5,0,0,7);g.fill();g.beginPath();g.arc(0,0,3.5,0,7);g.fill();g.beginPath();g.arc(6,0,3.5,0,7);g.fill();
-    g.restore();
-  }
-  g.setTransform(1,0,0,1,0,0);
+  if(!P.car)drawAnt(P.x,P.y,P.a,1,'#b5391c',2);
+}
+function drawMini(w){
   const ms=w<700?100:130,mx=w-ms-10,my=10,sk=ms/W;
   g.save();g.beginPath();g.rect(mx,my,ms,ms);g.clip();
   g.fillStyle='#6fae4a';g.fillRect(mx,my,ms,ms);
   g.strokeStyle='#c9a56b';g.lineWidth=100*sk;g.lineCap='round';
   for(const p of PATHS){g.beginPath();p.forEach((q,n)=>n?g.lineTo(mx+q[0]*sk,my+q[1]*sk):g.moveTo(mx+q[0]*sk,my+q[1]*sk));g.stroke()}
   for(const o of obs){g.fillStyle=BASE[o.t];g.beginPath();g.arc(mx+o.x*sk,my+o.y*sk,o.r*sk,0,7);g.fill()}
+  g.fillStyle='#5e3a1d';g.beginPath();g.arc(mx+HILL.x*sk,my+HILL.y*sk,4,0,7);g.fill();
   g.restore();
   for(const c of cars){g.fillStyle=c.c;g.fillRect(mx+c.x*sk-1.5,my+c.y*sk-1.5,3,3)}
   for(const q of cops){g.fillStyle=(fr>>3)%2?'#e74c3c':'#fff';g.beginPath();g.arc(mx+q.x*sk,my+q.y*sk,3,0,7);g.fill()}
@@ -249,15 +347,6 @@ function draw(){
   g.fillStyle='#000';g.beginPath();g.arc(mx+P.x*sk,my+P.y*sk,4.5,0,7);g.fill();
   g.fillStyle='#fff';g.beginPath();g.arc(mx+P.x*sk,my+P.y*sk,2.5,0,7);g.fill();
   g.strokeStyle='#000';g.lineWidth=3;g.strokeRect(mx,my,ms,ms);
-  for(const [pt,col] of mTargets()){const dx=pt.x-P.x,dy=pt.y-P.y;if(Math.hypot(dx,dy)>220){const an=Math.atan2(dy,dx);g.save();g.translate(w/2+Math.cos(an)*90,h/2+Math.sin(an)*90);g.rotate(an);g.fillStyle=col;g.strokeStyle='#000';g.lineWidth=2;g.beginPath();g.moveTo(10,0);g.lineTo(-6,-7);g.lineTo(-6,7);g.closePath();g.fill();g.stroke();g.restore()}}
-  const stars=Math.min(5,Math.ceil(heat/1.5));
-  $('sc').textContent=score+' crumbs';
-  const ob=M.k==0?(M.step?'Deliver it to the anthill':'Grab the crumb'):M.k==1?'Squash aphids '+M.cnt+'/5':M.k==2?'Ram wasps '+M.cnt+'/2':'Reach the anthill on a '+(M.col?VT[M.col].n:'');
-  $('mi').textContent=M.wait?'Mission complete':MN[M.k]+'\n'+ob+'\n'+Math.ceil(M.t)+'s';
-  $('toast').style.opacity=tt>0?1:0;if(tt>0)tt--;
-  $('st').textContent='★'.repeat(stars)+'☆'.repeat(5-stars);
-  $('hp').style.width=Math.max(0,P.hp)+'%';
-  $('hint').textContent=P.car?'E: hop off the '+VT[P.car.c].n:nearCar()?'E: hop on the '+VT[nearCar().c].n:'';
 }
 function loop(){if(!dead)update();if(P)draw();requestAnimationFrame(loop)}
 addEventListener('keydown',e=>{
@@ -278,7 +367,7 @@ js.addEventListener('pointerdown',e=>{e.preventDefault();js.setPointerCapture(e.
 js.addEventListener('pointermove',e=>{if(js.hasPointerCapture(e.pointerId))jm(e)});
 ['pointerup','pointercancel'].forEach(t=>js.addEventListener(t,()=>{J.m=0;kn.style.transform=''}));
 $('ac').addEventListener('pointerdown',e=>{e.preventDefault();act()});
-if(matchMedia('(pointer:coarse)').matches||'ontouchstart' in window||navigator.maxTouchPoints>0||innerWidth<700){$('tc').style.display='flex';$('ov').querySelector('p').textContent='You’re a small ant in a big garden. Hop onto a ladybug, squash aphids for crumbs, and outrun the wasps. Drag the round pad in the direction you want to go. Push further to go faster. Hop on and off with the Hop button.'}
+if(matchMedia('(pointer:coarse)').matches||'ontouchstart' in window||navigator.maxTouchPoints>0||innerWidth<700){$('tc').style.display='flex';document.body.classList.add('touch');$('ov').querySelector('p').textContent='You’re a small ant in a big garden. The Queen Ant hands out quests from the anthill in the middle of the garden. Hop onto a ladybug, squash aphids for crumbs, and outrun the wasps. Drag the round pad in the direction you want to go. Push further to go faster. Use the round button to hop on and off, or to talk to the Queen.'}
 $('go').onclick=()=>{reset();$('ov').style.display='none'};
 reset();dead=true;loop();
 </script>
