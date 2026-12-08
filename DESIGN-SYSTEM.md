@@ -78,6 +78,18 @@ The loader picks an overlay, sets `data-overlay="<name>"` on `<html>` and loads 
 
 To add an overlay, create `seasonal/<name>/overlay.css` and `overlay.js` and add a `SCHEDULE` entry. Scope every rule to `html[data-overlay="<name>"]`. Keep decorations `aria-hidden="true"` and `pointer-events: none`, keep them below the Back and info buttons, and stop or hide all motion under `prefers-reduced-motion: reduce`.
 
+## Video embeds
+
+A Looker detail page can show a YouTube video in place of its GIF. Wrap the iframe in `.video-embed`, which gives a responsive 16:9 frame with the site's rounded corners. Use the privacy-enhanced `youtube-nocookie.com` domain, a descriptive `title`, `loading="lazy"` and no autoplay:
+
+```html
+<div class="video-embed">
+  <iframe src="https://www.youtube-nocookie.com/embed/VIDEO_ID" title="Video title (YouTube video)" loading="lazy" allow="accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>
+</div>
+```
+
+The card thumbnail is a still frame from the video, saved as a JPG next to the page.
+
 ## Front page: Ant's Pick and Latest Content
 
 The front page opens with two highlight sections below the intro:
