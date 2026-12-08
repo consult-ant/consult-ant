@@ -50,12 +50,13 @@ canvas.gray{filter:grayscale(1) brightness(.75);transition:filter 1.2s}
 #shop li small{display:block;color:#ccc;line-height:1.35}
 .pip{color:var(--gold);letter-spacing:2px;font-size:12px}
 #shop .b{font-size:14px;padding:8px 12px;white-space:nowrap;font-family:'Arial Black',Impact,sans-serif}
+#bal{position:fixed;right:10px;bottom:calc(10px + env(safe-area-inset-bottom,0px));margin:0;background:#000c;color:#fff;font:12px/1.4 ui-monospace,monospace;padding:8px 10px;border:2px solid var(--gold);z-index:7;pointer-events:none;max-width:calc(100vw - 20px);white-space:pre-wrap}
 @media(prefers-reduced-motion:reduce){#sq strong{animation:none}canvas.gray{transition:none}#toast{transition:none}}
 </style></head><body>
 <a class="site-back" href="../" aria-label="Back" style="--site-back-bg:#000c;--site-back-fg:#f4d03f"><span class="site-back__icon" aria-hidden="true">&larr;</span><span class="site-back__label" aria-hidden="true">Back</span></a>
 <canvas id="c"></canvas>
 <div id="hud"><span id="sc">0</span><span id="st"></span><span id="hpb"><span id="hp"></span></span><span id="col"></span></div>
-<div id="hint"></div><div id="mi"></div><div id="toast"></div>
+<pre id="bal" hidden></pre><div id="hint"></div><div id="mi"></div><div id="toast"></div>
 <div id="say" role="status" aria-live="polite" hidden><b>Queen Ant</b><span id="sayt"></span></div>
 <div id="sq" role="alert" hidden><strong>SQUISHED</strong><span id="sqt"></span></div>
 <dialog id="shop" aria-labelledby="shopt" tabindex="-1"><h2 id="shopt"></h2><p id="shopc"></p><ul id="shopl"></ul><button class="b" id="shopx" type="button">Done</button></dialog>
@@ -65,18 +66,41 @@ canvas.gray{filter:grayscale(1) brightness(.75);transition:filter 1.2s}
 const cv=document.getElementById('c'),g=cv.getContext('2d');
 const W=4800,MG=12;
 const cols=['#c0392b','#2e86c1','#27ae60','#f1c40f','#8e44ad','#1abc9c','#e67e22'];
-const VT={'#c0392b':{n:'ladybug',t:4,a:.13,r:1,d:1},'#f1c40f':{n:'bumblebee',t:4.8,a:.16,r:.7,d:1.1},'#2e86c1':{n:'beetle',t:3.2,a:.09,r:.9,d:.5},'#27ae60':{n:'grasshopper',t:4.4,a:.24,r:1.1,d:1},'#8e44ad':{n:'stag beetle',t:3,a:.08,r:.7,d:.35},'#1abc9c':{n:'dragonfly',t:5.2,a:.2,r:.8,d:1.6},'#e67e22':{n:'cricket',t:3.8,a:.18,r:1.3,d:.9}};
+const VT={'#c0392b':{n:'ladybug',t:4,a:.13,r:1,d:1},'#f1c40f':{n:'bumblebee',t:4.8,a:.16,r:.7,d:1.1},'#2e86c1':{n:'beetle',t:3.2,a:.09,r:.9,d:.5},'#27ae60':{n:'grasshopper',t:4.4,a:.24,r:1.1,d:1},'#8e44ad':{n:'stag beetle',t:3,a:.08,r:.7,d:.35,rm:1.2},'#1abc9c':{n:'dragonfly',t:5.2,a:.2,r:.8,d:1.6},'#e67e22':{n:'cricket',t:3.8,a:.18,r:1.3,d:.9}};
 const rnd=(a,b)=>a+Math.random()*(b-a),wr=a=>Math.atan2(Math.sin(a),Math.cos(a)),cl=(v,a,b)=>Math.max(a,Math.min(b,v));
-let K={},P,cars,peds,cops,splats,heat,dead=true,fr=0,spawnT=0,M=null,tt=0,SH=null,SQ=0,inc=0,WK=[];
+let K={},P,cars,peds,cops,splats,heat,dead=true,AK=0,fr=0,spawnT=0,M=null,tt=0,SH=null,SQ=0,inc=0,WK=[];
+
+// ---- Balance: every tuning number in one place. Lists indexed by colony level start with an unused 0.
+const BAL={
+  lvQuests:[0,0,3,7,12],            // total quests needed to reach each colony level
+  reward:{base:400,perLv:300},      // crumbs for a quest: base + perLv × colony level
+  timer:[100,60,90,100],            // seconds for crumb, aphid, wasp and ride quests
+  timerLv:[0,1,1,.93,.86],          // timer multiplier by colony level
+  house:[0,12,20,30,40],            // most workers the anthill can hold, by colony level
+  hatch:4,                          // workers hatched per quest, up to the limit
+  forage:.06,                       // crumbs a second per worker, only while you are out on a quest
+  aphid:{cr:100,min:20,drop:.1,fade:900}, // reward falls by 10% per recent kill; one kill is forgotten every 900 frames
+  ram:{cr:[0,250,300,350,400],speed:2.6}, // crumbs per wasp rammed, by colony level; speed a ride needs to ram
+  heat:{aphid:1.2,ram:1.5,star:1.5},// heat added per aphid and per ram; heat per star
+  squishLoss:.2,                    // share of banked crumbs dropped when squished
+  // Wasp threat by colony level: most stars, base speed, extra speed per star, frames between spawns, damage per frame, heat fade per frame.
+  threat:[null,
+    {stars:3,spd:2.4,perStar:.2,spawn:120,dmg:.28,fade:.0018},
+    {stars:4,spd:2.7,perStar:.25,spawn:100,dmg:.33,fade:.0015},
+    {stars:5,spd:3.0,perStar:.28,spawn:85,dmg:.38,fade:.0013},
+    {stars:5,spd:3.3,perStar:.3,spawn:70,dmg:.45,fade:.0012}]
+};
 
 // ---- Colony progress: saved in the browser so it survives being squished and closing the page.
 const SK='ant-theft-auto-v1';
-const fresh=()=>({lvl:1,q:0,cr:0,wk:4,up:{}});
+const fresh=()=>({lvl:1,q:0,cr:0,wk:4,up:{},stats:{d:{},q:[],src:{quest:0,aphid:0,wasp:0,forage:0}}});
 let S=fresh();
-try{const s=JSON.parse(localStorage.getItem(SK));if(s&&s.lvl)S=Object.assign(fresh(),s)}catch(e){}
+try{const s=JSON.parse(localStorage.getItem(SK));if(s&&s.lvl){const f=fresh();S=Object.assign(f,s);S.stats=Object.assign(f.stats,s.stats);S.stats.src=Object.assign(fresh().stats.src,S.stats.src)}}catch(e){}
 function save(){try{localStorage.setItem(SK,JSON.stringify(S))}catch(e){}}
-// Total quests needed to reach each colony level.
-const LV=[0,0,3,7,12],MAXL=4;
+const LV=BAL.lvQuests,MAXL=4;
+const TH=()=>BAL.threat[S.lvl],house=()=>BAL.house[S.lvl];
+S.wk=Math.min(S.wk,house());
+function earn(n,k){S.cr+=n;S.stats.src[k]+=n}
 const u=k=>S.up[k]||0;
 const maxHP=()=>100+25*u('hp'),hm=()=>1-.17*u('quiet');
 const SHOPS={
@@ -213,8 +237,8 @@ function nearCounter(){for(const m of UG.rooms)if(m.shop&&roomOpen(m)&&Math.hypo
 // Quests come only from the Queen: she gives one, you finish it outside, then return to her for the reward.
 function giveQuest(){
   const k=S.q%4;
-  M={n:S.q,k,cnt:0,ok:0,a:pickPt(),t:[100,60,90,100][k]+15*u('trail'),col:Object.keys(VT)[Math.floor(rnd(0,7))]};
-  if(k==2)heat=Math.max(heat,3);
+  M={n:S.q,k,cnt:0,ok:0,a:pickPt(),t:Math.round(BAL.timer[k]*BAL.timerLv[S.lvl])+15*u('trail'),col:Object.keys(VT)[Math.floor(rnd(0,7))]};M.t0=M.t;
+  if(k==2)heat=Math.max(heat,2*BAL.heat.star);
   return ['A crumb has fallen out in the garden. Fetch it and bring it back to me.',
     'Aphids are draining our garden. Go and squash five of them.',
     'Wasps are circling the anthill. Ram two of them while you ride.',
@@ -222,15 +246,16 @@ function giveQuest(){
 }
 function talk(){
   if(M&&M.ok){
-    const r=500+250*Math.floor(M.n/4),wk=2+2*S.lvl;
-    S.cr+=r;S.wk+=wk;S.q++;M=null;
-    let msg='Splendid work, little one. Take these '+r+' crumbs. '+wk+' new workers have hatched to help the colony.';
+    const r=BAL.reward.base+BAL.reward.perLv*S.lvl,wk=Math.min(BAL.hatch,house()-S.wk);
+    earn(r,'quest');S.wk+=wk;S.q++;logQ(1);M=null;
+    let msg='Splendid work, little one. Take these '+r+' crumbs. '+(wk?wk+' new workers have hatched to forage while you are out on quests.':'The nursery is full until the colony grows.');
     if(S.lvl<MAXL&&S.q>=LV[S.lvl+1]){
-      S.lvl++;const A=AREAS[S.lvl-1],R=UG.rooms.find(m=>m.lv==S.lvl);
+      S.lvl++;S.wk=Math.min(S.wk,house());const A=AREAS[S.lvl-1],R=UG.rooms.find(m=>m.lv==S.lvl);
       populate(A,6,20);WK=[];syncWorkers();
       msg='The colony grows! We are now level '+S.lvl+'. '+A.n+' is open to explore, and the workers have dug out a '+R.n+'. '+R.msg;
       toast('Colony level '+S.lvl+'!');
-    }else toast('+'+r+' crumbs · +'+wk+' workers');
+      msg+=' Beware: the wasps out there are faster and fiercer now.';
+    }else toast('+'+r+' crumbs'+(wk?' · +'+wk+' workers':''));
     save();say(msg+' Come and see me when you are ready for more.');
   }
   else if(M)say('The colony is counting on you. '+objective()+', then come back to me.');
@@ -245,11 +270,13 @@ function mTargets(){
   if(M.k==3)return s.concat([[HILL,'#fff']]);
   return s;
 }
-function questDone(s){M.ok=1;toast(s)}
+function questDone(s){M.ok=1;M.used=M.t0-M.t;toast(s)}
+// Playtest log: how long each quest took at each colony level, and whether it was finished.
+function logQ(ok){if(!M)return;const q=S.stats.q;q.push({l:S.lvl,s:Math.round(ok?M.used:M.t0-M.t),ok});if(q.length>80)q.shift()}
 function missionUpdate(){
   if(!M||M.ok)return;
   M.t-=1/60;
-  if(M.t<=0){M=null;toast('Time up! Ask the Queen for another go.');return}
+  if(M.t<=0){logQ(0);M=null;toast('Time up! Ask the Queen for another go.');return}
   const dA=Math.hypot(P.x-M.a.x,P.y-M.a.y),dH=Math.hypot(P.x-HILL.x,P.y-HILL.y);
   if(M.k==0&&dA<32)questDone('Got the crumb! Bring it to the Queen.');
   else if(M.k==1&&M.cnt>=5||M.k==2&&M.cnt>=2||M.k==3&&P.car&&P.car.c==M.col&&dH<50)questDone('Quest done! Report back to the Queen.');
@@ -257,7 +284,7 @@ function missionUpdate(){
 function enterHill(){P.ug=1;P.x=0;P.y=-20;P.a=-1.57;toast('The anthill')}
 function leaveHill(){P.ug=0;P.x=HILL.x;P.y=HILL.y+34;P.a=1.57;$('say').hidden=true}
 
-// ---- Worker ants: they wander the open rooms and each brings in a crumb every ten seconds.
+// ---- Worker ants: they wander the open rooms, and forage for crumbs while you are out on a quest.
 function rp(i){
   const m=UG.rooms[i];
   for(let t=0;t<40;t++){const a=rnd(0,6.28),d=rnd(0,m.r*.7),x=m.x+Math.cos(a)*d,y=m.y+Math.sin(a)*d;
@@ -265,7 +292,7 @@ function rp(i){
   return {x:m.x,y:m.y+m.r*.5};
 }
 function syncWorkers(){
-  const open=UG.rooms.map((m,i)=>roomOpen(m)?i:-1).filter(i=>i>=0),n=Math.min(S.wk,30);
+  const open=UG.rooms.map((m,i)=>roomOpen(m)?i:-1).filter(i=>i>=0),n=Math.min(S.wk,40);
   while(WK.length<n){const m=open[Math.floor(rnd(0,open.length))],p=rp(m),q=rp(m);WK.push({x:p.x,y:p.y,tx:q.x,ty:q.y,m,a:0})}
 }
 function ugUpdate(){
@@ -334,11 +361,12 @@ function kill(p){
   splats.push({x:p.x,y:p.y});if(splats.length>60)splats.shift();
   Object.assign(p,newPed());
   if(Math.hypot(p.x-P.x,p.y-P.y)<300)Object.assign(p,newPed());
-  S.cr+=100;heat+=1.2*hm();if(M&&!M.ok&&M.k==1)M.cnt++;
+  const a=BAL.aphid;earn(Math.max(a.min,Math.round(a.cr*(1-a.drop*AK))),'aphid');AK++;
+  heat+=BAL.heat.aphid*hm();if(M&&!M.ok&&M.k==1)M.cnt++;
 }
 // Squished: drop a fifth of your crumbs and the current quest, then wake up in the Queen's chamber.
 function squish(){
-  const lost=Math.floor(S.cr*.2);S.cr-=lost;M=null;if(P.car)P.car.v=0;
+  const lost=Math.floor(S.cr*BAL.squishLoss);S.cr-=lost;logQ(0);M=null;S.stats.d[S.lvl]=(S.stats.d[S.lvl]||0)+1;if(P.car)P.car.v=0;
   SQ=210;$('sqt').textContent=lost?'You dropped '+lost+' crumbs':'';$('sq').hidden=false;cv.classList.add('gray');save();
 }
 function respawn(){
@@ -349,7 +377,6 @@ function respawn(){
 function update(){
   fr++;
   if(SQ){if(!--SQ)respawn();return}
-  inc+=S.wk/600;if(inc>=1){const n=Math.floor(inc);S.cr+=n;inc-=n}
   if(fr%600==0)save();
   const L=K.ArrowLeft||K.a,Rt=K.ArrowRight||K.d,U=K.ArrowUp||K.w,D=K.ArrowDown||K.s,c=P.car;
   if(c){
@@ -371,6 +398,9 @@ function update(){
   }
   // The garden pauses while you are underground.
   if(P.ug){ugUpdate();return}
+  // Workers forage only while you are out on a quest, so standing still earns nothing.
+  if(M&&!M.ok){inc+=Math.min(S.wk,house())*BAL.forage/60;if(inc>=1){const n=Math.floor(inc);earn(n,'forage');inc-=n}}
+  if(AK>0&&fr%BAL.aphid.fade==0)AK--;
   if(u('regen'))P.hp=Math.min(maxHP(),P.hp+.004*u('regen'));
   if(!c&&Math.hypot(P.x-HILL.x,P.y-HILL.y)<18){enterHill();return}
   for(const p of peds){
@@ -378,24 +408,25 @@ function update(){
     if(p.t<=0||move(p,Math.cos(p.d)*.6,Math.sin(p.d)*.6,4)){p.d=rnd(0,6.28);p.t=rnd(60,200)}
     if(c&&Math.abs(c.v)>1.5&&Math.hypot(p.x-P.x,p.y-P.y)<17)kill(p);
   }
-  heat=Math.max(0,heat-.0015*(1+.6*u('cool')));
-  const st0=Math.ceil(heat/1.5),shopAt=3-u('spray');
+  const T=TH(),HS=BAL.heat.star;
+  heat=cl(heat-T.fade*(1+.6*u('cool')),0,T.stars*HS);
+  const st0=Math.ceil(heat/HS),shopAt=Math.min(T.stars,3-u('spray'));
   if(st0>=shopAt&&!SH){for(let t=0;t<150;t++){const x=rnd(120,W-120),y=rnd(120,W-120),d=Math.hypot(x-P.x,y-P.y);if(d>500&&d<1100&&!solid(x,y,100)&&Math.hypot(x-HILL.x,y-HILL.y)>250){SH={x,y};toast('The spray shop is open! Follow the teal arrow.');break}}}
   if(st0<shopAt)SH=null;
   if(SH&&Math.hypot(P.x-SH.x,P.y-SH.y)<70){heat=0;cops=[];SH=null;toast('Fresh coat of dew! Stars cleared.')}
-  const stars=Math.min(5,Math.ceil(heat/1.5));
-  if(fr>spawnT&&cops.length<stars){spawnT=fr+90;
+  const stars=Math.min(T.stars,Math.ceil(heat/HS));
+  if(fr>spawnT&&cops.length<stars){spawnT=fr+T.spawn;
     for(let t=0;t<40;t++){const [x,y,a]=roadPt(),d=Math.hypot(x-P.x,y-P.y);if(d>500&&d<1000){cops.push({x,y,a,v:0});break}}
   }
   for(let i=cops.length-1;i>=0;i--){
     const k=cops[i],d=Math.hypot(P.x-k.x,P.y-k.y);
     if(d>1300||(stars==0&&d>700)){cops.splice(i,1);continue}
     k.a+=cl(wr(Math.atan2(P.y-k.y,P.x-k.x)-k.a),-.05,.05);
-    k.v=Math.min(k.v+.1,2.6+stars*.25);
+    k.v=Math.min(k.v+.1,T.spd+stars*T.perStar);
     if(move(k,Math.cos(k.a)*k.v,Math.sin(k.a)*k.v,12)){k.v*=-.4;k.a+=rnd(-.9,.9)}
     if(d<24){
-      if(c&&Math.abs(c.v)>2.6){cops.splice(i,1);S.cr+=300;heat+=1.5*hm();c.v*=.7;if(M&&!M.ok&&M.k==2)M.cnt++}
-      else{P.hp-=.35*(1-.15*u('shell'))*(P.car?VT[P.car.c].d:1);if(d>0){P.x-=(k.x-P.x)/d*-.5;P.y-=(k.y-P.y)/d*-.5}}
+      if(c&&Math.abs(c.v)>(VT[c.c].rm||BAL.ram.speed)){cops.splice(i,1);earn(BAL.ram.cr[S.lvl],'wasp');heat+=BAL.heat.ram*hm();c.v*=.7;if(M&&!M.ok&&M.k==2)M.cnt++}
+      else{P.hp-=T.dmg*(1-.15*u('shell'))*(P.car?VT[P.car.c].d:1);if(d>0){P.x-=(k.x-P.x)/d*-.5;P.y-=(k.y-P.y)/d*-.5}}
     }
   }
   missionUpdate();
@@ -487,13 +518,14 @@ function draw(){
   g.setTransform(1,0,0,1,0,0);
   if(!P.ug)drawMini(w);
   for(const [pt,col] of mTargets()){const dx=pt.x-P.x,dy=pt.y-P.y;if(Math.hypot(dx,dy)>220){const an=Math.atan2(dy,dx);g.save();g.translate(w/2+Math.cos(an)*90,h/2+Math.sin(an)*90);g.rotate(an);g.fillStyle=col;g.strokeStyle='#000';g.lineWidth=2;g.beginPath();g.moveTo(10,0);g.lineTo(-6,-7);g.lineTo(-6,7);g.closePath();g.fill();g.stroke();g.restore()}}
-  const stars=Math.min(5,Math.ceil(heat/1.5));
+  const T=TH(),stars=Math.min(T.stars,Math.ceil(heat/BAL.heat.star));
   $('sc').textContent=S.cr+' crumbs';
-  $('col').textContent='Colony lv '+S.lvl+' · '+S.wk+' workers';
+  $('col').textContent='Colony lv '+S.lvl+' · '+S.wk+'/'+house()+' workers';
   const nx=S.lvl<MAXL?'\n'+(LV[S.lvl+1]-S.q)+' more quest'+(LV[S.lvl+1]-S.q==1?'':'s')+' to colony lv '+(S.lvl+1):'';
   $('mi').textContent=!M?'No quest\n'+(P.ug?'Talk to the Queen':'Visit the Queen in the anthill')+nx:MN[M.k]+'\n'+(M.ok?(M.k==0?'Bring the crumb to the Queen':'Report back to the Queen'):objective()+'\n'+Math.ceil(M.t)+'s');
   $('toast').style.opacity=tt>0?1:0;if(tt>0)tt--;
-  $('st').textContent='★'.repeat(stars)+'☆'.repeat(5-stars);
+  $('st').textContent='★'.repeat(stars)+'☆'.repeat(T.stars-stars);
+  if(!$('bal').hidden&&fr%30==0)drawBal();
   $('hp').style.width=Math.max(0,P.hp/maxHP()*100)+'%';
   let hint='';
   if(P.ug){const s=nearCounter(),lk=lockedStub();hint=s?'E: browse the '+s.n:nearQ()?'E: talk to the Queen':lk?'The workers dig this tunnel at colony level '+lk:''}
@@ -584,6 +616,16 @@ $('ac').addEventListener('pointerdown',e=>{e.preventDefault();act()});
 $('shopx').onclick=()=>$('shop').close();
 $('shop').addEventListener('close',()=>{K={}});
 addEventListener('pagehide',save);
+// Playtest numbers: add #balance to the address to show them.
+function drawBal(){
+  const st=S.stats,src=st.src,tot=Object.values(src).reduce((a,b)=>a+b,0)||1,L=[];
+  L.push('Crumbs earned: '+Object.entries(src).map(([k,v])=>k+' '+Math.round(v/tot*100)+'%').join(', '));
+  for(let l=1;l<=MAXL;l++){const q=st.q.filter(x=>x.l==l),ok=q.filter(x=>x.ok);if(!q.length&&!st.d[l])continue;
+    L.push('Lv '+l+': '+ok.length+'/'+q.length+' quests done, avg '+(ok.length?Math.round(ok.reduce((a,x)=>a+x.s,0)/ok.length):'-')+'s, '+(st.d[l]||0)+' squished')}
+  $('bal').textContent=L.join('\n');
+}
+function balHash(){$('bal').hidden=location.hash!='#balance';if(!$('bal').hidden)drawBal()}
+addEventListener('hashchange',balHash);balHash();
 const touch=matchMedia('(pointer:coarse)').matches||'ontouchstart' in window||navigator.maxTouchPoints>0||innerWidth<700;
 const intro='You’re a small ant in a big garden. Do quests for the Queen Ant to grow the colony: every few quests a new part of the garden opens and the workers dig a new room in the anthill, where you can spend crumbs on upgrades. Hop onto a ladybug, squash aphids for crumbs, and outrun the wasps. ';
 if(touch){$('tc').style.display='flex';document.body.classList.add('touch');$('ovp').textContent=intro+'Drag the round pad in the direction you want to go. Push further to go faster. Use the round button to hop on and off, talk to the Queen or shop.'}
