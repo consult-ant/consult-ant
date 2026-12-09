@@ -938,6 +938,7 @@ const PLACES=[
 ].filter(p=>PL[p[0]]).map(([k,name,text])=>{const q=PL[k];return{key:k,name,text,x:q.x/10,z:q.z/10,lx:q.lx/10,lz:q.lz/10,ly:q.ly/10}});
 const start=PLACES.find(p=>p.key==='station')||{x:0,z:0};
 player.position.set(start.x,0,start.z);cam.target.set(start.x,HEAD,start.z);
+const xmasChoir=await import('./christmas-elf-choir.js').then(m=>m.inSeason()?m.addElfChoir({THREE,scene,camera,player,makePerson,pm,gadd,reduceMotion:()=>reduceMotion,started:()=>started,modalOpen:()=>modalOpen()}):null,()=>null);if(xmasChoir)PLACES.push(xmasChoir.place); // Christmas Elf Choir: remove after Christmas, with christmas-elf-choir.js
 
 for(let i=0;i<PEOPLE;i++){const s=spawnNear(start.x,start.z,false);if(!s)continue;
   const p=makePerson(pick(COATS),pick(HAIRS),pick(['#2f3640','#3a3f4a','#5a4a3a','#23395b']),rnd()<.3?pick(COATS):null,false);scene.add(p);
@@ -1330,6 +1331,7 @@ function tick(now){
 
   if(!reduceMotion){for(const q of travellers)moveTraveller(q,dt);moveTrains(dt)} // with reduced motion the people and cars stand still and no trains run
   for(const s of squirrels)moveSquirrel(s,dt,t);
+  xmasChoir?.update(dt,t); // Christmas Elf Choir: remove after Christmas
   if(!reduceMotion){for(const g of tennis)moveTennis(g,dt);for(const g of golfers)moveGolfers(g,dt)}
   if(!reduceMotion)jetMeshes.forEach((m,i)=>{m.scale.y=jets[i].h*(.85+.15*Math.sin(t*3+i))});
 
