@@ -223,7 +223,8 @@ export function addElfChoir({THREE,scene,camera,player,makePerson,pm,gadd,reduce
 .site-chat .button--primary:hover{background:#5e2416}
 .site-chat .button:disabled{opacity:.55;cursor:default}
 .site-chat :focus-visible{outline:3px solid #d8b56a;outline-offset:2px}
-#askAnt{position:absolute;right:14px;bottom:296px;pointer-events:auto;padding:9px 18px}`;document.head.appendChild(st)}
+#askAnt{position:absolute;right:14px;bottom:296px;pointer-events:auto;padding:9px 18px}
+#askAnt[hidden]{display:none} /* .btn sets display, which would otherwise override the hidden attribute */`;document.head.appendChild(st)}
   // keys typed in the chat are for the chat, not for walking
   document.addEventListener('keydown',e=>{if(e.target.closest&&e.target.closest('.site-chat'))e.stopPropagation()});
   const askBtn=document.createElement('button');askBtn.type='button';askBtn.className='btn';askBtn.id='askAnt';askBtn.textContent='Ask AI Ant';askBtn.hidden=true;
