@@ -181,18 +181,41 @@ const SHOPS={
 };
 
 // ---- Map areas: the garden in the middle, with new areas opening as the colony grows.
+// ---- Map areas: the garden in the middle, with new areas opening as the colony grows.
+// Each area has a shape that suits it (sh: centre, radii, squareness, wobble). Where two shapes overlap the higher level owns it,
+// so the border follows that area's outline: the pond's rim, the compost heap's lumpy circle, the shed's walls.
 const AREAS=[
-  {n:'The Garden',x:1200,y:1200,w:2400,h:2400,lv:1,gc:'#6fae4a'},
-  {n:'The Pond',x:1200,y:0,w:2400,h:1200,lv:2,gc:'#5f9e6e',e:[1200,1200,3600,1200],sd:[0,-1]},
-  {n:'The Vegetable Patch',x:3600,y:1200,w:1200,h:2400,lv:3,gc:'#7a5a3a',e:[3600,1200,3600,3600],sd:[1,0]},
-  {n:'The Patio',x:1200,y:3600,w:2400,h:1200,lv:4,gc:'#b8b0a2',e:[1200,3600,3600,3600],sd:[0,1],hz:1},
-  {n:'The Shed',x:0,y:1200,w:1200,h:2400,lv:5,gc:'#6e5236',e:[1200,1200,1200,3600],sd:[-1,0]},
-  {n:'The Compost Heap',x:3600,y:0,w:1200,h:1200,lv:6,gc:'#4a3a26',e:[3600,0,3600,1200],sd:[1,0],np:45},
-  {n:'The Greenhouse',x:3600,y:3600,w:1200,h:1200,lv:7,gc:'#8fbf8a',e:[3600,3600,3600,4800],sd:[1,0]},
-  {n:'The Back Step',x:0,y:0,w:1200,h:1200,lv:8,gc:'#bdb5a6',e:[1200,0,1200,1200],sd:[-1,0],hz:1}];
+  {n:'The Garden',lv:1,gc:'#6fae4a',sh:[2400,2400,1270,1270,3.2,.06,.3]},
+  {n:'The Pond',lv:2,gc:'#5f9e6e',sh:[2400,640,1320,650,2.2,.07,1.7]},
+  {n:'The Vegetable Patch',lv:3,gc:'#7a5a3a',sh:[4140,2400,610,1180,4.5,.035,2.1]},
+  {n:'The Patio',lv:4,gc:'#b8b0a2',sh:[2450,4160,1200,620,3.5,.03,4.2],hz:1},
+  {n:'The Shed',lv:5,gc:'#6e5236',sh:[680,2400,560,920,14,0,0]},
+  {n:'The Compost Heap',lv:6,gc:'#4a3a26',sh:[4150,580,590,560,2,.08,.9],np:45},
+  {n:'The Greenhouse',lv:7,gc:'#8fbf8a',sh:[4120,4160,600,540,14,0,0]},
+  {n:'The Back Step',lv:8,gc:'#bdb5a6',sh:[640,620,600,560,10,.01,0],hz:1}];
+(function(){
+  for(const A of AREAS){
+    const [cx,cy,rx,ry,n,wb,ph]=A.sh,pts=[],e=2/n;
+    for(let i=0;i<240;i++){const t=i/240*Math.PI*2,c=Math.cos(t),s2=Math.sin(t),k=1+wb*(Math.sin(3*t+ph)+.6*Math.sin(5*t+2*ph)+.3*Math.sin(9*t+ph*3))/1.9;
+      pts.push([cl(cx+rx*k*Math.sign(c)*Math.abs(c)**e,0,W),cl(cy+ry*k*Math.sign(s2)*Math.abs(s2)**e,0,W)])}
+    A.pts=pts;A.path=new Path2D();pts.forEach(([x,y],i)=>i?A.path.lineTo(x,y):A.path.moveTo(x,y));A.path.closePath();
+    const xs=pts.map(p=>p[0]),ys=pts.map(p=>p[1]);A.x=Math.min(...xs);A.y=Math.min(...ys);A.w=Math.max(...xs)-A.x;A.h=Math.max(...ys)-A.y;
+    // Border samples every 30px, with outward normals, for hedges and signs.
+    A.edge=[];let acc=0;for(let i=0;i<pts.length;i++){const [x0,y0]=pts[i],[x1,y1]=pts[(i+1)%pts.length],L=Math.hypot(x1-x0,y1-y0);
+      for(;acc<L;acc+=30){const x=x0+(x1-x0)*acc/L,y=y0+(y1-y0)*acc/L;let nx=(y1-y0)/L,ny=-(x1-x0)/L;if(nx*(x-cx)+ny*(y-cy)<0){nx=-nx;ny=-ny}A.edge.push({x,y,nx,ny})}acc-=L}
+  }
+})();
+function inPoly(P2,x,y){let c=false;for(let i=0,j=P2.length-1;i<P2.length;j=i++){const [xi,yi]=P2[i],[xj,yj]=P2[j];if((yi>y)!=(yj>y)&&x<(xj-xi)*(y-yi)/(yj-yi)+xi)c=!c}return c}
+function areaExact(x,y){for(let i=AREAS.length-1;i>=0;i--){const A=AREAS[i];if(x>=A.x&&x<=A.x+A.w&&y>=A.y&&y<=A.y+A.h&&inPoly(A.pts,x,y))return i}return -1}
+// Ownership grid: a quick lookup, with exact checks only in cells on a border.
+const AC=16,AN=W/AC,AG=new Int8Array(AN*AN),AE=new Uint8Array(AN*AN);
+for(let j=0;j<AN;j++)for(let i=0;i<AN;i++)AG[i+j*AN]=areaExact(i*AC+AC/2,j*AC+AC/2);
+for(let j=0;j<AN;j++)for(let i=0;i<AN;i++){const v=AG[i+j*AN];for(const [di,dj] of [[1,0],[-1,0],[0,1],[0,-1]]){const ii=i+di,jj=j+dj;if(ii<0||jj<0||ii>=AN||jj>=AN||AG[ii+jj*AN]!=v){AE[i+j*AN]=1;break}}}
+AREAS.forEach((A,k)=>{let n=0,sx=0,sy=0;for(let c=0;c<AG.length;c++)if(AG[c]==k){n++;sx+=c%AN;sy+=Math.floor(c/AN)}A.cells=n;A.cx=(sx/n+.5)*AC;A.cy=(sy/n+.5)*AC});
+const UNION=new Path2D();for(const A of AREAS)UNION.addPath(A.path);
 const isOpen=a=>a.lv<=S.lvl;
-function areaAt(x,y){for(let i=0;i<AREAS.length;i++){const a=AREAS[i];if(x>=a.x&&x<=a.x+a.w&&y>=a.y&&y<=a.y+a.h)return i}return -1}
-function inOpen(x,y){for(const a of AREAS)if(a.lv<=S.lvl&&x>=a.x&&x<=a.x+a.w&&y>=a.y&&y<=a.y+a.h)return true;return false}
+function areaAt(x,y){if(x<0||y<0||x>=W||y>=W)return -1;const c=Math.floor(x/AC)+Math.floor(y/AC)*AN;return AE[c]?areaExact(x,y):AG[c]}
+function inOpen(x,y){const i=areaAt(x,y);return i>=0&&AREAS[i].lv<=S.lvl}
 
 // Anthill: entrance in the middle of the garden; underground is its own small map of rooms joined by tunnels.
 const HILL={x:2450,y:2450};
@@ -262,11 +285,12 @@ const BASE=['#2f6b2f','#6b4a2e','#8a8d8f','#3a8fc4','#1f5a28','#556b2f','#4f7f33
     else if(t==11)add(3,r*.5,['#666','#5a5a5a','#7a2a12']);
     obs.push({x,y,r,t,s,ai});
   }
+  const inside=(x,y,r,ai)=>areaAt(x,y)==ai&&areaAt(x-r,y)==ai&&areaAt(x+r,y)==ai&&areaAt(x,y-r)==ai&&areaAt(x,y+r)==ai;
   function gen(ai,count,types,r0,r1,gap){
     const A=AREAS[ai];let placed=0;
     for(let n=0;n<3000&&placed<count;n++){
       const r=rnd(r0,r1),x=rnd(A.x+r+20,A.x+A.w-r-20),y=rnd(A.y+r+20,A.y+A.h-r-20);
-      if(Math.hypot(x-HILL.x,y-HILL.y)<180+r||near(x,y,r)||clash(x,y,r,gap))continue;
+      if(Math.hypot(x-HILL.x,y-HILL.y)<180+r||!inside(x,y,r+20,ai)||near(x,y,r)||clash(x,y,r,gap))continue;
       mk(x,y,r,types[Math.floor(rnd(0,types.length))],ai);placed++;
     }
   }
@@ -275,7 +299,7 @@ const BASE=['#2f6b2f','#6b4a2e','#8a8d8f','#3a8fc4','#1f5a28','#556b2f','#4f7f33
   const V=AREAS[2];
   for(let y=V.y+140;y<V.y+V.h-100;y+=190)for(let x=V.x+110;x<V.x+V.w-90;x+=160){
     if(Math.random()<.3)continue;const r=rnd(38,52),xx=x+rnd(-20,20);
-    if(near(xx,y,r)||clash(xx,y,r,30))continue;
+    if(!inside(xx,y,r+10,2)||near(xx,y,r)||clash(xx,y,r,30))continue;
     mk(xx,y,r,Math.floor((y-V.y)/190)%2?6:7,2);
   }
   gen(3,34,[8,8,8,2,0],30,65,90);
@@ -285,11 +309,11 @@ const BASE=['#2f6b2f','#6b4a2e','#8a8d8f','#3a8fc4','#1f5a28','#556b2f','#4f7f33
       for(let cy=Math.max(0,Math.floor((o.y-m)/GS));cy<=Math.min(GN-1,Math.floor((o.y+m)/GS));cy++)GRID[cx+cy*GN].push(o)}
 })();
 function pickArea(){
-  const op=AREAS.filter(isOpen),tot=op.reduce((s,a)=>s+a.w*a.h,0);let v=rnd(0,tot);
-  for(const a of op){v-=a.w*a.h;if(v<=0)return a}return op[0];
+  const op=AREAS.filter(isOpen),tot=op.reduce((s,a)=>s+a.cells,0);let v=rnd(0,tot);
+  for(const a of op){v-=a.cells;if(v<=0)return a}return op[0];
 }
 function roadPt(A){
-  for(let t=0;t<300;t++){const a=A||pickArea(),x=rnd(a.x+60,a.x+a.w-60),y=rnd(a.y+60,a.y+a.h-60);if(!solid(x,y,22))return [x,y,rnd(0,6.28)]}
+  for(let t=0;t<300;t++){const a=A||pickArea(),x=rnd(a.x+60,a.x+a.w-60),y=rnd(a.y+60,a.y+a.h-60);if(AREAS[areaAt(x,y)]==a&&!solid(x,y,22))return [x,y,rnd(0,6.28)]}
   return [HILL.x+110,HILL.y,0];
 }
 function newPed(A){
@@ -351,7 +375,7 @@ function seeded(str){let h=1779033703;for(const ch of str)h=Math.imul(h^ch.charC
 function dailyOffer(){
   const R2=seeded(today()),G=AREAS[0],pts=[];
   while(pts.length<BAL.daily.n){let x=G.x+100+R2()*(G.w-200),y=G.y+100+R2()*(G.h-200);if(Math.hypot(x-HILL.x,y-HILL.y)<350)continue;
-    for(let r=0,a=0;solid(x,y,10)&&r<400;r+=4,a+=.7){x+=Math.cos(a)*r*.05;y+=Math.sin(a)*r*.05}pts.push({x,y})}
+    for(let r=0,a=0;(solid(x,y,10)||areaAt(x,y)!=0)&&r<400;r+=4,a+=.7){x+=Math.cos(a)*r*.05;y+=Math.sin(a)*r*.05}if(areaAt(x,y)!=0||solid(x,y,10)){const [rx2,ry2]=roadPt(G);x=rx2;y=ry2}pts.push({x,y})}
   const d=S.daily,fresh=d.d!=today();
   return {k:'daily',ar:0,trial:0,dg:2,pts,r:fresh||!d.best?BAL.daily.pay:0,t:0,a:null,col:cols[0]};
 }
@@ -423,8 +447,8 @@ function renderGuide(){
     const cv2=document.createElement('canvas');cv2.id='gmap';cv2.width=cv2.height=320;cv2.setAttribute('role','img');cv2.setAttribute('aria-label','Map of the garden areas. Areas you have opened are in colour.');
     gp.append(cv2);const x=cv2.getContext('2d'),k=320/W;
     x.fillStyle='#1a1a1a';x.fillRect(0,0,320,320);
-    AREAS.forEach(a=>{x.fillStyle=isOpen(a)?a.gc:'#3a3a3a';x.fillRect(a.x*k+1,a.y*k+1,a.w*k-2,a.h*k-2);
-      x.fillStyle=isOpen(a)?'#000':'#888';x.font='bold 18px Arial Black,Impact,sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText(isOpen(a)?a.lv:'?',a.x*k+16,a.y*k+18)});
+    x.save();x.scale(k,k);AREAS.forEach(a=>{x.fillStyle=isOpen(a)?a.gc:'#3a3a3a';x.fill(a.path);x.strokeStyle='#1a1a1a';x.lineWidth=12;x.stroke(a.path)});x.restore();
+    AREAS.forEach((a,i)=>{const cx=i==0?a.cx-26/k:a.cx,cy=i==0?a.cy-26/k:a.cy;x.fillStyle=isOpen(a)?'#000':'#999';x.font='bold 18px Arial Black,Impact,sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText(isOpen(a)?a.lv:'?',cx*k,cy*k)});
     x.fillStyle='#5e3a1d';x.beginPath();x.arc(HILL.x*k,HILL.y*k,7,0,7);x.fill();
     if(!P.ug){x.fillStyle='#fff';x.strokeStyle='#000';x.lineWidth=2;x.beginPath();x.arc(P.x*k,P.y*k,6,0,7);x.fill();x.stroke()}
     AREAS.forEach((a,i)=>{const o=isOpen(a),R2=UG.rooms.find(m=>m.lv==a.lv&&m.n),mix=BAL.mix[i]||[];
@@ -504,7 +528,7 @@ function mTargets(){
   if(M.a&&!M.st&&M.k!='aphid'&&M.k!='ram')return s.concat([[M.a,'#ffd54a']]);
   if(M.k=='ride'||M.st)return s.concat([[HILL,'#fff']]);
   // Aphid and chaser quests point to their area until you are in it.
-  if(!inQA(P.x,P.y)){const A=AREAS[M.ar];return s.concat([[{x:A.x+A.w/2,y:A.y+A.h/2},'#ffd54a']])}
+  if(!inQA(P.x,P.y)){const A=AREAS[M.ar];return s.concat([[{x:A.cx,y:A.cy},'#ffd54a']])}
   return s;
 }
 function questDone(s){M.ok=1;M.used=M.t0-M.t;toast(s)}
@@ -565,7 +589,7 @@ function lockedStub(){
   return 0;
 }
 function lockedArea(){
-  for(const a of AREAS){if(isOpen(a))continue;const dx=Math.max(a.x-P.x,0,P.x-a.x-a.w),dy=Math.max(a.y-P.y,0,P.y-a.y-a.h);if(Math.hypot(dx,dy)<90)return a}
+  for(let k=0;k<16;k++){const t=k*.3927,d=k%2?50:90,i=areaAt(P.x+Math.cos(t)*d,P.y+Math.sin(t)*d);if(i>=0&&!isOpen(AREAS[i]))return AREAS[i]}
   return null;
 }
 
@@ -646,7 +670,7 @@ function hazards(pa){
   const F=BAL.foot,B=BAL.broom,A=AREAS[pa],ws=1+UP.sense*u('sense');
   if(A&&A.hz){
     if(--footT<=0){footT=rnd(F.every[0],F.every[1]);
-      const x=cl(P.x+PV.x*F.lead+rnd(-30,30),A.x+40,A.x+A.w-40),y=cl(P.y+PV.y*F.lead+rnd(-30,30),A.y+40,A.y+A.h-40),w=Math.round(F.warn*ws);
+      let x=cl(P.x+PV.x*F.lead+rnd(-30,30),A.x+40,A.x+A.w-40),y=cl(P.y+PV.y*F.lead+rnd(-30,30),A.y+40,A.y+A.h-40);const w=Math.round(F.warn*ws);if(areaAt(x,y)!=pa){x=P.x;y=P.y}
       HZ.push({t:'foot',x,y,a:rnd(-.6,.6),f:w,w,s:0,ar:pa});S.met.foot=1}
     if(--broomT<=0){broomT=B.every;HZ.push({t:'broom',x:cl(P.x,A.x+B.len/2,A.x+A.w-B.len/2),y:A.y,f:Math.round(B.warn*ws),ar:pa});S.met.broom=1}
   }else{footT=Math.max(footT,60);broomT=Math.max(broomT,B.warn*2)}
@@ -661,7 +685,7 @@ function hazards(pa){
     }else{
       if(h.f>0){h.f--;continue}
       const Pt=AREAS[h.ar];h.y+=B.spd;if(h.y>Pt.y+Pt.h+20){HZ.splice(i,1);continue}
-      const inB=(x,y)=>Math.abs(x-h.x)<B.len/2&&Math.abs(y-h.y)<18;
+      const inB=(x,y)=>Math.abs(x-h.x)<B.len/2&&Math.abs(y-h.y)<18&&areaAt(x,y)==h.ar;
       // The broom pushes you along and scuffs you; step out of its path to escape.
       if(!P.ug&&inB(P.x,P.y)){hurt(B.dmg,'broom');const o=P.car||P;move(o,0,B.spd*Math.max(0,1-UP.gripBroom*u('grip')),P.car?12:6);if(P.car){P.x=o.x;P.y=o.y}}
       for(let j=cops.length-1;j>=0;j--)if(inB(cops[j].x,cops[j].y))cops.splice(j,1);
@@ -794,11 +818,11 @@ function drawHZ(top){
         g.fillStyle='#3d3a38';g.beginPath();g.ellipse(0,-14,F.r*.62,F.r*.95,0,0,7);g.fill();g.beginPath();g.ellipse(0,F.r*.75,F.r*.5,F.r*.5,0,0,7);g.fill();
         g.strokeStyle='#5a5652';g.lineWidth=4;g.beginPath();for(let y=-50;y<=-4;y+=11){g.moveTo(-F.r*.45,y);g.lineTo(F.r*.45,y)}g.stroke();g.restore();g.globalAlpha=1}
     }else{
-      if(!top&&h.f>0){const Pt=AREAS[h.ar];g.fillStyle='rgba(120,60,20,'+(.12+.15*pulse)+')';g.fillRect(h.x-B.len/2,Pt.y,B.len,Pt.h)}
-      if(top&&h.f==0){g.fillStyle='rgba(0,0,0,.2)';g.fillRect(h.x-B.len/2+6,h.y-10,B.len,26);
+      if(!top&&h.f>0){const Pt=AREAS[h.ar];g.save();g.clip(Pt.path);g.fillStyle='rgba(120,60,20,'+(.12+.15*pulse)+')';g.fillRect(h.x-B.len/2,Pt.y,B.len,Pt.h);g.restore()}
+      if(top&&h.f==0){g.save();g.clip(AREAS[h.ar].path);g.fillStyle='rgba(0,0,0,.2)';g.fillRect(h.x-B.len/2+6,h.y-10,B.len,26);
         g.fillStyle='#d9a441';g.fillRect(h.x-B.len/2,h.y-16,B.len,26);
         g.strokeStyle='#a87a2a';g.lineWidth=2;g.beginPath();for(let x=h.x-B.len/2+6;x<h.x+B.len/2;x+=10){g.moveTo(x,h.y-14);g.lineTo(x,h.y+8)}g.stroke();
-        g.fillStyle='#7a4a2a';g.fillRect(h.x-B.len/2-4,h.y-26,B.len+8,12);g.fillRect(h.x-6,h.y-140,12,118)}
+        g.fillStyle='#7a4a2a';g.fillRect(h.x-B.len/2-4,h.y-26,B.len+8,12);g.fillRect(h.x-6,h.y-140,12,118);g.restore()}
     }
   }
 }
@@ -908,20 +932,23 @@ function draw(){
   $('hint').textContent=hint;
   const al=P.ug?(nearCounter()?'Shop':nearWise()?'Ask':'Talk'):'Hop';if($('ac').textContent!=al)$('ac').textContent=al;
 }
-function clipAreas(){g.beginPath();for(const a of AREAS)g.rect(a.x,a.y,a.w,a.h);g.clip()}
+function clipAreas(){g.clip(UNION)}
 function drawGround(lw){
-  for(const a of AREAS){g.fillStyle=a.gc;g.fillRect(a.x,a.y,a.w,a.h)}
-  const V=AREAS[2],Pt=AREAS[3];
-  if(lw){
-    g.fillStyle='#6a4c30';for(let y=V.y+140;y<V.y+V.h;y+=190)g.fillRect(V.x,y-12,V.w,24);
-    g.strokeStyle='#a59d90';g.lineWidth=3;g.beginPath();
-    for(let x=Pt.x;x<=Pt.x+Pt.w;x+=90){g.moveTo(x,Pt.y);g.lineTo(x,Pt.y+Pt.h)}
-    for(let y=Pt.y;y<=Pt.y+Pt.h;y+=90){g.moveTo(Pt.x,y);g.lineTo(Pt.x+Pt.w,y)}g.stroke();
-    const Sh=AREAS[4],Gh=AREAS[6],Bs=AREAS[7];
-    g.strokeStyle='#5a4229';g.lineWidth=4;g.beginPath();for(let x=Sh.x;x<=Sh.x+Sh.w;x+=70){g.moveTo(x,Sh.y);g.lineTo(x,Sh.y+Sh.h)}g.stroke();
-    g.strokeStyle='rgba(255,255,255,.35)';g.lineWidth=6;g.beginPath();for(let x=Gh.x;x<=Gh.x+Gh.w;x+=200){g.moveTo(x,Gh.y);g.lineTo(x,Gh.y+Gh.h)}for(let y=Gh.y;y<=Gh.y+Gh.h;y+=200){g.moveTo(Gh.x,y);g.lineTo(Gh.x+Gh.w,y)}g.stroke();
-    g.strokeStyle='#9d9588';g.lineWidth=5;g.beginPath();for(let x=Bs.x;x<=Bs.x+Bs.w;x+=150){g.moveTo(x,Bs.y);g.lineTo(x,Bs.y+Bs.h)}for(let y=Bs.y;y<=Bs.y+Bs.h;y+=150){g.moveTo(Bs.x,y);g.lineTo(Bs.x+Bs.w,y)}g.stroke();
-  }
+  // Lower levels first, so each area paints over the parts of its neighbours that it owns.
+  const grid=(A,st,col,lw2,dx,dy)=>{g.strokeStyle=col;g.lineWidth=lw2;g.beginPath();if(dx)for(let x=A.x;x<=A.x+A.w;x+=dx){g.moveTo(x,A.y);g.lineTo(x,A.y+A.h)}if(dy)for(let y=A.y;y<=A.y+A.h;y+=dy){g.moveTo(A.x,y);g.lineTo(A.x+A.w,y)}g.stroke()};
+  AREAS.forEach((A,i)=>{
+    g.fillStyle=A.gc;g.fill(A.path);
+    if(!lw)return;
+    g.save();g.clip(A.path);
+    if(i==1){g.strokeStyle='rgba(30,70,60,.35)';g.lineWidth=18;g.stroke(A.path)}
+    else if(i==2){g.fillStyle='#6a4c30';for(let y=A.y+140;y<A.y+A.h;y+=190)g.fillRect(A.x,y-12,A.w,24)}
+    else if(i==3)grid(A,0,'#a59d90',3,90,90);
+    else if(i==4){grid(A,0,'#5a4229',4,70,0);g.strokeStyle='#3e2c1a';g.lineWidth=16;g.stroke(A.path)}
+    else if(i==5){g.fillStyle='rgba(0,0,0,.18)';for(let k=0;k<5;k++){g.beginPath();g.ellipse(A.cx,A.cy,A.w*(.45-k*.08),A.h*(.45-k*.08),0,0,7);g.fill()}}
+    else if(i==6){grid(A,0,'rgba(255,255,255,.35)',6,200,200);g.strokeStyle='rgba(255,255,255,.6)';g.lineWidth=12;g.stroke(A.path)}
+    else if(i==7)grid(A,0,'#9d9588',5,150,150);
+    g.restore();
+  });
   g.save();clipAreas();g.lineCap='round';g.lineJoin='round';
   for(const [col,w] of lw?[['#b08c58',100],['#c9a56b',84]]:[['#c9a56b',100]]){g.strokeStyle=col;g.lineWidth=w;
     for(const p of PATHS){g.beginPath();p.forEach((q,n)=>n?g.lineTo(q[0],q[1]):g.moveTo(q[0],q[1]));g.stroke()}}
@@ -939,13 +966,17 @@ function drawWorld(w,h,z){
     for(const s of o.s){g.fillStyle=s.c;g.beginPath();g.arc(o.x+s.x,o.y+s.y,s.r,0,7);g.fill()}
   }
   // Locked areas sit in shadow behind a hedge, with a sign saying when they open.
+  for(const a of AREAS){if(isOpen(a))continue;g.fillStyle='rgba(18,26,14,.74)';g.fill(a.path)}
   for(const a of AREAS){if(isOpen(a))continue;
-    g.fillStyle='rgba(18,26,14,.74)';g.fillRect(a.x,a.y,a.w,a.h);
-    const [ax,ay,bx,by]=a.e,[sx,sy]=a.sd,len=Math.hypot(bx-ax,by-ay);
-    for(let t=0;t<=len;t+=34){const x=ax+(bx-ax)*t/len+sx*16,y=ay+(by-ay)*t/len+sy*16;if(x<x0-40||x>x1+40||y<y0-40||y>y1+40)continue;
-      g.fillStyle='#24561f';g.beginPath();g.arc(x,y,22,0,7);g.fill();g.fillStyle='#3a7d32';g.beginPath();g.arc(x-5,y-5,11,0,7);g.fill()}
+    const ai=AREAS.indexOf(a);let best=null,bd=1e9;
+    // A hedge grows along the border wherever this locked area meets an open one.
+    for(const p of a.edge){if(p.x<x0-60||p.x>x1+60||p.y<y0-60||p.y>y1+60)continue;
+      if(areaAt(p.x-p.nx*30,p.y-p.ny*30)!=ai||!inOpen(p.x+p.nx*30,p.y+p.ny*30))continue;
+      const x=p.x-p.nx*14,y=p.y-p.ny*14;g.fillStyle='#24561f';g.beginPath();g.arc(x,y,22,0,7);g.fill();g.fillStyle='#3a7d32';g.beginPath();g.arc(x-5,y-5,11,0,7);g.fill();
+      const d=Math.hypot(p.x-P.x,p.y-P.y);if(d<bd){bd=d;best=p}}
+    if(!best)continue;
     g.textAlign='center';g.textBaseline='middle';
-    const lx=(ax+bx)/2+sx*130,ly=(ay+by)/2+sy*130;
+    const lx=best.x-best.nx*150,ly=best.y-best.ny*150;
     g.font='44px Arial Black,Impact,sans-serif';g.fillStyle='#000';g.fillText(a.n,lx+3,ly-22);g.fillStyle='#f4d03f';g.fillText(a.n,lx,ly-25);
     g.font='24px Arial Black,Impact,sans-serif';g.fillStyle='#fff';g.fillText('Opens at colony level '+a.lv,lx,ly+22);
   }
@@ -969,7 +1000,7 @@ function drawMini(w){
   g.translate(mx,my);g.scale(sk,sk);
   drawGround(0);
   for(const o of obs){g.fillStyle=BASE[o.t];g.beginPath();g.arc(o.x,o.y,o.r,0,7);g.fill()}
-  for(const a of AREAS)if(!isOpen(a)){g.fillStyle='rgba(18,26,14,.75)';g.fillRect(a.x,a.y,a.w,a.h)}
+  for(const a of AREAS)if(!isOpen(a)){g.fillStyle='rgba(18,26,14,.75)';g.fill(a.path)}
   g.fillStyle='#5e3a1d';g.beginPath();g.arc(HILL.x,HILL.y,4/sk,0,7);g.fill();
   g.restore();
   for(const c of cars){g.fillStyle=c.c;g.fillRect(mx+c.x*sk-1.5,my+c.y*sk-1.5,3,3)}
