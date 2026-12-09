@@ -81,6 +81,19 @@ canvas.gray{filter:grayscale(1) brightness(.75);transition:filter 1.2s}
 #dev input[type=number]{width:96px}
 #dev input[type=checkbox]{width:22px;height:22px;min-height:0;accent-color:var(--gold)}
 #dev :is(input,select):focus-visible{outline:3px solid #fff;outline-offset:2px}
+#cut{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;padding:0;border:0;background:#000;color:#fff;flex-direction:column;overflow:hidden}
+#cut[open]{display:flex}
+#cut::backdrop{background:#000}
+#cut:focus{outline:none}
+#cutc{flex:1 1 0;min-height:0;height:auto;cursor:pointer}
+#cutb{display:flex;align-items:center;gap:10px;padding:12px 16px calc(12px + env(safe-area-inset-bottom,0px));border-top:3px solid var(--gold);background:#1a120b}
+#cutcap{flex:1;margin:0;min-height:4.4em;font:16px/1.45 system-ui,sans-serif}
+#cutwho{display:block;color:var(--gold);font-family:'Arial Black',Impact,sans-serif;font-weight:normal}
+#cutwho:empty{display:none}
+#cutp{color:#aaa;font:13px system-ui,sans-serif;white-space:nowrap}
+#cut .b{font-size:15px;padding:8px 16px;min-height:44px}
+#cut #cuts{background:transparent;color:var(--gold);border-color:var(--gold)}
+@media(max-width:560px){#cutb{flex-wrap:wrap}#cutcap{flex-basis:100%}#cutp{margin-right:auto}}
 </style></head><body>
 <a class="site-back" href="../" aria-label="Back" style="--site-back-bg:#000c;--site-back-fg:#f4d03f"><span class="site-back__icon" aria-hidden="true">&larr;</span><span class="site-back__label" aria-hidden="true">Back</span></a>
 <canvas id="c"></canvas>
@@ -90,17 +103,18 @@ canvas.gray{filter:grayscale(1) brightness(.75);transition:filter 1.2s}
 <div id="sq" role="alert" hidden><strong>SQUISHED</strong><span id="sqt"></span></div>
 <dialog id="shop" aria-labelledby="shopt" tabindex="-1"><h2 id="shopt"></h2><p id="shopc"></p><ul id="shopl"></ul><button class="b" id="shopx" type="button">Done</button></dialog>
 <dialog id="guide" aria-labelledby="guidet" tabindex="-1"><h2 id="guidet">The Wise Ant</h2><p id="guidec">Ask me about anything you have found, little one. What you have not found yet stays a mystery.</p>
-<div id="gtabs" role="tablist" aria-label="Topics"><button type="button" role="tab" id="gt0" aria-controls="gp">Rides</button><button type="button" role="tab" id="gt1" aria-controls="gp">Enemies</button><button type="button" role="tab" id="gt2" aria-controls="gp">Areas</button><button type="button" role="tab" id="gt3" aria-controls="gp">How to play</button></div>
+<div id="gtabs" role="tablist" aria-label="Topics"><button type="button" role="tab" id="gt0" aria-controls="gp">Rides</button><button type="button" role="tab" id="gt1" aria-controls="gp">Enemies</button><button type="button" role="tab" id="gt2" aria-controls="gp">Areas</button><button type="button" role="tab" id="gt3" aria-controls="gp">How to play</button><button type="button" role="tab" id="gt4" aria-controls="gp">Story</button></div>
 <div id="gp" role="tabpanel" tabindex="0"></div><div class="dbtns"><button class="b" id="guidex" type="button">Done</button><button class="b" id="guidedev" type="button">Dev tools</button></div></dialog>
 <dialog id="dev" aria-labelledby="devt" tabindex="-1"><h2 id="devt">Dev tools</h2>
 <form id="devlock"><p>Enter the password to change the game state.</p><label>Password <input type="password" id="devpw" autocomplete="off" autocapitalize="off" spellcheck="false"></label><p id="devmsg" role="alert"></p>
 <div class="dbtns"><button class="b" type="submit">Unlock</button><button class="b devx" type="button">Cancel</button></div></form>
 <form id="devf" hidden><p>Changes are saved and the game restarts in the anthill. Any quest in progress is dropped.</p><div id="devfl"></div>
-<div class="dbtns"><button class="b" type="submit">Apply</button><button class="b devx" type="button">Cancel</button></div></form></dialog>
+<div class="dbtns"><button class="b" type="submit">Apply</button><button class="b devx" type="button">Cancel</button><button class="b" id="devfresh" type="button">Start fresh game</button></div></form></dialog>
+<dialog id="cut" aria-label="Story" tabindex="-1"><canvas id="cutc" aria-hidden="true"></canvas><div id="cutb"><p id="cutcap" aria-live="polite"><b id="cutwho"></b><span id="cutsay"></span></p><span id="cutp"></span><button class="b" id="cutn" type="button">Next</button><button class="b" id="cuts" type="button">Skip</button></div></dialog>
 <div id="tc"><div id="js"><div id="kn"></div></div><button class="b" id="ac">Hop</button></div>
 <div id="ov"><h1>Ant Theft Auto</h1><p id="ovp"></p><button id="go">Start</button><button id="new" hidden>Start a new colony</button><button id="devb" type="button">Dev tools</button></div>
 <script>
-const cv=document.getElementById('c'),g=cv.getContext('2d');
+const cv=document.getElementById('c');let g=cv.getContext('2d');
 const W=4800,MG=12;
 const cols=['#c0392b','#2e86c1','#27ae60','#f1c40f','#8e44ad','#1abc9c','#e67e22'];
 const VT={'#c0392b':{n:'ladybug',t:4,a:.13,r:1,d:1},'#f1c40f':{n:'bumblebee',t:4.8,a:.16,r:.7,d:1.1},'#2e86c1':{n:'beetle',t:3.2,a:.09,r:.9,d:.5},'#27ae60':{n:'grasshopper',t:4.4,a:.24,r:1.1,d:1},'#8e44ad':{n:'stag beetle',t:3,a:.08,r:.7,d:.35,rm:1.2},'#1abc9c':{n:'dragonfly',t:5.2,a:.2,r:.8,d:1.6},'#e67e22':{n:'cricket',t:3.8,a:.18,r:1.3,d:.9}};
@@ -171,9 +185,9 @@ const BAL={
 
 // ---- Colony progress: saved in the browser so it survives being squished and closing the page.
 const SK='ant-theft-auto-v1';
-const fresh=()=>({lvl:1,q:0,cr:0,wk:4,up:{},stats:{d:{},why:{},q:[],src:{quest:0,aphid:0,wasp:0,forage:0}},seen:{},med:{gold:0,silver:0,bronze:0},off:{},gen:0,traits:[],daily:{d:'',best:0,top:0},rode:{},met:{}});
+const fresh=()=>({lvl:1,q:0,cr:0,wk:4,up:{},stats:{d:{},why:{},q:[],src:{quest:0,aphid:0,wasp:0,forage:0}},seen:{},med:{gold:0,silver:0,bronze:0},off:{},gen:0,traits:[],daily:{d:'',best:0,top:0},rode:{},met:{},story:{}});
 let S=fresh();
-try{const s=JSON.parse(localStorage.getItem(SK));if(s&&s.lvl){const f=fresh();S=Object.assign(f,s);S.stats=Object.assign(f.stats,s.stats);S.stats.src=Object.assign(fresh().stats.src,S.stats.src);S.stats.why=S.stats.why||{};S.seen=S.seen||{};S.med=Object.assign(fresh().med,S.med);S.off=S.off||{};S.traits=S.traits||[];S.gen=S.gen||0;S.daily=Object.assign(fresh().daily,S.daily);S.rode=S.rode||{};S.met=S.met||{}}}catch(e){}
+try{const s=JSON.parse(localStorage.getItem(SK));if(s&&s.lvl){const f=fresh();S=Object.assign(f,s);S.stats=Object.assign(f.stats,s.stats);S.stats.src=Object.assign(fresh().stats.src,S.stats.src);S.stats.why=S.stats.why||{};S.seen=S.seen||{};S.med=Object.assign(fresh().med,S.med);S.off=S.off||{};S.traits=S.traits||[];S.gen=S.gen||0;S.daily=Object.assign(fresh().daily,S.daily);S.rode=S.rode||{};S.met=S.met||{};S.story=S.story||{}}}catch(e){}
 function save(){try{localStorage.setItem(SK,JSON.stringify(S))}catch(e){}}
 const LV=BAL.lvQuests,MAXL=9;
 const TH=()=>BAL.threat[M&&M.k=='daily'?BAL.daily.tier:Math.min(MAXL,S.lvl+S.gen*BAL.found.threat)],tr=k=>S.traits.includes(k),house=()=>BAL.house[S.lvl];
@@ -447,7 +461,7 @@ function gItem(ul,known,col,name,lines){
   ul.append(li);
 }
 function renderGuide(){
-  for(let i=0;i<4;i++){const t=$('gt'+i);t.setAttribute('aria-selected',i==GT);t.tabIndex=i==GT?0:-1}
+  for(let i=0;i<5;i++){const t=$('gt'+i);t.setAttribute('aria-selected',i==GT);t.tabIndex=i==GT?0:-1}
   $('gp').setAttribute('aria-labelledby','gt'+GT);
   const gp=$('gp');gp.textContent='';const ul=document.createElement('ul');
   if(GT==0){
@@ -490,8 +504,17 @@ function renderGuide(){
         'If it runs out you are squished: you drop some of your crumbs and wake up in the anthill.']],
       ['Growing the colony',['Every few quests the Queen offers her trial. Pass it to raise the colony level: a new area of the garden opens and the workers dig a new room in the anthill.',
         'New areas bring new chasers and hazards, and the rooms sell upgrades to counter them. Quests in the newest area pay extra.',
-        'At the top level, the Founders\' hall lets you lead a swarm out to start a new colony with a new Queen trait.']]];
+        'At the top level, the Founders\' hall lets you lead a swarm out to start a new colony with a new Queen trait.',
+        'Each new colony level tells the next part of your story. Watch it again any time on my Story tab.']]];
     for(const [h,ls] of HOW)gItem(ul,1,'#f4d03f',h,ls.map(t=>['small',t]));
+  }else if(GT==4){
+    const p=document.createElement('p');p.textContent='Your story so far. Watch any chapter you have reached again.';gp.append(p);
+    CH.forEach(([k,n,lv],i)=>{
+      if(!S.story[k]&&(k=='found'?!S.gen:S.lvl<lv)){gItem(ul,0,'',n,[['small',k=='found'?'Found a new colony from the Founders\' hall to reach this chapter.':'Reached at colony level '+lv+'.']]);return}
+      const li=document.createElement('li'),b=document.createElement('b'),bt=document.createElement('button');
+      b.textContent=(i+1)+'. '+n;bt.type='button';bt.className='b';bt.textContent='Watch';bt.style.marginTop='6px';bt.setAttribute('aria-label','Watch chapter '+(i+1)+': '+n);
+      bt.onclick=()=>{$('guide').close();playCut(k)};li.append(b,bt);ul.append(li);
+    });
   }else{
     const cv2=document.createElement('canvas');cv2.id='gmap';cv2.width=cv2.height=320;cv2.setAttribute('role','img');cv2.setAttribute('aria-label','Map of the garden areas. Areas you have opened are in colour.');
     gp.append(cv2);const x=cv2.getContext('2d'),k=320/W;
@@ -530,9 +553,9 @@ function openFound(){
   $('shopx').textContent='Not now';$('shop').showModal();
 }
 function found(k){
-  const keep={med:S.med,stats:S.stats,seen:S.seen,daily:S.daily,traits:k?S.traits.concat(k):S.traits,gen:S.gen+1};
+  const keep={med:S.med,stats:S.stats,seen:S.seen,daily:S.daily,story:S.story,traits:k?S.traits.concat(k):S.traits,gen:S.gen+1};
   S=Object.assign(fresh(),keep);if(tr('rich'))S.cr=2000;
-  save();startRun();say('A new colony is born! Your traits: '+(S.traits.map(t=>BAL.traits[t].n).join(', ')||'none')+'. The wasps here are fiercer, but my rewards are richer. Talk to me for your first errand.');
+  save();startRun();playCut('found',()=>say('A new colony is born! Your traits: '+(S.traits.map(t=>BAL.traits[t].n).join(', ')||'none')+'. The wasps here are fiercer, but my rewards are richer. Talk to me for your first errand.'),{trait:k});
 }
 function accept(o){
   M=Object.assign({},o,{cnt:0,ok:0,st:0,whp:100,t0:o.t});OF=null;
@@ -554,6 +577,7 @@ function talk(){
       msg+=' Beware: the wasps are faster and fiercer now, and '+A.n+' has dangers of its own.';
     }else toast(md[0].toUpperCase()+md.slice(1)+' medal · +'+r+' crumbs'+(wk?' · +'+wk+' workers':''));
     save();say(msg+' Come and see me when you are ready for more.');
+    if(tr)playCut('lv'+S.lvl);
   }
   else if(M)say('The colony is counting on you. '+objective()+', then come back to me.');
   else openPick();
@@ -921,14 +945,16 @@ function drawAnt(x,y,a,s,col,wig,queen){
   g.restore();
 }
 // The anthill on the surface grows with the colony level.
-function drawHill(){
-  const {x,y}=HILL,R=60+12*(S.lvl-1);
+function drawHill(){mound(HILL.x,HILL.y,60+12*(S.lvl-1))}
+// An anthill mound of radius R; the story scenes draw smaller ones too.
+function mound(x,y,R){
   g.fillStyle='rgba(0,0,0,.2)';g.beginPath();g.arc(x+5,y+7,R,0,7);g.fill();
   g.fillStyle='#8a5a32';g.beginPath();g.arc(x,y,R,0,7);g.fill();
   g.fillStyle='#a06b3c';g.beginPath();g.arc(x,y,R*.67,0,7);g.fill();
   g.fillStyle='#c08850';for(const d of HD){g.beginPath();g.arc(x+Math.cos(d.a)*d.d*R,y+Math.sin(d.a)*d.d*R,d.r,0,7);g.fill()}
-  g.fillStyle='#5e3a1d';g.beginPath();g.arc(x,y,21,0,7);g.fill();
-  g.fillStyle='#1a0f08';g.beginPath();g.arc(x,y+1,16,0,7);g.fill();
+  const k=Math.min(21,R*.35);
+  g.fillStyle='#5e3a1d';g.beginPath();g.arc(x,y,k,0,7);g.fill();
+  g.fillStyle='#1a0f08';g.beginPath();g.arc(x,y+k/21,k*16/21,0,7);g.fill();
 }
 function drawCargo(){
   if(M&&M.k=='daily'){M.pts.forEach((p,i)=>{if(i<M.st)return;g.globalAlpha=i==M.st?1:.45;g.fillStyle='#e8c27a';g.strokeStyle='#7a5c00';g.lineWidth=2;g.beginPath();g.arc(p.x,p.y,6,0,7);g.fill();g.stroke();g.globalAlpha=1});return}
@@ -1129,8 +1155,260 @@ function drawMini(w){
   g.fillStyle='#fff';g.beginPath();g.arc(mx+P.x*sk,my+P.y*sk,2.5,0,7);g.fill();
   g.strokeStyle='#000';g.lineWidth=3;g.strokeRect(mx,my,ms,ms);
 }
-const modal=()=>$('shop').open||$('guide').open||$('dev').open;
-function loop(){if(!dead&&!modal())update();if(P)draw();requestAnimationFrame(loop)}
+// ---- Story: short animated scenes for a new game, each new colony level and founding a colony.
+// Each scene is a list of shots drawn on an 800×450 stage. In a shot's draw, t runs 0 to 1 over its d seconds and T is seconds since it began.
+// With reduced motion each shot shows one still frame (at t = still, default 1).
+const hr=n=>{const x=Math.sin(n*127.1+311.7)*43758.5453;return x-Math.floor(x)};
+const ease=t=>t<.5?2*t*t:1-(-2*t+2)**2/2,lerp=(a,b,t)=>a+(b-a)*t,seg=(t,a,b)=>cl((t-a)/(b-a),0,1);
+const PC='#b5391c',WC='#7a2a12',QC='#8e2a14';
+function BG(c){g.fillStyle=c;g.fillRect(-1200,-1200,3200,2850)}
+function lawn(c,sd){BG(c);for(let i=0;i<170;i++){const n=sd*500+i;g.fillStyle=i%2?'rgba(0,0,0,.06)':'rgba(255,255,255,.07)';g.beginPath();g.arc(hr(n)*1100-150,hr(n+.5)*700-125,4+hr(n+.25)*10,0,7);g.fill()}}
+function trail(y,ph){g.strokeStyle='#c9a56b';g.lineWidth=64;g.lineCap='round';g.beginPath();for(let x=-200;x<=1000;x+=25)g.lineTo(x,y+40*Math.sin(x/140+ph));g.stroke()}
+function bush(x,y,r,sd){g.fillStyle='rgba(0,0,0,.18)';g.beginPath();g.arc(x+6,y+8,r,0,7);g.fill();g.fillStyle='#2f6b2f';g.beginPath();g.arc(x,y,r,0,7);g.fill();
+  for(let i=0;i<8;i++){const a=hr(sd*20+i)*6.28,d=hr(sd*20+i+.5)*r*.55;g.fillStyle=['#3f8f3f','#245624','#4ea04a'][i%3];g.beginPath();g.arc(x+Math.cos(a)*d,y+Math.sin(a)*d,r*.4,0,7);g.fill()}}
+function crumb(x,y,r){g.fillStyle='#e8c27a';g.strokeStyle='#7a5c00';g.lineWidth=2;g.beginPath();g.arc(x,y,r,0,7);g.fill();g.stroke()}
+function egg(x,y,a,s){g.save();g.translate(x,y);g.rotate(a);g.fillStyle='#fffbe8';g.strokeStyle='#d8cfb0';g.lineWidth=1.5;g.beginPath();g.ellipse(0,0,7*s,4.5*s,0,0,7);g.fill();g.stroke();g.restore()}
+function ride(x,y,a,s,col,cop){g.save();g.translate(x,y);g.scale(s,s);drawCar({x:0,y:0,a},col,cop);g.restore()}
+function foe(x,y,a,s,ty){g.save();g.translate(x,y);g.scale(s,s);drawFoe({x:0,y:0,a,ty,st:0,hp:2});g.restore()}
+function crownAt(cx,cy,k){g.fillStyle='#f4d03f';g.strokeStyle='#7a5c00';g.lineWidth=.5*k;
+  for(let i=0;i<5;i++){const an=i*1.2566,p=(r,o)=>[cx+Math.cos(an+o)*r*k,cy+Math.sin(an+o)*r*k];g.beginPath();g.moveTo(...p(2,0));g.lineTo(...p(1.6,-.3));g.lineTo(...p(4.2,0));g.lineTo(...p(1.6,.3));g.closePath();g.fill();g.stroke()}
+  g.beginPath();g.arc(cx,cy,2*k,0,7);g.fill();g.stroke()}
+// The Wasp Queen: a wasp with a sting and a crown.
+function waspQ(x,y,a,s){g.save();g.translate(x,y);g.rotate(a);g.scale(s,s);drawCar({x:0,y:0,a:0},'',true);g.fillStyle='#111';g.beginPath();g.moveTo(-16,0);g.lineTo(-24,-2.5);g.lineTo(-24,2.5);g.fill();crownAt(15,0,1.3);g.restore()}
+function wings(x,y,a,s,fl){g.save();g.translate(x,y);g.rotate(a);g.scale(s,s);g.fillStyle='rgba(225,238,255,.55)';g.strokeStyle='rgba(255,255,255,.85)';g.lineWidth=.7;
+  for(const k of[-1,1]){g.beginPath();g.ellipse(-5,k*9,12,4,k*(.5+fl),0,7);g.fill();g.stroke()}g.restore()}
+function flyAnt(x,y,a,s,col,T,i){drawAnt(x,y,a,s,col,.4);wings(x,y,a,s,RM.matches?0:Math.sin(T*28+i)*.35)}
+function ttl(s,x,y,sz,col,al,mw=2000){if(al<=0)return;g.save();g.globalAlpha=al;g.font=sz+'px Arial Black,Impact,sans-serif';g.textAlign='center';g.textBaseline='middle';
+  g.fillStyle='#000';g.fillText(s,x+sz*.06,y+sz*.06,mw);g.fillStyle=col;g.fillText(s,x,y,mw);g.restore()}
+function dirt(){BG('#140d08');g.fillStyle='#24170d';for(let i=0;i<70;i++){g.beginPath();g.arc(hr(i+900)*1100-150,hr(i+900.5)*700-125,3+hr(i+900.25)*9,0,7);g.fill()}}
+// Underground rooms [x,y,r] joined by tunnels [i,j], drawn like the anthill.
+function cave(R,L){g.lineCap='round';
+  for(const [c,e] of[['#3b2716',14],['#6b4a2b',0]]){g.strokeStyle=g.fillStyle=c;g.lineWidth=56+e*2;
+    for(const [i,j] of L){g.beginPath();g.moveTo(R[i][0],R[i][1]);g.lineTo(R[j][0],R[j][1]);g.stroke()}
+    for(const [x,y,r] of R){g.beginPath();g.arc(x,y,r+e,0,7);g.fill()}}
+  g.fillStyle='#5a3d22';R.forEach(([x,y,r],m)=>{for(let i=0;i<r/5;i++){const n=m*80+i,a=hr(n)*6.28,d=hr(n+.5)*(r-8);g.beginPath();g.arc(x+Math.cos(a)*d,y+Math.sin(a)*d,2+hr(n+.25)*3,0,7);g.fill()}})}
+function counter(x,y,c){g.fillStyle='#4a321d';g.beginPath();g.arc(x,y,24,0,7);g.fill();g.fillStyle=c;g.beginPath();g.arc(x,y,16,0,7);g.fill();
+  g.fillStyle='#fff6';for(let k=0;k<5;k++){const a=k*1.256;g.beginPath();g.arc(x+Math.cos(a)*8,y+Math.sin(a)*8,2.5,0,7);g.fill()}}
+function nest(x,y,s){g.save();g.translate(x,y);g.scale(s,s);g.fillStyle='#6d665a';g.fillRect(-7,-200,14,90);
+  g.fillStyle='rgba(0,0,0,.2)';g.beginPath();g.ellipse(10,12,105,125,0,0,7);g.fill();
+  g.fillStyle='#b9b2a3';g.beginPath();g.ellipse(0,0,105,125,0,0,7);g.fill();
+  g.strokeStyle='#978f80';g.lineWidth=4;for(let i=-3;i<=3;i++){const yy=i*32,w=105*Math.sqrt(Math.max(0,1-(yy/125)**2));g.beginPath();g.ellipse(0,yy,w,14,0,0,Math.PI);g.stroke()}
+  g.fillStyle='#2b2620';g.beginPath();g.ellipse(0,100,24,16,0,0,7);g.fill();g.restore()}
+function foot(x,y,r){g.save();g.translate(x,y);g.fillStyle='#3d3a38';g.beginPath();g.ellipse(0,-14*r/52,r*.62,r*.95,0,0,7);g.fill();g.beginPath();g.ellipse(0,r*.75,r*.5,r*.5,0,0,7);g.fill();
+  g.strokeStyle='#5a5652';g.lineWidth=4*r/52;g.beginPath();for(let y=-50;y<=-4;y+=11){g.moveTo(-r*.45,y*r/52);g.lineTo(r*.45,y*r/52)}g.stroke();g.restore()}
+// An area's ground from x0 to the right, in its own colour and pattern.
+function floor(ai,x0){
+  const A=AREAS[ai],xa=Math.max(x0,-150),wd=1000-xa;
+  g.save();g.beginPath();g.rect(x0,-1200,3000,2850);g.clip();g.fillStyle=A.gc;g.fillRect(x0,-1200,3000,2850);
+  const ln=(c,w,s,h)=>{g.strokeStyle=c;g.lineWidth=w;g.beginPath();for(let x=x0;x<1000;x+=s){g.moveTo(x,-200);g.lineTo(x,700)}if(h)for(let y=-200;y<700;y+=s){g.moveTo(x0,y);g.lineTo(1000,y)}g.stroke()};
+  const dots=(n,cs,r0,r1,sd)=>{for(let i=0;i<n;i++){g.fillStyle=cs[i%cs.length];g.beginPath();g.arc(xa+hr(sd+i)*wd,hr(sd+i+.5)*560-55,r0+hr(sd+i+.25)*(r1-r0),0,7);g.fill()}};
+  if(ai==1){g.fillStyle='#3a8fc4';g.beginPath();g.ellipse(640,240,190,125,0,0,7);g.fill();g.fillStyle='#5dade2';g.beginPath();g.ellipse(625,225,140,85,0,0,7);g.fill();
+    g.strokeStyle='#2e7d32';g.lineWidth=3;g.beginPath();for(let i=0;i<30;i++){const a=i*.2094,x=640+Math.cos(a)*200,y=240+Math.sin(a)*135;g.moveTo(x,y);g.lineTo(x+hr(i+5)*10-5,y-20)}g.stroke()}
+  else if(ai==2){for(let y=40;y<460;y+=100){g.fillStyle='#6a4c30';g.fillRect(x0,y,3000,30);for(let x=x0+40;x<1000;x+=70){g.fillStyle=(x/70|0)%2?'#e67e22':'#7fb069';g.beginPath();g.arc(x,y+15,13,0,7);g.fill()}}}
+  else if(ai==3)ln('#a59d90',3,90,1);
+  else if(ai==4)ln('#5a4128',4,70,0);
+  else if(ai==5)dots(70,['#6b8e23','#8b5a2b','#3e2f1f','#556b2f'],10,30,600);
+  else if(ai==6)ln('rgba(255,255,255,.4)',5,150,1);
+  else if(ai==7)ln('#9d9588',4,150,1);
+  else if(ai==8)dots(120,['#e84393','#fdcb6e','#fff','#9b59b6'],4,8,700);
+  g.restore();
+}
+// Shot: the workers dig out a new room, clearing the rubble, and what the room holds fades in.
+function dig(n,say,decor){return {d:5.5,say,draw(t,T){
+  dirt();cave([[-60,225,110],[430,225,150]],[[0,1]]);
+  g.globalAlpha=seg(t,.55,.85);decor(t,T);g.globalAlpha=1;
+  const p=seg(t,.05,.7);g.fillStyle='rgba(42,27,16,'+(1-p)+')';g.beginPath();g.arc(430,225,152,0,7);g.fill();
+  for(let i=0;i<36;i++){if(hr(i+50)<p)continue;const a=hr(i+3)*6.28,d=Math.sqrt(hr(i+7))*140;g.fillStyle=i%2?'#2a1b10':'#3b2716';g.beginPath();g.arc(430+Math.cos(a)*d,225+Math.sin(a)*d,18+hr(i+11)*14,0,7);g.fill()}
+  for(let i=0;i<4;i++){const c=(T*.28+i*.25)%1,out=c<.5,q=out?c*2:2-c*2,x=lerp(360,40,q),y=225+(i-1.5)*24;
+    if(out){g.fillStyle='#3b2716';g.beginPath();g.arc(x-22,y,6,0,7);g.fill()}drawAnt(x,y,out?Math.PI:0,1.6,WC,1.2)}
+  ttl(n,430,48,30,'#f4d03f',seg(t,.6,.8));
+}}}
+// Shot: the hedge parts, you walk up to a new area, and its danger shows itself (o.extra).
+function reveal(ai,o){return {d:o.d||6,still:o.still,who:o.who,say:o.say,draw(t,T){
+  if(o.shake&&!RM.matches&&t>o.shake[0]&&t<o.shake[1])g.translate(rnd(-9,9),rnd(-9,9));
+  lawn('#6fae4a',ai);floor(ai,400);o.extra(t,T);
+  for(let i=-6;i<16;i++){const y=i*42+15,k=Math.abs(y-225)/42,p=k<2.6?ease(seg(t,.08+k*.07,.32+k*.07)):0;if(p>=1)continue;const s=1-p;
+    g.fillStyle='#24561f';g.beginPath();g.arc(400,y,26*s,0,7);g.fill();g.fillStyle='#3a7d32';g.beginPath();g.arc(395,y-5,13*s,0,7);g.fill()}
+  const w=ease(seg(t,.3,.7));drawAnt(lerp(110,330,w),225,0,2.6,PC,w>0&&w<1?2:.3);
+  ttl(AREAS[ai].n,610,48,34,'#f4d03f',seg(t,.35,.55),350);
+}}}
+function nurs(t,T,h){
+  dirt();cave([[400,250,190],[400,-150,60]],[[0,1]]);
+  drawAnt(400,110,1.57+Math.sin(T*1.2)*.06,3.4,QC,.3,1);
+  for(const [x,y,a] of[[250,270,0],[550,270,Math.PI],[330,375,-1],[470,375,-2.1]])drawAnt(x,y,a,1.7,WC,.4);
+  if(!h){egg(400,270,1.57+Math.sin(T*16)*.35*t*t,3.4);return}
+  const p=ease(seg(t,0,.3));
+  for(const k of[-1,1]){g.save();g.translate(400+k*lerp(0,48,p),270+lerp(0,22,p));g.rotate(k*lerp(0,.9,p));g.globalAlpha=1-.6*seg(t,.6,.9);
+    g.fillStyle='#fffbe8';g.strokeStyle='#d8cfb0';g.lineWidth=1.5;g.beginPath();g.ellipse(0,0,15,24,0,k<0?Math.PI/2:-Math.PI/2,k<0?Math.PI*1.5:Math.PI/2);g.closePath();g.fill();g.stroke();g.restore()}
+  const q=seg(t,.1,.45),s=3*ease(seg(t,.1,.3))*(1+.3*Math.sin(Math.PI*q));
+  g.fillStyle='#f4d03f';g.globalAlpha=1-seg(t,.3,.6);for(let i=0;i<8;i++){const a=i*.785,d=lerp(20,85,seg(t,.1,.5));g.beginPath();g.arc(400+Math.cos(a)*d,272+Math.sin(a)*d,4,0,7);g.fill()}g.globalAlpha=1;
+  if(s>0)drawAnt(400,275,-1.57+(t>.5?Math.sin(T*4)*.35:0),s,PC,2);
+}
+const STORY={
+  intro:[
+    {d:6,still:.45,say:'Once upon a time, the garden belonged to the wasps. Every path was theirs, and so was every crumb that fell.',draw(t){
+      lawn('#6fae4a',1);trail(250,0);bush(110,90,60,1);bush(690,390,70,2);bush(730,70,45,3);bush(80,400,50,4);mound(220,370,34);
+      const lx=lerp(-160,1100,t);if(lx<545)crumb(560,220,7);else crumb(lx-26,222,6);
+      for(const [ox,oy] of[[0,0],[-70,-45],[-70,45],[-140,-90],[-140,90]])ride(lx+ox,220+oy,0,1.8,'',true)}},
+    {d:4.5,say:'Deep under a tiny anthill, the last egg of spring began to wobble.',draw:(t,T)=>nurs(t,T,0)},
+    {d:4,say:'Out tumbled a small, red and rather impatient ant. That was you.',draw:(t,T)=>nurs(t,T,1)},
+    {d:5,who:'Queen Ant',say:'Our colony is small and hungry, little one, and the wasps take everything. But you have a rider’s legs.',draw(t,T){
+      BG('#6b4a2b');g.fillStyle='#5a3d22';for(let i=0;i<60;i++){g.beginPath();g.arc(hr(i+300)*1000-100,hr(i+300.5)*650-100,3+hr(i+300.25)*6,0,7);g.fill()}
+      const z=1+.08*ease(t);g.translate(400,225);g.scale(z,z);g.translate(-400,-225);
+      for(const [x,y,a] of[[90,80,.3],[110,390,-.5],[710,80,1]])egg(x,y,a,2.2);
+      drawAnt(250,235,Math.sin(T*.8)*.04,9,QC,.15,1);drawAnt(610,255,Math.PI,4,PC,t<.2?1.5:.4)}},
+    {d:5,still:.55,say:'So you rode the garden’s bugs, grabbed every crumb you could find, and the colony began to grow.',draw(t,T){
+      lawn('#6fae4a',2);trail(255,0);const Y=x=>255+40*Math.sin(x/140);
+      bush(150,90,55,5);bush(620,90,60,6);bush(420,400,55,7);bush(760,380,40,8);
+      const rx=lerp(-120,950,t),ra=Math.atan(40/140*Math.cos(rx/140));
+      for(let i=0;i<9;i++){const ax=60+i*90,ay=Y(ax)+((i%3)-1)*12;
+        if(rx<ax){g.fillStyle=['#7bd34a','#a8e063','#55c27a'][i%3];g.beginPath();g.arc(ax+Math.sin(T*3+i)*3,ay,7,0,7);g.fill()}
+        else{g.fillStyle='#4f7d1b';g.beginPath();g.arc(ax,ay,11,0,7);g.fill();const p=(rx-ax)/160;if(p<1)ttl('+100',ax,ay-24-p*30,18,'#f4d03f',1-p)}}
+      for(let k=6;k>0;k--){const dx=rx-Math.cos(ra)*(30+k*16);g.fillStyle='rgba(201,165,107,'+(.5-k*.07)+')';g.beginPath();g.arc(dx,Y(dx)+Math.sin(k*2+T*9)*3,6+k*2,0,7);g.fill()}
+      ride(rx,Y(rx),ra,2.4,'#c0392b')}},
+    {d:5.5,who:'Queen Ant',say:'Come and find me in my chamber. I have your first errand.',draw(t,T){
+      lawn('#5f9a42',3);bush(80,260,55,9);bush(720,380,60,10);bush(740,240,40,11);bush(100,400,45,12);
+      mound(400,280,80);drawAnt(400,262,-1.57,2.6,PC,.3);
+      for(let i=0;i<4;i++){const an=T*.5+i*1.571,c=Math.cos(an),s=Math.sin(an);ride(400+c*330,280+s*165,Math.atan2(c*165,-s*330),1.5,'',true)}
+      ttl('ANT THEFT AUTO',400,90,lerp(96,64,ease(seg(t,.05,.35))),'#f4d03f',seg(t,.05,.2),760);
+      ttl('From the smallest egg to the power of the garden',400,145,20,'#fff',seg(t,.35,.55),760)}}],
+  lv2:[
+    dig('Larder','The workers dug out a Larder, and for the first time in years the colony had food to spare.',()=>{counter(430,225,'#d9a441');for(let i=0;i<18;i++){const a=hr(i+40)*6.28,d=50+hr(i+40.5)*80;crumb(430+Math.cos(a)*d,225+Math.sin(a)*d,5+hr(i+40.25)*4)}}),
+    reveal(1,{say:'Past the reeds lay the Pond. The horseflies who hunted there had heard about a small red ant who stole crumbs.',extra:(t,T)=>{
+      g.globalAlpha=seg(t,.45,.65);const an=T*1.4;foe(640+Math.cos(an)*120,230+Math.sin(an)*70,an+1.57,2.2,'fly');g.globalAlpha=1}})],
+  lv3:[
+    reveal(2,{who:'Hornet',say:'This patch is ours, ant. Keep out of our rows.',extra:t=>{
+      const p=ease(seg(t,.4,.75));g.globalAlpha=seg(t,.38,.48);foe(lerp(820,560,p),lerp(120,225,p),Math.PI,lerp(3.6,2.4,p),'hornet');g.globalAlpha=1}}),
+    dig('Scent room','You went in anyway. Back home, the Queen had the workers brew a scent to keep the wasps off your trail.',(t,T)=>{counter(430,225,'#9b59b6');
+      for(let i=0;i<10;i++){const a=i*.628+T*.3,d=70+Math.sin(T+i)*12;g.fillStyle='rgba(155,89,182,.28)';g.beginPath();g.arc(430+Math.cos(a)*d,225+Math.sin(a)*d,22,0,7);g.fill()}})],
+  lv4:[
+    reveal(3,{say:'Beyond the vegetables lay the Patio, where the Giants walk. They had never once noticed an ant. Not yet.',shake:[.8,.88],extra:t=>{
+      if(t<.8){const p=seg(t,.4,.8);g.fillStyle='rgba(0,0,0,'+(.1+.35*p)+')';g.beginPath();g.ellipse(600,240,lerp(40,95,p),lerp(60,135,p),0,0,7);g.fill()}else foot(600,240,115)}}),
+    dig('Stable','The workers built a Stable, and the fastest bugs in the garden began to answer to you.',()=>{counter(430,225,'#2e86c1');
+      for(const [c,x,y,a] of[['#c0392b',330,140,-2.4],['#f1c40f',530,140,-.7],['#1abc9c',330,310,2.4],['#8e44ad',530,310,.7]])ride(x,y,a,1.6,c)})],
+  lv5:[
+    dig('Nursery','The Nursery filled with eggs, and every new hatchling had heard the stories about the ant who rides.',()=>{
+      for(let i=0;i<16;i++){const a=i*2.4,d=40+(i*13)%90;egg(430+Math.cos(a)*d,225+Math.sin(a)*d,a,1.8)}
+      for(let i=0;i<6;i++){const a=i*1.047+.5;drawAnt(430+Math.cos(a)*118,225+Math.sin(a)*118,a+Math.PI,1.2,WC,1.5)}}),
+    reveal(4,{say:'The workers pushed on into the dark of the Shed. Somewhere up in the rafters, the wasps were talking about you.',extra:(t,T)=>{
+      g.fillStyle='rgba(0,0,0,.45)';g.fillRect(400,-1200,2000,2850);
+      g.fillStyle='rgba(255,236,170,.18)';g.beginPath();g.moveTo(700,-100);g.lineTo(760,-100);g.lineTo(560,560);g.lineTo(470,560);g.fill();
+      g.globalAlpha=seg(t,.45,.65);for(let i=0;i<3;i++){const an=T*.9+i*2.09;ride(620+Math.cos(an)*110,190+Math.sin(an)*60,an+1.57,1.4,'',true)}g.globalAlpha=1}})],
+  lv6:[
+    {d:5.5,say:'Under the eaves of the house hung a great paper nest. The wasps had ruled the garden from it for as long as anyone could remember.',draw(t,T){
+      const z=1+.18*ease(t);g.translate(400,230);g.scale(z,z);g.translate(-400,-230);
+      BG('#c9b79c');g.strokeStyle='#b3a084';g.lineWidth=3;g.beginPath();for(let y=60;y<700;y+=40){g.moveTo(-300,y);g.lineTo(1100,y);for(let x=-300+(y/40%2)*40;x<1100;x+=80){g.moveTo(x,y);g.lineTo(x,y+40)}}g.stroke();
+      g.fillStyle='#4b3a2a';g.fillRect(-1200,-1200,3200,1260);
+      nest(400,200,1);
+      for(let i=0;i<5;i++){const c=(T*.25+i*.2)%1,an=.25+i*.65,out=i%2,q=out?c:1-c;g.globalAlpha=Math.min(1,q*5);ride(400+Math.cos(an)*q*460,300+Math.sin(an)*q*300,out?an:an+Math.PI,1.6,'',true)}g.globalAlpha=1}},
+    {d:5,who:'Wasp Queen',say:'An ant? Riding bugs, in MY garden? Find out who this ant is, and bring me its name.',draw(t,T){
+      BG('#d6c9a8');g.strokeStyle='#b8a983';g.lineWidth=4;
+      for(let r=-3;r<13;r++)for(let c=-3;c<18;c++){const x=c*55.4+(r%2)*27.7,y=r*48;g.beginPath();for(let k=0;k<6;k++){const a=k*1.047+.524;g.lineTo(x+Math.cos(a)*32,y+Math.sin(a)*32)}g.closePath();g.stroke()}
+      g.fillStyle='rgba(60,30,0,.25)';g.fillRect(-1200,-1200,3200,2850);
+      for(const k of[-1,1])ride(400+k*200,230,1.57,2.2,'',true);
+      waspQ(400,190+Math.sin(T*2)*4,1.57,4.6);
+      const p=ease(seg(t,.15,.55));ride(lerp(-80,280,p),lerp(390,340,p),lerp(0,-.4,p),1.6,'',true)}},
+    reveal(5,{say:'The Compost Heap was heaving with aphids, and the Wasp Queen’s hornets stood guard over every one.',extra:(t,T)=>{
+      for(let i=0;i<40;i++){g.fillStyle=['#7bd34a','#a8e063','#55c27a','#c3e88d'][i%4];g.beginPath();g.arc(440+hr(i+70)*330+Math.sin(T*2+i)*3,90+hr(i+70.5)*300+Math.cos(T*1.7+i)*3,6,0,7);g.fill()}
+      g.globalAlpha=seg(t,.5,.7);const an=T*.8;foe(620+Math.cos(an)*110,240+Math.sin(an)*90,an+1.57,2,'hornet');g.globalAlpha=1}})],
+  lv7:[
+    dig('Trophy room','Ants came from hills all over the garden just to see the Trophy room. They went home believers.',()=>{
+      for(let i=0;i<40;i++){const x=320+(i%10)*24.4,y=150+(i/10|0)*26;g.fillStyle='#000';g.beginPath();g.arc(x+1.5,y+1.5,8,0,7);g.fill();g.fillStyle=['#f4d03f','#f4d03f','#c0c6cc','#cd7f32'][i%4];g.beginPath();g.arc(x,y,8,0,7);g.fill()}
+      ['#222','#c49a1a','#3b6ea8','#222','#c49a1a'].forEach((c,i)=>drawAnt(330+i*50,320+(i%2)*14,-1.57,1.5,c,.3))}),
+    reveal(6,{say:'The Wasp Queen sent her horseflies into the Greenhouse to stop you. They did not.',extra:(t,T)=>{
+      for(let i=0;i<3;i++){const p=ease(seg(t,.4+i*.1,.7+i*.1));if(!p)continue;const an=T*1.2+i*2.09;foe(lerp(900,620+Math.cos(an)*100,p),lerp(-60+i*200,230+Math.sin(an)*80,p),an+1.57,1.9,'fly')}}})],
+  lv8:[
+    {d:6,still:.62,say:'So she sent her whole swarm. You led it on a chase right across the garden, and not one wasp kept up.',draw(t){
+      lawn('#6fae4a',4);const Y=x=>260+70*Math.sin((x-300)/120),A=x=>Math.atan(70/120*Math.cos((x-300)/120)),X=p=>lerp(-100,950,p);
+      g.strokeStyle='#c9a56b';g.lineWidth=64;g.lineCap='round';g.beginPath();for(let x=-200;x<=1000;x+=25)g.lineTo(x,Y(x));g.stroke();
+      bush(500,215,58,13);bush(150,90,45,14);bush(720,420,50,15);
+      // The wasps cut the corner and fly straight into the bush.
+      for(let i=0;i<7;i++){const x=X(t-.06*(i+1)),ly=250+((i%3)-1)*14;
+        if(x>=440){const pc=(x-440)/80;if(pc<1)for(let k=0;k<6;k++){g.fillStyle='rgba(255,255,255,'+(.6*(1-pc))+')';g.beginPath();g.arc(448+Math.cos(k+i)*pc*30,ly+Math.sin(k+i)*pc*30,6+pc*6,0,7);g.fill()}continue}
+        const b=seg(x,300,360);ride(x,lerp(Y(x),ly,b),lerp(A(x),0,b),1.7,'',true)}
+      const rx=X(t);ride(rx,Y(rx),A(rx),2.4,'#1abc9c')}},
+    reveal(7,{still:.7,say:'The chase ended at the Back Step, right by the house. Up under the eaves, the paper nest had gone very quiet.',extra:t=>{
+      const y=lerp(-80,520,seg(t,.4,1));g.save();g.beginPath();g.rect(400,-1200,2000,2850);g.clip();
+      g.fillStyle='rgba(0,0,0,.2)';g.fillRect(426,y-10,360,26);g.fillStyle='#d9a441';g.fillRect(420,y-16,360,26);g.fillStyle='#7a4a2a';g.fillRect(416,y-26,368,12);g.fillRect(594,y-200,12,176);g.restore();
+      nest(740,-10,.45)}})],
+  lv9:[
+    {d:6.5,still:.5,say:'At the Flower Bed, the Wasp Queen came to face you herself. She looked at you, and at the whole colony behind you, and she flew away.',draw(t,T){
+      floor(8,-1200);
+      for(let i=0;i<24;i++){const al=seg(t,.04+i*.012,.2+i*.012);if(!al)continue;g.globalAlpha=al;drawAnt(60+(i%4)*46+((i/4|0)%2)*20,110+(i/4|0)*46,0,1.5,WC,.4)}g.globalAlpha=1;
+      drawAnt(290,240,0,3.2,PC,.3);
+      const p=ease(seg(t,.62,1)),hx=lerp(600,1000,p),hy=lerp(225+Math.sin(T*2)*6,-160,p),ha=lerp(Math.PI,-.7,ease(seg(t,.55,.7)));
+      for(const k of[-1,1])ride(hx+50,hy+k*90,ha,1.8,'',true);
+      waspQ(hx,hy,ha,4)}},
+    {d:6.5,who:'Queen Ant',say:'Every corner of the garden is ours now. You came from the smallest egg, little one, and you have become the power of the garden.',draw(t,T){
+      lawn('#6fae4a',5);
+      g.save();g.translate(400,250);g.rotate(T*.15);g.globalAlpha=.25*seg(t,.1,.5);g.fillStyle='#f4d03f';for(let i=0;i<12;i++){g.rotate(.5236);g.beginPath();g.moveTo(0,0);g.lineTo(900,-90);g.lineTo(900,90);g.closePath();g.fill()}g.restore();
+      mound(400,250,95);
+      Object.keys(VT).forEach((c,i)=>{const an=i/7*6.283-1.35,al=seg(t,.15+i*.04,.3+i*.04);if(!al)return;const x=400+Math.cos(an)*300,y=250+Math.sin(an)*165;g.globalAlpha=al;ride(x,y,Math.atan2(250-y,400-x),1.9,c);g.globalAlpha=1});
+      for(let i=0;i<12;i++){const an=i*.5236,x=400+Math.cos(an)*165,y=250+Math.sin(an)*112;drawAnt(x,y,Math.atan2(250-y,400-x),1.4,WC,.3)}
+      drawAnt(400,244,-1.57,3.4,PC,.3);
+      ttl('POWER OF THE GARDEN',400,38,38,'#f4d03f',seg(t,.45,.65),760)}},
+    dig('Founders\' hall','Deep in the hill the workers dug one last room, the Founders\' hall. A colony this strong could send out a swarm to start another.',(t,T)=>{
+      counter(430,225,'#f4d03f');for(let i=0;i<6;i++){const a=i*1.047;flyAnt(430+Math.cos(a)*95,225+Math.sin(a)*95,a,1.5,WC,T,i)}})],
+  found:[
+    {d:5,who:'Queen Ant',say:'Go, then. Take the swarm and find a corner of the garden to call your own.',draw(t,T){
+      dirt();cave([[400,260,185],[400,-150,60]],[[0,1]]);drawAnt(400,125,1.57+Math.sin(T)*.05,3.2,QC,.3,1);
+      for(let i=0;i<14;i++){const a=.15+i*.218,r=lerp(170,i%2?150:112,ease(seg(t,i*.025,.45+i*.025))),x=400+Math.cos(a)*r,y=285+Math.sin(a)*r*.62;flyAnt(x,y,Math.atan2(125-y,400-x),1.6,WC,T,i)}
+      flyAnt(400,240,-1.57,2.4,PC,T,99)}},
+    {d:6,still:.5,say:'At dusk the swarm took to the air, high over a garden that no longer belonged to the wasps.',draw(t,T){
+      lawn('#4f7a3c',6);trail(300,1);bush(330,110,60,16);bush(600,380,55,17);bush(740,130,40,18);mound(130,360,60);
+      const L=[];for(let i=0;i<14;i++){const q=ease(seg(t,i*.035,.55+i*.035)),alt=Math.min(1,q*2.2),sx=130+Math.cos(i*2.4)*35,sy=360+Math.sin(i*2.4)*25;
+        L.push([lerp(sx,1000,q)+Math.sin(i*1.7)*45*alt,lerp(sy,-140,q)+Math.cos(i*2.3)*45*alt,alt,i])}
+      for(const [x,y,alt] of L){g.fillStyle='rgba(0,0,0,'+(.25-.12*alt)+')';g.beginPath();g.ellipse(x+alt*40,y+alt*80,10+alt*4,6+alt*2,-.5,0,7);g.fill()}
+      const sk=g.createLinearGradient(0,-100,0,550);sk.addColorStop(0,'rgba(255,140,60,.35)');sk.addColorStop(1,'rgba(60,20,80,.35)');g.fillStyle=sk;g.fillRect(-1200,-1200,3200,2850);
+      for(const [x,y,alt,i] of L.reverse())flyAnt(x,y,-.51,1.6+alt*1.2+(i?0:.6),i?WC:PC,T,i)}},
+    {d:6,say:a=>{const k=a&&'trait' in a?a.trait:S.traits[S.traits.length-1];return 'In a far corner of the garden, the swarm dug a brand-new hill. Colony #'+(S.gen+1)+' had begun'+(k?', and its queen carried a new gift: '+BAL.traits[k].n+'.':'.')},draw(t,T){
+      lawn('#7da35a',8);bush(120,100,50,19);bush(690,380,60,20);bush(700,90,45,21);bush(110,380,40,22);
+      const m=ease(seg(t,.5,.85));if(m)mound(400,250,8+62*m);
+      const all=[];for(let i=0;i<12;i++){const a=i*.5236;all.push([400+Math.cos(a)*165,250+Math.sin(a)*105,i,WC])}all.push([400,250,12,PC]);
+      for(const [ex,ey,i,c] of all){const p=ease(seg(t,i*.02,.42+i*.02)),alt=1-p,me=c==PC,fa=me?-1.57:Math.atan2(250-ey,400-ex);
+        g.fillStyle='rgba(0,0,0,'+(.25*p)+')';g.beginPath();g.ellipse(ex,ey+4,12,7,0,0,7);g.fill();
+        if(p<1){flyAnt(ex+alt*320,ey-alt*280,2.43,1.6+alt*1.6+(me?.6:0),c,T,i);continue}
+        const f=seg(t,.45+i*.02,.7+i*.02);g.globalAlpha=1-.6*seg(t,.75,1);wings(ex+f*16,ey+f*12,fa+f*.8,me?2.2:1.6,0);g.globalAlpha=1;
+        drawAnt(ex,ey,fa,me?2.2:1.6,c,.4)}
+      ttl('COLONY #'+(S.gen+1),400,50,40,'#f4d03f',seg(t,.7,.9))}}]
+};
+// Chapters for the Wise Ant's Story tab: scene, title, colony level it is reached at.
+const CH=[['intro','The late egg',1],['lv2','A full larder',2],['lv3','Keep out of our rows',3],['lv4','The Giants',4],['lv5','Stories in the Nursery',5],
+  ['lv6','The paper nest',6],['lv7','Believers',7],['lv8','The whole swarm',8],['lv9','The power of the garden',9],['found','Taking wing',0]];
+// The player: the game pauses while a scene plays. Next (or a tap on the picture) moves on, Skip or Escape ends it.
+let CUT=null;const CG=$('cutc').getContext('2d');
+function playCut(key,done,arg){
+  K={};J.m=0;kn.style.transform='';S.story[key]=1;save();
+  CUT={shots:STORY[key],i:0,done,arg,end:key=='intro'?'Play':'Continue'};
+  showShot();$('cut').showModal();$('cutn').focus();
+}
+function showShot(){
+  const s=CUT.shots[CUT.i],tx=typeof s.say=='function'?s.say(CUT.arg):s.say,last=CUT.i==CUT.shots.length-1;
+  $('cutwho').textContent=s.who||'';$('cutsay').textContent=tx;$('cutp').textContent=(CUT.i+1)+' / '+CUT.shots.length;
+  $('cutn').textContent=last?CUT.end:'Next';CUT.T0=performance.now();CUT.hold=Math.max(s.d,tx.length*.055+1.5);
+}
+function nextShot(){if(++CUT.i>=CUT.shots.length)endCut();else showShot()}
+// Ends the scene straight away: the dialog's close event comes a moment later, and the game must not draw a scene that has ended.
+function endCut(){if(!CUT)return;const c=CUT;CUT=null;K={};if($('cut').open)$('cut').close();if(c.done)c.done()}
+function drawCut(){
+  const c=$('cutc'),dp=Math.min(2,devicePixelRatio||1),w=Math.round(c.clientWidth*dp),h=Math.round(c.clientHeight*dp);
+  if(c.width!=w||c.height!=h){c.width=w;c.height=h}
+  const sh=CUT.shots[CUT.i],T=(performance.now()-CUT.T0)/1000,still=RM.matches;
+  if(T>CUT.hold&&CUT.i<CUT.shots.length-1){nextShot();return}
+  fr++;const g0=g;g=CG;
+  g.setTransform(1,0,0,1,0,0);g.fillStyle='#000';g.fillRect(0,0,w,h);
+  const s=Math.min(w/800,h/450),st=sh.still??1;g.setTransform(s,0,0,s,(w-800*s)/2,(h-450*s)/2);
+  g.save();sh.draw(still?st:cl(T/sh.d,0,1),still?sh.d*st:T);g.restore();
+  g.setTransform(1,0,0,1,0,0);g.globalAlpha=1;
+  if(!still&&T<.35){g.fillStyle='rgba(0,0,0,'+(1-T/.35)+')';g.fillRect(0,0,w,h)}
+  g=g0;
+}
+// Ignore a press that lands in the first moment of a shot: it is usually the same key or tap that started the scene.
+const cutNext=()=>{if(CUT&&performance.now()-CUT.T0>400)nextShot()};
+$('cutn').onclick=cutNext;$('cutc').onclick=cutNext;$('cuts').onclick=endCut;
+$('cut').addEventListener('close',()=>{if(!$('cut').open)endCut()});
+const modal=()=>$('shop').open||$('guide').open||$('dev').open||$('cut').open;
+function loop(){if(CUT)drawCut();else{if(!dead&&!modal())update();if(P)draw()}requestAnimationFrame(loop)}
 addEventListener('keydown',e=>{
   if(modal())return;
   const k=e.key.length==1?e.key.toLowerCase():e.key;
@@ -1149,8 +1427,8 @@ $('shopx').onclick=()=>$('shop').close();
 $('shop').addEventListener('close',()=>{K={}});
 $('guide').addEventListener('close',()=>{K={}});
 $('guidex').onclick=()=>$('guide').close();
-for(let i=0;i<4;i++){const t=$('gt'+i);t.onclick=()=>{GT=i;renderGuide()};
-  t.onkeydown=e=>{const d=e.key=='ArrowRight'?1:e.key=='ArrowLeft'?-1:0;if(!d)return;e.preventDefault();GT=(GT+d+4)%4;renderGuide();$('gt'+GT).focus()}}
+for(let i=0;i<5;i++){const t=$('gt'+i);t.onclick=()=>{GT=i;renderGuide()};
+  t.onkeydown=e=>{const d=e.key=='ArrowRight'?1:e.key=='ArrowLeft'?-1:0;if(!d)return;e.preventDefault();GT=(GT+d+5)%5;renderGuide();$('gt'+GT).focus()}}
 addEventListener('pagehide',save);
 // ---- Dev tools: set the saved game state for testing. The password only keeps players from wandering in; it is not security.
 const DEVPW='amazingants',DEVK='ant-theft-auto-dev';
@@ -1203,6 +1481,11 @@ $('devlock').onsubmit=e=>{e.preventDefault();
   if($('devpw').value.trim().toLowerCase()==DEVPW){try{sessionStorage.setItem(DEVK,'1')}catch(e){}$('devlock').hidden=true;$('devf').hidden=false;renderDev();$('dv-lvl').focus()}
   else{$('devmsg').textContent='That is not the password.';$('devpw').select()}};
 $('devf').onsubmit=e=>{e.preventDefault();applyDev()};
+// Wipes the save completely, as if the game had never been played, and starts again from the intro.
+$('devfresh').onclick=()=>{
+  if(!confirm('Start a fresh game? Every saved thing is wiped: colony, crumbs, medals, traits, dash times and story.'))return;
+  S=fresh();save();$('dev').close();startRun();$('ov').style.display='none';playCut('intro');
+};
 document.querySelectorAll('.devx').forEach(b=>b.onclick=()=>$('dev').close());
 $('dev').addEventListener('close',()=>{K={}});
 $('devb').onclick=openDev;$('guidedev').onclick=openDev;
@@ -1225,8 +1508,8 @@ const intro='You’re a small ant in a big garden. Do quests for the Queen Ant t
 if(touch){$('tc').style.display='flex';document.body.classList.add('touch');$('ovp').textContent=intro+'Drag the round pad in the direction you want to go. Push further to go faster. Use the round button to hop on and off, talk to the Queen or shop.'}
 else $('ovp').textContent=intro+'Arrow keys or WASD to move, E to hop on and off, talk to the Queen or shop.';
 if(S.q||S.cr){$('go').textContent='Continue (colony lv '+S.lvl+')';$('new').hidden=false}
-$('go').onclick=()=>{startRun();$('ov').style.display='none'};
-$('new').onclick=()=>{if(confirm('Start a new colony? Your saved progress will be lost.')){S=fresh();save();startRun();$('ov').style.display='none'}};
+$('go').onclick=()=>{startRun();$('ov').style.display='none';if(!S.story.intro&&!S.q&&S.lvl==1&&!S.gen)playCut('intro')};
+$('new').onclick=()=>{if(confirm('Start a new colony? Your saved progress will be lost.')){S=fresh();save();startRun();$('ov').style.display='none';playCut('intro')}};
 startRun();dead=true;loop();
 </script>
 <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "1360dffe57804f1eba78f4a3256f47e8"}'></script><!-- End Cloudflare Web Analytics -->
