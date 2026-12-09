@@ -1,0 +1,1760 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Star Songs Constellation</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Synchronous Three.js & OrbitControls via jsDelivr for reliable GitHub Pages hosting -->
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;1,300;1,400;1,500&family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-cosmos: #03050c;
+      --glass-bg: rgba(15, 12, 38, 0.80);
+      --glass-border: rgba(216, 196, 255, 0.2);
+      --gold-core: #ffd700;
+      --gold-pop: #fffdf0;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100vw;
+      height: 100vh;
+      overflow: hidden;
+      background-color: var(--bg-cosmos);
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      color: #f8fafc;
+      user-select: none;
+    }
+
+    .font-mono-tech {
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    #webgl-container {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      z-index: 1;
+      cursor: grab;
+    }
+    #webgl-container:active {
+      cursor: grabbing;
+    }
+
+    /* Projected 3D HTML Labels Layer */
+    #labels-layer {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      z-index: 5;
+      pointer-events: none;
+      overflow: hidden;
+    }
+
+    .star-label-3d {
+      position: absolute;
+      transform: translate(-50%, 10px);
+      text-align: center;
+      white-space: nowrap;
+      transition: opacity 0.2s ease;
+      text-shadow: 0 2px 8px rgba(3, 5, 12, 0.95), 0 0 3px rgba(3, 5, 12, 1);
+    }
+
+    .cover-label-3d {
+      position: absolute;
+      left: 0;
+      top: 0;
+      white-space: nowrap;
+      pointer-events: none;
+    }
+    /* Soft dark halo behind cover names so they read clearly against the planet glow */
+    .cover-label-text {
+      display: inline-block;
+      padding: 2px 10px 3px 8px;
+      border-radius: 999px;
+      background: radial-gradient(ellipse at center, rgba(3, 5, 12, 0.72) 0%, rgba(3, 5, 12, 0.45) 60%, rgba(3, 5, 12, 0) 100%);
+      text-shadow: 0 0 2px rgba(3, 5, 12, 1), 0 1px 6px rgba(3, 5, 12, 0.98), 0 0 10px rgba(255, 253, 240, 0.25);
+    }
+
+    /* Glassmorphic Observatory Panels */
+    .glass-panel {
+      background-color: var(--glass-bg);
+      /* A scatter of tiny stars and a soft violet nebula glow in the corner */
+      background-image:
+        radial-gradient(1px 1px at 12% 18%, rgba(255, 253, 240, 0.55), transparent),
+        radial-gradient(1px 1px at 78% 9%, rgba(255, 253, 240, 0.4), transparent),
+        radial-gradient(1.5px 1.5px at 91% 46%, rgba(255, 215, 0, 0.45), transparent),
+        radial-gradient(1px 1px at 34% 72%, rgba(216, 196, 255, 0.45), transparent),
+        radial-gradient(1px 1px at 63% 88%, rgba(255, 253, 240, 0.35), transparent),
+        radial-gradient(120% 55% at 100% 0%, rgba(139, 92, 246, 0.16), transparent 62%),
+        radial-gradient(90% 50% at 0% 100%, rgba(244, 114, 182, 0.08), transparent 60%);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid var(--glass-border);
+      box-shadow: 0 24px 48px -12px rgba(0, 0, 0, 0.82), 0 0 40px -12px rgba(139, 92, 246, 0.25), inset 0 1px 0 0 rgba(255, 243, 176, 0.1);
+    }
+
+    .font-celestial {
+      font-family: 'Cormorant Garamond', Georgia, 'Times New Roman', serif;
+    }
+
+    /* Occasional shooting stars streaking across the sky */
+    #shooting-stars {
+      position: fixed;
+      inset: 0;
+      z-index: 2;
+      pointer-events: none;
+      overflow: hidden;
+    }
+    .shooting-star {
+      position: absolute;
+      width: 150px;
+      height: 1.5px;
+      border-radius: 999px;
+      transform-origin: 100% 50%;
+      background: linear-gradient(to right, rgba(216, 196, 255, 0), rgba(255, 215, 0, 0.35) 65%, #fffdf0);
+      filter: drop-shadow(0 0 4px rgba(255, 253, 240, 0.8));
+      opacity: 0;
+      animation: shoot var(--dur, 1.1s) cubic-bezier(0.3, 0.1, 0.6, 1) forwards;
+    }
+    @keyframes shoot {
+      0% { opacity: 0; transform: rotate(var(--angle)) translateX(0) scaleX(0.3); }
+      15% { opacity: 1; }
+      100% { opacity: 0; transform: rotate(var(--angle)) translateX(var(--dist)) scaleX(1); }
+    }
+
+    /* Right-Side System & Cover Inspector Drawer */
+    #inspector-dock {
+      position: fixed;
+      top: 76px;
+      right: 14px;
+      bottom: 58px;
+      z-index: 30;
+      width: 360px;
+      max-width: calc(100vw - 28px);
+      display: flex;
+      flex-direction: column;
+      border-radius: 18px;
+      transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.24s ease;
+    }
+
+    #inspector-dock.open {
+      transform: translateX(0);
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    #inspector-dock.closed {
+      transform: translateX(calc(100% + 30px));
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    @media (max-width: 640px) {
+      #inspector-dock {
+        top: auto;
+        bottom: 12px;
+        left: 12px;
+        right: 12px;
+        width: auto;
+        max-height: 52vh;
+      }
+      #inspector-dock.closed {
+        transform: translateY(calc(100% + 30px));
+      }
+      #inspector-dock.open {
+        transform: translateY(0);
+      }
+    }
+
+    /* Custom Scrollbars */
+    ::-webkit-scrollbar {
+      width: 5px;
+      height: 5px;
+    }
+    ::-webkit-scrollbar-track {
+      background: rgba(15, 23, 42, 0.35);
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(251, 191, 36, 0.28);
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(251, 191, 36, 0.5);
+    }
+
+    /* Ephemeral chrome: titles, legend and controls drift in the sky without boxes */
+    .ethereal {
+      background: radial-gradient(ellipse at center, rgba(3, 5, 12, 0.62) 0%, rgba(3, 5, 12, 0.32) 48%, rgba(3, 5, 12, 0) 76%);
+      border: 0;
+      box-shadow: none;
+      text-shadow: 0 0 10px rgba(255, 215, 0, 0.28), 0 0 2px rgba(3, 5, 12, 0.95);
+      opacity: 0.74;
+      transition: opacity 0.6s ease;
+      animation: ethereal-drift 11s ease-in-out infinite;
+    }
+    .ethereal-mid { animation-delay: -4s; }
+    .ethereal-late { animation-delay: -7s; }
+    .ethereal:hover,
+    .ethereal:focus-within {
+      animation: none;
+      opacity: 1;
+    }
+    @keyframes ethereal-drift {
+      0%, 100% { opacity: 0.58; }
+      50% { opacity: 0.86; }
+    }
+
+    .ethereal-title {
+      font-family: 'Cormorant Garamond', Georgia, 'Times New Roman', serif;
+      font-style: italic;
+      font-weight: 400;
+      letter-spacing: 0.03em;
+      line-height: 1.1;
+      color: #fffdf0;
+      text-shadow: 0 0 14px rgba(255, 215, 0, 0.55), 0 0 3px rgba(255, 243, 176, 0.5);
+    }
+    .ethereal-star {
+      color: #ffd700;
+      filter: drop-shadow(0 0 6px rgba(255, 215, 0, 0.85));
+    }
+    .ethereal-rule {
+      width: 1px;
+      align-self: stretch;
+      background: linear-gradient(to bottom, transparent, rgba(255, 215, 0, 0.35), transparent);
+    }
+
+    .ethereal button:focus-visible { outline: 2px solid #ffd700; outline-offset: 2px; }
+
+    @media (prefers-reduced-motion: reduce) {
+      .ethereal { animation: none; opacity: 0.8; transition: none; }
+    }
+
+    /* On-page 3D layer toggles (bottom bar) */
+    .layer-toggle {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      min-height: 32px;
+      padding: 4px 10px;
+      border-radius: 10px;
+      color: rgba(148, 163, 184, 0.55);
+      font-size: 11px;
+      font-weight: 400;
+      letter-spacing: 0.08em;
+      transition: color 0.3s ease;
+    }
+    .layer-toggle:hover { color: #fef3c7; }
+    .layer-toggle:focus-visible { outline: 2px solid #ffd700; outline-offset: 2px; }
+    .layer-toggle .layer-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      border: 1px solid currentColor;
+      transition: background-color 0.3s ease, box-shadow 0.3s ease;
+    }
+    .layer-toggle[aria-pressed="true"] {
+      color: #fef3c7;
+    }
+    .layer-toggle[aria-pressed="true"] .layer-dot {
+      background: #ffd700;
+      border-color: #ffd700;
+      box-shadow: 0 0 6px #ffd700;
+    }
+  </style>
+  <link rel="stylesheet" href="../../back-button.css">
+  <script src="../../back-button.js" defer></script>
+  <link rel="stylesheet" href="../../info-button.css">
+  <script src="../../info-button.js" defer></script>
+</head>
+<body>
+  <a class="site-back" href="../" aria-label="Back" style="--site-back-bg:#03050c;--site-back-fg:#ffd700"><span class="site-back__icon" aria-hidden="true">&larr;</span><span class="site-back__label" aria-hidden="true">Back</span></a>
+  <button type="button" class="site-info" aria-label="How this page was built" aria-haspopup="dialog" aria-controls="site-info-dialog" aria-expanded="false" style="--site-info-bg:#03050c;--site-info-fg:#ffd700"><span aria-hidden="true">i</span></button>
+  <dialog id="site-info-dialog" class="site-info-dialog" aria-labelledby="site-info-title" style="--site-info-panel:linear-gradient(180deg,#141b3a,#080c1a 55%,#03050c);--site-info-fg:#fffdf0;--site-info-edge:#ffd700">
+    <h2 id="site-info-title">How this page was built</h2>
+    <dl>
+      <dt>Idea</dt><dd>Ant</dd>
+      <dt>Build</dt><dd>Gemini and Claude</dd>
+      <dt>Data</dt><dd>Obtained by Gemini</dd>
+    </dl>
+    <form method="dialog"><button type="submit" class="site-info-close">Close</button></form>
+  </dialog>
+
+
+  <!-- 3D WebGL Canvas Container -->
+  <div id="webgl-container"></div>
+
+  <!-- Projected 3D HTML Labels Overlay -->
+  <div id="labels-layer"></div>
+
+  <!-- Occasional shooting stars (skipped when reduced motion is requested) -->
+  <div id="shooting-stars" aria-hidden="true"></div>
+
+  <!-- Top Observatory Header Bar -->
+  <header class="fixed top-3 left-[64px] right-[64px] z-40 flex items-center justify-between gap-3 pointer-events-none">
+    
+    <!-- Left: Observatory Title -->
+    <div class="flex items-center gap-2.5 pointer-events-auto">
+      <div class="ethereal rounded-[2rem] px-5 py-2.5 flex items-center gap-3">
+        <svg class="ethereal-star w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+          <path d="M12 1L14.6 9.4L23 12L14.6 14.6L12 23L9.4 14.6L1 12L9.4 9.4L12 1Z"/>
+        </svg>
+        <div>
+          <div class="flex items-baseline gap-3">
+            <h1 class="ethereal-title text-lg sm:text-2xl">Star Songs Constellation</h1>
+            <span class="hidden md:inline text-[9px] font-mono-tech uppercase tracking-[0.3em] text-amber-300/60">
+              3D Observatory
+            </span>
+          </div>
+          <p class="hidden lg:block text-[11px] italic font-light text-slate-400/80 mt-0.5 tracking-wide">
+            15 "Star" originals &amp; 52 verified covers • Where a 1940 Disney ballad still out-orbits stadium rock
+          </p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Right: Reset Camera -->
+    <div class="flex items-center gap-2 pointer-events-auto">
+      <button
+        id="reset-camera-btn"
+        title="Reset 3D Camera [Esc]"
+        class="ethereal ethereal-late rounded-[2rem] px-3 py-2.5 text-xs font-light tracking-wider text-amber-200 flex items-center gap-1.5"
+      >
+        <svg class="w-3.5 h-3.5 text-amber-300" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/>
+        </svg>
+        <span class="hidden sm:inline">Reset</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- Right-Side Star System Inspector Drawer -->
+  <aside id="inspector-dock" class="glass-panel closed">
+    <div class="p-4 border-b border-amber-300/15 flex items-start justify-between gap-3 shrink-0">
+      <div>
+        <div class="flex items-center gap-2">
+          <span id="insp-era-tag" class="px-2 py-0.5 rounded text-[10px] font-mono-tech uppercase tracking-wider bg-amber-400/20 text-amber-300 border border-amber-300/35">1940</span>
+          <span id="insp-genre-tag" class="text-[11px] text-slate-400">Disney / Jazz Standard</span>
+        </div>
+        <h2 id="insp-title" class="font-celestial italic font-medium text-xl sm:text-2xl text-amber-50 mt-1 leading-tight [text-shadow:0_0_14px_rgba(255,215,0,0.35)]">When You Wish Upon a Star</h2>
+        <p id="insp-artist" class="text-xs text-slate-300 mt-0.5">Original by <span class="text-amber-300 font-semibold">Cliff Edwards</span></p>
+      </div>
+      <button id="close-inspector-btn" class="p-1.5 rounded-xl bg-slate-900/80 hover:bg-amber-400/20 border border-amber-300/25 text-amber-200 transition" title="Return to Galaxy Overview">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path d="M18 6L6 18M6 6l12 12"/>
+        </svg>
+      </button>
+    </div>
+
+    <!-- Telemetry Summary Cards -->
+    <div class="grid grid-cols-3 gap-2 px-4 pt-3 shrink-0">
+      <div class="bg-slate-950/65 border border-amber-300/15 rounded-xl p-2 text-center">
+        <div class="text-[10px] uppercase tracking-wider text-slate-400">Covers</div>
+        <div id="insp-count" class="text-sm font-mono-tech font-bold text-amber-300 mt-0.5">6</div>
+      </div>
+      <div class="bg-slate-950/65 border border-amber-300/15 rounded-xl p-2 text-center">
+        <div class="text-[10px] uppercase tracking-wider text-slate-400">Fastest Cover</div>
+        <div id="insp-min-lag" class="text-sm font-mono-tech font-bold text-amber-100 mt-0.5">+0 yrs</div>
+      </div>
+      <div class="bg-slate-950/65 border border-amber-300/15 rounded-xl p-2 text-center">
+        <div class="text-[10px] uppercase tracking-wider text-slate-400">Longest Tail</div>
+        <div id="insp-max-lag" class="text-sm font-mono-tech font-bold text-amber-300 mt-0.5">+82 yrs</div>
+      </div>
+    </div>
+
+    <!-- Witty Editorial Annotation -->
+    <div class="px-4 pt-2.5 shrink-0">
+      <p id="insp-note" class="text-[11px] italic text-amber-200/85 bg-amber-400/5 border-l-2 border-amber-400/60 pl-2.5 py-1.5 rounded-r-lg">
+        Eight decades later and artists are still wishing upon this melody.
+      </p>
+    </div>
+
+    <!-- Chronological Orbiting Covers List -->
+    <div class="px-4 pt-3 pb-1.5 flex items-center justify-between text-[10px] font-mono-tech uppercase tracking-wider text-slate-400 shrink-0">
+      <span>Orbiting Cover Planets</span>
+      <span>Click to highlight orbit</span>
+    </div>
+    <div id="insp-covers-list" class="flex-1 overflow-y-auto px-4 pb-3 space-y-1.5">
+      <!-- Populated dynamically -->
+    </div>
+
+    <!-- Prev / Overview / Next Star Footer -->
+    <div class="p-3 border-t border-amber-300/15 flex items-center justify-between gap-2 shrink-0">
+      <button id="prev-star-btn" class="flex-1 py-1.5 px-2.5 rounded-xl text-xs font-medium bg-slate-900/80 hover:bg-amber-400/15 border border-amber-300/20 text-amber-100 transition">← Prev</button>
+      <button id="overview-from-insp-btn" class="py-1.5 px-3 rounded-xl text-xs font-semibold bg-amber-400/20 hover:bg-amber-400/30 border border-amber-300/40 text-amber-200 transition">All Stars</button>
+      <button id="next-star-btn" class="flex-1 py-1.5 px-2.5 rounded-xl text-xs font-medium bg-slate-900/80 hover:bg-amber-400/15 border border-amber-300/20 text-amber-100 transition">Next →</button>
+    </div>
+  </aside>
+
+  <!-- Bottom Compact Legend & Navigation Hint -->
+  <footer class="fixed bottom-3 left-3.5 right-3.5 z-20 flex flex-wrap-reverse items-end justify-between gap-2 pointer-events-none">
+    <div class="ethereal ethereal-mid rounded-[2rem] px-5 py-2.5 flex flex-wrap items-center gap-3 sm:gap-5 text-[11px] font-light tracking-wide text-slate-300 pointer-events-auto">
+      <div class="flex items-center gap-2">
+        <span class="w-2.5 h-2.5 rounded-full bg-amber-400 shadow-[0_0_12px_3px_rgba(255,215,0,0.6)]"></span>
+        <span>Main Star <span class="text-slate-400/80 italic hidden md:inline">· size = cover count</span></span>
+      </div>
+      <div class="flex items-center gap-2">
+        <span class="w-2 h-2 rounded-full bg-[#fffdf0] shadow-[0_0_10px_2px_rgba(255,253,240,0.6)]"></span>
+        <span>Orbiting Cover <span class="text-slate-400/80 italic hidden md:inline">· radius = +Δ yrs</span></span>
+      </div>
+      <span class="ethereal-rule hidden lg:block" aria-hidden="true"></span>
+      <div class="hidden lg:block text-slate-400/70 font-mono-tech text-[10px] tracking-wider">
+        Left-drag: Orbit 3D • Right-drag: Pan • Scroll: Zoom • Click star/cover: Inspect
+      </div>
+    </div>
+
+    <!-- 3D Layer Visibility Toggles -->
+    <div class="ethereal ethereal-late rounded-[2rem] px-3 py-1 flex items-center gap-0.5 pointer-events-auto" role="group" aria-label="3D layer visibility">
+      <button type="button" id="toggle-lines-btn" class="layer-toggle" aria-pressed="true" title="Sky filaments linking the 15 star systems"><span class="layer-dot" aria-hidden="true"></span>Lines</button>
+      <button type="button" id="toggle-labels-btn" class="layer-toggle" aria-pressed="true" title="3D-projected titles and +Δ year tags"><span class="layer-dot" aria-hidden="true"></span>Labels</button>
+      <button type="button" id="toggle-rings-btn" class="layer-toggle" aria-pressed="true" title="Tilted orbital paths and comet tails"><span class="layer-dot" aria-hidden="true"></span>Orbits</button>
+    </div>
+  </footer>
+
+  <!-- Floating Raycast Hover Tooltip -->
+  <div id="hover-tooltip" class="fixed z-50 pointer-events-none opacity-0 transition-opacity duration-150 glass-panel rounded-xl px-3.5 py-2.5 max-w-xs border border-amber-300/45 shadow-2xl">
+    <div class="flex items-center justify-between gap-3 mb-1">
+      <span id="tt-badge" class="px-1.5 py-0.5 rounded text-[9px] font-mono-tech uppercase tracking-wider bg-amber-400/20 text-amber-300 border border-amber-300/35">MAIN STAR</span>
+      <span id="tt-year" class="text-[11px] font-mono-tech text-amber-200 font-semibold">1940</span>
+    </div>
+    <div id="tt-title" class="font-celestial italic font-medium text-base text-amber-50 leading-snug">When You Wish Upon a Star</div>
+    <div id="tt-artist" class="text-[11px] text-slate-300 mt-0.5">Cliff Edwards</div>
+    <div id="tt-foot" class="text-[10px] font-mono-tech text-amber-300/80 mt-1 pt-1 border-t border-amber-300/15">Click to fly into 3D orbit</div>
+  </div>
+
+  <script>
+    /**
+     * STAR SONGS CONSTELLATION — 3D CELESTIAL OBSERVATORY
+     * Single-file Three.js + OrbitControls interactive data visualization.
+     */
+
+    // =========================================================================
+    // 1. VERIFIED DATASET: 15 "STAR" ORIGINALS & 52 VERIFIED COVER VERSIONS
+    // =========================================================================
+    const STAR_SYSTEMS = [
+      {
+        id: 'wish-upon-a-star',
+        title: 'When You Wish Upon a Star',
+        artist: 'Cliff Edwards',
+        year: 1940,
+        era: 'pre80',
+        genre: 'Disney / Jazz Standard',
+        note: '82-year cover tail—proving an animated cricket from 1940 still out-orbits modern stadium rock.',
+        pos3D: { x: -78, y: 26, z: -28 },
+        covers: [
+          { artist: 'Glenn Miller', year: 1940, style: 'Big Band Swing' },
+          { artist: 'Louis Armstrong', year: 1968, style: 'Traditional Jazz' },
+          { artist: 'Billy Joel', year: 1991, style: 'Pop / Vocal' },
+          { artist: 'Josh Groban', year: 2015, style: 'Classical Crossover' },
+          { artist: 'Sara Bareilles', year: 2016, style: 'Piano Acoustic' },
+          { artist: 'Cynthia Erivo', year: 2022, style: 'Orchestral Pop' }
+        ]
+      },
+      {
+        id: 'starman',
+        title: 'Starman',
+        artist: 'David Bowie',
+        year: 1972,
+        era: 'pre80',
+        genre: 'Glam Rock',
+        note: 'Launched in 1972; took 26 years before Culture Club and Seu Jorge brought it back down to Earth.',
+        pos3D: { x: -30, y: 34, z: -12 },
+        covers: [
+          { artist: 'Culture Club', year: 1998, style: 'New Wave Pop' },
+          { artist: 'Seu Jorge', year: 2004, style: 'Acoustic MPB (Portuguese)' },
+          { artist: 'Golden Smog', year: 2006, style: 'Alt-Country Rock' },
+          { artist: 'John C. Reilly', year: 2014, style: 'Folk Rock' }
+        ]
+      },
+      {
+        id: 'highway-star',
+        title: 'Highway Star',
+        artist: 'Deep Purple',
+        year: 1972,
+        era: 'pre80',
+        genre: 'Hard Rock / Proto-Metal',
+        note: 'Born on a tour bus in 1971, released in 1972, and adopted by thrash and doom metal bands ever since.',
+        pos3D: { x: 24, y: 30, z: -24 },
+        covers: [
+          { artist: 'Metal Church', year: 1984, style: 'Heavy Metal' },
+          { artist: 'Buckcherry', year: 2001, style: 'Hard Rock' },
+          { artist: 'Type O Negative', year: 2007, style: 'Gothic Doom Metal' },
+          { artist: 'Chickenfoot', year: 2011, style: 'Supergroup Rock' }
+        ]
+      },
+      {
+        id: 'shining-star',
+        title: 'Shining Star',
+        artist: 'Earth, Wind & Fire',
+        year: 1975,
+        era: 'pre80',
+        genre: 'Funk / Soul',
+        note: 'Even Finnish power-metal band Stratovarius couldn’t resist covering this 1975 funk-soul supernova.',
+        pos3D: { x: 74, y: 22, z: -10 },
+        covers: [
+          { artist: 'Chaka Khan', year: 1996, style: 'R&B / Soul' },
+          { artist: 'Jump5', year: 2001, style: 'Dance-Pop' },
+          { artist: 'Stratovarius', year: 2003, style: 'Power Metal' }
+        ]
+      },
+      {
+        id: 'wishing-on-a-star',
+        title: 'Wishing on a Star',
+        artist: 'Rose Royce',
+        year: 1977,
+        era: 'pre80',
+        genre: 'Quiet Storm / Soul',
+        note: 'A UK Top 3 hit that became R&B & soul royalty—covered by Randy Crawford, Seal, Jay-Z, and Beyoncé.',
+        pos3D: { x: -84, y: -4, z: 16 },
+        covers: [
+          { artist: 'Randy Crawford', year: 1981, style: 'Soul / Jazz' },
+          { artist: 'The Cover Girls', year: 1992, style: 'Freestyle / Dance' },
+          { artist: 'Paul Weller', year: 2004, style: 'Blue-Eyed Soul' },
+          { artist: 'Seal', year: 2004, style: 'Contemporary R&B' },
+          { artist: 'Jay-Z feat. Gwen Dickey', year: 2005, style: 'Hip-Hop / Soul' },
+          { artist: 'Beyoncé', year: 2005, style: 'R&B / Soul' }
+        ]
+      },
+      {
+        id: 'video-killed-the-radio-star',
+        title: 'Video Killed the Radio Star',
+        artist: 'Bruce Woolley & The Camera Club / The Buggles',
+        year: 1979,
+        era: 'pre80',
+        genre: 'New Wave / Synth-Pop',
+        note: 'Co-written by Bruce Woolley & Trevor Horn in 1979—famously inaugurated MTV in 1981.',
+        pos3D: { x: -34, y: 4, z: 22 },
+        covers: [
+          { artist: 'Erasure', year: 1992, style: 'Electropop' },
+          { artist: 'The Presidents of the USA', year: 1998, style: 'Alt-Rock' },
+          { artist: 'Robbie Williams', year: 2006, style: 'Pop Rock' },
+          { artist: 'Amber Pacific', year: 2006, style: 'Pop Punk' },
+          { artist: 'Ben Folds Five', year: 2011, style: 'Piano Rock' }
+        ]
+      },
+      {
+        id: 'lucky-star',
+        title: 'Lucky Star',
+        artist: 'Madonna',
+        year: 1983,
+        era: '80s',
+        genre: 'Dance-Pop',
+        note: 'Madonna’s first Top 5 Billboard hit—later reimagined from goth darkwave to Kelly Clarkson pop.',
+        pos3D: { x: 14, y: 2, z: 14 },
+        covers: [
+          { artist: 'Switchblade Symphony', year: 1995, style: 'Darkwave / Goth' },
+          { artist: 'Kelly Clarkson', year: 2003, style: 'Pop' },
+          { artist: 'Jessie Frye', year: 2020, style: 'Synthwave' }
+        ]
+      },
+      {
+        id: 'waiting-for-a-star-to-fall',
+        title: 'Waiting for a Star to Fall',
+        artist: 'Boy Meets Girl',
+        year: 1988,
+        era: '80s',
+        genre: '80s Pop / Sophisti-Pop',
+        note: 'Originally offered to Whitney Houston, kept by its songwriters, and turned into a 2005 UK club chart battle.',
+        pos3D: { x: 64, y: -2, z: 24 },
+        covers: [
+          { artist: 'Cabin Crew', year: 2005, style: 'House / Club' },
+          { artist: 'Sunset Strippers', year: 2005, style: 'Electro House' },
+          { artist: 'Youngblood Hawke', year: 2013, style: 'Indie Pop' }
+        ]
+      },
+      {
+        id: 'stars',
+        title: 'Stars',
+        artist: 'Simply Red',
+        year: 1991,
+        era: '90s',
+        genre: 'Blue-Eyed Soul / Pop',
+        note: 'The title track from 1991’s best-selling UK album took nearly three decades to draw major studio covers.',
+        pos3D: { x: -72, y: -32, z: -14 },
+        covers: [
+          { artist: 'Callum J Wright', year: 2018, style: 'Acoustic Pop' },
+          { artist: 'The Hindley Street Country Club', year: 2021, style: 'Live Studio Soul' }
+        ]
+      },
+      {
+        id: 'black-star',
+        title: 'Black Star',
+        artist: 'Radiohead',
+        year: 1995,
+        era: '90s',
+        genre: 'Alternative Rock',
+        note: 'From The Bends (1995)—covered across Americana banjo, brassy funk, and dark cabaret ukulele.',
+        pos3D: { x: -24, y: -28, z: -22 },
+        covers: [
+          { artist: 'Gillian Welch', year: 2001, style: 'Americana / Folk' },
+          { artist: 'Mark Ronson', year: 2007, style: 'Funk / Brass' },
+          { artist: 'Amanda Palmer', year: 2010, style: 'Dark Cabaret' }
+        ]
+      },
+      {
+        id: 'california-stars',
+        title: 'California Stars',
+        artist: 'Billy Bragg & Wilco',
+        year: 1998,
+        era: '90s',
+        genre: 'Alt-Country / Folk Rock',
+        note: 'Unrecorded Woody Guthrie lyrics given melody in 1998—now a modern Americana campfire staple.',
+        pos3D: { x: 22, y: -32, z: -8 },
+        covers: [
+          { artist: 'Bob Weir', year: 2012, style: 'Americana / Jam' },
+          { artist: 'Serena Guthrie', year: 2015, style: 'Folk' },
+          { artist: 'Molly Sierra', year: 2019, style: 'Indie Folk' }
+        ]
+      },
+      {
+        id: 'all-star',
+        title: 'All Star',
+        artist: 'Smash Mouth',
+        year: 1999,
+        era: '90s',
+        genre: 'Pop Rock / Alt-Rock',
+        note: 'SomeBODY once told us this 1999 meme-immortal hit would eventually get a 1920s Postmodern Jukebox makeover.',
+        pos3D: { x: 68, y: -34, z: -18 },
+        covers: [
+          { artist: 'Chunk! No, Captain Chunk!', year: 2014, style: 'Pop Punk / Easycore' },
+          { artist: 'Postmodern Jukebox', year: 2016, style: 'Vintage Soul / Jazz' },
+          { artist: 'First to Eleven', year: 2019, style: 'Modern Rock' }
+        ]
+      },
+      {
+        id: 'counting-stars',
+        title: 'Counting Stars',
+        artist: 'OneRepublic',
+        year: 2013,
+        era: '2000s',
+        genre: 'Pop Rock / Folk-Pop',
+        note: 'YouTube-era speed: covered the exact same year it dropped (+0 yrs), followed by Shawn Mendes at +1 yr.',
+        pos3D: { x: 96, y: 12, z: 8 },
+        covers: [
+          { artist: 'Alex Goot & Chrissy Costanza', year: 2013, style: 'Pop Rock' },
+          { artist: 'Shawn Mendes', year: 2014, style: 'Acoustic Pop' },
+          { artist: 'No Resolve & Saving Abel', year: 2021, style: 'Post-Grunge Rock' }
+        ]
+      },
+      {
+        id: 'a-sky-full-of-stars',
+        title: 'A Sky Full of Stars',
+        artist: 'Coldplay',
+        year: 2014,
+        era: '2000s',
+        genre: 'EDM / Arena Pop',
+        note: 'Two covers arrived in 2014 before the confetti settled, plus Taron Egerton’s theatrical Sing 2 rendition.',
+        pos3D: { x: 92, y: -18, z: 22 },
+        covers: [
+          { artist: 'The Piano Guys', year: 2014, style: 'Cello & Piano Instrumental' },
+          { artist: 'Boyce Avenue', year: 2014, style: 'Acoustic Ballad' },
+          { artist: 'Taron Egerton', year: 2021, style: 'Theatrical Pop (Sing 2)' }
+        ]
+      },
+      {
+        id: 'rewrite-the-stars',
+        title: 'Rewrite the Stars',
+        artist: 'Zac Efron & Zendaya',
+        year: 2017,
+        era: '2000s',
+        genre: 'Musical Theatre / Pop',
+        note: 'Tightest orbital cluster in the galaxy: all three major covers arrived within just 1 to 2 years.',
+        pos3D: { x: -48, y: -48, z: 14 },
+        covers: [
+          { artist: 'James Arthur & Anne-Marie', year: 2018, style: 'Pop Duet' },
+          { artist: 'Pentatonix', year: 2018, style: 'A Cappella' },
+          { artist: 'Kelly Clarkson', year: 2019, style: 'Power Pop' }
+        ]
+      }
+    ];
+
+    // Decorative sky filaments linking adjacent star systems into an asterism
+    const CONSTELLATION_EDGES = [
+      ['wish-upon-a-star', 'starman'],
+      ['starman', 'highway-star'],
+      ['highway-star', 'shining-star'],
+      ['wish-upon-a-star', 'wishing-on-a-star'],
+      ['wishing-on-a-star', 'video-killed-the-radio-star'],
+      ['video-killed-the-radio-star', 'starman'],
+      ['video-killed-the-radio-star', 'lucky-star'],
+      ['lucky-star', 'highway-star'],
+      ['lucky-star', 'waiting-for-a-star-to-fall'],
+      ['waiting-for-a-star-to-fall', 'shining-star'],
+      ['waiting-for-a-star-to-fall', 'counting-stars'],
+      ['wishing-on-a-star', 'stars'],
+      ['stars', 'black-star'],
+      ['black-star', 'video-killed-the-radio-star'],
+      ['black-star', 'california-stars'],
+      ['california-stars', 'lucky-star'],
+      ['california-stars', 'all-star'],
+      ['all-star', 'waiting-for-a-star-to-fall'],
+      ['all-star', 'a-sky-full-of-stars'],
+      ['a-sky-full-of-stars', 'counting-stars'],
+      ['stars', 'rewrite-the-stars'],
+      ['rewrite-the-stars', 'black-star']
+    ];
+
+    // =========================================================================
+    // 2. PRECOMPUTE DATA METRICS & 3D ORBITAL PARAMETERS
+    // =========================================================================
+    STAR_SYSTEMS.forEach((sys, sIdx) => {
+      sys.index = sIdx;
+      sys.covers.sort((a, b) => a.year - b.year);
+
+      // Main Star radius scales smoothly with verified cover count
+      sys.mainStarRadius = 1.65 + sys.covers.length * 0.28;
+
+      // System base orbital tilt so each star system has distinct 3D orientation
+      sys.baseTiltX = ((sIdx % 5) - 2) * 0.22 + 0.35;
+      sys.baseTiltZ = (((sIdx * 3) % 5) - 2) * 0.18;
+
+      const count = sys.covers.length;
+      sys.covers.forEach((cov, cIdx) => {
+        cov.id = `${sys.id}-cov-${cIdx}`;
+        cov.deltaYears = Math.max(0, cov.year - sys.year);
+
+        // Radial distance strictly proportional to Δ Years (with clean clearance outside Main Star core)
+        // Base clearance = sys.mainStarRadius + 2.2 units; each +1 year adds 0.145 units
+        cov.orbitRadius = sys.mainStarRadius + 2.2 + cov.deltaYears * 0.145;
+
+        // Slight individual inclination spread per planet so orbits shimmer in true 3D
+        cov.inclinationX = sys.baseTiltX + ((cIdx % 3) - 1) * 0.14;
+        cov.inclinationZ = sys.baseTiltZ + (((cIdx + 1) % 3) - 1) * 0.12;
+
+        // Chronological starting phase angle
+        cov.angle = (cIdx / count) * Math.PI * 2;
+        // Keplerian-inspired angular velocity (inner planets orbit briskly, outer planets sweep majestically)
+        cov.angularSpeed = (0.58 / (1 + cov.deltaYears * 0.035)) * (sIdx % 2 === 0 ? 1 : -1);
+      });
+    });
+
+    const systemMap = new Map(STAR_SYSTEMS.map(s => [s.id, s]));
+
+    // =========================================================================
+    // 3. THREE.JS SCENE, CAMERA, RENDERER & ORBIT CONTROLS SETUP
+    // =========================================================================
+    const container = document.getElementById('webgl-container');
+    const labelsLayer = document.getElementById('labels-layer');
+
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color('#03050c');
+    scene.fog = new THREE.FogExp2('#03050c', 0.0016);
+
+    const camera = new THREE.PerspectiveCamera(48, window.innerWidth / window.innerHeight, 0.5, 1600);
+    const DEFAULT_CAM_POS = new THREE.Vector3(0, 48, 178);
+    const DEFAULT_CAM_TARGET = new THREE.Vector3(0, 0, 0);
+    camera.position.copy(DEFAULT_CAM_POS);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.25;
+    container.appendChild(renderer.domElement);
+
+    const controls = new THREE.OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.065;
+    controls.rotateSpeed = 0.78;
+    controls.panSpeed = 0.85;
+    controls.zoomSpeed = 1.1;
+    controls.minDistance = 8;
+    controls.maxDistance = 380;
+    controls.target.copy(DEFAULT_CAM_TARGET);
+
+    // Subtle Scene Lighting (plus emissive materials & additive sprites)
+    const ambientLight = new THREE.AmbientLight('#fff3b0', 0.45);
+    scene.add(ambientLight);
+
+    // =========================================================================
+    // 4. PROCEDURAL GLOW TEXTURES (WARM GOLD CORONA & WHITE-GOLD BEACON)
+    // =========================================================================
+    function createRadialGlowTexture(stops) {
+      const size = 256;
+      const c = document.createElement('canvas');
+      c.width = size;
+      c.height = size;
+      const gCtx = c.getContext('2d');
+      const grad = gCtx.createRadialGradient(size / 2, size / 2, 0, size / 2, size / 2, size / 2);
+      stops.forEach(([offset, color]) => grad.addColorStop(offset, color));
+      gCtx.fillStyle = grad;
+      gCtx.fillRect(0, 0, size, size);
+      const tex = new THREE.CanvasTexture(c);
+      tex.needsUpdate = true;
+      return tex;
+    }
+
+    function createStarFlareTexture() {
+      const size = 256;
+      const c = document.createElement('canvas');
+      c.width = size;
+      c.height = size;
+      const gCtx = c.getContext('2d');
+      const half = size / 2;
+
+      // Soft radial core
+      const grad = gCtx.createRadialGradient(half, half, 0, half, half, half);
+      grad.addColorStop(0, 'rgba(255, 253, 240, 1)');
+      grad.addColorStop(0.18, 'rgba(255, 215, 0, 0.85)');
+      grad.addColorStop(0.45, 'rgba(255, 183, 3, 0.25)');
+      grad.addColorStop(1, 'rgba(255, 183, 3, 0)');
+      gCtx.fillStyle = grad;
+      gCtx.fillRect(0, 0, size, size);
+
+      // 4-point crisp astronomical diffraction spikes
+      gCtx.save();
+      gCtx.translate(half, half);
+      for (let i = 0; i < 2; i++) {
+        gCtx.rotate((i * Math.PI) / 2);
+        const spikeGrad = gCtx.createLinearGradient(-half, 0, half, 0);
+        spikeGrad.addColorStop(0, 'rgba(255, 215, 0, 0)');
+        spikeGrad.addColorStop(0.46, 'rgba(255, 235, 130, 0.45)');
+        spikeGrad.addColorStop(0.5, 'rgba(255, 253, 240, 0.95)');
+        spikeGrad.addColorStop(0.54, 'rgba(255, 235, 130, 0.45)');
+        spikeGrad.addColorStop(1, 'rgba(255, 215, 0, 0)');
+        gCtx.fillStyle = spikeGrad;
+        gCtx.fillRect(-half, -2.2, size, 4.4);
+      }
+      gCtx.restore();
+
+      const tex = new THREE.CanvasTexture(c);
+      tex.needsUpdate = true;
+      return tex;
+    }
+
+    const mainStarGlowTex = createStarFlareTexture();
+    const coverPopGlowTex = createRadialGlowTexture([
+      [0.0, 'rgba(255, 255, 255, 1.0)'],
+      [0.24, 'rgba(255, 253, 224, 0.92)'],
+      [0.52, 'rgba(255, 224, 102, 0.42)'],
+      [1.0, 'rgba(255, 215, 0, 0.0)']
+    ]);
+
+    // =========================================================================
+    // 5. DEEP SPACE PARALLAX STARFIELD & CELESTIAL REFERENCE GRID
+    // =========================================================================
+    function buildDeepSpaceStarfield() {
+      const starCount = 2600;
+      const positions = new Float32Array(starCount * 3);
+      const colors = new Float32Array(starCount * 3);
+      const sizes = new Float32Array(starCount);
+      const phases = new Float32Array(starCount);
+
+      for (let i = 0; i < starCount; i++) {
+        // Spherical shell distribution far behind the constellation
+        const u = Math.random();
+        const v = Math.random();
+        const theta = u * 2.0 * Math.PI;
+        const phi = Math.acos(2.0 * v - 1.0);
+        const r = 240 + Math.random() * 520;
+
+        positions[i * 3] = r * Math.sin(phi) * Math.cos(theta);
+        positions[i * 3 + 1] = r * Math.sin(phi) * Math.sin(theta);
+        positions[i * 3 + 2] = r * Math.cos(phi);
+
+        // Mostly warm white, with a sprinkling of lavender, ice-blue and rose stars
+        const shade = 0.6 + Math.random() * 0.4;
+        const tint = Math.random();
+        let rgb = [1.0, 0.95, 0.84];
+        if (tint > 0.9) rgb = [1.0, 0.78, 0.88];
+        else if (tint > 0.8) rgb = [0.74, 0.85, 1.0];
+        else if (tint > 0.62) rgb = [0.84, 0.78, 1.0];
+        colors[i * 3] = rgb[0] * shade;
+        colors[i * 3 + 1] = rgb[1] * shade;
+        colors[i * 3 + 2] = rgb[2] * shade;
+
+        // A few bright stars among many faint ones
+        sizes[i] = Math.random() < 0.04 ? 3.2 + Math.random() * 1.6 : 1.1 + Math.random() * 1.2;
+        phases[i] = Math.random() * Math.PI * 2;
+      }
+
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+      geo.setAttribute('aColor', new THREE.BufferAttribute(colors, 3));
+      geo.setAttribute('aSize', new THREE.BufferAttribute(sizes, 1));
+      geo.setAttribute('aPhase', new THREE.BufferAttribute(phases, 1));
+
+      // Soft round points that each twinkle at their own pace
+      const mat = new THREE.ShaderMaterial({
+        uniforms: {
+          uTime: { value: 0 },
+          uPixelRatio: { value: renderer.getPixelRatio() }
+        },
+        vertexShader: `
+          attribute vec3 aColor;
+          attribute float aSize;
+          attribute float aPhase;
+          uniform float uTime;
+          uniform float uPixelRatio;
+          varying vec3 vColor;
+          varying float vTwinkle;
+          void main() {
+            vColor = aColor;
+            float speed = 0.5 + fract(aPhase * 7.13) * 1.8;
+            vTwinkle = 0.45 + 0.55 * (0.5 + 0.5 * sin(uTime * speed + aPhase));
+            vec4 mv = modelViewMatrix * vec4(position, 1.0);
+            gl_PointSize = aSize * uPixelRatio * (0.8 + 0.4 * vTwinkle);
+            gl_Position = projectionMatrix * mv;
+          }
+        `,
+        fragmentShader: `
+          varying vec3 vColor;
+          varying float vTwinkle;
+          void main() {
+            float d = length(gl_PointCoord - 0.5);
+            if (d > 0.5) discard;
+            float glow = pow(1.0 - d * 2.0, 1.8);
+            gl_FragColor = vec4(vColor, glow * vTwinkle * 0.95);
+          }
+        `,
+        transparent: true,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending
+      });
+
+      const points = new THREE.Points(geo, mat);
+      scene.add(points);
+      return points;
+    }
+
+    const bgStarfield = buildDeepSpaceStarfield();
+
+    // Soft drifting nebula clouds far behind the constellation
+    function createNebulaTexture(seed) {
+      const size = 512;
+      const c = document.createElement('canvas');
+      c.width = size;
+      c.height = size;
+      const gCtx = c.getContext('2d');
+      let s = seed;
+      const rand = () => {
+        s = (s * 9301 + 49297) % 233280;
+        return s / 233280;
+      };
+      // Layer many faint blobs for an irregular, cloudy shape
+      for (let i = 0; i < 46; i++) {
+        const a = rand() * Math.PI * 2;
+        const r = Math.pow(rand(), 0.7) * size * 0.28;
+        const x = size / 2 + Math.cos(a) * r;
+        const y = size / 2 + Math.sin(a) * r * 0.7;
+        const br = size * (0.06 + rand() * 0.16);
+        const g = gCtx.createRadialGradient(x, y, 0, x, y, br);
+        g.addColorStop(0, `rgba(255, 255, 255, ${0.05 + rand() * 0.08})`);
+        g.addColorStop(1, 'rgba(255, 255, 255, 0)');
+        gCtx.fillStyle = g;
+        gCtx.fillRect(0, 0, size, size);
+      }
+      // Fade the edges so no square ever shows
+      gCtx.globalCompositeOperation = 'destination-in';
+      const mask = gCtx.createRadialGradient(size / 2, size / 2, 0, size / 2, size / 2, size / 2);
+      mask.addColorStop(0, 'rgba(0, 0, 0, 1)');
+      mask.addColorStop(0.6, 'rgba(0, 0, 0, 0.7)');
+      mask.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      gCtx.fillStyle = mask;
+      gCtx.fillRect(0, 0, size, size);
+      const tex = new THREE.CanvasTexture(c);
+      tex.needsUpdate = true;
+      return tex;
+    }
+
+    const nebulaTextures = [createNebulaTexture(11), createNebulaTexture(42), createNebulaTexture(97)];
+    const NEBULAE = [
+      { pos: [-260, 70, -380], scale: 420, color: '#8b5cf6', opacity: 0.55 },
+      { pos: [240, -30, -430], scale: 380, color: '#f472b6', opacity: 0.4 },
+      { pos: [30, 170, -470], scale: 460, color: '#6366f1', opacity: 0.5 },
+      { pos: [-420, -90, -110], scale: 360, color: '#2dd4bf', opacity: 0.28 },
+      { pos: [410, 100, -70], scale: 400, color: '#a78bfa', opacity: 0.42 },
+      { pos: [90, -210, -300], scale: 340, color: '#fbbf24', opacity: 0.18 },
+      { pos: [-140, 40, 430], scale: 420, color: '#c084fc', opacity: 0.42 },
+      { pos: [320, 190, 300], scale: 360, color: '#38bdf8', opacity: 0.3 }
+    ];
+    const nebulaSprites = NEBULAE.map((n, i) => {
+      const mat = new THREE.SpriteMaterial({
+        map: nebulaTextures[i % nebulaTextures.length],
+        color: n.color,
+        transparent: true,
+        opacity: n.opacity,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending,
+        fog: false
+      });
+      mat.rotation = i * 1.3;
+      const sprite = new THREE.Sprite(mat);
+      sprite.position.set(...n.pos);
+      sprite.scale.set(n.scale, n.scale * 0.72, 1);
+      sprite.userData.baseOpacity = n.opacity;
+      sprite.userData.drift = (i % 2 ? 1 : -1) * (0.006 + i * 0.0012);
+      scene.add(sprite);
+      return sprite;
+    });
+
+    // Subtle faint golden ecliptic reference rings in deep background
+    function buildCelestialGrid() {
+      const gridGroup = new THREE.Group();
+      const ringRadii = [55, 110, 165];
+      ringRadii.forEach(rad => {
+        const pts = [];
+        const segs = 128;
+        for (let i = 0; i <= segs; i++) {
+          const a = (i / segs) * Math.PI * 2;
+          pts.push(new THREE.Vector3(Math.cos(a) * rad, -58, Math.sin(a) * rad));
+        }
+        const geo = new THREE.BufferGeometry().setFromPoints(pts);
+        const mat = new THREE.LineBasicMaterial({
+          color: '#ffd700',
+          transparent: true,
+          opacity: 0.06
+        });
+        gridGroup.add(new THREE.Line(geo, mat));
+      });
+      scene.add(gridGroup);
+    }
+    buildCelestialGrid();
+
+    // =========================================================================
+    // 6. BUILD 3D STAR SYSTEMS (WARM GOLDEN STARS + HIGH-CONTRAST POP COVERS)
+    // =========================================================================
+    const interactiveMeshes = []; // For raycasting hover & click
+    const constellationLineObjects = [];
+
+    // Shared geometries for high performance
+    const mainSphereGeo = new THREE.SphereGeometry(1, 32, 32);
+    const coverSphereGeo = new THREE.SphereGeometry(0.56, 24, 24);
+    const coverRingGeo = new THREE.RingGeometry(0.76, 0.94, 32);
+
+    STAR_SYSTEMS.forEach((sys) => {
+      const systemGroup = new THREE.Group();
+      systemGroup.position.set(sys.pos3D.x, sys.pos3D.y, sys.pos3D.z);
+      scene.add(systemGroup);
+      sys.group = systemGroup;
+
+      // --- A. CENTRAL MAIN STAR (Warm Golden-Amber Sun) ---
+      const mainMat = new THREE.MeshBasicMaterial({
+        color: '#ffcf33'
+      });
+      const mainMesh = new THREE.Mesh(mainSphereGeo, mainMat);
+      mainMesh.scale.setScalar(sys.mainStarRadius);
+      mainMesh.userData = { type: 'main', system: sys };
+      systemGroup.add(mainMesh);
+      interactiveMeshes.push(mainMesh);
+      sys.mainMesh = mainMesh;
+
+      // Inner warm solar core shell
+      const innerCoronaMat = new THREE.MeshBasicMaterial({
+        color: '#ffb703',
+        transparent: true,
+        opacity: 0.34,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false
+      });
+      const innerCorona = new THREE.Mesh(mainSphereGeo, innerCoronaMat);
+      innerCorona.scale.setScalar(sys.mainStarRadius * 1.38);
+      systemGroup.add(innerCorona);
+      sys.innerCorona = innerCorona;
+
+      // Diffraction Spike & Corona Glow Sprite
+      const spriteMat = new THREE.SpriteMaterial({
+        map: mainStarGlowTex,
+        color: '#ffd700',
+        transparent: true,
+        opacity: 0.95,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false
+      });
+      const glowSprite = new THREE.Sprite(spriteMat);
+      const baseSpriteScale = sys.mainStarRadius * 6.8;
+      glowSprite.scale.set(baseSpriteScale, baseSpriteScale, 1);
+      systemGroup.add(glowSprite);
+      sys.glowSprite = glowSprite;
+      sys.baseSpriteScale = baseSpriteScale;
+
+      // --- B. GRADUATED YEAR-TICK REFERENCE RINGS (+20y, +40y, +60y, +80y) ---
+      // Visible cleanly when zoomed in or inspecting a system so Δ Years stays honest
+      const tickGroup = new THREE.Group();
+      tickGroup.rotation.set(sys.baseTiltX, 0, sys.baseTiltZ);
+      [20, 40, 60, 80].forEach(yrTick => {
+        const tickR = sys.mainStarRadius + 2.2 + yrTick * 0.145;
+        const maxSysR = sys.covers[sys.covers.length - 1].orbitRadius + 2.5;
+        if (tickR <= maxSysR) {
+          const pts = [];
+          for (let i = 0; i <= 72; i++) {
+            const a = (i / 72) * Math.PI * 2;
+            pts.push(new THREE.Vector3(Math.cos(a) * tickR, 0, Math.sin(a) * tickR));
+          }
+          const tGeo = new THREE.BufferGeometry().setFromPoints(pts);
+          const tMat = new THREE.LineBasicMaterial({
+            color: '#ffb703',
+            transparent: true,
+            opacity: 0.12
+          });
+          tickGroup.add(new THREE.Line(tGeo, tMat));
+        }
+      });
+      systemGroup.add(tickGroup);
+      sys.tickGroup = tickGroup;
+
+      // --- C. ORBITING COVER PLANETS (High-Contrast White-Gold Beacons + Wake Trails) ---
+      sys.covers.forEach((cov) => {
+        const orbitTiltGroup = new THREE.Group();
+        orbitTiltGroup.rotation.set(cov.inclinationX, 0, cov.inclinationZ);
+        systemGroup.add(orbitTiltGroup);
+        cov.orbitTiltGroup = orbitTiltGroup;
+
+        // 1. Crisp Golden Orbital Ellipse Ring
+        const ringSegments = 96;
+        const ringPts = [];
+        for (let i = 0; i <= ringSegments; i++) {
+          const a = (i / ringSegments) * Math.PI * 2;
+          ringPts.push(new THREE.Vector3(Math.cos(a) * cov.orbitRadius, 0, Math.sin(a) * cov.orbitRadius));
+        }
+        const orbitLineGeo = new THREE.BufferGeometry().setFromPoints(ringPts);
+        const orbitLineMat = new THREE.LineBasicMaterial({
+          color: '#ffe066',
+          transparent: true,
+          opacity: 0.34
+        });
+        const orbitLine = new THREE.Line(orbitLineGeo, orbitLineMat);
+        orbitTiltGroup.add(orbitLine);
+        cov.orbitLine = orbitLine;
+
+        // 2. Orbiting Planet Pivot Group
+        const planetGroup = new THREE.Group();
+        orbitTiltGroup.add(planetGroup);
+        cov.planetGroup = planetGroup;
+
+        // Luminous White-Gold Core Sphere (#FFFDF0) so it pops sharply against yellow sun & dark sky
+        const coverMat = new THREE.MeshBasicMaterial({
+          color: '#fffdf0'
+        });
+        const coverMesh = new THREE.Mesh(coverSphereGeo, coverMat);
+        coverMesh.userData = { type: 'cover', system: sys, cover: cov };
+        planetGroup.add(coverMesh);
+        interactiveMeshes.push(coverMesh);
+        cov.mesh = coverMesh;
+
+        // Crisp Champagne-Gold Equatorial Halo Ring around each Cover Planet
+        const equatorMat = new THREE.MeshBasicMaterial({
+          color: '#ffd700',
+          side: THREE.DoubleSide,
+          transparent: true,
+          opacity: 0.85
+        });
+        const equatorRing = new THREE.Mesh(coverRingGeo, equatorMat);
+        equatorRing.rotation.x = Math.PI / 2.4;
+        planetGroup.add(equatorRing);
+        cov.equatorRing = equatorRing;
+
+        // High-Contrast Additive Beacon Sprite on Cover Planet
+        const covSpriteMat = new THREE.SpriteMaterial({
+          map: coverPopGlowTex,
+          color: '#fff7cc',
+          transparent: true,
+          opacity: 0.95,
+          blending: THREE.AdditiveBlending,
+          depthWrite: false
+        });
+        const covSprite = new THREE.Sprite(covSpriteMat);
+        covSprite.scale.set(3.4, 3.4, 1);
+        planetGroup.add(covSprite);
+        cov.sprite = covSprite;
+
+        // 3. Glowing Directional Comet-Tail / Orbital Wake Trail
+        const trailSegments = 22;
+        const trailPositions = new Float32Array((trailSegments + 1) * 3);
+        const trailColors = new Float32Array((trailSegments + 1) * 3);
+        for (let t = 0; t <= trailSegments; t++) {
+          const fade = 1 - t / trailSegments;
+          // Fade from bright white-gold (#FFFDF0) to warm gold (#FFB703)
+          trailColors[t * 3] = 1.0 * fade;
+          trailColors[t * 3 + 1] = (0.98 - 0.25 * (1 - fade)) * fade;
+          trailColors[t * 3 + 2] = (0.88 - 0.75 * (1 - fade)) * fade;
+        }
+        const trailGeo = new THREE.BufferGeometry();
+        trailGeo.setAttribute('position', new THREE.BufferAttribute(trailPositions, 3));
+        trailGeo.setAttribute('color', new THREE.BufferAttribute(trailColors, 3));
+
+        const trailMat = new THREE.LineBasicMaterial({
+          vertexColors: true,
+          transparent: true,
+          opacity: 0.88,
+          blending: THREE.AdditiveBlending
+        });
+        const trailLine = new THREE.Line(trailGeo, trailMat);
+        orbitTiltGroup.add(trailLine);
+        cov.trailLine = trailLine;
+        cov.trailSegments = trailSegments;
+      });
+
+      // --- D. CREATE PROJECTED HTML LABEL FOR MAIN STAR & COVERS ---
+      const mainLabelEl = document.createElement('div');
+      mainLabelEl.className = 'star-label-3d';
+      mainLabelEl.innerHTML = `
+        <div class="font-celestial italic font-medium text-[15px] text-amber-50 leading-tight [text-shadow:0_0_10px_rgba(255,215,0,0.45),0_2px_8px_rgba(3,5,12,0.95)]">${sys.title}</div>
+        <div class="text-[9.5px] font-mono-tech tracking-wide text-violet-200/80">${sys.artist} · ${sys.year}</div>
+      `;
+      labelsLayer.appendChild(mainLabelEl);
+      sys.labelEl = mainLabelEl;
+
+      sys.covers.forEach(cov => {
+        const covLabelEl = document.createElement('div');
+        covLabelEl.className = 'cover-label-3d hidden';
+        covLabelEl.innerHTML = `
+          <span class="cover-label-text font-celestial italic font-medium text-[14px] text-[#fffdf0]">
+            ${cov.artist} <span class="not-italic font-mono-tech text-[9.5px] text-amber-300">+${cov.deltaYears}y</span>
+          </span>
+        `;
+        labelsLayer.appendChild(covLabelEl);
+        cov.labelEl = covLabelEl;
+      });
+    });
+
+    // --- E. BUILD DECORATIVE CONSTELLATION SKY LINES ---
+    CONSTELLATION_EDGES.forEach(([idA, idB]) => {
+      const sysA = systemMap.get(idA);
+      const sysB = systemMap.get(idB);
+      if (!sysA || !sysB) return;
+
+      const geo = new THREE.BufferGeometry().setFromPoints([
+        new THREE.Vector3(sysA.pos3D.x, sysA.pos3D.y, sysA.pos3D.z),
+        new THREE.Vector3(sysB.pos3D.x, sysB.pos3D.y, sysB.pos3D.z)
+      ]);
+      // Dashed like a hand-drawn star chart
+      const mat = new THREE.LineDashedMaterial({
+        color: '#ffe9a8',
+        transparent: true,
+        opacity: 0.16,
+        dashSize: 1.1,
+        gapSize: 1.4
+      });
+      const line = new THREE.Line(geo, mat);
+      line.computeLineDistances();
+      scene.add(line);
+      constellationLineObjects.push({ line, sysA, sysB });
+    });
+
+    // =========================================================================
+    // 7. INTERACTION STATE, CAMERA FLIGHT ANIMATION & RAYCASTING
+    // =========================================================================
+    const state = {
+      selectedSystemId: null,
+      highlightedCoverId: null,
+      hoveredItem: null,
+      searchQuery: '',
+      eraFilter: 'all',
+      orbitSpeed: 1.0,
+      coverPopScale: 1.2,
+      showLines: true,
+      showLabels: true,
+      showRings: true,
+      cameraFly: null // { startPos, endPos, startTarget, endTarget, progress, duration }
+    };
+
+    const raycaster = new THREE.Raycaster();
+    const pointerNDC = new THREE.Vector2();
+    let pointerDownPos = { x: 0, y: 0 };
+
+    function flyCameraTo(targetVec, camPosVec, duration = 1.05) {
+      state.cameraFly = {
+        startPos: camera.position.clone(),
+        endPos: camPosVec.clone(),
+        startTarget: controls.target.clone(),
+        endTarget: targetVec.clone(),
+        progress: 0,
+        duration
+      };
+    }
+
+    function focusStarSystem(systemId, coverId = null) {
+      const sys = systemMap.get(systemId);
+      if (!sys) return;
+
+      state.selectedSystemId = sys.id;
+      state.highlightedCoverId = coverId;
+
+      // Calculate ideal 3D camera vantage point to frame the entire tilted orbital disk
+      // within the part of the screen the inspector drawer leaves open
+      const outerRadius = sys.covers[sys.covers.length - 1].orbitRadius;
+      const shift = inspectorViewShift();
+      const viewH = 2 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
+      const freeW = (window.innerWidth - 2 * shift.x) / window.innerHeight;
+      const freeH = (window.innerHeight - 2 * shift.y) / window.innerHeight;
+      const dist = Math.max(
+        22,
+        outerRadius * 2.55,
+        (outerRadius * 2.4) / (viewH * freeW),
+        (outerRadius * 1.6) / (viewH * freeH)
+      );
+      const targetPos = new THREE.Vector3(sys.pos3D.x, sys.pos3D.y, sys.pos3D.z);
+
+      const camPos = new THREE.Vector3(
+        sys.pos3D.x,
+        sys.pos3D.y + dist * 0.42,
+        sys.pos3D.z + dist * 0.92
+      );
+
+      flyCameraTo(targetPos, camPos, 1.0);
+      openInspector(sys);
+    }
+
+    function resetGalaxyView() {
+      state.selectedSystemId = null;
+      state.highlightedCoverId = null;
+      flyCameraTo(DEFAULT_CAM_TARGET, DEFAULT_CAM_POS, 1.1);
+      closeInspector();
+    }
+
+    // Cancel auto-flight if user manually grabs OrbitControls
+    controls.addEventListener('start', () => {
+      state.cameraFly = null;
+    });
+
+    // Pointer Events on WebGL Canvas
+    renderer.domElement.addEventListener('pointerdown', (e) => {
+      pointerDownPos = { x: e.clientX, y: e.clientY };
+    });
+
+    renderer.domElement.addEventListener('pointermove', (e) => {
+      const rect = renderer.domElement.getBoundingClientRect();
+      pointerNDC.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+      pointerNDC.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+
+      raycaster.setFromCamera(pointerNDC, camera);
+      const hits = raycaster.intersectObjects(interactiveMeshes, false);
+
+      if (hits.length > 0) {
+        const hitObj = hits[0].object;
+        state.hoveredItem = hitObj.userData;
+        container.style.cursor = 'pointer';
+        updateHoverTooltip(e.clientX, e.clientY, hitObj.userData);
+      } else {
+        state.hoveredItem = null;
+        container.style.cursor = 'grab';
+        hideHoverTooltip();
+      }
+    });
+
+    renderer.domElement.addEventListener('pointerup', (e) => {
+      const moveDist = Math.hypot(e.clientX - pointerDownPos.x, e.clientY - pointerDownPos.y);
+      if (moveDist > 5) return; // Ignore orbit drag releases
+
+      if (state.hoveredItem) {
+        const { type, system, cover } = state.hoveredItem;
+        focusStarSystem(system.id, type === 'cover' ? cover.id : null);
+      }
+    });
+
+    // Tooltip Helpers
+    const hoverTooltip = document.getElementById('hover-tooltip');
+    function updateHoverTooltip(cx, cy, data) {
+      const badge = document.getElementById('tt-badge');
+      const year = document.getElementById('tt-year');
+      const title = document.getElementById('tt-title');
+      const artist = document.getElementById('tt-artist');
+      const foot = document.getElementById('tt-foot');
+
+      if (data.type === 'main') {
+        const s = data.system;
+        badge.textContent = 'MAIN STAR • ORIGINAL';
+        year.textContent = `${s.year}`;
+        title.textContent = s.title;
+        artist.textContent = `${s.artist} • ${s.genre}`;
+        foot.textContent = `${s.covers.length} orbiting covers • Click to zoom into 3D orbit`;
+      } else {
+        const s = data.system;
+        const c = data.cover;
+        badge.textContent = 'ORBITING COVER';
+        year.textContent = `${c.year} (+${c.deltaYears} yrs)`;
+        title.textContent = c.artist;
+        artist.textContent = `Cover of "${s.title}" (${s.artist})`;
+        foot.textContent = `Style: ${c.style} • Click to inspect orbit`;
+      }
+
+      let left = cx + 16;
+      let top = cy + 16;
+      if (left + 265 > window.innerWidth - 14) left = cx - 275;
+      if (top + 115 > window.innerHeight - 14) top = cy - 115;
+
+      hoverTooltip.style.left = `${Math.max(12, left)}px`;
+      hoverTooltip.style.top = `${Math.max(12, top)}px`;
+      hoverTooltip.style.opacity = '1';
+    }
+
+    function hideHoverTooltip() {
+      hoverTooltip.style.opacity = '0';
+    }
+
+    // =========================================================================
+    // 8. STAR SYSTEM INSPECTOR DRAWER
+    // =========================================================================
+    const inspectorDock = document.getElementById('inspector-dock');
+
+    function openInspector(sys) {
+      document.getElementById('insp-era-tag').textContent = `EST. ${sys.year}`;
+      document.getElementById('insp-genre-tag').textContent = sys.genre;
+      document.getElementById('insp-title').textContent = sys.title;
+      document.getElementById('insp-artist').innerHTML = `Original by <span class="text-amber-300 font-semibold">${sys.artist}</span>`;
+      document.getElementById('insp-note').textContent = sys.note;
+
+      const lags = sys.covers.map(c => c.deltaYears);
+      document.getElementById('insp-count').textContent = `${sys.covers.length}`;
+      document.getElementById('insp-min-lag').textContent = `+${Math.min(...lags)} yrs`;
+      document.getElementById('insp-max-lag').textContent = `+${Math.max(...lags)} yrs`;
+
+      renderInspectorCoverRows(sys);
+
+      inspectorDock.classList.remove('closed');
+      inspectorDock.classList.add('open');
+    }
+
+    function closeInspector() {
+      inspectorDock.classList.remove('open');
+      inspectorDock.classList.add('closed');
+    }
+
+    function renderInspectorCoverRows(sys) {
+      const containerEl = document.getElementById('insp-covers-list');
+      containerEl.innerHTML = '';
+
+      sys.covers.forEach((cov, idx) => {
+        const isSelectedCov = state.highlightedCoverId === cov.id;
+        const btn = document.createElement('button');
+        btn.className = `w-full text-left px-3 py-2 rounded-xl border transition flex items-center justify-between gap-2 ${
+          isSelectedCov
+            ? 'bg-amber-400/20 border-amber-300/70 text-[#fffdf0] shadow-[0_0_15px_rgba(255,215,0,0.2)]'
+            : 'bg-slate-950/60 hover:bg-amber-400/10 border-amber-300/15 text-slate-200'
+        }`;
+
+        btn.innerHTML = `
+          <div class="min-w-0">
+            <div class="flex items-center gap-2">
+              <span class="w-2 h-2 rounded-full bg-[#fffdf0] ring-1 ring-amber-300 shrink-0"></span>
+              <span class="text-xs font-semibold truncate">${cov.artist}</span>
+            </div>
+            <div class="text-[10px] text-slate-400 truncate pl-4 mt-0.5">${cov.style}</div>
+          </div>
+          <div class="text-right shrink-0">
+            <div class="text-xs font-mono-tech font-bold text-amber-200">${cov.year}</div>
+            <div class="text-[10px] font-mono-tech text-amber-400/90">+${cov.deltaYears} yrs</div>
+          </div>
+        `;
+
+        btn.addEventListener('click', () => {
+          state.highlightedCoverId = (state.highlightedCoverId === cov.id) ? null : cov.id;
+          renderInspectorCoverRows(sys);
+        });
+
+        containerEl.appendChild(btn);
+      });
+    }
+
+    // Search & Era Filter Logic (no on-page controls; defaults match every system)
+    function systemMatchesFilter(sys) {
+      if (state.eraFilter !== 'all' && sys.era !== state.eraFilter) return false;
+      if (state.searchQuery.trim() !== '') {
+        const q = state.searchQuery.toLowerCase();
+        const inMain = sys.title.toLowerCase().includes(q) ||
+                       sys.artist.toLowerCase().includes(q) ||
+                       String(sys.year).includes(q);
+        const inCovers = sys.covers.some(c =>
+          c.artist.toLowerCase().includes(q) ||
+          String(c.year).includes(q) ||
+          c.style.toLowerCase().includes(q)
+        );
+        return inMain || inCovers;
+      }
+      return true;
+    }
+
+    // Layer Visibility Toggles
+    function bindLayerToggle(btnId, stateKey) {
+      const btn = document.getElementById(btnId);
+      btn.addEventListener('click', () => {
+        state[stateKey] = !state[stateKey];
+        btn.setAttribute('aria-pressed', String(state[stateKey]));
+      });
+    }
+    bindLayerToggle('toggle-lines-btn', 'showLines');
+    bindLayerToggle('toggle-labels-btn', 'showLabels');
+    bindLayerToggle('toggle-rings-btn', 'showRings');
+
+    // Inspector & Camera Navigation Buttons
+    document.getElementById('reset-camera-btn').addEventListener('click', resetGalaxyView);
+    document.getElementById('close-inspector-btn').addEventListener('click', resetGalaxyView);
+    document.getElementById('overview-from-insp-btn').addEventListener('click', resetGalaxyView);
+
+    document.getElementById('prev-star-btn').addEventListener('click', () => {
+      if (!state.selectedSystemId) return;
+      const idx = systemMap.get(state.selectedSystemId).index;
+      const prev = STAR_SYSTEMS[(idx - 1 + STAR_SYSTEMS.length) % STAR_SYSTEMS.length];
+      focusStarSystem(prev.id);
+    });
+
+    document.getElementById('next-star-btn').addEventListener('click', () => {
+      if (!state.selectedSystemId) return;
+      const idx = systemMap.get(state.selectedSystemId).index;
+      const next = STAR_SYSTEMS[(idx + 1) % STAR_SYSTEMS.length];
+      focusStarSystem(next.id);
+    });
+
+    // Keyboard Shortcut: Esc to return to the full constellation
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && state.selectedSystemId) {
+        resetGalaxyView();
+      }
+    });
+
+    // Responsive Resize Handler
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    // =========================================================================
+    // 9. REAL-TIME 3D ANIMATION & LABEL PROJECTION LOOP
+    // =========================================================================
+    const clock = new THREE.Clock();
+    const tempVec3 = new THREE.Vector3();
+
+    // Celestial ambience: twinkle, nebula drift and shooting stars, all paused
+    // for visitors who ask for reduced motion
+    const reducedMotionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
+
+    function updateCelestialAmbience(elapsed, dt) {
+      if (reducedMotionQuery.matches) return;
+      bgStarfield.material.uniforms.uTime.value = elapsed;
+      nebulaSprites.forEach((sprite, i) => {
+        sprite.material.rotation += sprite.userData.drift * dt;
+        sprite.material.opacity = sprite.userData.baseOpacity * (0.85 + 0.15 * Math.sin(elapsed * 0.12 + i * 1.7));
+      });
+    }
+
+    const shootingLayer = document.getElementById('shooting-stars');
+    function launchShootingStar() {
+      if (!reducedMotionQuery.matches && !document.hidden) {
+        const streak = document.createElement('span');
+        streak.className = 'shooting-star';
+        const leftward = Math.random() < 0.5;
+        const angle = leftward ? 145 + Math.random() * 20 : 15 + Math.random() * 20;
+        streak.style.left = `${(leftward ? 35 : 5) + Math.random() * 55}%`;
+        streak.style.top = `${Math.random() * 45}%`;
+        streak.style.setProperty('--angle', `${angle}deg`);
+        streak.style.setProperty('--dist', `${260 + Math.random() * 320}px`);
+        streak.style.setProperty('--dur', `${0.8 + Math.random() * 0.7}s`);
+        streak.addEventListener('animationend', () => streak.remove());
+        shootingLayer.appendChild(streak);
+      }
+      setTimeout(launchShootingStar, 3500 + Math.random() * 6500);
+    }
+    setTimeout(launchShootingStar, 2500);
+
+    // Shift the rendered view so a focused star sits in the middle of the space
+    // the inspector drawer leaves open (left of it on desktop, above it on phones)
+    function inspectorViewShift() {
+      if (!state.selectedSystemId) return { x: 0, y: 0 };
+      const dock = document.getElementById('inspector-dock');
+      if (window.innerWidth <= 640) {
+        return { x: 0, y: (dock.offsetHeight + 12) / 2 };
+      }
+      return { x: (dock.offsetWidth + 14) / 2, y: 0 };
+    }
+
+    const viewShift = { x: 0, y: 0 };
+    function updateViewShift(dt) {
+      const target = inspectorViewShift();
+      const k = 1 - Math.exp(-dt * 6);
+      viewShift.x += (target.x - viewShift.x) * k;
+      viewShift.y += (target.y - viewShift.y) * k;
+      if (Math.abs(viewShift.x) < 0.5 && Math.abs(viewShift.y) < 0.5 && !target.x && !target.y) {
+        viewShift.x = 0;
+        viewShift.y = 0;
+        if (camera.view && camera.view.enabled) camera.clearViewOffset();
+        return;
+      }
+      const w = window.innerWidth;
+      const h = window.innerHeight;
+      camera.setViewOffset(w, h, viewShift.x, viewShift.y, w, h);
+    }
+
+    function animate() {
+      requestAnimationFrame(animate);
+
+      const dt = Math.min(clock.getDelta(), 0.05);
+      const elapsed = clock.getElapsedTime();
+
+      // 1. Smooth Camera Flight Interpolation
+      if (state.cameraFly) {
+        state.cameraFly.progress += dt / state.cameraFly.duration;
+        const t = Math.min(1, state.cameraFly.progress);
+        // Smooth cubic ease-out
+        const ease = 1 - Math.pow(1 - t, 3);
+
+        camera.position.lerpVectors(state.cameraFly.startPos, state.cameraFly.endPos, ease);
+        controls.target.lerpVectors(state.cameraFly.startTarget, state.cameraFly.endTarget, ease);
+
+        if (t >= 1) {
+          state.cameraFly = null;
+        }
+      }
+
+      controls.update();
+      updateViewShift(dt);
+      updateCelestialAmbience(elapsed, dt);
+
+      // Slow ambient drift for deep background stars
+      bgStarfield.rotation.y = elapsed * 0.006;
+
+      // 2. Update Constellation Lines Visibility & Opacity
+      constellationLineObjects.forEach(({ line, sysA, sysB }) => {
+        line.visible = state.showLines;
+        if (!state.showLines) return;
+
+        const matchA = systemMatchesFilter(sysA);
+        const matchB = systemMatchesFilter(sysB);
+        const isConnected = state.selectedSystemId &&
+          (sysA.id === state.selectedSystemId || sysB.id === state.selectedSystemId);
+
+        if (!matchA || !matchB) line.material.opacity = 0.03;
+        else if (isConnected) line.material.opacity = 0.34;
+        else if (state.selectedSystemId) line.material.opacity = 0.05;
+        else line.material.opacity = 0.16;
+      });
+
+      // 3. Update Each 3D Star System, Orbiting Cover Planets, Trails & Projected Labels
+      const widthHalf = window.innerWidth / 2;
+      const heightHalf = window.innerHeight / 2;
+
+      STAR_SYSTEMS.forEach((sys) => {
+        const isMatched = systemMatchesFilter(sys);
+        const isSelected = state.selectedSystemId === sys.id;
+        const isHoveredMain = state.hoveredItem && state.hoveredItem.type === 'main' && state.hoveredItem.system.id === sys.id;
+
+        const systemDimmed = !isMatched || (state.selectedSystemId && !isSelected);
+        const alphaMult = systemDimmed ? 0.16 : 1.0;
+
+        // Gentle stellar corona pulse
+        const pulse = 1 + 0.055 * Math.sin(elapsed * 2.6 + sys.index);
+        const spriteScale = sys.baseSpriteScale * pulse * (isSelected || isHoveredMain ? 1.25 : 1.0);
+        sys.glowSprite.scale.set(spriteScale, spriteScale, 1);
+        sys.glowSprite.material.opacity = (isSelected || isHoveredMain ? 1.0 : 0.88) * alphaMult;
+        sys.innerCorona.material.opacity = 0.34 * alphaMult;
+        sys.mainMesh.material.color.set(systemDimmed ? '#665214' : '#ffcf33');
+
+        // Graduated year-tick rings visible when system is selected or camera is close
+        const camDistToSys = camera.position.distanceTo(sys.group.position);
+        sys.tickGroup.visible = state.showRings && !systemDimmed && (isSelected || camDistToSys < 62);
+
+        // Update Orbiting Covers
+        sys.covers.forEach((cov, cIdx) => {
+          cov.angle += cov.angularSpeed * state.orbitSpeed * dt;
+
+          const px = Math.cos(cov.angle) * cov.orbitRadius;
+          const pz = Math.sin(cov.angle) * cov.orbitRadius;
+          cov.planetGroup.position.set(px, 0, pz);
+
+          const isCovHovered = state.hoveredItem && state.hoveredItem.type === 'cover' && state.hoveredItem.cover.id === cov.id;
+          const isCovHighlighted = state.highlightedCoverId === cov.id || isCovHovered;
+
+          // Cover pop visual boost so orbiting satellites stand out distinctly
+          const popScale = state.coverPopScale * (isCovHighlighted ? 1.45 : 1.0);
+          cov.mesh.scale.setScalar(popScale);
+          cov.equatorRing.scale.setScalar(popScale);
+          cov.equatorRing.rotation.z = elapsed * 1.4 + cIdx;
+
+          const beaconSize = 3.4 * popScale * (1 + 0.1 * Math.sin(elapsed * 4 + cIdx));
+          cov.sprite.scale.set(beaconSize, beaconSize, 1);
+          cov.sprite.material.opacity = (isCovHighlighted ? 1.0 : 0.92) * alphaMult;
+          cov.mesh.material.color.set(systemDimmed ? '#524b32' : '#fffdf0');
+
+          // Orbital ring & wake trail visibility
+          cov.orbitLine.visible = state.showRings;
+          cov.trailLine.visible = state.showRings;
+
+          if (state.showRings) {
+            cov.orbitLine.material.opacity = (isCovHighlighted ? 0.85 : (isSelected ? 0.44 : 0.28)) * alphaMult;
+            cov.trailLine.material.opacity = (isCovHighlighted ? 1.0 : 0.85) * alphaMult;
+
+            // Update glowing directional comet wake behind the cover planet
+            const posAttr = cov.trailLine.geometry.attributes.position;
+            const dirSign = cov.angularSpeed >= 0 ? -1 : 1;
+            const arcSpan = Math.min(1.15, 0.45 + 3.2 / cov.orbitRadius);
+
+            for (let t = 0; t <= cov.trailSegments; t++) {
+              const frac = t / cov.trailSegments;
+              const trailAngle = cov.angle + dirSign * frac * arcSpan;
+              posAttr.setXYZ(
+                t,
+                Math.cos(trailAngle) * cov.orbitRadius,
+                0,
+                Math.sin(trailAngle) * cov.orbitRadius
+              );
+            }
+            posAttr.needsUpdate = true;
+          }
+
+          // Project Cover Label to 2D screen when system is focused or camera zooms in close
+          const showCovLabel = state.showLabels && !systemDimmed && (isSelected || isCovHighlighted || camDistToSys < 46);
+          if (showCovLabel) {
+            cov.mesh.getWorldPosition(tempVec3);
+            // Start the label just clear of the planet's gold ring at the current zoom
+            const pxPerUnit = heightHalf / (camera.position.distanceTo(tempVec3) * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)));
+            const labelGap = 1.25 * popScale * pxPerUnit + 6;
+            tempVec3.project(camera);
+            if (tempVec3.z < 1) {
+              const sx = tempVec3.x * widthHalf + widthHalf;
+              const sy = -tempVec3.y * heightHalf + heightHalf;
+              cov.labelEl.style.transform = `translate(${sx + labelGap}px, ${sy}px) translateY(-50%)`;
+              cov.labelEl.classList.remove('hidden');
+            } else {
+              cov.labelEl.classList.add('hidden');
+            }
+          } else {
+            cov.labelEl.classList.add('hidden');
+          }
+        });
+
+        // Project Main Star Label to 2D Screen
+        if (state.showLabels && !systemDimmed && camDistToSys < 260) {
+          sys.mainMesh.getWorldPosition(tempVec3);
+          tempVec3.y -= sys.mainStarRadius * 1.15;
+          tempVec3.project(camera);
+
+          if (tempVec3.z < 1) {
+            const sx = tempVec3.x * widthHalf + widthHalf;
+            const sy = -tempVec3.y * heightHalf + heightHalf;
+            sys.labelEl.style.left = `${sx}px`;
+            sys.labelEl.style.top = `${sy}px`;
+            sys.labelEl.style.opacity = isSelected || isHoveredMain ? '1' : '0.9';
+            sys.labelEl.classList.remove('hidden');
+          } else {
+            sys.labelEl.classList.add('hidden');
+          }
+        } else {
+          sys.labelEl.classList.add('hidden');
+        }
+      });
+
+      renderer.render(scene, camera);
+    }
+
+    // Start Animation Loop on Window Load
+    window.onload = function () {
+      animate();
+    };
+  </script>
+<!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "1360dffe57804f1eba78f4a3256f47e8"}'></script><!-- End Cloudflare Web Analytics -->
+</body>
+</html>
