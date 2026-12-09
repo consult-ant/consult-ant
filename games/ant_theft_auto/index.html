@@ -39,17 +39,17 @@ canvas.gray{filter:grayscale(1) brightness(.75);transition:filter 1.2s}
 #sq strong{display:block;width:100%;text-align:center;background:#000a;padding:6px 0;font-weight:normal;font-size:clamp(54px,15vw,130px);color:#c0392b;letter-spacing:.06em;text-shadow:4px 4px 0 #000;animation:sqin .9s ease-out}
 #sqt{color:#fff;font-family:system-ui,sans-serif;font-size:16px;text-shadow:2px 2px 0 #000}
 @keyframes sqin{from{transform:scale(1.6);opacity:0}}
-:is(#shop,#guide){background:#1a120b;color:#fff;border:3px solid var(--gold);padding:18px;width:min(420px,calc(100vw - 32px));box-sizing:border-box;font-family:system-ui,sans-serif;user-select:none}
-:is(#shop,#guide)::backdrop{background:#0008}
-:is(#shop,#guide):focus{outline:none}
-:is(#shop,#guide) h2{margin:0;color:var(--gold);font-family:'Arial Black',Impact,sans-serif;font-weight:normal;font-size:24px}
+:is(#shop,#guide,#dev){background:#1a120b;color:#fff;border:3px solid var(--gold);padding:18px;width:min(420px,calc(100vw - 32px));box-sizing:border-box;font-family:system-ui,sans-serif;user-select:none}
+:is(#shop,#guide,#dev)::backdrop{background:#0008}
+:is(#shop,#guide,#dev):focus{outline:none}
+:is(#shop,#guide,#dev) h2{margin:0;color:var(--gold);font-family:'Arial Black',Impact,sans-serif;font-weight:normal;font-size:24px}
 #shopc{margin:6px 0 0;color:#ddd}
-:is(#shop,#guide) ul{list-style:none;padding:0;margin:12px 0;display:grid;gap:10px}
-:is(#shop,#guide) li{display:flex;gap:10px;align-items:center;justify-content:space-between;border-top:1px solid #fff3;padding-top:10px}
-:is(#shop,#guide) li b{color:var(--gold);display:block}
-:is(#shop,#guide) li small{display:block;color:#ccc;line-height:1.35}
+:is(#shop,#guide,#dev) ul{list-style:none;padding:0;margin:12px 0;display:grid;gap:10px}
+:is(#shop,#guide,#dev) li{display:flex;gap:10px;align-items:center;justify-content:space-between;border-top:1px solid #fff3;padding-top:10px}
+:is(#shop,#guide,#dev) li b{color:var(--gold);display:block}
+:is(#shop,#guide,#dev) li small{display:block;color:#ccc;line-height:1.35}
 .pip{color:var(--gold);letter-spacing:2px;font-size:12px}
-:is(#shop,#guide) .b{font-size:14px;padding:8px 12px;white-space:nowrap;font-family:'Arial Black',Impact,sans-serif}
+:is(#shop,#guide,#dev) .b{font-size:14px;padding:8px 12px;white-space:nowrap;font-family:'Arial Black',Impact,sans-serif}
 #bal{position:fixed;right:10px;bottom:calc(10px + env(safe-area-inset-bottom,0px));margin:0;background:#000c;color:#fff;font:12px/1.4 ui-monospace,monospace;padding:8px 10px;border:2px solid var(--gold);z-index:7;pointer-events:none;max-width:calc(100vw - 20px);white-space:pre-wrap}
 @media(prefers-reduced-motion:reduce){#sq strong{animation:none}canvas.gray{transition:none}#toast{transition:none}}
 #guide{width:min(540px,calc(100vw - 24px));max-height:calc(100vh - 24px);padding:16px}
@@ -66,6 +66,21 @@ canvas.gray{filter:grayscale(1) brightness(.75);transition:filter 1.2s}
 #gp .sw{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:8px;border:2px solid #000;vertical-align:-1px}
 #gp .pip{display:block;letter-spacing:0;margin-top:3px}
 #gmap{display:block;width:160px;height:160px;margin:10px 0 2px;border:3px solid #000}
+#ov #devb{background:transparent;color:#ccc;border:2px solid #ccc;font-size:12px;padding:4px 12px}
+.dbtns{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+#dev{width:min(480px,calc(100vw - 24px));max-height:calc(100vh - 24px);padding:16px}
+#dev form{margin:0}
+#dev p{margin:8px 0 0;color:#ddd}
+#devmsg{color:#ff8a80;min-height:1.3em}
+#devfl{max-height:min(60vh,540px);overflow:auto;touch-action:pan-y;margin-top:8px;padding-right:4px}
+#dev h3{margin:14px 0 2px;color:var(--gold);font:16px 'Arial Black',Impact,sans-serif;font-weight:normal}
+#dev h3:first-child{margin-top:0}
+#dev label{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:6px 0;border-top:1px solid #fff3}
+#dev label small{display:block;color:#aaa;font-size:12px}
+#dev :is(input,select){font:15px system-ui,sans-serif;background:#000;color:#fff;border:2px solid var(--gold);padding:5px 8px;min-height:36px;box-sizing:border-box;user-select:text;-webkit-user-select:text;touch-action:auto}
+#dev input[type=number]{width:96px}
+#dev input[type=checkbox]{width:22px;height:22px;min-height:0;accent-color:var(--gold)}
+#dev :is(input,select):focus-visible{outline:3px solid #fff;outline-offset:2px}
 </style></head><body>
 <a class="site-back" href="../" aria-label="Back" style="--site-back-bg:#000c;--site-back-fg:#f4d03f"><span class="site-back__icon" aria-hidden="true">&larr;</span><span class="site-back__label" aria-hidden="true">Back</span></a>
 <canvas id="c"></canvas>
@@ -76,9 +91,14 @@ canvas.gray{filter:grayscale(1) brightness(.75);transition:filter 1.2s}
 <dialog id="shop" aria-labelledby="shopt" tabindex="-1"><h2 id="shopt"></h2><p id="shopc"></p><ul id="shopl"></ul><button class="b" id="shopx" type="button">Done</button></dialog>
 <dialog id="guide" aria-labelledby="guidet" tabindex="-1"><h2 id="guidet">The Wise Ant</h2><p id="guidec">Ask me about anything you have found, little one. What you have not found yet stays a mystery.</p>
 <div id="gtabs" role="tablist" aria-label="Topics"><button type="button" role="tab" id="gt0" aria-controls="gp">Rides</button><button type="button" role="tab" id="gt1" aria-controls="gp">Enemies</button><button type="button" role="tab" id="gt2" aria-controls="gp">Areas</button><button type="button" role="tab" id="gt3" aria-controls="gp">How to play</button></div>
-<div id="gp" role="tabpanel" tabindex="0"></div><button class="b" id="guidex" type="button">Done</button></dialog>
+<div id="gp" role="tabpanel" tabindex="0"></div><div class="dbtns"><button class="b" id="guidex" type="button">Done</button><button class="b" id="guidedev" type="button">Dev tools</button></div></dialog>
+<dialog id="dev" aria-labelledby="devt" tabindex="-1"><h2 id="devt">Dev tools</h2>
+<form id="devlock"><p>Enter the password to change the game state.</p><label>Password <input type="password" id="devpw" autocomplete="off" autocapitalize="off" spellcheck="false"></label><p id="devmsg" role="alert"></p>
+<div class="dbtns"><button class="b" type="submit">Unlock</button><button class="b devx" type="button">Cancel</button></div></form>
+<form id="devf" hidden><p>Changes are saved and the game restarts in the anthill. Any quest in progress is dropped.</p><div id="devfl"></div>
+<div class="dbtns"><button class="b" type="submit">Apply</button><button class="b devx" type="button">Cancel</button></div></form></dialog>
 <div id="tc"><div id="js"><div id="kn"></div></div><button class="b" id="ac">Hop</button></div>
-<div id="ov"><h1>Ant Theft Auto</h1><p id="ovp"></p><button id="go">Start</button><button id="new" hidden>Start a new colony</button></div>
+<div id="ov"><h1>Ant Theft Auto</h1><p id="ovp"></p><button id="go">Start</button><button id="new" hidden>Start a new colony</button><button id="devb" type="button">Dev tools</button></div>
 <script>
 const cv=document.getElementById('c'),g=cv.getContext('2d');
 const W=4800,MG=12;
@@ -1109,9 +1129,10 @@ function drawMini(w){
   g.fillStyle='#fff';g.beginPath();g.arc(mx+P.x*sk,my+P.y*sk,2.5,0,7);g.fill();
   g.strokeStyle='#000';g.lineWidth=3;g.strokeRect(mx,my,ms,ms);
 }
-function loop(){if(!dead&&!$('shop').open&&!$('guide').open)update();if(P)draw();requestAnimationFrame(loop)}
+const modal=()=>$('shop').open||$('guide').open||$('dev').open;
+function loop(){if(!dead&&!modal())update();if(P)draw();requestAnimationFrame(loop)}
 addEventListener('keydown',e=>{
-  if($('shop').open||$('guide').open)return;
+  if(modal())return;
   const k=e.key.length==1?e.key.toLowerCase():e.key;
   if(k=='e'||k==' ')act();else K[k]=1;
   if(k.startsWith('Arrow')||k==' ')e.preventDefault();
@@ -1131,6 +1152,60 @@ $('guidex').onclick=()=>$('guide').close();
 for(let i=0;i<4;i++){const t=$('gt'+i);t.onclick=()=>{GT=i;renderGuide()};
   t.onkeydown=e=>{const d=e.key=='ArrowRight'?1:e.key=='ArrowLeft'?-1:0;if(!d)return;e.preventDefault();GT=(GT+d+4)%4;renderGuide();$('gt'+GT).focus()}}
 addEventListener('pagehide',save);
+// ---- Dev tools: set the saved game state for testing. The password only keeps players from wandering in; it is not security.
+const DEVPW='amazingants',DEVK='ant-theft-auto-dev';
+const devOn=()=>{try{return sessionStorage.getItem(DEVK)=='1'}catch(e){return false}};
+function openDev(){
+  K={};J.m=0;kn.style.transform='';if($('guide').open)$('guide').close();
+  const on=devOn();$('devlock').hidden=on;$('devf').hidden=!on;$('devpw').value='';$('devmsg').textContent='';
+  if(on)renderDev();$('dev').showModal();(on?$('devfl').querySelector('input'):$('devpw')).focus();
+}
+function devNum(id,label,v,min,max,hint){
+  const l=document.createElement('label'),t=document.createElement('span'),i=document.createElement('input');
+  t.textContent=label;if(hint){const s=document.createElement('small');s.id=id+'h';s.textContent=hint;t.append(s);i.setAttribute('aria-describedby',s.id)}
+  Object.assign(i,{type:'number',id,min,max,step:1,value:v,inputMode:'numeric'});l.append(t,i);return l;
+}
+function devCheck(id,label,v){const l=document.createElement('label'),t=document.createElement('span'),i=document.createElement('input');t.textContent=label;Object.assign(i,{type:'checkbox',id,checked:!!v,defaultChecked:!!v});l.append(t,i);return l}
+const devH=t=>Object.assign(document.createElement('h3'),{textContent:t});
+function devHints(){
+  const lv=cl(parseInt($('dv-lvl').value)||1,1,MAXL);
+  $('dv-qh').textContent=lv<MAXL?'The trial for level '+(lv+1)+' is offered at '+LV[lv+1]+' quests':'Top level: no more trials';
+  $('dv-wkh').textContent='The anthill holds up to '+BAL.house[lv]+' at level '+lv;const w=$('dv-wk');w.max=BAL.house[lv];if(+w.value>BAL.house[lv])w.value=BAL.house[lv];
+}
+function renderDev(){
+  const f=$('devfl');f.textContent='';
+  f.append(devH('Colony'),devNum('dv-lvl','Colony level',S.lvl,1,MAXL),devNum('dv-q','Quests complete',S.q,0,999,' '),
+    devNum('dv-cr','Crumbs',S.cr,0,9999999),devNum('dv-wk','Workers',S.wk,0,BAL.house[MAXL],' '),devNum('dv-gen','Colonies founded before this one',S.gen,0,50));
+  f.append(devH('Medals'));for(const m of ['gold','silver','bronze'])f.append(devNum('dv-m-'+m,m[0].toUpperCase()+m.slice(1),S.med[m],0,9999));
+  f.append(devH('Upgrades'));
+  for(const sk in SHOPS)for(const it of SHOPS[sk].items){
+    const l=document.createElement('label'),t=document.createElement('span'),s=document.createElement('select');
+    t.textContent=it.n;const sm=document.createElement('small');sm.textContent=SHOPS[sk].n;t.append(sm);s.id='dv-u-'+it.k;
+    for(let n=0;n<=it.c.length;n++)s.append(new Option(it.tog?(n?'Owned':'Not owned'):'Level '+n+' of '+it.c.length,n,false,own(it.k)==n));
+    l.append(t,s);f.append(l);
+  }
+  f.append(devH('Queen traits'));for(const [k,t] of Object.entries(BAL.traits))f.append(devCheck('dv-t-'+k,t.n,tr(k)));
+  f.append(devH('Wise Ant'),devCheck('dv-all','Every ride and enemy discovered',Object.keys(VT).every(c=>S.rode[c])&&Object.keys(FOES).every(k=>S.met[k])));
+  $('dv-lvl').oninput=devHints;devHints();
+}
+function applyDev(){
+  const n=(id,lo,hi)=>cl(parseInt($(id).value)||0,lo,hi);
+  S.lvl=n('dv-lvl',1,MAXL);S.q=n('dv-q',0,999);S.cr=n('dv-cr',0,9999999);S.gen=n('dv-gen',0,50);S.wk=n('dv-wk',0,house());
+  for(const m of ['gold','silver','bronze'])S.med[m]=n('dv-m-'+m,0,9999);
+  for(const sk in SHOPS)for(const it of SHOPS[sk].items){const v=n('dv-u-'+it.k,0,it.c.length);if(v)S.up[it.k]=v;else{delete S.up[it.k];delete S.off[it.k]}}
+  S.traits=Object.keys(BAL.traits).filter(k=>$('dv-t-'+k).checked);
+  const all=$('dv-all');if(all.checked!=all.defaultChecked){if(all.checked){for(const c in VT)S.rode[c]=1;for(const k in FOES)S.met[k]=1}else{S.rode={};S.met={}}}
+  OF=null;save();$('dev').close();
+  if($('ov').style.display=='none'){startRun();toast('Dev changes applied')}
+  else{startRun();dead=true;$('go').textContent='Continue (colony lv '+S.lvl+')';$('new').hidden=false}
+}
+$('devlock').onsubmit=e=>{e.preventDefault();
+  if($('devpw').value.trim().toLowerCase()==DEVPW){try{sessionStorage.setItem(DEVK,'1')}catch(e){}$('devlock').hidden=true;$('devf').hidden=false;renderDev();$('dv-lvl').focus()}
+  else{$('devmsg').textContent='That is not the password.';$('devpw').select()}};
+$('devf').onsubmit=e=>{e.preventDefault();applyDev()};
+document.querySelectorAll('.devx').forEach(b=>b.onclick=()=>$('dev').close());
+$('dev').addEventListener('close',()=>{K={}});
+$('devb').onclick=openDev;$('guidedev').onclick=openDev;
 // Playtest numbers: add #balance to the address to show them.
 function drawBal(){
   const st=S.stats,src=st.src,tot=Object.values(src).reduce((a,b)=>a+b,0)||1,L=[];
