@@ -152,7 +152,7 @@ export function addElfChoir({THREE,scene,camera,player,makePerson,pm,gadd,reduce
 
   // ---------- across the fountain from the choir: a Christmas tree, Santa, and Ant, who opens the "Ask AI Ant" chat ----------
   // The tree, Santa and Ant are built as in the Festive Walk. Ant turns to face you and waves every few seconds; click Ant,
-  // or the Ask AI Ant button that shows when you are close, to open the site's chat (chat-widget.js, loaded only with this overlay).
+  // or the Ask AI Ant button that shows when you are right next to him, to open the site's chat (chat-widget.js, loaded only with this overlay).
   const matBlack=mat(0x111111),matRed=mat(0xb3202a),matPine=mat(0x1d4a30),matFur=mat(0xf6f4ee);
   const cone=(r,h,m,x,y,z,p,seg=8)=>mesh(new THREE.ConeGeometry(r,h,seg),m,x,y,z,p);
   const limb=(w,h,d,m,y)=>{const p=new THREE.Group();box(w,h,d,m,0,y,0,p);return p};
@@ -239,7 +239,7 @@ export function addElfChoir({THREE,scene,camera,player,makePerson,pm,gadd,reduce
   canvas.addEventListener('pointerup',e=>{if(down&&Math.hypot(e.clientX-down.x,e.clientY-down.y)<6&&started()&&!modalOpen()&&overAnt(e.clientX,e.clientY))openChat();down=null});
   canvas.addEventListener('pointermove',e=>{if(!e.buttons&&e.pointerType==='mouse'&&started()&&overAnt(e.clientX,e.clientY))canvas.classList.add('squirrel')});
 
-  const WAVE_EVERY=4.5,WAVE_FOR=1.8;let askShown=false;
+  const WAVE_EVERY=4.5,WAVE_FOR=1.8,ASK_NEAR=3;let askShown=false; // the Ask AI Ant button shows only within ASK_NEAR metres of Ant
   function updateGrotto(dt,t){const rm=RM(),k=rm?.2:1;
     bulbMats.forEach((m,i)=>m.color.set(BULB_COLS[i]).multiplyScalar(1.2+.8*(.5+.5*Math.sin(t*1.7*k+i*1.57))));
     star.rotation.y=rm?0:t*.4;
@@ -252,13 +252,13 @@ export function addElfChoir({THREE,scene,camera,player,makePerson,pm,gadd,reduce
     else if(rm){u.aR.rotation.z=0;u.head.rotation.z=0;bubble.visible=true;bubble.position.y=2.75}
     else{const ph=t%WAVE_EVERY,e=clamp(Math.min(ph/.3,(WAVE_FOR-ph)/.3),0,1);u.aR.rotation.z=e*(2.55+Math.sin(t*11)*.35);u.head.rotation.z=e*Math.sin(t*11)*-.06;
       bubble.visible=ph<WAVE_FOR+.6;bubble.position.y=2.75+(bubble.visible?Math.min(ph,.3)*.3:0)}
-    const show=started()&&!modalOpen()&&d<9&&!chatOpen()&&!!window.siteChat;if(show!==askShown){askShown=show;askBtn.hidden=!show}}
+    const show=started()&&!modalOpen()&&d<ASK_NEAR&&!chatOpen()&&!!window.siteChat;if(show!==askShown){askShown=show;askBtn.hidden=!show}}
 
   const front=toW(0,4.5),lbl=toW(0,0);
   const place={key:'elfchoir',name:'The Elf Choir',text:'Visiting from the Festive Walk for Christmas: eight elves, two to a part, singing Carol of the Bells on the square where Eastcheap meets Leys Avenue. M turns their singing on and off.',
     x:front.x,z:front.z,lx:lbl.x,lz:lbl.z,ly:4};
-  const places=[place,{key:'santa',name:'Santa and AI Ant',text:'Santa is visiting for Christmas, with Ant beside him by the tree. Ask Ant anything about this site: click Ant, or the Ask AI Ant button when you are close.',
-    x:53,z:-240.5,lx:TREE.x,lz:TREE.z,ly:11.6*TREE.k+.4}];
+  const places=[place,{key:'santa',name:'Santa and AI Ant',text:'Santa is visiting for Christmas, with Ant beside him by the tree. Ask Ant anything about this site: click Ant, or the Ask AI Ant button when you stand right next to him.',
+    x:52.6,z:-241.7,lx:TREE.x,lz:TREE.z,ly:11.6*TREE.k+.4}];
 
   function update(dt,t){
     if(T0===null||onAC!==!!AC){onAC=!!AC;T0=clock()+.1;loopN=0;idx=0} // the song starts again from the top once the sound comes on
