@@ -798,9 +798,9 @@ function drawGas(){
     g.fillStyle='rgba(225,240,170,'+(al*.6).toFixed(3)+')';g.beginPath();g.arc(p.x-p.r*.3,p.y-p.r*.3,p.r*.5,0,7);g.fill()}
   GAS=GAS.filter(p=>p.t<p.life);
 }
-// Gas mask over the player's head, drawn in the ant's own frame.
-function drawMask(x,y,a){
-  g.save();g.translate(x,y);g.rotate(a);g.translate(6,0);g.scale(1.4,1.4);g.translate(-6,0);
+// Gas mask over a head: the ant's head sits at hx=6; a ride's bigger head at hx=15 takes sc=2.
+function drawMask(x,y,a,hx=6,sc=1.4){
+  g.save();g.translate(x,y);g.rotate(a);g.translate(hx,0);g.scale(sc,sc);g.translate(-6,0);
   g.strokeStyle='#222';g.lineWidth=1.1;g.beginPath();g.moveTo(4,-3.8);g.quadraticCurveTo(1.5,0,4,3.8);g.stroke();
   g.fillStyle='#37474f';g.beginPath();g.ellipse(7.2,0,3.2,4,0,0,7);g.fill();
   g.fillStyle='#90caf9';for(const sy of[-2,2]){g.beginPath();g.arc(7.4,sy,1.25,0,7);g.fill()}
@@ -1065,6 +1065,7 @@ function drawWorld(w,h,z){
   for(const k of cops)k.ty=='wasp'?drawCar(k,'#f4f4f4',true):drawFoe(k);
   if(GAS.length)drawGas();
   if(!P.car){drawAnt(P.x,P.y,P.a,1,'#b5391c',2);if(MASK>0)drawMask(P.x,P.y,P.a)}
+  else if(MASK>0)drawMask(P.car.x,P.car.y,P.car.a,15,2);
   drawCargo();
   drawHZ(1);
 }
