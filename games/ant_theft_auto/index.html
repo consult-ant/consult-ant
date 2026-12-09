@@ -60,6 +60,7 @@ canvas.gray{filter:grayscale(1) brightness(.75);transition:filter 1.2s}
 #gtabs button:focus-visible,#gp:focus-visible{outline:3px solid #fff;outline-offset:2px}
 #gp{max-height:min(56vh,520px);overflow:auto;margin-top:4px}
 #gp li{display:block}
+#gp li small+small{margin-top:4px}
 #gp .lk{opacity:.5}
 #gp .lk b{color:#bbb}
 #gp .sw{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:8px;border:2px solid #000;vertical-align:-1px}
@@ -74,7 +75,7 @@ canvas.gray{filter:grayscale(1) brightness(.75);transition:filter 1.2s}
 <div id="sq" role="alert" hidden><strong>SQUISHED</strong><span id="sqt"></span></div>
 <dialog id="shop" aria-labelledby="shopt" tabindex="-1"><h2 id="shopt"></h2><p id="shopc"></p><ul id="shopl"></ul><button class="b" id="shopx" type="button">Done</button></dialog>
 <dialog id="guide" aria-labelledby="guidet" tabindex="-1"><h2 id="guidet">The Wise Ant</h2><p id="guidec">Ask me about anything you have found, little one. What you have not found yet stays a mystery.</p>
-<div id="gtabs" role="tablist" aria-label="Topics"><button type="button" role="tab" id="gt0" aria-controls="gp">Rides</button><button type="button" role="tab" id="gt1" aria-controls="gp">Enemies</button><button type="button" role="tab" id="gt2" aria-controls="gp">Areas</button></div>
+<div id="gtabs" role="tablist" aria-label="Topics"><button type="button" role="tab" id="gt0" aria-controls="gp">Rides</button><button type="button" role="tab" id="gt1" aria-controls="gp">Enemies</button><button type="button" role="tab" id="gt2" aria-controls="gp">Areas</button><button type="button" role="tab" id="gt3" aria-controls="gp">How to play</button></div>
 <div id="gp" role="tabpanel" tabindex="0"></div><button class="b" id="guidex" type="button">Done</button></dialog>
 <div id="tc"><div id="js"><div id="kn"></div></div><button class="b" id="ac">Hop</button></div>
 <div id="ov"><h1>Ant Theft Auto</h1><p id="ovp"></p><button id="go">Start</button><button id="new" hidden>Start a new colony</button></div>
@@ -426,7 +427,7 @@ function gItem(ul,known,col,name,lines){
   ul.append(li);
 }
 function renderGuide(){
-  for(let i=0;i<3;i++){const t=$('gt'+i);t.setAttribute('aria-selected',i==GT);t.tabIndex=i==GT?0:-1}
+  for(let i=0;i<4;i++){const t=$('gt'+i);t.setAttribute('aria-selected',i==GT);t.tabIndex=i==GT?0:-1}
   $('gp').setAttribute('aria-labelledby','gt'+GT);
   const gp=$('gp');gp.textContent='';const ul=document.createElement('ul');
   if(GT==0){
@@ -449,6 +450,28 @@ function renderGuide(){
       }
       gItem(ul,kn,e.c,e.n,kn?L:[['small','You have not met this one yet.']]);
     }
+  }else if(GT==3){
+    const T=touch,go=T?'Drag the round pad':'Use the arrow keys or WASD',btn=T?'the round button':'E or Space';
+    const HOW=[
+      ['Getting around',[go+' to move'+(T?'; push further to go faster':'')+'.',
+        'Press '+btn+' to hop on and off rides, talk to the Queen, ask me things, or use a shop counter.',
+        'Walk down to the way out at the bottom of the anthill to reach the garden. Walk back onto the anthill entrance in the garden to come home.']],
+      ['Quests from the Queen',['Talk to the Queen Ant to choose your next errand: fetch crumbs, squash aphids, ram chasers, deliver a ride, rescue a lost worker and more.',
+        'Follow the arrow to where the quest is. Each quest has a timer, and finishing faster earns a gold, silver or bronze medal and a bigger reward.',
+        'From colony level '+BAL.daily.minLv+' she also offers the Daily dash: a timed race around the same crumbs for everyone that day, with a bonus for your first finish.']],
+      ['Crumbs',['Crumbs are your money. You earn them from quests, by squashing aphids with a moving ride, and by ramming the bugs that chase you.',
+        'Spend them on upgrades at the counters in the anthill rooms. Some upgrades have a trade-off and can be switched on or off there.']],
+      ['Rides',['Ladybugs, beetles, bees and other bugs make fast rides. Each handles differently: ask me about any you have tried on the Rides tab.',
+        'Only a ride moving fast enough can squash aphids, and most need speed to ram a chaser.']],
+      ['Stars and chasers',['Squashing aphids and ramming chasers adds trouble, shown as stars. More stars bring more wasps and other chasers after you.',
+        'Stars fade slowly if you keep out of trouble. At enough stars, bug repellent turns up: follow the teal arrow and reach it to clear every star and chaser.',
+        'Watch out in some areas for giant feet and the broom: when a shadow or warning appears, get out of the way quickly.']],
+      ['Health and getting squished',['Stings and stamps cost health, shown by the red bar. Going home to the anthill fills it again.',
+        'If it runs out you are squished: you drop some of your crumbs and wake up in the anthill.']],
+      ['Growing the colony',['Every few quests the Queen offers her trial. Pass it to raise the colony level: a new area of the garden opens and the workers dig a new room in the anthill.',
+        'New areas bring new chasers and hazards, and the rooms sell upgrades to counter them. Quests in the newest area pay extra.',
+        'At the top level, the Founders\' hall lets you lead a swarm out to start a new colony with a new Queen trait.']]];
+    for(const [h,ls] of HOW)gItem(ul,1,'#f4d03f',h,ls.map(t=>['small',t]));
   }else{
     const cv2=document.createElement('canvas');cv2.id='gmap';cv2.width=cv2.height=320;cv2.setAttribute('role','img');cv2.setAttribute('aria-label','Map of the garden areas. Areas you have opened are in colour.');
     gp.append(cv2);const x=cv2.getContext('2d'),k=320/W;
@@ -1105,8 +1128,8 @@ $('shopx').onclick=()=>$('shop').close();
 $('shop').addEventListener('close',()=>{K={}});
 $('guide').addEventListener('close',()=>{K={}});
 $('guidex').onclick=()=>$('guide').close();
-for(let i=0;i<3;i++){const t=$('gt'+i);t.onclick=()=>{GT=i;renderGuide()};
-  t.onkeydown=e=>{const d=e.key=='ArrowRight'?1:e.key=='ArrowLeft'?-1:0;if(!d)return;e.preventDefault();GT=(GT+d+3)%3;renderGuide();$('gt'+GT).focus()}}
+for(let i=0;i<4;i++){const t=$('gt'+i);t.onclick=()=>{GT=i;renderGuide()};
+  t.onkeydown=e=>{const d=e.key=='ArrowRight'?1:e.key=='ArrowLeft'?-1:0;if(!d)return;e.preventDefault();GT=(GT+d+4)%4;renderGuide();$('gt'+GT).focus()}}
 addEventListener('pagehide',save);
 // Playtest numbers: add #balance to the address to show them.
 function drawBal(){
