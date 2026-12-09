@@ -86,7 +86,9 @@ const BAL={
   trials:[null,{k:'heist',ar:0},{k:'escort',ar:1},{k:'chain',ar:2}],
   trial:{pay:2,time:.9},
   medal:{gold:.5,silver:.75,pay:{gold:.25,silver:.1,bronze:0}}, // share of the timer used for each medal, and extra pay
-  escortHurt:1.5,                   // the lost worker takes this much of any damage you take
+  escortHurt:1.5,
+  // Upgrade effects per level. Each one answers a threat; Heavy shell and Loud nectar trade a strength for a weakness and can be switched off.
+  up:{shellHornet:.2,shellOther:.1,quietFly:.25,gripBroom:.3,heavyHP:50,heavyWalk:.85,loudSpd:.15,loudHeat:1.3},                   // the lost worker takes this much of any damage you take
   reward:{base:400,perLv:300},      // crumbs for a quest: base + perLv × colony level
   timer:[100,60,90,100],            // seconds for crumb, aphid, wasp and ride quests
   timerLv:[0,1,1,.93,.86],          // timer multiplier by colony level
@@ -116,29 +118,32 @@ const BAL={
 
 // ---- Colony progress: saved in the browser so it survives being squished and closing the page.
 const SK='ant-theft-auto-v1';
-const fresh=()=>({lvl:1,q:0,cr:0,wk:4,up:{},stats:{d:{},why:{},q:[],src:{quest:0,aphid:0,wasp:0,forage:0}},seen:{},med:{gold:0,silver:0,bronze:0}});
+const fresh=()=>({lvl:1,q:0,cr:0,wk:4,up:{},stats:{d:{},why:{},q:[],src:{quest:0,aphid:0,wasp:0,forage:0}},seen:{},med:{gold:0,silver:0,bronze:0},off:{}});
 let S=fresh();
-try{const s=JSON.parse(localStorage.getItem(SK));if(s&&s.lvl){const f=fresh();S=Object.assign(f,s);S.stats=Object.assign(f.stats,s.stats);S.stats.src=Object.assign(fresh().stats.src,S.stats.src);S.stats.why=S.stats.why||{};S.seen=S.seen||{};S.med=Object.assign(fresh().med,S.med)}}catch(e){}
+try{const s=JSON.parse(localStorage.getItem(SK));if(s&&s.lvl){const f=fresh();S=Object.assign(f,s);S.stats=Object.assign(f.stats,s.stats);S.stats.src=Object.assign(fresh().stats.src,S.stats.src);S.stats.why=S.stats.why||{};S.seen=S.seen||{};S.med=Object.assign(fresh().med,S.med);S.off=S.off||{}}}catch(e){}
 function save(){try{localStorage.setItem(SK,JSON.stringify(S))}catch(e){}}
 const LV=BAL.lvQuests,MAXL=4;
 const TH=()=>BAL.threat[S.lvl],house=()=>BAL.house[S.lvl];
 S.wk=Math.min(S.wk,house());
 function earn(n,k){S.cr+=n;S.stats.src[k]+=n}
-const u=k=>S.up[k]||0;
-const maxHP=()=>100+25*u('hp'),hm=()=>1-.17*u('quiet');
+const u=k=>S.off&&S.off[k]?0:S.up[k]||0,own=k=>S.up[k]||0;
+const UP=BAL.up,maxHP=()=>100+25*u('hp')+(u('heavy')?UP.heavyHP:0),hm=()=>(1-.17*u('quiet'))*(P&&P.car&&u('loud')?UP.loudHeat:1),walk=()=>1.9*(u('heavy')?UP.heavyWalk:1);
+// Prices are set so a player can afford most, not all, of a room before the next colony level opens.
 const SHOPS={
   larder:{n:'Larder',items:[
-    {k:'hp',n:'Bigger appetite',d:'+25 max health',c:[600,1200,2000]},
-    {k:'shell',n:'Thicker shell',d:'Take 15% less damage from stings',c:[800,1500,2400]},
-    {k:'regen',n:'Honeydew snacks',d:'Heal slowly outside, and faster in the anthill',c:[700,1400,2200]}]},
+    {k:'hp',n:'Bigger appetite',d:'+25 max health',c:[900,1800,3000]},
+    {k:'shell',n:'Thicker shell',d:'Hornet stings hurt 20% less, other stings 10% less',c:[1200,2400,3800]},
+    {k:'regen',n:'Honeydew snacks',d:'Heal slowly outside, and faster in the anthill',c:[1000,2000,3200]},
+    {k:'heavy',n:'Heavy shell',d:'+50 max health, but you walk 15% slower. Switch it off any time.',c:[1800],tog:1}]},
   scent:{n:'Scent room',items:[
-    {k:'quiet',n:'Quiet steps',d:'Stars build up more slowly',c:[1000,2000,3200]},
-    {k:'cool',n:'Fresh scent',d:'Stars fade away faster',c:[900,1800,3000]},
-    {k:'spray',n:'Spray shop pass',d:'The spray shop opens at 2 stars instead of 3',c:[2500]}]},
+    {k:'quiet',n:'Quiet steps',d:'Stars build up more slowly, and horseflies are less likely to find you',c:[1500,3000,4800]},
+    {k:'cool',n:'Fresh scent',d:'Stars fade away faster',c:[1400,2800,4500]},
+    {k:'spray',n:'Spray shop pass',d:'The spray shop opens at 2 stars instead of 3',c:[3500]}]},
   stable:{n:'Stable',items:[
-    {k:'turbo',n:'Turbo nectar',d:'Rides go 8% faster',c:[1500,2800,4200]},
-    {k:'grip',n:'Sticky feet',d:'Rides turn more sharply',c:[1200,2400,3600]},
-    {k:'trail',n:'Trail scent',d:'+15 seconds on every quest',c:[1000,2000,3000]}]}
+    {k:'turbo',n:'Turbo nectar',d:'Rides go 8% faster',c:[1600,3000,4500]},
+    {k:'grip',n:'Sticky feet',d:'Rides turn more sharply, and the broom pushes you less',c:[1300,2600,3900]},
+    {k:'trail',n:'Trail scent',d:'+15 seconds on every quest',c:[1100,2200,3300]},
+    {k:'loud',n:'Loud nectar',d:'Rides go 15% faster, but stars build up 30% faster while you ride. Switch it off any time.',c:[2200],tog:1}]}
 };
 
 // ---- Map areas: the garden in the middle, with new areas opening as the colony grows.
@@ -404,13 +409,16 @@ function renderShop(fi){
   const sh=SHOPS[SHOPK];$('shopt').textContent=sh.n;$('shopc').textContent='You have '+S.cr+' crumbs';
   const ul=$('shopl');ul.textContent='';
   sh.items.forEach((it,i)=>{
-    const lv=u(it.k),max=lv>=it.c.length,cost=it.c[lv];
+    const lv=own(it.k),max=lv>=it.c.length,cost=it.c[lv];
     const li=document.createElement('li'),tx=document.createElement('div'),b=document.createElement('b'),sm=document.createElement('small'),pp=document.createElement('span');
     b.textContent=it.n;sm.textContent=it.d;pp.className='pip';pp.textContent='●'.repeat(lv)+'○'.repeat(it.c.length-lv);pp.setAttribute('aria-label','Level '+lv+' of '+it.c.length);
     tx.append(b,sm,pp);
     const bt=document.createElement('button');bt.type='button';bt.className='b';
-    bt.textContent=max?'Maxed':'Buy · '+cost;bt.disabled=max||S.cr<cost;
-    bt.onclick=()=>{if(max||S.cr<cost)return;S.cr-=cost;S.up[it.k]=lv+1;if(it.k=='hp')P.hp=Math.min(maxHP(),P.hp+25);save();toast(it.n+'!');renderShop(i)};
+    // Trade-off upgrades, once bought, become an on/off switch.
+    if(it.tog&&max){const on=!S.off[it.k];bt.textContent=on?'On · switch off':'Off · switch on';bt.setAttribute('aria-pressed',on);
+      bt.onclick=()=>{S.off[it.k]=on?1:0;P.hp=Math.min(maxHP(),P.hp);save();toast(it.n+(on?' off':' on'));renderShop(i)}}
+    else{bt.textContent=max?'Maxed':'Buy · '+cost;bt.disabled=max||S.cr<cost;
+    bt.onclick=()=>{if(max||S.cr<cost)return;S.cr-=cost;S.up[it.k]=lv+1;if(it.k=='hp')P.hp=Math.min(maxHP(),P.hp+25);if(it.k=='heavy')P.hp=Math.min(maxHP(),P.hp+UP.heavyHP);save();toast(it.n+'!');renderShop(i)}}
     li.append(tx,bt);ul.append(li);
     if(i==fi)(bt.disabled?$('shopx'):bt).focus();
   });
@@ -459,9 +467,9 @@ function respawn(){
   heat=0;cops=[];SH=null;HZ=[];toast('Back in the anthill');
 }
 // First visit to each new area explains its danger.
-const TIPS=['','The Pond: horseflies hunt here. They fly straight over water and bushes, so you cannot shake them off with a shortcut.',
-  'The Vegetable Patch: hornets nest here. They sting hard and take two rams to beat.',
-  'The Patio: watch for shadows! Giant feet stamp down where you are heading, and a broom sweeps through now and then.'];
+const TIPS=['','The Pond: horseflies hunt here. They fly straight over water and bushes, so you cannot shake them off with a shortcut. Quiet steps from the Scent room keep them off your trail.',
+  'The Vegetable Patch: hornets nest here. They sting hard and take two rams to beat. A Thicker shell from the Larder takes the sting out.',
+  'The Patio: watch for shadows! Giant feet stamp down where you are heading, and a broom sweeps through now and then. Sticky feet from the Stable help you hold your ground.'];
 // Patio hazards: a shadow warns where a foot will stamp, and a shaded band warns where the broom will sweep.
 function hazards(pa){
   const F=BAL.foot,B=BAL.broom,Pt=AREAS[3];
@@ -484,7 +492,7 @@ function hazards(pa){
       h.y+=B.spd;if(h.y>Pt.y+Pt.h+20){HZ.splice(i,1);continue}
       const inB=(x,y)=>Math.abs(x-h.x)<B.len/2&&Math.abs(y-h.y)<18;
       // The broom pushes you along and scuffs you; step out of its path to escape.
-      if(!P.ug&&inB(P.x,P.y)){hurt(B.dmg,'broom');const o=P.car||P;move(o,0,B.spd,P.car?12:6);if(P.car){P.x=o.x;P.y=o.y}}
+      if(!P.ug&&inB(P.x,P.y)){hurt(B.dmg,'broom');const o=P.car||P;move(o,0,B.spd*Math.max(0,1-UP.gripBroom*u('grip')),P.car?12:6);if(P.car){P.x=o.x;P.y=o.y}}
       for(let j=cops.length-1;j>=0;j--)if(inB(cops[j].x,cops[j].y))cops.splice(j,1);
       for(const p of peds)if(inB(p.x,p.y))Object.assign(p,newPed());
     }
@@ -496,7 +504,7 @@ function update(){
   if(fr%600==0)save();
   const L=K.ArrowLeft||K.a,Rt=K.ArrowRight||K.d,U=K.ArrowUp||K.w,D=K.ArrowDown||K.s,c=P.car;
   if(c){
-    const s=VT[c.c],top=s.t*(1+.08*u('turbo')),gr=1+.15*u('grip');
+    const s=VT[c.c],top=s.t*(1+.08*u('turbo')+UP.loudSpd*u('loud')),gr=1+.15*u('grip');
     if(J.m>.1){const da=wr(J.a-c.a),tv=J.m*top*(Math.abs(da)>1.9?.4:1);
       c.v+=c.v<tv?s.a:-.08;c.a+=cl(da,-.12*s.r*gr,.12*s.r*gr)*cl(Math.abs(c.v)/1.5,.85,1)}
     else{
@@ -508,9 +516,9 @@ function update(){
     if(move(c,Math.cos(c.a)*c.v,Math.sin(c.a)*c.v,12))c.v*=-.35;
     P.x=c.x;P.y=c.y;P.a=c.a;
   }else{
-    if(J.m>.1){P.a=J.a;const sp=Math.max(.6,J.m*1.9);move(P,Math.cos(J.a)*sp,Math.sin(J.a)*sp,6)}
+    if(J.m>.1){P.a=J.a;const sp=Math.max(.6,J.m*walk());move(P,Math.cos(J.a)*sp,Math.sin(J.a)*sp,6)}
     else{const dx=(Rt?1:0)-(L?1:0),dy=(D?1:0)-(U?1:0);
-    if(dx||dy){const m=Math.hypot(dx,dy);P.a=Math.atan2(dy,dx);move(P,dx/m*1.9,dy/m*1.9,6)}}
+    if(dx||dy){const m=Math.hypot(dx,dy);P.a=Math.atan2(dy,dx);move(P,dx/m*walk(),dy/m*walk(),6)}}
   }
   // The garden pauses while you are underground.
   if(P.ug){ugUpdate();return}
@@ -535,7 +543,7 @@ function update(){
   if(SH&&Math.hypot(P.x-SH.x,P.y-SH.y)<70){heat=0;cops=[];SH=null;toast('Fresh coat of dew! Stars cleared.')}
   const stars=Math.min(T.stars,Math.ceil(heat/HS));
   if(fr>spawnT&&cops.length<stars){spawnT=fr+T.spawn;
-    let ty='wasp',r=Math.random();for(const [t,p] of BAL.mix[Math.max(0,pa)]||[]){if(r<p){ty=t;break}r-=p}
+    let ty='wasp',r=Math.random();for(const [t,p0] of BAL.mix[Math.max(0,pa)]||[]){const p=t=='fly'?p0*Math.max(0,1-UP.quietFly*u('quiet')):p0;if(r<p){ty=t;break}r-=p}
     const F=BAL.foes[ty];
     for(let t=0;t<40;t++){const [x,y,a]=roadPt(),d=Math.hypot(x-P.x,y-P.y);if(d>500&&d<1000){cops.push({x,y,a,v:0,ty,hp:F.hp,st:0});break}}
   }
@@ -553,7 +561,7 @@ function update(){
       if(c&&Math.abs(c.v)>(VT[c.c].rm||BAL.ram.speed)){
         if(--k.hp>0){k.st=45;k.v=-3;k.a=Math.atan2(k.y-P.y,k.x-P.x)+Math.PI;c.v*=.5;toast('The hornet is stunned! Ram it again.',90)}
         else{cops.splice(i,1);earn(Math.round(BAL.ram.cr[S.lvl]*F.cr),'wasp');heat+=BAL.heat.ram*hm();c.v*=.7;if(M&&!M.ok&&M.k=='ram'&&inQA(k.x,k.y))M.cnt++}}
-      else{hurt(T.dmg*F.dmg*(1-.15*u('shell'))*(P.car?VT[P.car.c].d:1),F.n);if(d>0){P.x-=(k.x-P.x)/d*-.5;P.y-=(k.y-P.y)/d*-.5}}
+      else{hurt(T.dmg*F.dmg*(1-(k.ty=='hornet'?UP.shellHornet:UP.shellOther)*u('shell'))*(P.car?VT[P.car.c].d:1),F.n);if(d>0){P.x-=(k.x-P.x)/d*-.5;P.y-=(k.y-P.y)/d*-.5}}
     }
   }
   hazards(pa);
