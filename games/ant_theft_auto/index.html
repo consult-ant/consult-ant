@@ -1398,7 +1398,7 @@ const CH=[['intro','The late egg',1],['lv2','A full larder',2],['lv3','Keep out 
 let CUT=null;const CG=$('cutc').getContext('2d');
 function playCut(key,done,arg){
   K={};J.m=0;kn.style.transform='';S.story[key]=1;save();
-  CUT={shots:STORY[key],i:0,done,arg,end:key=='intro'?'Play':'Continue'};
+  CUT={key,shots:STORY[key],i:0,done,arg,end:key=='intro'?'Play':'Continue'};
   showShot();$('cut').showModal();$('cutn').focus();
 }
 function showShot(){
@@ -1427,14 +1427,49 @@ const cutNext=()=>{if(CUT&&performance.now()-CUT.T0>400)nextShot()};
 $('cutn').onclick=cutNext;$('cutc').onclick=cutNext;$('cuts').onclick=endCut;
 $('cut').addEventListener('close',()=>{if(!$('cut').open)endCut()});
 // ---- Sound: music and effects are synthesised live with Web Audio, so there are no sound files.
-// The garden music builds a layer per star: a kick at 1 star, snare and arpeggio at 2, a darker chord loop and driving bass at 3,
+// Each story scene has its own theme. The garden music builds a layer per star: a kick at 1 star, snare and arpeggio at 2, a darker chord loop and driving bass at 3,
 // a lead riff at 4, and a doubled lead and cymbals at 5, while the tempo climbs from 100 to 140 beats a minute.
-// The anthill has its own calm loop. Music dips while a dialog or story scene is open and stops while you are squished.
+// The anthill has its own calm loop. Music dips while a dialog is open and stops while you are squished.
 const SND=(()=>{
   const SKS='antTheftAuto.sound',PC=[[57,60,64],[53,57,60],[48,52,55],[55,59,62]],PT=[[57,60,64],[57,60,64],[53,57,60],[52,56,59]],PU=[[57,60,64,67],[50,53,57,60]],
     RIFF=[0,null,12,null,7,null,10,12,null,7,null,5,7,null,0,null];
+  // Story scene themes. Chords are MIDI notes, one chord a bar. Melody, arpeggio and bass notes are chord tones
+  // (0-2 are the chord, 3-5 the same an octave up), so every line fits whatever chord is playing.
+  const h=(v,st)=>Array.from({length:16},(_,i)=>st.includes(i)?v:0),C_=[60,64,67],Am=[57,60,64],F_=[53,57,60],G_=[55,59,62],E_=[52,56,59],
+    CUES={
+    // The late egg: a storybook music box.
+    intro:{bpm:84,prog:[C_,Am,F_,G_],pad:['triangle',.04,1500],bass:{t:'triangle',st:[0,8],v:.16},
+      lead:{t:'sine',o:12,v:.08,d:3,n:[0,null,1,null,2,null,3,null,4,null,2,null,1,null,null,null,0,null,1,null,2,null,4,null,3,null,null,null,null,null,null,null]}},
+    // The Pond: still water and rumours, a rippling minor arpeggio.
+    lv2:{bpm:80,prog:[[62,65,69],[58,62,65],[55,58,62],[57,61,64]],pad:['sine',.05,900],bass:{t:'sine',st:[0,10],v:.2},
+      arp:{t:'sine',o:12,v:.04,st:[0,2,4,6,8,10,12,14],n:[0,1,2,3,2,1,2,4]}},
+    // Keep out of our rows: menacing staccato from the hornets.
+    lv3:{bpm:100,prog:[[52,55,59],[52,55,59],[48,52,55],[47,51,54]],pad:['sawtooth',.025,700],bass:{t:'sawtooth',st:[0,2,3,6,8,10,11,14],v:.16,lp:600},
+      kick:[0,8],snare:[12],hat:h(.03,[2,6,10,14]),lead:{t:'square',o:12,v:.04,d:.8,n:[0,null,0,null,1,null,0,null,2,null,1,null,0,null,null,null]}},
+    // The Giants: slow, heavy footsteps under a low horn.
+    lv4:{bpm:66,prog:[[48,51,55],[44,48,51],[41,44,48],[43,47,50]],pad:['sawtooth',.05,500],bass:{t:'sawtooth',st:[0],v:.16,d:12,lp:400},boom:[0,8],
+      lead:{t:'sawtooth',o:0,v:.05,d:6,lp:900,n:[0,null,null,null,null,null,null,null,1,null,null,null,2,null,null,null]}},
+    // The Shed: sneaking about in the dark with plucked strings.
+    lv5:{bpm:92,prog:[Am,[62,65,69],E_,Am],bass:{t:'triangle',st:[0,4,8,12],v:.17,d:1.2},hat:h(.02,[4,12]),
+      arp:{t:'triangle',o:12,v:.07,d:.6,st:[0,3,6,8,11,14],n:[0,2,1,3,2,1]}},
+    // The paper nest and the Wasp Queen: a dark, grand villain theme.
+    lv6:{bpm:76,prog:[Am,[58,62,65],Am,E_],pad:['sawtooth',.045,1100],bass:{t:'sawtooth',st:[0,6,8],v:.16,lp:500},boom:[0],crash:4,
+      lead:{t:'sawtooth',o:0,v:.055,d:3,lp:1600,n:[3,null,null,null,4,null,3,null,2,null,null,null,null,null,null,null,3,null,null,null,5,null,4,null,3,null,null,null,null,null,null,null]}},
+    // Believers: the horseflies fail, a bright, heroic march.
+    lv7:{bpm:116,prog:[C_,G_,Am,F_],pad:['sawtooth',.03,1600],bass:{t:'square',st:[0,2,4,6,8,10,12,14],v:.12,lp:600},kick:[0,8],snare:[4,12],hat:h(.03,[2,6,10,14]),
+      arp:{t:'square',o:12,v:.025,st:[0,2,4,6,8,10,12,14],n:[0,1,2,1]},lead:{t:'square',o:12,v:.05,n:[3,null,null,4,5,null,4,null,3,null,2,null,3,null,null,null]}},
+    // The whole swarm: a full-tilt chase.
+    lv8:{bpm:136,prog:[Am,F_,G_,E_],pad:['sawtooth',.025,1500],bass:{t:'sawtooth',st:[0,2,4,6,8,10,12,14],v:.15,oct:1,lp:700},kick:[0,4,8,12],snare:[4,12],
+      hat:Array.from({length:16},(_,i)=>i%4==2?.05:.025),crash:2,arp:{t:'square',o:12,v:.025,st:[...Array(16).keys()],n:[0,1,2]},
+      lead:{t:'sawtooth',o:12,v:.05,lp:2200,n:[0,null,3,null,2,null,1,3,null,2,null,1,2,null,0,null]}},
+    // The power of the garden: a triumphant anthem.
+    lv9:{bpm:92,prog:[C_,Am,F_,G_],pad:['sawtooth',.04,2000],bass:{t:'triangle',st:[0,8],v:.18},kick:[0,8],snare:[12],crash:4,
+      lead:{t:'square',o:12,v:.055,d:2,t2:'triangle',n:[3,null,null,3,4,null,null,null,5,null,null,null,4,null,null,null,3,null,2,null,3,null,4,null,3,null,null,null,null,null,null,null]}},
+    // Taking wing: warm and hopeful at dusk.
+    found:{bpm:72,prog:[[62,66,69],[59,62,66],G_,[57,61,64]],pad:['triangle',.05,1400],bass:{t:'sine',st:[0,8],v:.2},
+      arp:{t:'sine',o:12,v:.035,st:[0,2,4,6,8,10,12,14],n:[0,1,2,3]},lead:{t:'sine',o:24,v:.05,d:4,n:[2,null,null,null,null,null,1,null,0,null,null,null,null,null,null,null]}}};
   let on=true;try{on=localStorage.getItem(SKS)!='off'}catch(e){}
-  let ac=null,master,mus,fx,noise,buzzO,buzzG,step=0,next=0,bpm=100,lvl=0,mode='off',prevSt=0,duck=-1,tick=-1;const cd={};
+  let ac=null,master,mus,fx,noise,buzzO,buzzG,step=0,next=0,bpm=100,lvl=0,mode='off',prevSt=0,duck=-1,tick=-1,cue=null,mk='';const cd={};
   const hz=m=>440*Math.pow(2,(m-69)/12);
   function init(){
     if(ac)return;const C=window.AudioContext||window.webkitAudioContext;if(!C)return;ac=new C();
@@ -1469,10 +1504,11 @@ const SND=(()=>{
   function sched(){
     if(!ac||ac.state!='running')return;
     const t0=ac.currentTime;if(next<t0)next=t0+.05;
-    while(next<t0+.12){playStep(step,next);bpm+=((mode=='ug'?84:100+lvl*8)-bpm)*.08;next+=60/bpm/4;step=(step+1)%64}
+    while(next<t0+.12){playStep(step,next);bpm+=((mode=='cut'?cue.bpm:mode=='ug'?84:100+lvl*8)-bpm)*.08;next+=60/bpm/4;step=(step+1)%64}
   }
   function playStep(s,t){
     if(mode=='off')return;
+    if(mode=='cut'){cueStep(cue,s,t);return}
     const bar=s>>4,i=s&15,L=lvl,sd=60/bpm/4;
     if(mode=='ug'){
       const ch=PU[bar%2];
@@ -1496,6 +1532,19 @@ const SND=(()=>{
     // Lead riff from 4 stars, doubled an octave up at 5.
     const r=RIFF[i];
     if(L>=4&&r!=null){tone(mus,'sawtooth',hz(root+12+r),t,.05,sd*1.6,0,2200);if(L>=5)tone(mus,'square',hz(root+24+r),t,.022,sd*1.2,0,3000)}
+  }
+  function cueStep(C,s,t){
+    const bar=s>>4,i=s&15,ch=C.prog[bar%C.prog.length],sd=60/bpm/4,deg=(n,o)=>hz(ch[n%3]+12*Math.floor(n/3)+o);
+    if(i==0&&C.pad)pad(ch,t,sd*16,C.pad[1],C.pad[0],C.pad[2]);
+    if(i==0&&C.crash&&bar%C.crash==0)crash(t);
+    const B=C.bass;if(B&&B.st.includes(i))tone(mus,B.t,hz(ch[0]-24+(B.oct&&i%4==2?12:0)),t,B.v,sd*(B.d||1.6),0,B.lp||600);
+    if(C.kick&&C.kick.includes(i))kick(t);
+    if(C.snare&&C.snare.includes(i))snare(t);
+    if(C.hat&&C.hat[i])hat(t,C.hat[i]);
+    if(C.boom&&C.boom.includes(i)){tone(mus,'sine',72,t,.6,.9,30);hiss(mus,t,.12,.4,'lowpass',300)}
+    const A=C.arp,k=A?A.st.indexOf(i):-1;if(k>=0)tone(mus,A.t,deg(A.n[k%A.n.length],A.o),t,A.v,sd*(A.d||.9),0,2500);
+    const L=C.lead,n=L?L.n[s%L.n.length]:null;
+    if(n!=null){tone(mus,L.t,deg(n,L.o),t,L.v,sd*(L.d||1.6),0,L.lp||2500);if(L.t2)tone(mus,L.t2,deg(n,L.o-12),t,L.v,sd*(L.d||1.6))}
   }
   // Effects. Each has a short cool-down so a sound fired every frame (like a sting) does not pile up.
   const FX={
@@ -1535,11 +1584,14 @@ const SND=(()=>{
   function frame(){
     if(!ac)return;const t=ac.currentTime;
     const st=P?Math.min(TH().stars,Math.ceil(heat/BAL.heat.star)):0,out=P&&!dead&&!P.ug;
-    mode=!P||dead?'off':P.ug?'ug':'garden';
+    cue=CUT&&CUES[CUT.key]||null;mode=cue?'cut':!P||dead?'off':P.ug?'ug':'garden';
+    // A new piece starts from its first beat, faded in, so a scene's theme always opens the same way.
+    const nk=mode+(cue?CUT.key:'');
+    if(nk!=mk){mk=nk;step=0;next=t+.08;if(cue)bpm=cue.bpm;duck=-1;mus.gain.cancelScheduledValues(t);mus.gain.setValueAtTime(0,t)}
     if(out){if(st>prevSt)sfx('star',st);else if(st==0&&prevSt>0)sfx('lost');lvl=st}
     prevSt=st;
-    const dk=SQ?0:CUT||modal()?.3:1;
-    if(dk!=duck){duck=dk;mus.gain.setTargetAtTime(.45*dk,t,dk?.25:.05)}
+    const dk=cue?1:SQ?0:CUT||modal()?.3:1;
+    if(dk!=duck){duck=dk;mus.gain.setTargetAtTime(.45*dk,t+.05,dk?.25:.05)}
     let near=null,nd=1e9;if(out&&!SQ&&dk==1)for(const k of cops){const d=Math.hypot(P.x-k.x,P.y-k.y);if(d<nd){nd=d;near=k}}
     const bv=near?Math.pow(cl(1-nd/480,0,1),2)*.09:0;
     buzzG.gain.setTargetAtTime(bv,t,.08);if(near)buzzO.frequency.setTargetAtTime(near.ty=='hornet'?120:near.ty=='fly'?150:210,t,.1);
