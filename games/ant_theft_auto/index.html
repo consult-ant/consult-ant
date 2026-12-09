@@ -3,6 +3,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Ant Theft Auto</title>
 <link rel="stylesheet" href="../../back-button.css"><script src="../../back-button.js" defer></script>
+<link rel="stylesheet" href="../../info-button.css"><script src="../../info-button.js" defer></script>
 <style>
 :root{--bg:#d8d3c4;--fg:#1d1d1d;--gold:#f4d03f;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 @media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#1c1d20;--fg:#f2e9c9}}
@@ -96,6 +97,15 @@ canvas.gray{filter:grayscale(1) brightness(.75);transition:filter 1.2s}
 @media(max-width:560px){#cutb{flex-wrap:wrap}#cutcap{flex-basis:100%}#cutp{margin-right:auto}}
 </style></head><body>
 <a class="site-back" href="../" aria-label="Back" style="--site-back-bg:#000c;--site-back-fg:#f4d03f"><span class="site-back__icon" aria-hidden="true">&larr;</span><span class="site-back__label" aria-hidden="true">Back</span></a>
+<button type="button" class="site-info" aria-label="How this page was built" aria-haspopup="dialog" aria-controls="site-info-dialog" aria-expanded="false" style="--site-info-bg:#000c;--site-info-fg:#f4d03f"><span aria-hidden="true">i</span></button>
+<dialog id="site-info-dialog" class="site-info-dialog" aria-labelledby="site-info-title" style="--site-info-panel:#1c1d20;--site-info-fg:#f2e9c9;--site-info-edge:#f4d03f;--site-info-close-hover:#1c1d20">
+  <h2 id="site-info-title">How this page was built</h2>
+  <dl>
+    <dt>Idea</dt><dd>Ant Pulley</dd>
+    <dt>Game design, code and art</dt><dd>Claude (Claude Code)</dd>
+  </dl>
+  <form method="dialog"><button type="submit" class="site-info-close">Close</button></form>
+</dialog>
 <canvas id="c"></canvas>
 <div id="hud"><span id="sc">0</span><span id="st"></span><span id="hpb"><span id="hp"></span></span><span id="col"></span></div>
 <pre id="bal" hidden></pre><div id="hint"></div><div id="mi"></div><div id="toast"></div>
@@ -1139,7 +1149,7 @@ function drawWorld(w,h,z){
   drawHZ(1);
 }
 function drawMini(w){
-  const ms=w<700?100:130,mx=w-ms-10,my=10,sk=ms/W;
+  const ms=w<700?100:130,mx=w-ms-10,my=66,sk=ms/W;// my clears the info button, as the HUD clears the Back button
   g.save();g.beginPath();g.rect(mx,my,ms,ms);g.clip();
   g.fillStyle='#22301a';g.fillRect(mx,my,ms,ms);
   g.translate(mx,my);g.scale(sk,sk);
@@ -1489,6 +1499,8 @@ $('devfresh').onclick=()=>{
 document.querySelectorAll('.devx').forEach(b=>b.onclick=()=>$('dev').close());
 $('dev').addEventListener('close',()=>{K={}});
 $('devb').onclick=openDev;$('guidedev').onclick=openDev;
+// Dev tools are only offered when the page is opened with ?dev in its URL.
+if(!new URLSearchParams(location.search).has('dev')){$('devb').hidden=true;$('guidedev').hidden=true}
 // Playtest numbers: add #balance to the address to show them.
 function drawBal(){
   const st=S.stats,src=st.src,tot=Object.values(src).reduce((a,b)=>a+b,0)||1,L=[];
