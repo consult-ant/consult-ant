@@ -52,6 +52,11 @@ canvas.gray{filter:grayscale(1) brightness(.75);transition:filter 1.2s}
 .pip{color:var(--gold);letter-spacing:2px;font-size:12px}
 :is(#shop,#guide,#dev) .b{font-size:14px;padding:8px 12px;white-space:nowrap;font-family:'Arial Black',Impact,sans-serif}
 #bal{position:fixed;right:10px;bottom:calc(10px + env(safe-area-inset-bottom,0px));margin:0;background:#000c;color:#fff;font:12px/1.4 ui-monospace,monospace;padding:8px 10px;border:2px solid var(--gold);z-index:7;pointer-events:none;max-width:calc(100vw - 20px);white-space:pre-wrap}
+#snd{position:fixed;top:calc(12px + env(safe-area-inset-top,0px));right:64px;z-index:7;width:44px;height:44px;margin:0;padding:0;border-radius:50%;border:2px solid var(--gold);background:#000c;color:var(--gold);font:22px/1 'Arial Black',Impact,sans-serif;cursor:pointer;opacity:.6;box-shadow:0 4px 14px #0004}
+#snd:hover,#snd:focus-visible{opacity:1}
+#snd:focus-visible{outline:3px solid #fff;outline-offset:3px}
+#snd[aria-pressed=false]{color:#999;border-color:#999}
+#snd[aria-pressed=false]::after{content:'';position:absolute;left:8px;right:8px;top:50%;height:3px;background:#e74c3c;transform:rotate(-45deg)}
 @media(prefers-reduced-motion:reduce){#sq strong{animation:none}canvas.gray{transition:none}#toast{transition:none}}
 #guide{width:min(540px,calc(100vw - 24px));max-height:calc(100vh - 24px);padding:16px}
 #guidec{margin:6px 0 0;color:#ddd}
@@ -103,9 +108,11 @@ canvas.gray{filter:grayscale(1) brightness(.75);transition:filter 1.2s}
   <dl>
     <dt>Idea</dt><dd>Ant Pulley</dd>
     <dt>Game design, code and art</dt><dd>Claude (Claude Code)</dd>
+    <dt>Music and sound effects</dt><dd>Claude (Claude Code), synthesised live in the browser with Web Audio</dd>
   </dl>
   <form method="dialog"><button type="submit" class="site-info-close">Close</button></form>
 </dialog>
+<button type="button" id="snd" aria-label="Sound" aria-pressed="true" title="Sound on (M)"><span aria-hidden="true">&#9834;</span></button>
 <canvas id="c"></canvas>
 <div id="hud"><span id="sc">0</span><span id="st"></span><span id="hpb"><span id="hp"></span></span><span id="col"></span></div>
 <pre id="bal" hidden></pre><div id="hint"></div><div id="mi"></div><div id="toast"></div>
@@ -563,6 +570,7 @@ function openFound(){
   $('shopx').textContent='Not now';$('shop').showModal();
 }
 function found(k){
+  SND.sfx('levelUp');
   const keep={med:S.med,stats:S.stats,seen:S.seen,daily:S.daily,story:S.story,traits:k?S.traits.concat(k):S.traits,gen:S.gen+1};
   S=Object.assign(fresh(),keep);if(tr('rich'))S.cr=2000;
   save();startRun();playCut('found',()=>say('A new colony is born! Your traits: '+(S.traits.map(t=>BAL.traits[t].n).join(', ')||'none')+'. The wasps here are fiercer, but my rewards are richer. Talk to me for your first errand.'),{trait:k});
@@ -570,6 +578,7 @@ function found(k){
 function accept(o){
   M=Object.assign({},o,{cnt:0,ok:0,st:0,whp:100,t0:o.t});OF=null;
   if(o.k=='daily'){say(qText(o)+' The clock starts once you are outside.');return}
+  SND.sfx('accept');
   if(o.k=='ram')heat=Math.max(heat,2*BAL.heat.star);
   say(qText(o)+(o.bonus?' It is dangerous out there, so I will pay extra.':'')+' Do not dawdle: the clock starts once you are outside.');
 }
@@ -577,7 +586,7 @@ function medal(){const f=M.used/M.t0,m=BAL.medal,j=UP.jelly*u('jelly');return f<
 function talk(){
   if(M&&M.ok){
     const md=medal(),r=Math.round(M.r*(1+BAL.medal.pay[md])),wk=Math.min(BAL.hatch,house()-S.wk),tr=M.trial;
-    earn(r,'quest');S.wk+=wk;S.q++;S.med[md]++;logQ(1);M=null;
+    SND.sfx(tr?'levelUp':'reward');earn(r,'quest');S.wk+=wk;S.q++;S.med[md]++;logQ(1);M=null;
     let msg=(tr?'You have passed my trial! ':'Splendid work, little one. ')+'A '+md+' medal, and '+r+' crumbs'+(BAL.medal.pay[md]?' with a bonus for speed':'')+'. '+(wk?wk+' new workers have hatched to forage while you are out on quests.':'The nursery is full until the colony grows.');
     if(tr){
       S.lvl++;S.wk=Math.min(S.wk,house());const A=AREAS[S.lvl-1],R=UG.rooms.find(m=>m.lv==S.lvl);
@@ -589,8 +598,8 @@ function talk(){
     save();say(msg+' Come and see me when you are ready for more.');
     if(tr)playCut('lv'+S.lvl);
   }
-  else if(M)say('The colony is counting on you. '+objective()+', then come back to me.');
-  else openPick();
+  else if(M){SND.sfx('talk');say('The colony is counting on you. '+objective()+', then come back to me.')}
+  else{SND.sfx('talk');openPick()}
 }
 function objective(){
   const w=M.ar>=0?' in '+aName(M.ar):'',ride=VT[M.col].n;
@@ -602,7 +611,7 @@ function objective(){
 }
 const inQA=(x,y)=>M.ar<0||areaAt(x,y)==M.ar;
 // Anything that hurts you also hurts a worker you are bringing home.
-function hurt(d,why){P.hp-=d;P.hit=why;if(M&&!M.ok&&M.k=='escort'&&M.st)M.whp-=d*BAL.escortHurt}
+function hurt(d,why){SND.sfx('hurt');P.hp-=d;P.hit=why;if(M&&!M.ok&&M.k=='escort'&&M.st)M.whp-=d*BAL.escortHurt}
 function mTargets(){
   if(P.ug)return [[M&&!M.ok?EX:QT,'#ffd54a']];
   const s=SH?[[SH,'#17a2b8']]:[];
@@ -614,37 +623,37 @@ function mTargets(){
   if(!inQA(P.x,P.y)){const A=AREAS[M.ar];return s.concat([[{x:A.cx,y:A.cy},'#ffd54a']])}
   return s;
 }
-function questDone(s){M.ok=1;M.used=M.t0-M.t;toast(s)}
+function questDone(s){SND.sfx('quest');M.ok=1;M.used=M.t0-M.t;toast(s)}
 function logQ(ok){if(!M)return;const q=S.stats.q;q.push({l:S.lvl,k:M.k,tr:M.trial?1:0,s:Math.round(ok?M.used:M.t0-M.t),ok});if(q.length>80)q.shift()}
 function missionUpdate(){
   if(!M||M.ok)return;
   if(M.k=='daily'){dailyUpdate();return}
   M.t-=1/60;
-  if(M.t<=0){logQ(0);M=null;toast('Time up! Ask the Queen for another go.');return}
+  if(M.t<=0){SND.sfx('fail');logQ(0);M=null;toast('Time up! Ask the Queen for another go.');return}
   const dA=M.a?Math.hypot(P.x-M.a.x,P.y-M.a.y):1e9,dH=Math.hypot(P.x-HILL.x,P.y-HILL.y),k=M.k,home=dH<60;
-  if(k=='escort'&&M.whp<=0){logQ(0);M=null;toast('The worker was stung too badly. Ask the Queen for another go.',200);return}
+  if(k=='escort'&&M.whp<=0){SND.sfx('fail');logQ(0);M=null;toast('The worker was stung too badly. Ask the Queen for another go.',200);return}
   if(!M.st&&dA<32&&(k=='heist'||k=='escort'||k=='chain')){M.st=1;
-    if(k=='heist'){heat=Math.max(heat,TH().stars*BAL.heat.star);toast('You lifted the royal crumb! Every stinger is coming!',160)}
-    else toast(k=='escort'?'Found her! She climbs on your back. Get her home safely.':'Got the crumb! Now ride a '+VT[M.col].n+' to the anthill.',160)}
+    if(k=='heist'){SND.sfx('heist');heat=Math.max(heat,TH().stars*BAL.heat.star);toast('You lifted the royal crumb! Every stinger is coming!',160)}
+    else SND.sfx('pickup'),toast(k=='escort'?'Found her! She climbs on your back. Get her home safely.':'Got the crumb! Now ride a '+VT[M.col].n+' to the anthill.',160)}
   if(k=='crumb'&&dA<32)questDone('Got the crumb! Bring it to the Queen.');
   else if(k=='aphid'&&M.cnt>=5||k=='ram'&&M.cnt>=2||k=='ride'&&P.car&&P.car.c==M.col&&dH<50)questDone('Quest done! Report back to the Queen.');
   else if(M.st&&home&&(k!='chain'||P.car&&P.car.c==M.col))questDone(k=='escort'?'She is home! Report back to the Queen.':'Delivered! Report back to the Queen.');
 }
 function dailyUpdate(){
   M.t+=1/60;
-  if(M.t>BAL.daily.cap){M=null;toast('Too slow for today\'s dash. Try again from the Queen.',200);return}
-  if(M.st<M.pts.length){const p=M.pts[M.st];if(Math.hypot(P.x-p.x,P.y-p.y)<32){M.st++;toast(M.st<M.pts.length?'Crumb '+M.st+' of '+M.pts.length+'!':'All crumbs! Race back to the anthill!',70)}return}
+  if(M.t>BAL.daily.cap){SND.sfx('fail');M=null;toast('Too slow for today\'s dash. Try again from the Queen.',200);return}
+  if(M.st<M.pts.length){const p=M.pts[M.st];if(Math.hypot(P.x-p.x,P.y-p.y)<32){M.st++;SND.sfx('pickup');toast(M.st<M.pts.length?'Crumb '+M.st+' of '+M.pts.length+'!':'All crumbs! Race back to the anthill!',70)}return}
   if(Math.hypot(P.x-HILL.x,P.y-HILL.y)<60){
     const d=S.daily,t=Math.round(M.t*10)/10,first=d.d!=today()||!d.best;
     if(d.d!=today()){d.d=today();d.best=0}
     const pb=!d.best||t<d.best,rec=!d.top||t<d.top;if(pb)d.best=t;if(rec)d.top=t;
-    if(first)earn(M.r,'quest');
+    SND.sfx('quest');if(first)earn(M.r,'quest');
     toast('Dash done in '+t+'s'+(rec?' · new best ever!':pb?' · best today!':'')+(first&&M.r?' · +'+M.r+' crumbs':''),260);
     M=null;save();
   }
 }
-function enterHill(){P.ug=1;P.x=0;P.y=-20;P.a=-1.57;toast('The anthill')}
-function leaveHill(){P.ug=0;P.x=HILL.x;P.y=HILL.y+34;P.a=1.57;$('say').hidden=true}
+function enterHill(){SND.sfx('tunnelIn');P.ug=1;P.x=0;P.y=-20;P.a=-1.57;toast('The anthill')}
+function leaveHill(){SND.sfx('tunnelOut');P.ug=0;P.x=HILL.x;P.y=HILL.y+34;P.a=1.57;$('say').hidden=true}
 
 // ---- Worker ants: they wander the open rooms, and forage for crumbs while you are out on a quest.
 function rp(i){
@@ -690,9 +699,9 @@ function renderShop(fi){
     const bt=document.createElement('button');bt.type='button';bt.className='b';
     // Trade-off upgrades, once bought, become an on/off switch.
     if(it.tog&&max){const on=!S.off[it.k];bt.textContent=on?'On · switch off':'Off · switch on';bt.setAttribute('aria-pressed',on);
-      bt.onclick=()=>{S.off[it.k]=on?1:0;P.hp=Math.min(maxHP(),P.hp);save();toast(it.n+(on?' off':' on'));renderShop(i)}}
+      bt.onclick=()=>{SND.sfx('click');S.off[it.k]=on?1:0;P.hp=Math.min(maxHP(),P.hp);save();toast(it.n+(on?' off':' on'));renderShop(i)}}
     else{bt.textContent=max?'Maxed':'Buy · '+cost;bt.disabled=max||S.cr<cost;
-    bt.onclick=()=>{if(max||S.cr<cost)return;S.cr-=cost;S.up[it.k]=lv+1;if(it.k=='hp')P.hp=Math.min(maxHP(),P.hp+25);if(it.k=='heavy')P.hp=Math.min(maxHP(),P.hp+UP.heavyHP);save();toast(it.n+'!');renderShop(i)}}
+    bt.onclick=()=>{if(max||S.cr<cost)return;SND.sfx('coin');S.cr-=cost;S.up[it.k]=lv+1;if(it.k=='hp')P.hp=Math.min(maxHP(),P.hp+25);if(it.k=='heavy')P.hp=Math.min(maxHP(),P.hp+UP.heavyHP);save();toast(it.n+'!');renderShop(i)}}
     li.append(tx,bt);ul.append(li);
     if(i==fi)(bt.disabled?$('shopx'):bt).focus();
   });
@@ -710,11 +719,11 @@ function act(){
   if(P.ug){const s=nearCounter();if(s)s.shop=='found'?openFound():openShop(s.shop);else if(nearWise())openGuide();else if(nearQ())talk();return}
   const c=P.car;
   if(c){
-    c.v=0;P.car=null;
+    SND.sfx('hopOff');c.v=0;P.car=null;
     const ex=c.x+Math.cos(c.a+1.57)*24,ey=c.y+Math.sin(c.a+1.57)*24;
     P.x=solid(ex,ey,6)?c.x:ex;P.y=solid(ex,ey,6)?c.y:ey;
   }else{
-    const n=nearCar();if(n){P.car=n;P.x=n.x;P.y=n.y;if(!S.rode[n.c]){S.rode[n.c]=1;save()}}
+    const n=nearCar();if(n){SND.sfx('hopOn');P.car=n;P.x=n.x;P.y=n.y;if(!S.rode[n.c]){S.rode[n.c]=1;save()}}
   }
 }
 function nearCar(){
@@ -724,7 +733,7 @@ function nearCar(){
 }
 function kill(p){
   const inq=M&&!M.ok&&M.k=='aphid'&&inQA(p.x,p.y);
-  splats.push({x:p.x,y:p.y});if(splats.length>60)splats.shift();
+  SND.sfx('squash');splats.push({x:p.x,y:p.y});if(splats.length>60)splats.shift();
   Object.assign(p,newPed());
   if(Math.hypot(p.x-P.x,p.y-P.y)<300)Object.assign(p,newPed());
   const a=BAL.aphid;earn(Math.max(a.min,Math.round(a.cr*(1-a.drop*(1-UP.nose*u('nose'))*AK))),'aphid');AK++;
@@ -733,7 +742,7 @@ function kill(p){
 // Squished: drop a fifth of your crumbs and the current quest, then wake up in the Queen's chamber.
 function squish(){
   const lost=Math.floor(S.cr*BAL.squishLoss*(S.lvl>=8?BAL.seedStore:1));S.cr-=lost;logQ(0);M=null;S.stats.d[S.lvl]=(S.stats.d[S.lvl]||0)+1;const wy=S.stats.why;wy[P.hit||'?']=(wy[P.hit||'?']||0)+1;if(P.car)P.car.v=0;
-  SQ=210;$('sqt').textContent=lost?'You dropped '+lost+' crumbs':'';$('sq').hidden=false;cv.classList.add('gray');save();
+  SND.sfx('squish');SQ=210;$('sqt').textContent=lost?'You dropped '+lost+' crumbs':'';$('sq').hidden=false;cv.classList.add('gray');save();
 }
 function respawn(){
   $('sq').hidden=true;cv.classList.remove('gray');
@@ -760,14 +769,14 @@ function hazards(pa){
   }else{footT=Math.max(footT,60);broomT=Math.max(broomT,B.warn*2)}
   for(let i=HZ.length-1;i>=0;i--){const h=HZ[i];
     if(h.t=='foot'){
-      if(h.f>0){if(--h.f==0){h.s=50;
+      if(h.f>0){if(--h.f==0){h.s=50;SND.sfx('stomp',cl(1-Math.hypot(P.x-h.x,P.y-h.y)/600,.15,1));
         // Stamp: hurts you and flattens any aphids or chasers under it.
         if(!P.ug&&Math.hypot(P.x-h.x,P.y-h.y)<F.r+6){hurt(F.dmg,'foot');if(P.car)P.car.v=0;toast('Stamped on!',70)}
         for(let j=cops.length-1;j>=0;j--)if(Math.hypot(cops[j].x-h.x,cops[j].y-h.y)<F.r)cops.splice(j,1);
         for(const p of peds)if(Math.hypot(p.x-h.x,p.y-h.y)<F.r){splats.push({x:p.x,y:p.y});Object.assign(p,newPed())}}}
       else if(--h.s<=0)HZ.splice(i,1);
     }else{
-      if(h.f>0){h.f--;continue}
+      if(h.f>0){if(--h.f==0)SND.sfx('broom',cl(1-Math.abs(P.x-h.x)/600,.2,1));continue}
       const Pt=AREAS[h.ar];h.y+=B.spd;if(h.y>Pt.y+Pt.h+20){HZ.splice(i,1);continue}
       const inB=(x,y)=>Math.abs(x-h.x)<B.len/2&&Math.abs(y-h.y)<18&&areaAt(x,y)==h.ar;
       // The broom pushes you along and scuffs you; step out of its path to escape.
@@ -792,7 +801,7 @@ function update(){
       c.a+=((Rt?1:0)-(L?1:0))*.05*s.r*gr*(c.v<-.8?cl(c.v/3,-1,0):Math.max(.7,Math.min(1,c.v/3)));
     }
     c.v=cl(c.v*.985,-2,top);
-    if(move(c,Math.cos(c.a)*c.v,Math.sin(c.a)*c.v,12))c.v*=-.35;
+    if(move(c,Math.cos(c.a)*c.v,Math.sin(c.a)*c.v,12)){if(Math.abs(c.v)>1.5)SND.sfx('bump');c.v*=-.35}
     P.x=c.x;P.y=c.y;P.a=c.a;
   }else{
     if(J.m>.1){P.a=J.a;const sp=Math.max(.6,J.m*walk());move(P,Math.cos(J.a)*sp,Math.sin(J.a)*sp,6)}
@@ -817,9 +826,9 @@ function update(){
   const T=TH(),HS=BAL.heat.star;
   heat=cl(heat-T.fade*(1+.6*u('cool'))*(tr('calm')?1.2:1),0,T.stars*HS);
   const st0=Math.ceil(heat/HS),shopAt=Math.min(T.stars,3-u('spray'));
-  if(st0>=shopAt&&!SH){for(let t=0;t<150;t++){const x=rnd(120,W-120),y=rnd(120,W-120),d=Math.hypot(x-P.x,y-P.y);if(d>500&&d<1100&&!solid(x,y,100)&&Math.hypot(x-HILL.x,y-HILL.y)>250){SH={x,y};toast('Bug repellent is out! Follow the teal arrow.');break}}}
+  if(st0>=shopAt&&!SH){for(let t=0;t<150;t++){const x=rnd(120,W-120),y=rnd(120,W-120),d=Math.hypot(x-P.x,y-P.y);if(d>500&&d<1100&&!solid(x,y,100)&&Math.hypot(x-HILL.x,y-HILL.y)>250){SH={x,y};SND.sfx('shopOut');toast('Bug repellent is out! Follow the teal arrow.');break}}}
   if(st0<shopAt)SH=null;
-  if(SH&&Math.hypot(P.x-SH.x,P.y-SH.y)<70){heat=0;cops=[];gasCloud(SH.x,SH.y);SH=null;MASK=360;toast('Bug repellent! Mask on, and every chaser clears off. Stars cleared.')}
+  if(SH&&Math.hypot(P.x-SH.x,P.y-SH.y)<70){SND.sfx('spray');heat=0;cops=[];gasCloud(SH.x,SH.y);SH=null;MASK=360;toast('Bug repellent! Mask on, and every chaser clears off. Stars cleared.')}
   if(MASK>0)MASK--;
   const stars=Math.min(T.stars,Math.ceil(heat/HS));
   if(fr>spawnT&&cops.length<stars){spawnT=fr+T.spawn;
@@ -839,8 +848,8 @@ function update(){
     else if(move(k,Math.cos(k.a)*k.v,Math.sin(k.a)*k.v,k.ty=='hornet'?15:12)){k.v*=-.4;k.a+=rnd(-.9,.9)}
     if(d<(k.ty=='hornet'?28:24)&&!k.st){
       if(c&&Math.abs(c.v)>(VT[c.c].rm||BAL.ram.speed)){
-        if(--k.hp>0){k.st=45;k.v=-3;k.a=Math.atan2(k.y-P.y,k.x-P.x)+Math.PI;c.v*=.5;toast('The hornet is stunned! Ram it again.',90)}
-        else{cops.splice(i,1);earn(Math.round(BAL.ram.cr[S.lvl]*F.cr),'wasp');heat+=BAL.heat.ram*hm();c.v*=.7;if(M&&!M.ok&&M.k=='ram'&&inQA(k.x,k.y))M.cnt++}}
+        if(--k.hp>0){SND.sfx('stun');k.st=45;k.v=-3;k.a=Math.atan2(k.y-P.y,k.x-P.x)+Math.PI;c.v*=.5;toast('The hornet is stunned! Ram it again.',90)}
+        else{SND.sfx('ram');cops.splice(i,1);earn(Math.round(BAL.ram.cr[S.lvl]*F.cr),'wasp');heat+=BAL.heat.ram*hm();c.v*=.7;if(M&&!M.ok&&M.k=='ram'&&inQA(k.x,k.y))M.cnt++}}
       else{hurt(T.dmg*F.dmg*(1-(k.ty=='hornet'?UP.shellHornet:UP.shellOther)*u('shell'))*(P.car?VT[P.car.c].d:1),F.n);if(d>0){P.x-=(k.x-P.x)/d*-.5;P.y-=(k.y-P.y)/d*-.5}}
     }
   }
@@ -1417,11 +1426,139 @@ function drawCut(){
 const cutNext=()=>{if(CUT&&performance.now()-CUT.T0>400)nextShot()};
 $('cutn').onclick=cutNext;$('cutc').onclick=cutNext;$('cuts').onclick=endCut;
 $('cut').addEventListener('close',()=>{if(!$('cut').open)endCut()});
+// ---- Sound: music and effects are synthesised live with Web Audio, so there are no sound files.
+// The garden music builds a layer per star: a kick at 1 star, snare and arpeggio at 2, a darker chord loop and driving bass at 3,
+// a lead riff at 4, and a doubled lead and cymbals at 5, while the tempo climbs from 100 to 140 beats a minute.
+// The anthill has its own calm loop. Music dips while a dialog or story scene is open and stops while you are squished.
+const SND=(()=>{
+  const SKS='antTheftAuto.sound',PC=[[57,60,64],[53,57,60],[48,52,55],[55,59,62]],PT=[[57,60,64],[57,60,64],[53,57,60],[52,56,59]],PU=[[57,60,64,67],[50,53,57,60]],
+    RIFF=[0,null,12,null,7,null,10,12,null,7,null,5,7,null,0,null];
+  let on=true;try{on=localStorage.getItem(SKS)!='off'}catch(e){}
+  let ac=null,master,mus,fx,noise,buzzO,buzzG,step=0,next=0,bpm=100,lvl=0,mode='off',prevSt=0,duck=-1,tick=-1;const cd={};
+  const hz=m=>440*Math.pow(2,(m-69)/12);
+  function init(){
+    if(ac)return;const C=window.AudioContext||window.webkitAudioContext;if(!C)return;ac=new C();
+    const comp=ac.createDynamicsCompressor();master=ac.createGain();master.gain.value=.8;master.connect(comp);comp.connect(ac.destination);
+    mus=ac.createGain();mus.gain.value=0;mus.connect(master);fx=ac.createGain();fx.gain.value=.8;fx.connect(master);
+    noise=ac.createBuffer(1,ac.sampleRate,ac.sampleRate);const d=noise.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
+    // The buzz of the nearest chaser: a wobbling sawtooth through a band-pass filter, louder the closer it gets.
+    buzzO=ac.createOscillator();buzzO.type='sawtooth';buzzO.frequency.value=190;const lfo=ac.createOscillator(),lg=ac.createGain();lfo.frequency.value=31;lg.gain.value=14;lfo.connect(lg);lg.connect(buzzO.frequency);
+    const bp=ac.createBiquadFilter();bp.type='bandpass';bp.frequency.value=700;bp.Q.value=1.5;buzzG=ac.createGain();buzzG.gain.value=0;buzzO.connect(bp);bp.connect(buzzG);buzzG.connect(fx);buzzO.start();lfo.start();
+    setInterval(sched,25);
+  }
+  function unlock(){init();if(ac&&on&&!document.hidden&&ac.state=='suspended')ac.resume()}
+  function env(g,t,a,v,d){g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(v,t+a);g.gain.exponentialRampToValueAtTime(.0001,t+a+d)}
+  function tone(dst,type,f,t,v,d,f2,lp,a=.005){
+    const o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+a+d);
+    let n=o;if(lp){n=ac.createBiquadFilter();n.type='lowpass';n.frequency.value=lp;o.connect(n)}
+    n.connect(g);g.connect(dst);env(g,t,a,v,d);o.start(t);o.stop(t+a+d+.05);
+  }
+  function hiss(dst,t,v,d,type,f,f2,q=1){
+    const s=ac.createBufferSource(),b=ac.createBiquadFilter(),g=ac.createGain();s.buffer=noise;s.loop=true;
+    b.type=type;b.frequency.setValueAtTime(f,t);if(f2)b.frequency.exponentialRampToValueAtTime(f2,t+d);b.Q.value=q;
+    s.connect(b);b.connect(g);g.connect(dst);env(g,t,.004,v,d);s.start(t,Math.random()*.5);s.stop(t+d+.05);
+  }
+  // Sustained chord: two detuned voices a note, faded in and out over the bar.
+  function pad(ch,t,d,v,type,lp){
+    for(const n of ch)for(const dt of[-7,7]){const o=ac.createOscillator(),f=ac.createBiquadFilter(),g=ac.createGain();
+      o.type=type;o.frequency.value=hz(n);o.detune.value=dt;f.type='lowpass';f.frequency.value=lp;o.connect(f);f.connect(g);g.connect(mus);
+      g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.25);g.gain.setValueAtTime(v,t+d-.3);g.gain.linearRampToValueAtTime(0,t+d);o.start(t);o.stop(t+d+.05)}
+  }
+  const kick=(t,v=.55)=>tone(mus,'sine',150,t,v,.28,40),snare=(t,v=.16)=>{hiss(mus,t,v,.13,'bandpass',1900,0,.7);tone(mus,'triangle',190,t,v*.5,.08)},
+    hat=(t,v)=>hiss(mus,t,v,.035,'highpass',7500),crash=t=>hiss(mus,t,.07,1.3,'highpass',5000);
+  function sched(){
+    if(!ac||ac.state!='running')return;
+    const t0=ac.currentTime;if(next<t0)next=t0+.05;
+    while(next<t0+.12){playStep(step,next);bpm+=((mode=='ug'?84:100+lvl*8)-bpm)*.08;next+=60/bpm/4;step=(step+1)%64}
+  }
+  function playStep(s,t){
+    if(mode=='off')return;
+    const bar=s>>4,i=s&15,L=lvl,sd=60/bpm/4;
+    if(mode=='ug'){
+      const ch=PU[bar%2];
+      if(i==0)pad(ch,t,sd*16,.035,'triangle',1200);
+      if(i==0||i==10)tone(mus,'triangle',hz(ch[0]-24),t,.2,sd*5,0,500);
+      if(i%4==2){tone(mus,'sine',hz(ch[(s>>2)%ch.length]+12),t,.05,.7);hat(t,.012)}
+      return;
+    }
+    const ch=(L>=3?PT:PC)[bar%4],root=ch[0]-12;
+    if(i==0)pad(ch,t,sd*16,L>=4?.03:.045,'sawtooth',L>=3?1500:900);
+    if(i==0&&L>=5&&bar%2==0)crash(t);
+    // Bass: a lazy groove when calm, syncopated from 1 star, driving eighths with octave jumps from 3.
+    const bh=L>=3?i%2==0:L>=1?[0,3,6,8,11,14].includes(i):[0,6,8].includes(i);
+    if(bh)tone(mus,L>=3?'sawtooth':'square',hz(root-12+(L>=3&&i%4==2?12:0)),t,L>=3?.16:.13,sd*1.6,0,L>=3?700:450);
+    if(L>=1&&(L>=3?i%4==0:i%8==0)||L>=5&&i==14)kick(t);
+    if(L>=2&&(i==4||i==12))snare(t);
+    if(L>=4&&i==15)snare(t,.07);
+    hat(t,L>=3?(i%4==2?.05:.025):i%4==2?(L?.035:.022):0);
+    // Arpeggio from 2 stars, twice as fast from 4.
+    if(L>=2&&(L>=4||i%2==0))tone(mus,'square',hz(ch[(i>>(L>=4?0:1))%3]+12),t,.028,sd*.9,0,2500);
+    // Lead riff from 4 stars, doubled an octave up at 5.
+    const r=RIFF[i];
+    if(L>=4&&r!=null){tone(mus,'sawtooth',hz(root+12+r),t,.05,sd*1.6,0,2200);if(L>=5)tone(mus,'square',hz(root+24+r),t,.022,sd*1.2,0,3000)}
+  }
+  // Effects. Each has a short cool-down so a sound fired every frame (like a sting) does not pile up.
+  const FX={
+    hopOn:t=>tone(fx,'square',300,t,.1,.1,650,2000),
+    hopOff:t=>tone(fx,'square',520,t,.1,.1,240,2000),
+    coin:t=>{tone(fx,'square',988,t,.06,.07,0,4000);tone(fx,'square',1319,t+.07,.06,.14,0,4000)},
+    squash:t=>{hiss(fx,t,.35,.16,'lowpass',1200,200);tone(fx,'sine',260,t,.3,.14,60);FX.coin(t+.06)},
+    ram:t=>{tone(fx,'sine',130,t,.6,.22,40);hiss(fx,t,.3,.12,'bandpass',1300);FX.coin(t+.1)},
+    stun:t=>{tone(fx,'square',900,t,.1,.16,420,2500);tone(fx,'triangle',1600,t,.08,.25)},
+    hurt:t=>tone(fx,'sawtooth',230,t,.13,.16,110,1300),
+    star:(t,n)=>{const f=600+n*70;for(let k=0;k<2;k++){tone(fx,'square',f,t+k*.2,.08,.08,0,3000);tone(fx,'square',f*1.335,t+k*.2+.1,.08,.08,0,3000)}},
+    lost:t=>[784,659,523].forEach((f,k)=>tone(fx,'triangle',f,t+k*.11,.08,.2)),
+    shopOut:t=>{tone(fx,'triangle',1047,t,.1,.4);tone(fx,'triangle',1319,t+.12,.1,.5)},
+    spray:t=>{prevSt=0;hiss(fx,t,.3,.9,'bandpass',3500,600,.8);[1047,1319,1568].forEach((f,k)=>tone(fx,'sine',f,t+.1+k*.06,.05,.6))},
+    stomp:(t,v)=>{tone(fx,'sine',85,t,.8*v,.45,28);hiss(fx,t,.45*v,.3,'lowpass',500)},
+    broom:(t,v)=>hiss(fx,t,.18*v,.7,'bandpass',2600,1200,.6),
+    bump:t=>{hiss(fx,t,.2,.08,'lowpass',700);tone(fx,'sine',95,t,.22,.1,50)},
+    pickup:t=>{tone(fx,'triangle',784,t,.12,.15,1568);tone(fx,'sine',2093,t+.08,.05,.2)},
+    accept:t=>{tone(fx,'square',523,t,.07,.08,0,2500);tone(fx,'square',784,t+.09,.07,.16,0,2500)},
+    quest:t=>[523,659,784,1047].forEach((f,k)=>tone(fx,'square',f,t+k*.08,.08,k==3?.4:.12,0,3000)),
+    reward:t=>[1047,1319,1568,2093,1568,2093].forEach((f,k)=>tone(fx,'square',f,t+k*.06,.05,.1,0,4000)),
+    levelUp:t=>{[[523,0],[659,.12],[784,.24],[1047,.36],[784,.6],[1047,.72]].forEach(([f,d],k)=>{tone(fx,'square',f,t+d,.08,k==5?.8:.14,0,2500);tone(fx,'triangle',f/2,t+d,.1,k==5?.8:.14)});hiss(fx,t+.72,.08,1.4,'highpass',5000)},
+    fail:t=>[392,370,349,311].forEach((f,k)=>tone(fx,'sawtooth',f,t+k*.22,.07,k==3?.7:.2,0,1200)),
+    squish:t=>{prevSt=0;hiss(fx,t,.5,.35,'lowpass',1600,100);tone(fx,'sine',320,t,.4,.6,40);[392,370,349,294].forEach((f,k)=>tone(fx,'triangle',f,t+.5+k*.3,.12,k==3?.9:.25))},
+    heist:t=>{for(let k=0;k<3;k++){tone(fx,'sawtooth',620,t+k*.36,.07,.17,930,1800);tone(fx,'sawtooth',930,t+k*.36+.18,.07,.17,620,1800)}},
+    tunnelIn:t=>hiss(fx,t,.16,.45,'bandpass',1400,350,1.2),
+    tunnelOut:t=>hiss(fx,t,.16,.45,'bandpass',350,1400,1.2),
+    talk:t=>{tone(fx,'triangle',660,t,.08,.07);tone(fx,'triangle',880,t+.07,.08,.1)},
+    click:t=>tone(fx,'square',700,t,.05,.03,0,3000),
+    tick:(t,n)=>tone(fx,'square',n<=3?1760:1320,t,.05,.03,0,4000)};
+  const CD={hurt:.3,bump:.2,squash:.04,coin:.05};
+  function sfx(k,a=1){
+    if(!ac||!on||ac.state!='running')return;const t=ac.currentTime;
+    if(cd[k]>t)return;cd[k]=t+(CD[k]||.02);FX[k](t+.01,a);
+  }
+  // Called every frame: picks the music for where you are, follows the stars, the nearest chaser's buzz and the last seconds of a quest.
+  function frame(){
+    if(!ac)return;const t=ac.currentTime;
+    const st=P?Math.min(TH().stars,Math.ceil(heat/BAL.heat.star)):0,out=P&&!dead&&!P.ug;
+    mode=!P||dead?'off':P.ug?'ug':'garden';
+    if(out){if(st>prevSt)sfx('star',st);else if(st==0&&prevSt>0)sfx('lost');lvl=st}
+    prevSt=st;
+    const dk=SQ?0:CUT||modal()?.3:1;
+    if(dk!=duck){duck=dk;mus.gain.setTargetAtTime(.45*dk,t,dk?.25:.05)}
+    let near=null,nd=1e9;if(out&&!SQ&&dk==1)for(const k of cops){const d=Math.hypot(P.x-k.x,P.y-k.y);if(d<nd){nd=d;near=k}}
+    const bv=near?Math.pow(cl(1-nd/480,0,1),2)*.09:0;
+    buzzG.gain.setTargetAtTime(bv,t,.08);if(near)buzzO.frequency.setTargetAtTime(near.ty=='hornet'?120:near.ty=='fly'?150:210,t,.1);
+    const s=out&&M&&!M.ok&&M.k!='daily'&&M.t<=10?Math.ceil(M.t):-1;
+    if(s!=tick){tick=s;if(s>0)sfx('tick',s)}
+  }
+  function set(v){on=v;try{localStorage.setItem(SKS,on?'on':'off')}catch(e){}
+    const b=$('snd');b.setAttribute('aria-pressed',on);b.title=on?'Sound on (M)':'Sound off (M)';
+    if(on)unlock();else if(ac)ac.suspend()}
+  addEventListener('pointerdown',unlock,true);addEventListener('keydown',unlock,true);
+  document.addEventListener('visibilitychange',()=>{if(ac)document.hidden?ac.suspend():on&&ac.resume()});
+  return {sfx,frame,set,toggle:()=>set(!on),get on(){return on}};
+})();
 const modal=()=>$('shop').open||$('guide').open||$('dev').open||$('cut').open;
-function loop(){if(CUT)drawCut();else{if(!dead&&!modal())update();if(P)draw()}requestAnimationFrame(loop)}
+function loop(){if(CUT)drawCut();else{if(!dead&&!modal())update();if(P)draw()}SND.frame();requestAnimationFrame(loop)}
 addEventListener('keydown',e=>{
   if(modal())return;
   const k=e.key.length==1?e.key.toLowerCase():e.key;
+  if(k=='m'){SND.toggle();return}
   if(k=='e'||k==' ')act();else K[k]=1;
   if(k.startsWith('Arrow')||k==' ')e.preventDefault();
 });
@@ -1434,6 +1571,8 @@ js.addEventListener('pointermove',e=>{if(js.hasPointerCapture(e.pointerId))jm(e)
 ['pointerup','pointercancel'].forEach(t=>js.addEventListener(t,()=>{J.m=0;kn.style.transform=''}));
 $('ac').addEventListener('pointerdown',e=>{e.preventDefault();act()});
 $('shopx').onclick=()=>$('shop').close();
+// A mouse click on the sound button gives focus back to the game, so E and Space keep working; keyboard focus stays visible.
+$('snd').onclick=e=>{SND.toggle();if(e.detail)$('snd').blur()};SND.set(SND.on);
 $('shop').addEventListener('close',()=>{K={}});
 $('guide').addEventListener('close',()=>{K={}});
 $('guidex').onclick=()=>$('guide').close();
@@ -1518,7 +1657,7 @@ addEventListener('hashchange',balHash);balHash();
 const touch=matchMedia('(pointer:coarse)').matches||'ontouchstart' in window||navigator.maxTouchPoints>0||innerWidth<700;
 const intro='You’re a small ant in a big garden. Do quests for the Queen Ant to grow the colony: every few quests a new part of the garden opens and the workers dig a new room in the anthill, where you can spend crumbs on upgrades. Hop onto a ladybug, squash aphids for crumbs, and outrun the wasps. ';
 if(touch){$('tc').style.display='flex';document.body.classList.add('touch');$('ovp').textContent=intro+'Drag the round pad in the direction you want to go. Push further to go faster. Use the round button to hop on and off, talk to the Queen or shop.'}
-else $('ovp').textContent=intro+'Arrow keys or WASD to move, E to hop on and off, talk to the Queen or shop.';
+else $('ovp').textContent=intro+'Arrow keys or WASD to move, E to hop on and off, talk to the Queen or shop. M turns the sound on or off.';
 if(S.q||S.cr){$('go').textContent='Continue (colony lv '+S.lvl+')';$('new').hidden=false}
 $('go').onclick=()=>{startRun();$('ov').style.display='none';if(!S.story.intro&&!S.q&&S.lvl==1&&!S.gen)playCut('intro')};
 $('new').onclick=()=>{if(confirm('Start a new colony? Your saved progress will be lost.')){S=fresh();save();startRun();$('ov').style.display='none';playCut('intro')}};
