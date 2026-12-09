@@ -72,7 +72,21 @@ let K={},P,cars,peds,cops,splats,heat,dead=true,AK=0,HZ=[],footT=0,broomT=0,PV={
 
 // ---- Balance: every tuning number in one place. Lists indexed by colony level start with an unused 0.
 const BAL={
-  lvQuests:[0,0,3,7,12],            // total quests needed to reach each colony level
+  lvQuests:[0,0,2,6,11],            // total quests done before the Queen's trial for each colony level is offered
+  // Quest types: name, seconds, first colony level offered, reward multiplier, danger (1-3, +1 in the newest area).
+  quests:{
+    crumb:{n:'Crumb run',t:100,lv:1,mul:1,dg:1},
+    aphid:{n:'Aphid squash',t:60,lv:1,mul:1,dg:1},
+    ram:{n:'Wasp swatter',t:90,lv:1,mul:1.15,dg:2},
+    ride:{n:'Express delivery',t:100,lv:1,mul:1,dg:1},
+    heist:{n:'Crumb heist',t:110,lv:2,mul:1.5,dg:3},
+    escort:{n:'Lost worker',t:120,lv:3,mul:1.3,dg:2},
+    chain:{n:'Grand tour',t:130,lv:4,mul:1.4,dg:2}},
+  // The Queen's trial that opens the next colony level: quest type and area, by current level.
+  trials:[null,{k:'heist',ar:0},{k:'escort',ar:1},{k:'chain',ar:2}],
+  trial:{pay:2,time:.9},
+  medal:{gold:.5,silver:.75,pay:{gold:.25,silver:.1,bronze:0}}, // share of the timer used for each medal, and extra pay
+  escortHurt:1.5,                   // the lost worker takes this much of any damage you take
   reward:{base:400,perLv:300},      // crumbs for a quest: base + perLv × colony level
   timer:[100,60,90,100],            // seconds for crumb, aphid, wasp and ride quests
   timerLv:[0,1,1,.93,.86],          // timer multiplier by colony level
@@ -102,9 +116,9 @@ const BAL={
 
 // ---- Colony progress: saved in the browser so it survives being squished and closing the page.
 const SK='ant-theft-auto-v1';
-const fresh=()=>({lvl:1,q:0,cr:0,wk:4,up:{},stats:{d:{},why:{},q:[],src:{quest:0,aphid:0,wasp:0,forage:0}},seen:{}});
+const fresh=()=>({lvl:1,q:0,cr:0,wk:4,up:{},stats:{d:{},why:{},q:[],src:{quest:0,aphid:0,wasp:0,forage:0}},seen:{},med:{gold:0,silver:0,bronze:0}});
 let S=fresh();
-try{const s=JSON.parse(localStorage.getItem(SK));if(s&&s.lvl){const f=fresh();S=Object.assign(f,s);S.stats=Object.assign(f.stats,s.stats);S.stats.src=Object.assign(fresh().stats.src,S.stats.src);S.stats.why=S.stats.why||{};S.seen=S.seen||{}}}catch(e){}
+try{const s=JSON.parse(localStorage.getItem(SK));if(s&&s.lvl){const f=fresh();S=Object.assign(f,s);S.stats=Object.assign(f.stats,s.stats);S.stats.src=Object.assign(fresh().stats.src,S.stats.src);S.stats.why=S.stats.why||{};S.seen=S.seen||{};S.med=Object.assign(fresh().med,S.med)}}catch(e){}
 function save(){try{localStorage.setItem(SK,JSON.stringify(S))}catch(e){}}
 const LV=BAL.lvQuests,MAXL=4;
 const TH=()=>BAL.threat[S.lvl],house=()=>BAL.house[S.lvl];
@@ -233,8 +247,6 @@ function populate(A,nc,np){
   for(let i=0;i<nc;i++){const [x,y,a]=roadPt(A);cars.push({x,y,a,v:0,c:cols[(cars.length)%cols.length]})}
   for(let i=0;i<np;i++)peds.push(newPed(A));
 }
-const MN=['Crumb run','Aphid squash','Wasp swatter','Express delivery'];
-// Quests lean towards the newest area so there is a reason to go and explore it.
 function pickPt(ar){
   for(let t=0;t<60;t++){const [x,y]=roadPt(ar>=0?AREAS[ar]:null),d=Math.hypot(x-HILL.x,y-HILL.y);if(d>500)return {x,y}}
   return {x:HILL.x+600,y:HILL.y};
@@ -243,57 +255,114 @@ function toast(s,n){$('toast').textContent=s;tt=n||150}
 function say(s){$('sayt').textContent=s;$('say').hidden=false}
 const nearQ=()=>P.ug&&Math.hypot(P.x-QN.x,P.y-QN.y)<100;
 function nearCounter(){for(const m of UG.rooms)if(m.shop&&roomOpen(m)&&Math.hypot(P.x-m.x,P.y-m.y)<70)return m;return null}
-// Quests come only from the Queen: she gives one, you finish it outside, then return to her for the reward.
-// Quests are set in an area: half go to the newest one, which is more dangerous and pays extra.
-function giveQuest(){
-  const k=S.q%4,op=AREAS.filter(isOpen),nw=op.length-1,ar=k==3?-1:op.length>1&&Math.random()<BAL.newArea.chance?nw:AREAS.indexOf(pickArea());
-  M={n:S.q,k,cnt:0,ok:0,ar,bonus:ar>0&&ar==nw,a:pickPt(ar),t:Math.round(BAL.timer[k]*BAL.timerLv[S.lvl])+15*u('trail'),col:Object.keys(VT)[Math.floor(rnd(0,7))]};M.t0=M.t;
-  if(k==2)heat=Math.max(heat,2*BAL.heat.star);
-  const w=ar>=0?AREAS[ar].n.replace('The','the'):'',ex=M.bonus?' It is dangerous out there, so I will pay extra.':'';
-  return ['A crumb has fallen in '+w+'. Fetch it and bring it back to me.'+ex,
-    'Aphids are draining '+w+'. Go and squash five of them there.'+ex,
-    'Our enemies are gathering over '+w+'. Ram two of the bugs chasing you there while you ride.'+ex,
-    'Show me your riding. Bring a '+VT[M.col].n+' right up to the anthill entrance.'][k];
+// ---- Quests. The Queen offers a choice of two; when enough are done, one of the two is her trial, which opens the next colony level.
+const QD=BAL.quests;let OF=null;
+const aName=ar=>AREAS[ar].n.replace('The ','the ');
+const trialReady=()=>S.lvl<MAXL&&S.q>=LV[S.lvl+1];
+function questArea(k){
+  if(k=='ride')return -1;
+  const nw=AREAS.filter(isOpen).length-1;
+  return nw>0&&Math.random()<BAL.newArea.chance?nw:AREAS.indexOf(pickArea());
 }
+function makeOffer(k,ar,trial){
+  const q=QD[k],nw=AREAS.filter(isOpen).length-1,bonus=ar>0&&ar==nw;
+  const col=Object.keys(VT)[Math.floor(rnd(0,7))];
+  const r=Math.round((BAL.reward.base+BAL.reward.perLv*S.lvl)*q.mul*(bonus?1+BAL.newArea.bonus:1)*(trial?BAL.trial.pay:1));
+  const t=Math.round(q.t*BAL.timerLv[S.lvl]*(trial?BAL.trial.time:1))+15*u('trail');
+  return {k,ar,bonus,trial,col,r,t,a:ar>=0?pickPt(ar):null,dg:trial?3:Math.min(3,q.dg+(bonus?1:0))};
+}
+function makeOffers(){
+  const ks=Object.keys(QD).filter(k=>QD[k].lv<=S.lvl);
+  const one=not=>{let k;do k=ks[Math.floor(rnd(0,ks.length))];while(k==not&&ks.length>1);return makeOffer(k,questArea(k),0)};
+  if(trialReady()){const T=BAL.trials[S.lvl];return [makeOffer(T.k,T.ar,1),one()]}
+  const a=one();return [a,one(a.k)];
+}
+function qText(o){
+  const w=o.ar>=0?aName(o.ar):'',ride=VT[o.col].n;
+  return {crumb:'A crumb has fallen in '+w+'. Fetch it and bring it back to me.',
+    aphid:'Aphids are draining '+w+'. Squash five of them there.',
+    ram:'Our enemies are gathering over '+w+'. Ram two of the bugs chasing you there while you ride.',
+    ride:'Show me your riding. Bring a '+ride+' right up to the anthill entrance.',
+    heist:'A royal crumb lies in '+w+'. The moment you lift it, every stinger in the garden will come for you. Get it to the anthill entrance.',
+    escort:'One of our workers is lost in '+w+'. Find her and bring her home. She is fragile: every sting you take hurts her more.',
+    chain:'Fetch the crumb in '+w+', then ride a '+ride+' to the anthill with it, all before time runs out.'}[o.k];
+}
+const qName=o=>(o.trial?'Trial: ':'')+QD[o.k].n;
+function openPick(){
+  if(!OF)OF=makeOffers();
+  SHOPK=null;K={};J.m=0;kn.style.transform='';
+  $('shopt').textContent='The Queen';
+  $('shopc').textContent=trialReady()?'Pass my trial and the colony will grow. Or take an easier errand first.':'Choose your next errand, little one.';
+  const ul=$('shopl');ul.textContent='';
+  OF.forEach((o,i)=>{
+    const li=document.createElement('li'),tx=document.createElement('div'),b=document.createElement('b'),sm=document.createElement('small'),pp=document.createElement('span');
+    b.textContent=qName(o);sm.textContent=qText(o);
+    pp.className='pip';pp.textContent='Danger '+'●'.repeat(o.dg)+'○'.repeat(3-o.dg)+' · '+o.t+'s'+(o.ar>=0?' · '+AREAS[o.ar].n:'');
+    pp.setAttribute('aria-label','Danger '+o.dg+' of 3, '+o.t+' seconds'+(o.ar>=0?', '+AREAS[o.ar].n:''));
+    tx.append(b,sm,pp);
+    const bt=document.createElement('button');bt.type='button';bt.className='b';bt.textContent='Accept · '+o.r;
+    bt.onclick=()=>{accept(o);$('shop').close()};
+    li.append(tx,bt);ul.append(li);if(i==0)setTimeout(()=>bt.focus());
+  });
+  $('shopx').textContent='Not now';const d=$('shop');d.showModal();
+}
+function accept(o){
+  M=Object.assign({},o,{cnt:0,ok:0,st:0,whp:100,t0:o.t});OF=null;
+  if(o.k=='ram')heat=Math.max(heat,2*BAL.heat.star);
+  say(qText(o)+(o.bonus?' It is dangerous out there, so I will pay extra.':'')+' Do not dawdle: the clock starts once you are outside.');
+}
+function medal(){const f=M.used/M.t0,m=BAL.medal;return f<=m.gold?'gold':f<=m.silver?'silver':'bronze'}
 function talk(){
   if(M&&M.ok){
-    const r=Math.round((BAL.reward.base+BAL.reward.perLv*S.lvl)*(M.bonus?1+BAL.newArea.bonus:1)),wk=Math.min(BAL.hatch,house()-S.wk);
-    earn(r,'quest');S.wk+=wk;S.q++;logQ(1);M=null;
-    let msg='Splendid work, little one. Take these '+r+' crumbs. '+(wk?wk+' new workers have hatched to forage while you are out on quests.':'The nursery is full until the colony grows.');
-    if(S.lvl<MAXL&&S.q>=LV[S.lvl+1]){
+    const md=medal(),r=Math.round(M.r*(1+BAL.medal.pay[md])),wk=Math.min(BAL.hatch,house()-S.wk),tr=M.trial;
+    earn(r,'quest');S.wk+=wk;S.q++;S.med[md]++;logQ(1);M=null;
+    let msg=(tr?'You have passed my trial! ':'Splendid work, little one. ')+'A '+md+' medal, and '+r+' crumbs'+(BAL.medal.pay[md]?' with a bonus for speed':'')+'. '+(wk?wk+' new workers have hatched to forage while you are out on quests.':'The nursery is full until the colony grows.');
+    if(tr){
       S.lvl++;S.wk=Math.min(S.wk,house());const A=AREAS[S.lvl-1],R=UG.rooms.find(m=>m.lv==S.lvl);
       populate(A,6,20);WK=[];syncWorkers();
-      msg='The colony grows! We are now level '+S.lvl+'. '+A.n+' is open to explore, and the workers have dug out a '+R.n+'. '+R.msg;
+      msg='You have passed my trial with a '+md+' medal, and earned '+r+' crumbs. The colony grows! We are now level '+S.lvl+'. '+A.n+' is open to explore, and the workers have dug out a '+R.n+'. '+R.msg;
       toast('Colony level '+S.lvl+'!');
       msg+=' Beware: the wasps are faster and fiercer now, and '+A.n+' has dangers of its own.';
-    }else toast('+'+r+' crumbs'+(wk?' · +'+wk+' workers':''));
+    }else toast(md[0].toUpperCase()+md.slice(1)+' medal · +'+r+' crumbs'+(wk?' · +'+wk+' workers':''));
     save();say(msg+' Come and see me when you are ready for more.');
   }
   else if(M)say('The colony is counting on you. '+objective()+', then come back to me.');
-  else say(giveQuest()+' Do not dawdle: the clock starts once you are outside.');
+  else openPick();
 }
-function objective(){const w=M.ar>=0?' in '+AREAS[M.ar].n.replace('The ','the '):'';return M.k==0?'Grab the crumb'+w:M.k==1?'Squash aphids'+w+' '+M.cnt+'/5':M.k==2?'Ram chasers'+w+' '+M.cnt+'/2':'Ride a '+VT[M.col].n+' to the anthill'}
+function objective(){
+  const w=M.ar>=0?' in '+aName(M.ar):'',ride=VT[M.col].n;
+  return {crumb:'Grab the crumb'+w,aphid:'Squash aphids'+w+' '+M.cnt+'/5',ram:'Ram chasers'+w+' '+M.cnt+'/2',ride:'Ride a '+ride+' to the anthill',
+    heist:M.st?'Get the royal crumb to the anthill':'Lift the royal crumb'+w,
+    escort:M.st?'Bring the worker home ('+Math.max(0,Math.ceil(M.whp))+'% health)':'Find the lost worker'+w,
+    chain:M.st?'Ride a '+ride+' to the anthill':'Grab the crumb'+w}[M.k];
+}
 const inQA=(x,y)=>M.ar<0||areaAt(x,y)==M.ar;
+// Anything that hurts you also hurts a worker you are bringing home.
+function hurt(d,why){P.hp-=d;P.hit=why;if(M&&!M.ok&&M.k=='escort'&&M.st)M.whp-=d*BAL.escortHurt}
 function mTargets(){
   if(P.ug)return [[M&&!M.ok?EX:QT,'#ffd54a']];
   const s=SH?[[SH,'#17a2b8']]:[];
   if(!M||M.ok)return s.concat([[HILL,'#ffd54a']]);
-  if(M.k==0)return s.concat([[M.a,'#ffd54a']]);
-  if(M.k==3)return s.concat([[HILL,'#fff']]);
+  if(M.a&&!M.st&&M.k!='aphid'&&M.k!='ram')return s.concat([[M.a,'#ffd54a']]);
+  if(M.k=='ride'||M.st)return s.concat([[HILL,'#fff']]);
   // Aphid and chaser quests point to their area until you are in it.
   if(!inQA(P.x,P.y)){const A=AREAS[M.ar];return s.concat([[{x:A.x+A.w/2,y:A.y+A.h/2},'#ffd54a']])}
   return s;
 }
 function questDone(s){M.ok=1;M.used=M.t0-M.t;toast(s)}
-// Playtest log: how long each quest took at each colony level, and whether it was finished.
-function logQ(ok){if(!M)return;const q=S.stats.q;q.push({l:S.lvl,s:Math.round(ok?M.used:M.t0-M.t),ok});if(q.length>80)q.shift()}
+function logQ(ok){if(!M)return;const q=S.stats.q;q.push({l:S.lvl,k:M.k,tr:M.trial?1:0,s:Math.round(ok?M.used:M.t0-M.t),ok});if(q.length>80)q.shift()}
 function missionUpdate(){
   if(!M||M.ok)return;
   M.t-=1/60;
   if(M.t<=0){logQ(0);M=null;toast('Time up! Ask the Queen for another go.');return}
-  const dA=Math.hypot(P.x-M.a.x,P.y-M.a.y),dH=Math.hypot(P.x-HILL.x,P.y-HILL.y);
-  if(M.k==0&&dA<32)questDone('Got the crumb! Bring it to the Queen.');
-  else if(M.k==1&&M.cnt>=5||M.k==2&&M.cnt>=2||M.k==3&&P.car&&P.car.c==M.col&&dH<50)questDone('Quest done! Report back to the Queen.');
+  const dA=M.a?Math.hypot(P.x-M.a.x,P.y-M.a.y):1e9,dH=Math.hypot(P.x-HILL.x,P.y-HILL.y),k=M.k,home=dH<60;
+  if(k=='escort'&&M.whp<=0){logQ(0);M=null;toast('The worker was stung too badly. Ask the Queen for another go.',200);return}
+  if(!M.st&&dA<32&&(k=='heist'||k=='escort'||k=='chain')){M.st=1;
+    if(k=='heist'){heat=Math.max(heat,TH().stars*BAL.heat.star);toast('You lifted the royal crumb! Every stinger is coming!',160)}
+    else toast(k=='escort'?'Found her! She climbs on your back. Get her home safely.':'Got the crumb! Now ride a '+VT[M.col].n+' to the anthill.',160)}
+  if(k=='crumb'&&dA<32)questDone('Got the crumb! Bring it to the Queen.');
+  else if(k=='aphid'&&M.cnt>=5||k=='ram'&&M.cnt>=2||k=='ride'&&P.car&&P.car.c==M.col&&dH<50)questDone('Quest done! Report back to the Queen.');
+  else if(M.st&&home&&(k!='chain'||P.car&&P.car.c==M.col))questDone(k=='escort'?'She is home! Report back to the Queen.':'Delivered! Report back to the Queen.');
 }
 function enterHill(){P.ug=1;P.x=0;P.y=-20;P.a=-1.57;toast('The anthill')}
 function leaveHill(){P.ug=0;P.x=HILL.x;P.y=HILL.y+34;P.a=1.57;$('say').hidden=true}
@@ -330,7 +399,7 @@ function lockedArea(){
 
 // ---- Shops in the anthill rooms.
 let SHOPK=null;
-function openShop(k){SHOPK=k;K={};J.m=0;kn.style.transform='';renderShop(-1);const d=$('shop');d.showModal();d.focus()}
+function openShop(k){$('shopx').textContent='Done';SHOPK=k;K={};J.m=0;kn.style.transform='';renderShop(-1);const d=$('shop');d.showModal();d.focus()}
 function renderShop(fi){
   const sh=SHOPS[SHOPK];$('shopt').textContent=sh.n;$('shopc').textContent='You have '+S.cr+' crumbs';
   const ul=$('shopl');ul.textContent='';
@@ -351,7 +420,7 @@ function startRun(){
   P={x:QT.x,y:QT.y+10,a:-1.57,car:null,hp:maxHP(),ug:1};
   cars=[{x:HILL.x+110,y:HILL.y,a:0,v:0,c:cols[0]}];peds=[];
   for(const A of AREAS)if(isOpen(A))populate(A,A.lv==1?16:6,A.lv==1?45:20);
-  cops=[];splats=[];heat=0;HZ=[];dead=false;SH=null;M=null;SQ=0;WK=[];syncWorkers();$('say').hidden=true;$('sq').hidden=true;cv.classList.remove('gray');
+  cops=[];splats=[];heat=0;HZ=[];OF=null;dead=false;SH=null;M=null;SQ=0;WK=[];syncWorkers();$('say').hidden=true;$('sq').hidden=true;cv.classList.remove('gray');
   toast('Talk to the Queen Ant');
 }
 function act(){
@@ -372,7 +441,7 @@ function nearCar(){
   return b;
 }
 function kill(p){
-  const inq=M&&!M.ok&&M.k==1&&inQA(p.x,p.y);
+  const inq=M&&!M.ok&&M.k=='aphid'&&inQA(p.x,p.y);
   splats.push({x:p.x,y:p.y});if(splats.length>60)splats.shift();
   Object.assign(p,newPed());
   if(Math.hypot(p.x-P.x,p.y-P.y)<300)Object.assign(p,newPed());
@@ -406,7 +475,7 @@ function hazards(pa){
     if(h.t=='foot'){
       if(h.f>0){if(--h.f==0){h.s=50;
         // Stamp: hurts you and flattens any aphids or chasers under it.
-        if(!P.ug&&Math.hypot(P.x-h.x,P.y-h.y)<F.r+6){P.hp-=F.dmg;P.hit='foot';if(P.car)P.car.v=0;toast('Stamped on!',70)}
+        if(!P.ug&&Math.hypot(P.x-h.x,P.y-h.y)<F.r+6){hurt(F.dmg,'foot');if(P.car)P.car.v=0;toast('Stamped on!',70)}
         for(let j=cops.length-1;j>=0;j--)if(Math.hypot(cops[j].x-h.x,cops[j].y-h.y)<F.r)cops.splice(j,1);
         for(const p of peds)if(Math.hypot(p.x-h.x,p.y-h.y)<F.r){splats.push({x:p.x,y:p.y});Object.assign(p,newPed())}}}
       else if(--h.s<=0)HZ.splice(i,1);
@@ -415,7 +484,7 @@ function hazards(pa){
       h.y+=B.spd;if(h.y>Pt.y+Pt.h+20){HZ.splice(i,1);continue}
       const inB=(x,y)=>Math.abs(x-h.x)<B.len/2&&Math.abs(y-h.y)<18;
       // The broom pushes you along and scuffs you; step out of its path to escape.
-      if(!P.ug&&inB(P.x,P.y)){P.hp-=B.dmg;P.hit='broom';const o=P.car||P;move(o,0,B.spd,P.car?12:6);if(P.car){P.x=o.x;P.y=o.y}}
+      if(!P.ug&&inB(P.x,P.y)){hurt(B.dmg,'broom');const o=P.car||P;move(o,0,B.spd,P.car?12:6);if(P.car){P.x=o.x;P.y=o.y}}
       for(let j=cops.length-1;j>=0;j--)if(inB(cops[j].x,cops[j].y))cops.splice(j,1);
       for(const p of peds)if(inB(p.x,p.y))Object.assign(p,newPed());
     }
@@ -483,8 +552,8 @@ function update(){
     if(d<(k.ty=='hornet'?28:24)&&!k.st){
       if(c&&Math.abs(c.v)>(VT[c.c].rm||BAL.ram.speed)){
         if(--k.hp>0){k.st=45;k.v=-3;k.a=Math.atan2(k.y-P.y,k.x-P.x)+Math.PI;c.v*=.5;toast('The hornet is stunned! Ram it again.',90)}
-        else{cops.splice(i,1);earn(Math.round(BAL.ram.cr[S.lvl]*F.cr),'wasp');heat+=BAL.heat.ram*hm();c.v*=.7;if(M&&!M.ok&&M.k==2&&inQA(k.x,k.y))M.cnt++}}
-      else{P.hp-=T.dmg*F.dmg*(1-.15*u('shell'))*(P.car?VT[P.car.c].d:1);P.hit=F.n;if(d>0){P.x-=(k.x-P.x)/d*-.5;P.y-=(k.y-P.y)/d*-.5}}
+        else{cops.splice(i,1);earn(Math.round(BAL.ram.cr[S.lvl]*F.cr),'wasp');heat+=BAL.heat.ram*hm();c.v*=.7;if(M&&!M.ok&&M.k=='ram'&&inQA(k.x,k.y))M.cnt++}}
+      else{hurt(T.dmg*F.dmg*(1-.15*u('shell'))*(P.car?VT[P.car.c].d:1),F.n);if(d>0){P.x-=(k.x-P.x)/d*-.5;P.y-=(k.y-P.y)/d*-.5}}
     }
   }
   hazards(pa);
@@ -580,6 +649,14 @@ function drawHill(){
   g.fillStyle='#5e3a1d';g.beginPath();g.arc(x,y,21,0,7);g.fill();
   g.fillStyle='#1a0f08';g.beginPath();g.arc(x,y+1,16,0,7);g.fill();
 }
+function drawCargo(){
+  if(!M||M.ok&&M.k!='escort')return;
+  if(!M.st&&M.a&&(M.k=='escort'||M.k=='heist'||M.k=='chain'||M.k=='crumb')){
+    if(M.k=='escort')drawAnt(M.a.x,M.a.y,Math.sin(fr*.05)*2,.9,'#7a2a12',1.5);
+    else{g.fillStyle=M.k=='heist'?'#f4d03f':'#e8c27a';g.strokeStyle='#7a5c00';g.lineWidth=2;g.beginPath();g.arc(M.a.x,M.a.y,M.k=='heist'?9:6,0,7);g.fill();g.stroke()}}
+  if(M.st&&!M.ok&&M.k!='escort'){g.fillStyle=M.k=='heist'?'#f4d03f':'#e8c27a';g.strokeStyle='#7a5c00';g.lineWidth=2;g.beginPath();g.arc(P.x-Math.cos(P.a)*8,P.y-Math.sin(P.a)*8,M.k=='heist'?7:5,0,7);g.fill();g.stroke()}
+  if(M.st&&M.k=='escort'&&!M.ok)drawAnt(P.x-Math.cos(P.a)*6,P.y-Math.sin(P.a)*6,P.a,.7,'#7a2a12',0);
+}
 function drawMarks(){for(const [pt,col] of mTargets()){const r=14+Math.sin(fr*.1)*3;g.strokeStyle=col;g.lineWidth=4;g.beginPath();g.arc(pt.x,pt.y,r,0,7);g.stroke();g.fillStyle=col;g.globalAlpha=.35;g.beginPath();g.arc(pt.x,pt.y,r,0,7);g.fill();g.globalAlpha=1}}
 function drawUG(w,h,z){
   g.fillStyle='#140d08';g.fillRect(0,0,w,h);
@@ -620,8 +697,8 @@ function draw(){
   const T=TH(),stars=Math.min(T.stars,Math.ceil(heat/BAL.heat.star));
   $('sc').textContent=S.cr+' crumbs';
   $('col').textContent='Colony lv '+S.lvl+' · '+S.wk+'/'+house()+' workers';
-  const nx=S.lvl<MAXL?'\n'+(LV[S.lvl+1]-S.q)+' more quest'+(LV[S.lvl+1]-S.q==1?'':'s')+' to colony lv '+(S.lvl+1):'';
-  $('mi').textContent=!M?'No quest\n'+(P.ug?'Talk to the Queen':'Visit the Queen in the anthill')+nx:MN[M.k]+'\n'+(M.ok?(M.k==0?'Bring the crumb to the Queen':'Report back to the Queen'):objective()+'\n'+Math.ceil(M.t)+'s');
+  const nx=S.lvl<MAXL?'\n'+(trialReady()?'The Queen\'s trial is ready':(LV[S.lvl+1]-S.q)+' more quest'+(LV[S.lvl+1]-S.q==1?'':'s')+' to the Queen\'s trial'):'';
+  $('mi').textContent=!M?'No quest\n'+(P.ug?'Talk to the Queen':'Visit the Queen in the anthill')+nx:qName(M)+'\n'+(M.ok?(M.k=='crumb'?'Bring the crumb to the Queen':'Report back to the Queen'):objective()+'\n'+Math.ceil(M.t)+'s'+(M.t>M.t0*(1-BAL.medal.gold)?' · gold pace':M.t>M.t0*(1-BAL.medal.silver)?' · silver pace':''));
   $('toast').style.opacity=tt>0?1:0;if(tt>0)tt--;
   $('st').textContent='★'.repeat(stars)+'☆'.repeat(T.stars-stars);
   if(!$('bal').hidden&&fr%30==0)drawBal();
@@ -680,6 +757,7 @@ function drawWorld(w,h,z){
   for(const c of cars)drawCar(c,c.c,false);
   for(const k of cops)k.ty=='wasp'?drawCar(k,'#f4f4f4',true):drawFoe(k);
   if(!P.car)drawAnt(P.x,P.y,P.a,1,'#b5391c',2);
+  drawCargo();
   drawHZ(1);
 }
 function drawMini(w){
@@ -724,6 +802,8 @@ function drawBal(){
   L.push('Crumbs earned: '+Object.entries(src).map(([k,v])=>k+' '+Math.round(v/tot*100)+'%').join(', '));
   for(let l=1;l<=MAXL;l++){const q=st.q.filter(x=>x.l==l),ok=q.filter(x=>x.ok);if(!q.length&&!st.d[l])continue;
     L.push('Lv '+l+': '+ok.length+'/'+q.length+' quests done, avg '+(ok.length?Math.round(ok.reduce((a,x)=>a+x.s,0)/ok.length):'-')+'s, '+(st.d[l]||0)+' squished')}
+  L.push('Medals: gold '+S.med.gold+', silver '+S.med.silver+', bronze '+S.med.bronze);
+  const tr=st.q.filter(x=>x.tr);if(tr.length)L.push('Trials: '+tr.filter(x=>x.ok).length+'/'+tr.length+' passed');
   const wy=Object.entries(st.why||{});if(wy.length)L.push('Squished by: '+wy.map(([k,v])=>k+' '+v).join(', '));
   $('bal').textContent=L.join('\n');
 }
