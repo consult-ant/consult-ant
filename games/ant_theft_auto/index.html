@@ -88,7 +88,7 @@ let K={},P,cars,peds,cops,splats,heat,dead=true,AK=0,HZ=[],footT=0,broomT=0,PV={
 
 // ---- Balance: every tuning number in one place. Lists indexed by colony level start with an unused 0.
 const BAL={
-  lvQuests:[0,0,2,6,11,16,21,26,31],            // total quests done before the Queen's trial for each colony level is offered
+  lvQuests:[0,0,2,6,11,16,21,26,31,36],            // total quests done before the Queen's trial for each colony level is offered
   // Quest types: name, seconds, first colony level offered, reward multiplier, danger (1-3, +1 in the newest area).
   quests:{
     crumb:{n:'Crumb run',t:100,lv:1,mul:1,dg:1},
@@ -99,7 +99,7 @@ const BAL={
     escort:{n:'Lost worker',t:120,lv:3,mul:1.3,dg:2},
     chain:{n:'Grand tour',t:130,lv:4,mul:1.4,dg:2}},
   // The Queen's trial that opens the next colony level: quest type and area, by current level.
-  trials:[null,{k:'heist',ar:0},{k:'escort',ar:1},{k:'chain',ar:2},{k:'heist',ar:3},{k:'escort',ar:4},{k:'chain',ar:5},{k:'heist',ar:6}],
+  trials:[null,{k:'heist',ar:0},{k:'escort',ar:1},{k:'chain',ar:2},{k:'heist',ar:3},{k:'escort',ar:4},{k:'chain',ar:5},{k:'heist',ar:6},{k:'escort',ar:7}],
   trial:{pay:2,time:.9},
   medal:{gold:.5,silver:.75,pay:{gold:.25,silver:.1,bronze:0}}, // share of the timer used for each medal, and extra pay
   escortHurt:1.5,
@@ -107,20 +107,21 @@ const BAL={
   up:{sense:.25,nose:.25,jelly:.1,shellHornet:.2,shellOther:.1,quietFly:.25,gripBroom:.3,heavyHP:50,heavyWalk:.85,loudSpd:.15,loudHeat:1.3},                   // the lost worker takes this much of any damage you take
   reward:{base:400,perLv:300},      // crumbs for a quest: base + perLv × colony level
   timer:[100,60,90,100],            // seconds for crumb, aphid, wasp and ride quests
-  timerLv:[0,1,1,.93,.86,.86,.86,.86,.86],          // timer multiplier by colony level
-  house:[0,12,20,30,40,48,56,64,72],            // most workers the anthill can hold, by colony level
+  timerLv:[0,1,1,.93,.86,.86,.86,.86,.86,.86],          // timer multiplier by colony level
+  house:[0,12,20,30,40,48,56,64,72,80],            // most workers the anthill can hold, by colony level
   hatch:4,                          // workers hatched per quest, up to the limit
   forage:.06,                       // crumbs a second per worker, only while you are out on a quest
   aphid:{cr:100,min:20,drop:.1,fade:900}, // reward falls by 10% per recent kill; one kill is forgotten every 900 frames
-  ram:{cr:[0,250,300,350,400,450,500,550,600],speed:2.6}, // crumbs per wasp rammed, by colony level; speed a ride needs to ram
+  ram:{cr:[0,250,300,350,400,450,500,550,600,650],speed:2.6}, // crumbs per wasp rammed, by colony level; speed a ride needs to ram
   heat:{aphid:1.2,ram:1.5,star:1.5},// heat added per aphid and per ram; heat per star
   squishLoss:.2,
+  seedStore:.5,                     // once the Seed store is dug (colony level 8), squishes drop this share of the usual loss
   // Chasers: speed, turn rate and damage are multipliers on the wasp threat for the colony level; cr multiplies the ram reward; hp is rams needed.
   foes:{
     wasp:{n:'wasp',spd:1,turn:.05,dmg:1,cr:1,hp:1},
     fly:{n:'horsefly',spd:1.12,turn:.032,dmg:.8,cr:1.2,hp:1,air:1},
     hornet:{n:'hornet',spd:.9,turn:.045,dmg:1.6,cr:2,hp:2}},
-  mix:[[],[['fly',.6]],[['hornet',.45]],[['hornet',.2],['fly',.2]],[['hornet',.35],['fly',.35]],[['hornet',.55]],[['fly',.7]],[['hornet',.25],['fly',.25]]], // chance of each chaser type while you are in each area
+  mix:[[],[['fly',.6]],[['hornet',.45]],[['hornet',.2],['fly',.2]],[['hornet',.35],['fly',.35]],[['hornet',.55]],[['fly',.7]],[['hornet',.25],['fly',.25]],[['hornet',.3],['fly',.3]]], // chance of each chaser type while you are in each area
   newArea:{chance:.5,bonus:.4},     // share of quests sent to the newest area, and extra pay for them
   foot:{every:[360,540],warn:90,r:52,dmg:40,lead:80}, // Patio: frames between stamps, warning frames, radius, damage, frames of aim ahead
   broom:{every:900,warn:120,spd:3.5,len:480,dmg:.5},  // Patio: frames between sweeps, warning frames, speed, length, damage per frame                    // share of banked crumbs dropped when squished
@@ -133,7 +134,8 @@ const BAL={
     {stars:5,spd:3.5,perStar:.3,spawn:62,dmg:.5,fade:.0011},
     {stars:5,spd:3.7,perStar:.3,spawn:55,dmg:.55,fade:.001},
     {stars:5,spd:3.9,perStar:.3,spawn:50,dmg:.6,fade:.001},
-    {stars:5,spd:4.1,perStar:.3,spawn:45,dmg:.65,fade:.0009}],
+    {stars:5,spd:4.1,perStar:.3,spawn:45,dmg:.65,fade:.0009},
+    {stars:5,spd:4.3,perStar:.3,spawn:42,dmg:.7,fade:.0009}],
   // Founding a new colony: wasps start this many levels fiercer per colony founded, and quests pay this much more.
   found:{threat:1,pay:.2},
   traits:{
@@ -152,7 +154,7 @@ const fresh=()=>({lvl:1,q:0,cr:0,wk:4,up:{},stats:{d:{},why:{},q:[],src:{quest:0
 let S=fresh();
 try{const s=JSON.parse(localStorage.getItem(SK));if(s&&s.lvl){const f=fresh();S=Object.assign(f,s);S.stats=Object.assign(f.stats,s.stats);S.stats.src=Object.assign(fresh().stats.src,S.stats.src);S.stats.why=S.stats.why||{};S.seen=S.seen||{};S.med=Object.assign(fresh().med,S.med);S.off=S.off||{};S.traits=S.traits||[];S.gen=S.gen||0;S.daily=Object.assign(fresh().daily,S.daily);S.rode=S.rode||{};S.met=S.met||{}}}catch(e){}
 function save(){try{localStorage.setItem(SK,JSON.stringify(S))}catch(e){}}
-const LV=BAL.lvQuests,MAXL=8;
+const LV=BAL.lvQuests,MAXL=9;
 const TH=()=>BAL.threat[M&&M.k=='daily'?BAL.daily.tier:Math.min(MAXL,S.lvl+S.gen*BAL.found.threat)],tr=k=>S.traits.includes(k),house=()=>BAL.house[S.lvl];
 S.wk=Math.min(S.wk,house());
 function earn(n,k){S.cr+=n;S.stats.src[k]+=n}
@@ -192,7 +194,8 @@ const AREAS=[
   {n:'The Shed',lv:5,gc:'#6e5236',sh:[680,2400,560,920,14,0,0]},
   {n:'The Compost Heap',lv:6,gc:'#4a3a26',sh:[4150,580,590,560,2,.08,.9],np:45},
   {n:'The Greenhouse',lv:7,gc:'#8fbf8a',sh:[4120,4160,600,540,14,0,0]},
-  {n:'The Back Step',lv:8,gc:'#bdb5a6',sh:[640,620,600,560,10,.01,0],hz:1}];
+  {n:'The Back Step',lv:8,gc:'#bdb5a6',sh:[640,620,600,560,10,.01,0],hz:1},
+  {n:'The Flower Bed',lv:9,gc:'#6b5236',sh:[620,4180,600,600,2.6,.09,2.6],np:30}];
 (function(){
   for(const A of AREAS){
     const [cx,cy,rx,ry,n,wb,ph]=A.sh,pts=[],e=2/n;
@@ -200,19 +203,21 @@ const AREAS=[
       pts.push([cl(cx+rx*k*Math.sign(c)*Math.abs(c)**e,0,W),cl(cy+ry*k*Math.sign(s2)*Math.abs(s2)**e,0,W)])}
     A.pts=pts;A.path=new Path2D();pts.forEach(([x,y],i)=>i?A.path.lineTo(x,y):A.path.moveTo(x,y));A.path.closePath();
     const xs=pts.map(p=>p[0]),ys=pts.map(p=>p[1]);A.x=Math.min(...xs);A.y=Math.min(...ys);A.w=Math.max(...xs)-A.x;A.h=Math.max(...ys)-A.y;
-    // Border samples every 30px, with outward normals, for hedges and signs.
-    A.edge=[];let acc=0;for(let i=0;i<pts.length;i++){const [x0,y0]=pts[i],[x1,y1]=pts[(i+1)%pts.length],L=Math.hypot(x1-x0,y1-y0);
-      for(;acc<L;acc+=30){const x=x0+(x1-x0)*acc/L,y=y0+(y1-y0)*acc/L;let nx=(y1-y0)/L,ny=-(x1-x0)/L;if(nx*(x-cx)+ny*(y-cy)<0){nx=-nx;ny=-ny}A.edge.push({x,y,nx,ny})}acc-=L}
   }
 })();
-function inPoly(P2,x,y){let c=false;for(let i=0,j=P2.length-1;i<P2.length;j=i++){const [xi,yi]=P2[i],[xj,yj]=P2[j];if((yi>y)!=(yj>y)&&x<(xj-xi)*(y-yi)/(yj-yi)+xi)c=!c}return c}
-function areaExact(x,y){for(let i=AREAS.length-1;i>=0;i--){const A=AREAS[i];if(x>=A.x&&x<=A.x+A.w&&y>=A.y&&y<=A.y+A.h&&inPoly(A.pts,x,y))return i}return -1}
+// How far a point is from an area's centre, scaled so its outline is 1.
+function fA(A,x,y){const [cx,cy,rx,ry,n,wb,ph]=A.sh,u=(x-cx)/rx,v=(y-cy)/ry,t=Math.atan2(v,u);
+  return Math.pow(Math.abs(u)**n+Math.abs(v)**n,1/n)/(1+wb*(Math.sin(3*t+ph)+.6*Math.sin(5*t+2*ph)+.3*Math.sin(9*t+ph*3))/1.9)}
+function areaExact(x,y){
+  if(x<0||y<0||x>W||y>W)return -1;
+  let bi=0,bf=1e9;for(let i=AREAS.length-1;i>=0;i--){const f=fA(AREAS[i],x,y);if(f<1)return i;if(f<bf){bf=f;bi=i}}
+  return bi;
+}
 // Ownership grid: a quick lookup, with exact checks only in cells on a border.
 const AC=16,AN=W/AC,AG=new Int8Array(AN*AN),AE=new Uint8Array(AN*AN);
 for(let j=0;j<AN;j++)for(let i=0;i<AN;i++)AG[i+j*AN]=areaExact(i*AC+AC/2,j*AC+AC/2);
 for(let j=0;j<AN;j++)for(let i=0;i<AN;i++){const v=AG[i+j*AN];for(const [di,dj] of [[1,0],[-1,0],[0,1],[0,-1]]){const ii=i+di,jj=j+dj;if(ii<0||jj<0||ii>=AN||jj>=AN||AG[ii+jj*AN]!=v){AE[i+j*AN]=1;break}}}
 AREAS.forEach((A,k)=>{let n=0,sx=0,sy=0;for(let c=0;c<AG.length;c++)if(AG[c]==k){n++;sx+=c%AN;sy+=Math.floor(c/AN)}A.cells=n;A.cx=(sx/n+.5)*AC;A.cy=(sy/n+.5)*AC});
-const UNION=new Path2D();for(const A of AREAS)UNION.addPath(A.path);
 const isOpen=a=>a.lv<=S.lvl;
 function areaAt(x,y){if(x<0||y<0||x>=W||y>=W)return -1;const c=Math.floor(x/AC)+Math.floor(y/AC)*AN;return AE[c]?areaExact(x,y):AG[c]}
 function inOpen(x,y){const i=areaAt(x,y);return i>=0&&AREAS[i].lv<=S.lvl}
@@ -228,8 +233,9 @@ const UG={rooms:[
   {x:340,y:-560,r:120,lv:5,n:'Nursery',msg:'More workers can live in the colony now.'},
   {x:-650,y:-200,r:110,lv:6,n:'Workshop',shop:'workshop',c:'#7f8c8d',msg:'Spend crumbs there on clever tricks for the toughest areas.'},
   {x:650,y:-200,r:110,lv:7,n:'Trophy room',msg:'Your medals are on display there.'},
-  {x:0,y:-780,r:110,lv:8,n:'Founders\' hall',shop:'found',c:'#f4d03f',msg:'When you are ready, you can lead a swarm out from there to found a new colony.'}],
-  links:[[0,1],[0,2],[0,3],[1,4],[1,5],[2,6],[3,7],[1,8]],tw:28};
+  {x:-660,y:-600,r:110,lv:8,n:'Seed store',msg:'Workers stash crumbs there, so you drop only half as many when you are squished.'},
+  {x:0,y:-780,r:110,lv:9,n:'Founders\' hall',shop:'found',c:'#f4d03f',msg:'When you are ready, you can lead a swarm out from there to found a new colony.'}],
+  links:[[0,1],[0,2],[0,3],[1,4],[1,5],[2,6],[3,7],[1,9],[4,8]],tw:28};
 const EX={x:0,y:40},QN={x:0,y:-400},QT={x:0,y:-320};
 const HD=[],UGD=[];
 for(let i=0;i<40;i++){const a=rnd(0,6.28),d=rnd(.33,.93);HD.push({a,d,r:rnd(2,4.5)})}
@@ -265,7 +271,7 @@ const BASE=['#2f6b2f','#6b4a2e','#8a8d8f','#3a8fc4','#1f5a28','#556b2f','#4f7f33
   for(const b of[1700,2400,3100]){addPath(1,b,1200,4800);addPath(0,b,0,4800)}
   addPath(1,600,1200,3600);addPath(0,4200,1200,3600);addPath(1,4200,1200,3600);
   for(const b of[1700,2400,3100])addPath(1,b,0,1200);
-  addPath(0,600,0,3600);addPath(1,600,0,1200);addPath(1,600,3600,4800);addPath(0,4200,0,1200);addPath(0,4200,3600,4800);addPath(1,4200,3600,4800);
+  addPath(0,600,0,3600);addPath(0,600,3600,4800);addPath(1,4200,0,1200);addPath(1,600,0,1200);addPath(1,600,3600,4800);addPath(0,4200,0,1200);addPath(0,4200,3600,4800);addPath(1,4200,3600,4800);
   const near=(x,y,r)=>PD.some(p=>{const a=p.h?x:y,v=p.h?y:x;return a>p.s0-r-60&&a<p.s1+r+60&&Math.abs(v-(p.b+130*Math.sin(a/280+p.ph)))<r+60});
   const clash=(x,y,r,gap)=>obs.some(o=>Math.hypot(o.x-x,o.y-y)<o.r+r+gap);
   function mk(x,y,r,t,ai){
@@ -303,7 +309,7 @@ const BASE=['#2f6b2f','#6b4a2e','#8a8d8f','#3a8fc4','#1f5a28','#556b2f','#4f7f33
     mk(xx,y,r,Math.floor((y-V.y)/190)%2?6:7,2);
   }
   gen(3,34,[8,8,8,2,0],30,65,90);
-  gen(4,40,[9,9,9,2],35,80,70);gen(5,22,[10,10,10,0],35,85,60);gen(6,20,[8,8,6,0],30,60,70);gen(7,16,[11,11,2],35,70,90);
+  gen(4,40,[9,9,9,2],35,80,70);gen(5,22,[10,10,10,0],35,85,60);gen(6,20,[8,8,6,0],30,60,70);gen(7,16,[11,11,2],35,70,90);gen(8,26,[1,1,1,4,0],30,60,60);
   for(const o of obs){const m=o.r+110;
     for(let cx=Math.max(0,Math.floor((o.x-m)/GS));cx<=Math.min(GN-1,Math.floor((o.x+m)/GS));cx++)
       for(let cy=Math.max(0,Math.floor((o.y-m)/GS));cy<=Math.min(GN-1,Math.floor((o.y+m)/GS));cy++)GRID[cx+cy*GN].push(o)}
@@ -407,7 +413,7 @@ const FOES={wasp:{n:'Wasp',c:'#f1c40f',d:'The garden police. Cause trouble and t
   foot:{n:'Giant foot',c:'#3d3a38',d:'A shadow grows where it will stamp, aimed where you are heading. Change direction to dodge it.',up:['sense']},
   broom:{n:'Broom',c:'#d9a441',d:'A shaded strip shows where it will sweep. It pushes and scuffs you until you step out of its path.',up:['grip','sense']}};
 const AINFO=['Home ground around the anthill, with plenty of aphids and rides.','Water and reeds to the north.','Rows of vegetables to the east.','Paving slabs to the south.',
-  'A dark, cramped wooden floor to the west.','The north-east corner, heaving with aphids.','The south-east corner, warm and humid.','The north-west corner, right by the house.'];
+  'A dark, cramped wooden floor to the west.','The north-east corner, heaving with aphids.','The south-east corner, warm and humid.','The north-west corner, right by the house.','The south-west corner, full of flowers.'];
 let GT=0;
 const pips=(v,lo,hi)=>{const n=Math.max(1,Math.min(5,1+Math.round(4*(v-lo)/(hi-lo))));return '●'.repeat(n)+'○'.repeat(5-n)};
 const pct=v=>Math.round(v*100)+'%';
@@ -447,7 +453,7 @@ function renderGuide(){
     const cv2=document.createElement('canvas');cv2.id='gmap';cv2.width=cv2.height=320;cv2.setAttribute('role','img');cv2.setAttribute('aria-label','Map of the garden areas. Areas you have opened are in colour.');
     gp.append(cv2);const x=cv2.getContext('2d'),k=320/W;
     x.fillStyle='#1a1a1a';x.fillRect(0,0,320,320);
-    x.save();x.scale(k,k);AREAS.forEach(a=>{x.fillStyle=isOpen(a)?a.gc:'#3a3a3a';x.fill(a.path);x.strokeStyle='#1a1a1a';x.lineWidth=12;x.stroke(a.path)});x.restore();
+    ensureBake();x.imageSmoothingEnabled=true;x.drawImage(MINI,0,0,320,320);
     AREAS.forEach((a,i)=>{const cx=i==0?a.cx-26/k:a.cx,cy=i==0?a.cy-26/k:a.cy;x.fillStyle=isOpen(a)?'#000':'#999';x.font='bold 18px Arial Black,Impact,sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText(isOpen(a)?a.lv:'?',cx*k,cy*k)});
     x.fillStyle='#5e3a1d';x.beginPath();x.arc(HILL.x*k,HILL.y*k,7,0,7);x.fill();
     if(!P.ug){x.fillStyle='#fff';x.strokeStyle='#000';x.lineWidth=2;x.beginPath();x.arc(P.x*k,P.y*k,6,0,7);x.fill();x.stroke()}
@@ -649,7 +655,7 @@ function kill(p){
 }
 // Squished: drop a fifth of your crumbs and the current quest, then wake up in the Queen's chamber.
 function squish(){
-  const lost=Math.floor(S.cr*BAL.squishLoss);S.cr-=lost;logQ(0);M=null;S.stats.d[S.lvl]=(S.stats.d[S.lvl]||0)+1;const wy=S.stats.why;wy[P.hit||'?']=(wy[P.hit||'?']||0)+1;if(P.car)P.car.v=0;
+  const lost=Math.floor(S.cr*BAL.squishLoss*(S.lvl>=8?BAL.seedStore:1));S.cr-=lost;logQ(0);M=null;S.stats.d[S.lvl]=(S.stats.d[S.lvl]||0)+1;const wy=S.stats.why;wy[P.hit||'?']=(wy[P.hit||'?']||0)+1;if(P.car)P.car.v=0;
   SQ=210;$('sqt').textContent=lost?'You dropped '+lost+' crumbs':'';$('sq').hidden=false;cv.classList.add('gray');save();
 }
 function respawn(){
@@ -664,7 +670,8 @@ const TIPS=['','The Pond: horseflies hunt here. They fly straight over water and
   'The Shed: dark and cramped, and both hornets and horseflies hunt here. Keep moving.',
   'The Compost Heap: aphids everywhere, and hornets guarding them.',
   'The Greenhouse: the warm air is thick with horseflies. Quiet steps help.',
-  'The Back Step: the house is right there, with its own feet and broom. Shadow sense from the Workshop helps.'];
+  'The Back Step: the house is right there, with its own feet and broom. Shadow sense from the Workshop helps.',
+  'The Flower Bed: the last corner of the garden, buzzing with hornets and horseflies alike.'];
 // Patio hazards: a shadow warns where a foot will stamp, and a shaded band warns where the broom will sweep.
 function hazards(pa){
   const F=BAL.foot,B=BAL.broom,A=AREAS[pa],ws=1+UP.sense*u('sense');
@@ -899,6 +906,7 @@ function drawUG(w,h,z){
   for(const m of UG.rooms){if(!m.n||!roomOpen(m))continue;
     if(m.n=='Nursery'){g.fillStyle='#fffbe8';g.strokeStyle='#d8cfb0';g.lineWidth=1;for(let k=0;k<14;k++){const a=k*2.4,d=20+(k*13)%60;g.beginPath();g.ellipse(m.x+Math.cos(a)*d,m.y+Math.sin(a)*d+10,7,4.5,a,0,7);g.fill();g.stroke()}}
     if(m.n=='Trophy room')drawTrophies(m);
+    if(m.n=='Seed store'){for(let k=0;k<22;k++){const a=k*2.4,d=14+(k*17)%62;g.fillStyle=['#8d6e4f','#c9a56b','#5b4a3a'][k%3];g.beginPath();g.ellipse(m.x+Math.cos(a)*d,m.y+Math.sin(a)*d+12,5,3,a,0,7);g.fill()}}
     g.font='15px Arial Black,Impact,sans-serif';g.fillStyle='#000';g.fillText(m.n,m.x+2,m.y-m.r+28);g.fillStyle='#f4d03f';g.fillText(m.n,m.x,m.y-m.r+26);
     if(!m.shop)continue;
     g.fillStyle='#4a321d';g.beginPath();g.arc(m.x,m.y,24,0,7);g.fill();
@@ -932,28 +940,66 @@ function draw(){
   $('hint').textContent=hint;
   const al=P.ug?(nearCounter()?'Shop':nearWise()?'Ask':'Talk'):'Hop';if($('ac').textContent!=al)$('ac').textContent=al;
 }
-function clipAreas(){g.clip(UNION)}
-function drawGround(lw){
-  // Lower levels first, so each area paints over the parts of its neighbours that it owns.
-  const grid=(A,st,col,lw2,dx,dy)=>{g.strokeStyle=col;g.lineWidth=lw2;g.beginPath();if(dx)for(let x=A.x;x<=A.x+A.w;x+=dx){g.moveTo(x,A.y);g.lineTo(x,A.y+A.h)}if(dy)for(let y=A.y;y<=A.y+A.h;y+=dy){g.moveTo(A.x,y);g.lineTo(A.x+A.w,y)}g.stroke()};
-  AREAS.forEach((A,i)=>{
-    g.fillStyle=A.gc;g.fill(A.path);
-    if(!lw)return;
-    g.save();g.clip(A.path);
-    if(i==1){g.strokeStyle='rgba(30,70,60,.35)';g.lineWidth=18;g.stroke(A.path)}
-    else if(i==2){g.fillStyle='#6a4c30';for(let y=A.y+140;y<A.y+A.h;y+=190)g.fillRect(A.x,y-12,A.w,24)}
-    else if(i==3)grid(A,0,'#a59d90',3,90,90);
-    else if(i==4){grid(A,0,'#5a4229',4,70,0);g.strokeStyle='#3e2c1a';g.lineWidth=16;g.stroke(A.path)}
-    else if(i==5){g.fillStyle='rgba(0,0,0,.18)';for(let k=0;k<5;k++){g.beginPath();g.ellipse(A.cx,A.cy,A.w*(.45-k*.08),A.h*(.45-k*.08),0,0,7);g.fill()}}
-    else if(i==6){grid(A,0,'rgba(255,255,255,.35)',6,200,200);g.strokeStyle='rgba(255,255,255,.6)';g.lineWidth=12;g.stroke(A.path)}
-    else if(i==7)grid(A,0,'#9d9588',5,150,150);
-    g.restore();
-  });
-  g.save();clipAreas();g.lineCap='round';g.lineJoin='round';
-  for(const [col,w] of lw?[['#b08c58',100],['#c9a56b',84]]:[['#c9a56b',100]]){g.strokeStyle=col;g.lineWidth=w;
-    for(const p of PATHS){g.beginPath();p.forEach((q,n)=>n?g.lineTo(q[0],q[1]):g.moveTo(q[0],q[1]));g.stroke()}}
-  g.restore();
+// ---- Ground: painted pixel by pixel into cached tiles. Each area has its own colour and pattern, borders fade into each other,
+// paths are painted in, and locked areas are shaded. Tiles are repainted when the colony level changes.
+const hex=c=>[parseInt(c.slice(1,3),16),parseInt(c.slice(3,5),16),parseInt(c.slice(5,7),16)];
+const GCOL=AREAS.map(a=>hex(a.gc)),PCOL=[[176,140,88],[201,165,107]],LOCK=[70,78,62];
+function areaCol(i,x,y,lw){
+  let [r,g2,b]=GCOL[i];
+  const mix=(c,t)=>{r+=(c[0]-r)*t;g2+=(c[1]-g2)*t;b+=(c[2]-b)*t};
+  const m=(v,p)=>((v%p)+p)%p;
+  const nz=Math.sin(x*.021+Math.sin(y*.013)*2)*Math.sin(y*.017+Math.sin(x*.011)*2);
+  r+=nz*7;g2+=nz*7;b+=nz*5;
+  if(!lw)return [r,g2,b];
+  if(i==1)mix([80,140,150],.15+.12*Math.sin(x*.01+y*.007));
+  else if(i==2&&m(y-28,190)<24)mix([106,76,48],1);
+  else if(i==3&&(m(x,90)<3||m(y,90)<3))mix([165,157,144],1);
+  else if(i==4&&m(x,70)<4)mix([90,66,41],1);
+  else if(i==5)mix([30,22,14],Math.max(0,.4-.4*fA(AREAS[5],x,y)));
+  else if(i==6&&(m(x,200)<6||m(y,200)<6))mix([255,255,255],.35);
+  else if(i==7&&(m(x,150)<5||m(y,150)<5))mix([157,149,136],1);
+  else if(i==8){const h=Math.sin(Math.floor(x/14)*12.9898+Math.floor(y/14)*78.233)*43758.5453,fr2=h-Math.floor(h);if(fr2>.978)mix([[232,67,147],[253,203,110],[255,255,255],[155,89,182]][Math.floor(fr2*1000)%4],1)}
+  return [r,g2,b];
 }
+function groundPx(x,y,lw,paths){
+  const c=Math.floor(x/AC)+Math.floor(y/AC)*AN;let col,lk;
+  if(!AE[c]){const i=AG[c];col=areaCol(i,x,y,lw);lk=AREAS[i].lv>S.lvl?1:0}
+  else{
+    // Near a border: average the areas around this point so the colours fade into each other.
+    col=[0,0,0];lk=0;const O=[[0,0],[34,0],[-34,0],[0,34],[0,-34],[24,24],[-24,24],[24,-24],[-24,-24]];
+    for(const [dx,dy] of O){const xx=cl(x+dx,0,W-1),yy=cl(y+dy,0,W-1),i=Math.max(0,AG[Math.floor(xx/AC)+Math.floor(yy/AC)*AN]),k=areaCol(i,x,y,lw);col[0]+=k[0];col[1]+=k[1];col[2]+=k[2];lk+=AREAS[i].lv>S.lvl?1:0}
+    col=col.map(v=>v/O.length);lk/=O.length;
+  }
+  for(const p of paths){const a=p.h?x:y,v=p.h?y:x;if(a<p.s0-50||a>p.s1+50)continue;
+    const d=Math.abs(v-(p.b+130*Math.sin(a/280+p.ph)));if(d<50){const pc=lw?PCOL[d<42?1:0]:PCOL[1],t=lw?Math.min(1,(50-d)/3):1;col[0]+=(pc[0]-col[0])*t;col[1]+=(pc[1]-col[1])*t;col[2]+=(pc[2]-col[2])*t;break}}
+  if(lk){const t=.42*lk;col[0]+=(LOCK[0]-col[0])*t;col[1]+=(LOCK[1]-col[1])*t;col[2]+=(LOCK[2]-col[2])*t}
+  return col;
+}
+function paint(x0,y0,size,px,lw){
+  const c=document.createElement('canvas');c.width=c.height=px;const cx=c.getContext('2d'),im=cx.createImageData(px,px),d=im.data,sc=size/px;
+  const paths=PD.filter(p=>{const lo=p.h?x0:y0,vlo=p.h?y0:x0;return p.s1+50>lo&&p.s0-50<lo+size&&p.b+190>vlo&&p.b-190<vlo+size});
+  for(let j=0;j<px;j++)for(let i=0;i<px;i++){const k=groundPx(x0+(i+.5)*sc,y0+(j+.5)*sc,lw,paths),o=(i+j*px)*4;d[o]=k[0];d[o+1]=k[1];d[o+2]=k[2];d[o+3]=255}
+  cx.putImageData(im,0,0);return c;
+}
+const TS=400,TPX=200,TILES=new Map();let BK=-1,MINI=null;
+function ensureBake(){if(BK!=S.lvl){BK=S.lvl;TILES.clear();MINI=paint(0,0,W,200,0)}}
+function drawGround(lw){
+  ensureBake();
+  if(!lw){g.imageSmoothingEnabled=true;g.drawImage(MINI,0,0,W,W);return}
+  const t=g.getTransform(),z=t.a,x0=-t.e/z,y0=-t.f/z,x1=x0+cv.width/z,y1=y0+cv.height/z;
+  // A soft version of the whole map shows until each detailed tile is painted; at most one new tile is painted per frame.
+  g.imageSmoothingEnabled=true;g.drawImage(MINI,0,0,W,W);let budget=1;
+  for(let ty=Math.max(0,Math.floor(y0/TS));ty<=Math.min(W/TS-1,Math.floor(y1/TS));ty++)for(let tx=Math.max(0,Math.floor(x0/TS));tx<=Math.min(W/TS-1,Math.floor(x1/TS));tx++){
+    const key=tx+ty*100;let tile=TILES.get(key);
+    if(tile)TILES.delete(key);else if(budget-->0)tile=paint(tx*TS,ty*TS,TS,TPX,1);else continue;
+    TILES.set(key,tile);if(TILES.size>80)TILES.delete(TILES.keys().next().value);
+    g.drawImage(tile,tx*TS-.5,ty*TS-.5,TS+1,TS+1);
+  }
+}
+// Border cells between a locked area and an open one, for the hedge and the sign.
+const BORD=[];for(let c=0;c<AG.length;c++){if(!AE[c])continue;const i=c%AN,j=Math.floor(c/AN);if((i+j)%2)continue;
+  const nb=new Set();for(const [di,dj] of [[1,0],[-1,0],[0,1],[0,-1],[2,0],[-2,0],[0,2],[0,-2]]){const ii=i+di,jj=j+dj;if(ii>=0&&jj>=0&&ii<AN&&jj<AN&&AG[ii+jj*AN]!=AG[c])nb.add(AG[ii+jj*AN])}
+  if(nb.size)BORD.push({x:i*AC+AC/2,y:j*AC+AC/2,a:AG[c],nb:[...nb]})}
 function drawWorld(w,h,z){
   g.fillStyle='#22301a';g.fillRect(0,0,w,h);
   g.setTransform(z,0,0,z,w/2-P.x*z,h/2-P.y*z);
@@ -964,19 +1010,19 @@ function drawWorld(w,h,z){
     g.fillStyle='rgba(0,0,0,.18)';g.beginPath();g.arc(o.x+6,o.y+8,o.r,0,7);g.fill();
     g.fillStyle=BASE[o.t];g.beginPath();g.arc(o.x,o.y,o.r,0,7);g.fill();
     for(const s of o.s){g.fillStyle=s.c;g.beginPath();g.arc(o.x+s.x,o.y+s.y,s.r,0,7);g.fill()}
+    if(!isOpen(AREAS[o.ai])){g.fillStyle='rgba(70,78,62,.42)';g.beginPath();g.arc(o.x,o.y,o.r+1,0,7);g.fill()}
   }
   // Locked areas sit in shadow behind a hedge, with a sign saying when they open.
-  for(const a of AREAS){if(isOpen(a))continue;g.fillStyle='rgba(18,26,14,.74)';g.fill(a.path)}
-  for(const a of AREAS){if(isOpen(a))continue;
-    const ai=AREAS.indexOf(a);let best=null,bd=1e9;
-    // A hedge grows along the border wherever this locked area meets an open one.
-    for(const p of a.edge){if(p.x<x0-60||p.x>x1+60||p.y<y0-60||p.y>y1+60)continue;
-      if(areaAt(p.x-p.nx*30,p.y-p.ny*30)!=ai||!inOpen(p.x+p.nx*30,p.y+p.ny*30))continue;
-      const x=p.x-p.nx*14,y=p.y-p.ny*14;g.fillStyle='#24561f';g.beginPath();g.arc(x,y,22,0,7);g.fill();g.fillStyle='#3a7d32';g.beginPath();g.arc(x-5,y-5,11,0,7);g.fill();
-      const d=Math.hypot(p.x-P.x,p.y-P.y);if(d<bd){bd=d;best=p}}
-    if(!best)continue;
+  const bestB={};
+  for(const p of BORD){if(p.x<x0-60||p.x>x1+60||p.y<y0-60||p.y>y1+60)continue;
+    if(isOpen(AREAS[p.a])||!p.nb.some(i=>isOpen(AREAS[i])))continue;
+    g.fillStyle='#24561f';g.beginPath();g.arc(p.x,p.y,22,0,7);g.fill();g.fillStyle='#3a7d32';g.beginPath();g.arc(p.x-5,p.y-5,11,0,7);g.fill();
+    const d=Math.hypot(p.x-P.x,p.y-P.y);if(!bestB[p.a]||d<bestB[p.a].d)bestB[p.a]={d,p}}
+  for(const k in bestB){const a=AREAS[k],best=bestB[k].p;
+    let nx=0,ny=0;for(let t=0;t<16;t++){const an=t*.3927;if(areaAt(best.x+Math.cos(an)*90,best.y+Math.sin(an)*90)==+k){nx+=Math.cos(an);ny+=Math.sin(an)}}
+    const nl=Math.hypot(nx,ny)||1;
     g.textAlign='center';g.textBaseline='middle';
-    const lx=best.x-best.nx*150,ly=best.y-best.ny*150;
+    const lx=best.x+nx/nl*160,ly=best.y+ny/nl*160;
     g.font='44px Arial Black,Impact,sans-serif';g.fillStyle='#000';g.fillText(a.n,lx+3,ly-22);g.fillStyle='#f4d03f';g.fillText(a.n,lx,ly-25);
     g.font='24px Arial Black,Impact,sans-serif';g.fillStyle='#fff';g.fillText('Opens at colony level '+a.lv,lx,ly+22);
   }
@@ -999,8 +1045,7 @@ function drawMini(w){
   g.fillStyle='#22301a';g.fillRect(mx,my,ms,ms);
   g.translate(mx,my);g.scale(sk,sk);
   drawGround(0);
-  for(const o of obs){g.fillStyle=BASE[o.t];g.beginPath();g.arc(o.x,o.y,o.r,0,7);g.fill()}
-  for(const a of AREAS)if(!isOpen(a)){g.fillStyle='rgba(18,26,14,.75)';g.fill(a.path)}
+  for(const o of obs){if(!isOpen(AREAS[o.ai]))continue;g.fillStyle=BASE[o.t];g.beginPath();g.arc(o.x,o.y,o.r,0,7);g.fill()}
   g.fillStyle='#5e3a1d';g.beginPath();g.arc(HILL.x,HILL.y,4/sk,0,7);g.fill();
   g.restore();
   for(const c of cars){g.fillStyle=c.c;g.fillRect(mx+c.x*sk-1.5,my+c.y*sk-1.5,3,3)}
