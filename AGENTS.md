@@ -5,7 +5,7 @@
 - Preserve visible keyboard focus, semantic HTML, responsive behavior, and the site's reduced-motion support.
 - Standalone games and visualisations may have distinct visual themes; reuse shared styles only when they fit the experience.
 - Portfolio pages that load `style.css` also load `seasonal/seasonal.js` straight after it, as documented in `DESIGN-SYSTEM.md`. Add or switch seasonal overlays in `seasonal/`, not in page markup.
-- Portfolio pages (front page, section indexes and Looker detail pages) also load `chat-widget.css` and `chat-widget.js` straight after the seasonal loader, as documented in `DESIGN-SYSTEM.md`. Standalone games and visualisations do not, except the Festive Walk, which opens the chat from its Ant character (`data-launcher="none"`).
+- Portfolio pages (front page, section indexes and Looker detail pages) also load `chat-widget.css` and `chat-widget.js` straight after the seasonal loader, as documented in `DESIGN-SYSTEM.md`. Standalone games and visualisations do not, except the Festive Walk, which opens the chat from its Ant character (`data-launcher="none"`), and the Letchworth Walk's Christmas overlay (`games/letchworth_walk/christmas-elf-choir.js`), which loads it the same way only while the overlay shows.
 - Include the configured Cloudflare Web Analytics beacon exactly once on every deployable HTML page, immediately before `</body>`. Do not add it to Markdown documentation.
 
 # Adding a new page
