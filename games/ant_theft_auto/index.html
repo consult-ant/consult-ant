@@ -84,7 +84,7 @@ const W=4800,MG=12;
 const cols=['#c0392b','#2e86c1','#27ae60','#f1c40f','#8e44ad','#1abc9c','#e67e22'];
 const VT={'#c0392b':{n:'ladybug',t:4,a:.13,r:1,d:1},'#f1c40f':{n:'bumblebee',t:4.8,a:.16,r:.7,d:1.1},'#2e86c1':{n:'beetle',t:3.2,a:.09,r:.9,d:.5},'#27ae60':{n:'grasshopper',t:4.4,a:.24,r:1.1,d:1},'#8e44ad':{n:'stag beetle',t:3,a:.08,r:.7,d:.35,rm:1.2},'#1abc9c':{n:'dragonfly',t:5.2,a:.2,r:.8,d:1.6},'#e67e22':{n:'cricket',t:3.8,a:.18,r:1.3,d:.9}};
 const rnd=(a,b)=>a+Math.random()*(b-a),wr=a=>Math.atan2(Math.sin(a),Math.cos(a)),cl=(v,a,b)=>Math.max(a,Math.min(b,v));
-let K={},P,cars,peds,cops,splats,heat,dead=true,AK=0,HZ=[],footT=0,broomT=0,PV={x:0,y:0},fr=0,spawnT=0,M=null,tt=0,SH=null,SQ=0,inc=0,WK=[];
+let K={},P,cars,peds,cops,splats,heat,dead=true,AK=0,HZ=[],footT=0,broomT=0,PV={x:0,y:0},fr=0,spawnT=0,M=null,tt=0,SH=null,GAS=[],MASK=0,SQ=0,inc=0,WK=[];
 
 // ---- Balance: every tuning number in one place. Lists indexed by colony level start with an unused 0.
 const BAL={
@@ -170,7 +170,7 @@ const SHOPS={
   scent:{n:'Scent room',items:[
     {k:'quiet',n:'Quiet steps',d:'Stars build up more slowly, and horseflies are less likely to find you',c:[1500,3000,4800]},
     {k:'cool',n:'Fresh scent',d:'Stars fade away faster',c:[1400,2800,4500]},
-    {k:'spray',n:'Spray shop pass',d:'The spray shop opens at 2 stars instead of 3',c:[3500]}]},
+    {k:'spray',n:'Repellent pass',d:'Bug repellent turns up at 2 stars instead of 3',c:[3500]}]},
   stable:{n:'Stable',items:[
     {k:'turbo',n:'Turbo nectar',d:'Rides go 8% faster',c:[1600,3000,4500]},
     {k:'grip',n:'Sticky feet',d:'Rides turn more sharply, and the broom pushes you less',c:[1300,2600,3900]},
@@ -625,7 +625,7 @@ function startRun(){
   P={x:QT.x,y:QT.y+10,a:-1.57,car:null,hp:maxHP(),ug:1};
   cars=[{x:HILL.x+110,y:HILL.y,a:0,v:0,c:cols[0]}];peds=[];
   for(const A of AREAS)if(isOpen(A))populate(A,A.lv==1?16:6,A.lv==1?45:A.np||20);
-  cops=[];splats=[];heat=0;HZ=[];OF=null;dead=false;SH=null;M=null;SQ=0;WK=[];syncWorkers();$('say').hidden=true;$('sq').hidden=true;cv.classList.remove('gray');
+  cops=[];splats=[];heat=0;HZ=[];OF=null;dead=false;SH=null;GAS=[];MASK=0;M=null;SQ=0;WK=[];syncWorkers();$('say').hidden=true;$('sq').hidden=true;cv.classList.remove('gray');
   toast('Talk to the Queen Ant');
 }
 function act(){
@@ -661,7 +661,7 @@ function squish(){
 function respawn(){
   $('sq').hidden=true;cv.classList.remove('gray');
   P={x:QT.x,y:QT.y+10,a:-1.57,car:null,hp:maxHP(),ug:1};
-  heat=0;cops=[];SH=null;HZ=[];toast('Back in the anthill');
+  heat=0;cops=[];SH=null;GAS=[];MASK=0;HZ=[];toast('Back in the anthill');
 }
 // First visit to each new area explains its danger.
 const TIPS=['','The Pond: horseflies hunt here. They fly straight over water and bushes, so you cannot shake them off with a shortcut. Quiet steps from the Scent room keep them off your trail.',
@@ -740,9 +740,10 @@ function update(){
   const T=TH(),HS=BAL.heat.star;
   heat=cl(heat-T.fade*(1+.6*u('cool'))*(tr('calm')?1.2:1),0,T.stars*HS);
   const st0=Math.ceil(heat/HS),shopAt=Math.min(T.stars,3-u('spray'));
-  if(st0>=shopAt&&!SH){for(let t=0;t<150;t++){const x=rnd(120,W-120),y=rnd(120,W-120),d=Math.hypot(x-P.x,y-P.y);if(d>500&&d<1100&&!solid(x,y,100)&&Math.hypot(x-HILL.x,y-HILL.y)>250){SH={x,y};toast('The spray shop is open! Follow the teal arrow.');break}}}
+  if(st0>=shopAt&&!SH){for(let t=0;t<150;t++){const x=rnd(120,W-120),y=rnd(120,W-120),d=Math.hypot(x-P.x,y-P.y);if(d>500&&d<1100&&!solid(x,y,100)&&Math.hypot(x-HILL.x,y-HILL.y)>250){SH={x,y};toast('Bug repellent is out! Follow the teal arrow.');break}}}
   if(st0<shopAt)SH=null;
-  if(SH&&Math.hypot(P.x-SH.x,P.y-SH.y)<70){heat=0;cops=[];SH=null;toast('Fresh coat of dew! Stars cleared.')}
+  if(SH&&Math.hypot(P.x-SH.x,P.y-SH.y)<70){heat=0;cops=[];gasCloud(SH.x,SH.y);SH=null;MASK=360;toast('Bug repellent! Mask on, and every chaser clears off. Stars cleared.')}
+  if(MASK>0)MASK--;
   const stars=Math.min(T.stars,Math.ceil(heat/HS));
   if(fr>spawnT&&cops.length<stars){spawnT=fr+T.spawn;
     let ty='wasp',r=Math.random();for(const [t,p0] of BAL.mix[Math.max(0,pa)]||[]){const p=t=='fly'?p0*Math.max(0,1-UP.quietFly*u('quiet')):p0;if(r<p){ty=t;break}r-=p}
@@ -777,7 +778,34 @@ function drawShop(){
   g.fillStyle='#e8f8fb';g.beginPath();g.arc(s.x,s.y,56,0,7);g.fill();
   g.fillStyle='#5dade2';
   for(let i=0;i<8;i++){const a=i*.785+fr*.03;g.beginPath();g.arc(s.x+Math.cos(a)*65,s.y+Math.sin(a)*65,5+Math.sin(fr*.15+i)*2,0,7);g.fill()}
-  g.fillStyle='#0b5f6e';g.font='bold 20px Arial Black,Impact,sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText('SPRAY',s.x,s.y);
+  // a repellent can in the middle
+  g.fillStyle='#2e7d32';g.fillRect(s.x-13,s.y-30,26,40);g.fillStyle='#c8e6c9';g.fillRect(s.x-13,s.y-18,26,14);
+  g.fillStyle='#9e9e9e';g.fillRect(s.x-6,s.y-38,12,8);g.fillStyle='#424242';g.fillRect(s.x-2,s.y-42,9,5);
+  g.fillStyle='#2e7d32';g.font='bold 8px Arial Black,Impact,sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText('BUG',s.x,s.y-11);
+  g.fillStyle='#0b5f6e';g.font='bold 12px Arial Black,Impact,sans-serif';g.fillText('REPELLENT',s.x,s.y+26);
+}
+const RM=matchMedia('(prefers-reduced-motion: reduce)');
+// A cloud of repellent gas: puffs drift out from the can and fade.
+function gasCloud(x,y){
+  const n=RM.matches?10:34;
+  for(let i=0;i<n;i++){const a=rnd(0,6.283),v=RM.matches?0:rnd(.4,2.6);
+    GAS.push({x:x+Math.cos(a)*rnd(0,30),y:y+Math.sin(a)*rnd(0,30),vx:Math.cos(a)*v,vy:Math.sin(a)*v,r:rnd(18,34),t:0,life:RM.matches?70:rnd(110,170)})}
+}
+function drawGas(){
+  for(const p of GAS){p.t++;p.x+=p.vx;p.y+=p.vy;p.vx*=.975;p.vy*=.975;if(!RM.matches)p.r+=.45;
+    const k=p.t/p.life,al=.5*(1-k)*Math.min(1,p.t/8+.3);
+    g.fillStyle='rgba(176,214,96,'+al.toFixed(3)+')';g.beginPath();g.arc(p.x,p.y,p.r,0,7);g.fill();
+    g.fillStyle='rgba(225,240,170,'+(al*.6).toFixed(3)+')';g.beginPath();g.arc(p.x-p.r*.3,p.y-p.r*.3,p.r*.5,0,7);g.fill()}
+  GAS=GAS.filter(p=>p.t<p.life);
+}
+// Gas mask over the player's head, drawn in the ant's own frame.
+function drawMask(x,y,a){
+  g.save();g.translate(x,y);g.rotate(a);g.translate(6,0);g.scale(1.4,1.4);g.translate(-6,0);
+  g.strokeStyle='#222';g.lineWidth=1.1;g.beginPath();g.moveTo(4,-3.8);g.quadraticCurveTo(1.5,0,4,3.8);g.stroke();
+  g.fillStyle='#37474f';g.beginPath();g.ellipse(7.2,0,3.2,4,0,0,7);g.fill();
+  g.fillStyle='#90caf9';for(const sy of[-2,2]){g.beginPath();g.arc(7.4,sy,1.25,0,7);g.fill()}
+  g.fillStyle='#78909c';g.beginPath();g.arc(10.6,0,2.1,0,7);g.fill();g.fillStyle='#263238';g.beginPath();g.arc(10.6,0,.9,0,7);g.fill();
+  g.restore();
 }
 function drawCar(c,col,cop){
   g.save();g.translate(c.x,c.y);g.rotate(c.a);
@@ -1035,7 +1063,8 @@ function drawWorld(w,h,z){
   for(const p of peds){g.fillStyle=p.c;g.beginPath();g.arc(p.x,p.y,4,0,7);g.fill()}
   for(const c of cars)drawCar(c,c.c,false);
   for(const k of cops)k.ty=='wasp'?drawCar(k,'#f4f4f4',true):drawFoe(k);
-  if(!P.car)drawAnt(P.x,P.y,P.a,1,'#b5391c',2);
+  if(GAS.length)drawGas();
+  if(!P.car){drawAnt(P.x,P.y,P.a,1,'#b5391c',2);if(MASK>0)drawMask(P.x,P.y,P.a)}
   drawCargo();
   drawHZ(1);
 }
