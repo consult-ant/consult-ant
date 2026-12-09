@@ -1,5 +1,7 @@
 /* Christmas overlay for A Walk Round Letchworth: the Elf Choir from the Festive Walk (games/festive_walk)
    visits the town centre and sings Carol of the Bells on the paved square where Eastcheap meets Leys Avenue.
+   Across the fountain from them stand a Christmas tree, Santa and Ant, as in the Festive Walk: clicking Ant
+   opens the site's "Ask AI Ant" chat (chat-widget.js, loaded by this file only while the overlay shows).
 
    It shows from 1 December to 6 January (SEASON below). Preview it at other times with ?elves=on,
    or hide it with ?elves=off.
@@ -142,15 +144,120 @@ export function addElfChoir({THREE,scene,camera,player,makePerson,pm,gadd,reduce
   // ---------- a line in the intro's key list and a credit in the info dialog ----------
   const keysDl=document.querySelector('#intro .keys');
   if(keysDl){const dt=document.createElement('dt'),dd=document.createElement('dd');dt.textContent='Elf Choir';
-    dd.innerHTML='For Christmas, the Elf Choir from the Festive Walk is singing Carol of the Bells where Eastcheap meets Leys Avenue. Walk up close to hear them. <kbd>M</kbd> or the &#9835; button turns their singing on and off.';
+    dd.innerHTML='For Christmas, the Elf Choir from the Festive Walk is singing Carol of the Bells where Eastcheap meets Leys Avenue, and Santa and Ant are by the tree on the other side of the fountain. Walk up close to hear the choir; <kbd>M</kbd> or the &#9835; button turns their singing on and off. Click Ant to ask anything about this site.';
     keysDl.insertBefore(dd,keysDl.lastElementChild.previousElementSibling);keysDl.insertBefore(dt,dd)}
   const infoDl=document.querySelector('#site-info-dialog dl');
   if(infoDl){const dt=document.createElement('dt'),dd=document.createElement('dd');dt.textContent='Elf Choir';
     dd.innerHTML='Visiting from the <a href="../festive_walk/" style="color:inherit">Festive Walk</a>, singing Mykola Leontovych&rsquo;s <i lang="uk-Latn">Shchedryk</i> (Carol of the Bells), public domain';infoDl.append(dt,dd)}
 
+  // ---------- across the fountain from the choir: a Christmas tree, Santa, and Ant, who opens the "Ask AI Ant" chat ----------
+  // The tree, Santa and Ant are built as in the Festive Walk. Ant turns to face you and waves every few seconds; click Ant,
+  // or the Ask AI Ant button that shows when you are close, to open the site's chat (chat-widget.js, loaded only with this overlay).
+  const matBlack=mat(0x111111),matRed=mat(0xb3202a),matPine=mat(0x1d4a30),matFur=mat(0xf6f4ee);
+  const cone=(r,h,m,x,y,z,p,seg=8)=>mesh(new THREE.ConeGeometry(r,h,seg),m,x,y,z,p);
+  const limb=(w,h,d,m,y)=>{const p=new THREE.Group();box(w,h,d,m,0,y,0,p);return p};
+  function makeFigure(o){const g=new THREE.Group(),inner=new THREE.Group();g.add(inner);
+    const coat=mat(o.coat),pants=mat(o.pants||0x2a2a2a),skin=mat(o.skin||0xf0c8a0),boot=mat(o.boot||0x1a1a1a),bw=o.belly?1.45:1;
+    const lL=limb(.2,.75,.22,pants,-.37),lR=limb(.2,.75,.22,pants,-.37);lL.position.set(-.13,.8,0);lR.position.set(.13,.8,0);inner.add(lL,lR);
+    for(const L of[lL,lR])box(.24,.16,.32,boot,0,-.72,.04,L);
+    box(.6*bw,.78,.38*bw,coat,0,1.2,0,inner);box(.62*bw,.12,.4*bw,mat(0x1a1410),0,.98,0,inner);box(.14,.1,.03,matGold,0,.98,.2*bw+.01,inner,false);
+    if(o.fur){box(.64*bw,.1,.42*bw,matFur,0,.83,0,inner);box(.12,.78,.02,matFur,0,1.2,.19*bw+.01,inner,false)}
+    const head=new THREE.Group();head.position.y=1.79;inner.add(head);box(.36,.38,.34,skin,0,0,0,head);
+    for(const sx of[-1,1])box(.05,.05,.02,matBlack,sx*.08,.04,.175,head,false);sph(.045,mat(0xe89880),0,-.02,.18,head,6);
+    if(o.beard){box(.4,.3,.12,matFur,0,-.2,.16,head);box(.3,.08,.05,matFur,0,-.04,.19,head,false)}
+    if(o.shortHair){const hm=mat(o.hair);box(.38,.26,.06,hm,0,.05,-.17,head);for(const sx of[-1,1])box(.03,.16,.24,hm,sx*.185,.1,-.05,head,false);
+      for(let i=0;i<5;i++)box(.07,.06,.07,hm,-.14+i*.07,.25+(i%2)*.02,.08-(i%3)*.03,head,false)} // short, slightly spiky on top
+    if(o.glasses){const gm=mat(o.glasses,{roughness:.4});
+      for(const sx of[-1,1]){const x=sx*.085;box(.14,.025,.02,gm,x,.095,.185,head,false);box(.14,.02,.02,gm,x,-.01,.185,head,false);
+        for(const ex of[-1,1])box(.02,.125,.02,gm,x+ex*.06,.043,.185,head,false);box(.02,.02,.2,gm,sx*.185,.08,.08,head,false)}
+      box(.05,.02,.02,gm,0,.075,.185,head,false)}
+    if(o.smile){const mm=mat(0x6a1e1e);box(.13,.025,.02,mm,0,-.1,.175,head,false);for(const sx of[-1,1])box(.03,.025,.02,mm,sx*.07,-.085,.175,head,false)}
+    if(o.hat){const hat=new THREE.Group();hat.position.y=.2;head.add(hat);box(.42,.1,.4,matFur,0,0,0,hat);const c=cone(.19,o.hatLen||.55,mat(o.hat),0,(o.hatLen||.55)/2+.03,0,hat,8);c.rotation.z=-.25;c.position.x=.06;sph(.07,matFur,.18,(o.hatLen||.55)-.02,0,hat,8)}
+    const aL=limb(.16,.66,.18,coat,-.3),aR=limb(.16,.66,.18,coat,-.3);aL.position.set(-.33*bw-.04,1.55,0);aR.position.set(.33*bw+.04,1.55,0);inner.add(aL,aR);
+    for(const A of[aL,aR]){box(.18,.1,.2,matFur,0,-.6,0,A,false);box(.13,.13,.13,o.gloves?mat(o.gloves):skin,0,-.7,0,A)}
+    if(o.band){const bm=mat(o.band);box(.62*bw,.09,.4*bw,bm,0,1.36,0,inner,false);for(const A of[aL,aR])box(.18,.08,.2,bm,0,-.36,0,A,false)} // a festive jumper band
+    g.scale.setScalar(o.scale||1);g.userData={aL,aR,head};return g}
+
+  // the tree, scaled down from the Festive Walk's to fit the square
+  const TREE={x:45,z:-249,k:.62},tg=new THREE.Group();tg.position.set(TREE.x,0,TREE.z);tg.scale.setScalar(TREE.k);scene.add(tg);
+  cyl(.5,.7,2,matDark,0,1,0,tg);
+  for(const[r,h,y]of[[4.6,3.6,2],[3.8,3.2,4.2],[3,2.8,6.2],[2.2,2.4,8],[1.4,2,9.6]])cone(r,h,matPine,0,y,0,tg,14).rotation.y=y;
+  const starShape=new THREE.Shape();for(let i=0;i<10;i++){const r=i%2?.32:.8,a=i*Math.PI/5+Math.PI/2;i?starShape.lineTo(Math.cos(a)*r,Math.sin(a)*r):starShape.moveTo(Math.cos(a)*r,Math.sin(a)*r)}
+  const star=new THREE.Mesh(new THREE.ExtrudeGeometry(starShape,{depth:.18,bevelEnabled:false}),new THREE.MeshBasicMaterial({color:0xffd04a}));star.position.set(0,11.3,-.09);tg.add(star);
+  {const m4=new THREE.Matrix4(),c=new THREE.Color(),at=[[],[],[],[]];
+   for(let i=0;i<110;i++){const y=1.3+i/110*9.4,f=1-(y-1)/10.3,a=i*2.4,r=4.4*f+.05;at[i%4].push([Math.cos(a)*r,y,Math.sin(a)*r])}
+   const lg=new THREE.SphereGeometry(.11,8,6);at.forEach((ps,k)=>{const im=new THREE.InstancedMesh(lg,bulbMats[k],ps.length);ps.forEach((p,i)=>{m4.makeTranslation(...p);im.setMatrixAt(i,m4)});tg.add(im)});
+   const baubles=new THREE.InstancedMesh(new THREE.SphereGeometry(.22,12,8),mat(0xffffff,{metalness:.8,roughness:.25,flatShading:false}),40);
+   for(let i=0;i<40;i++){const y=1.6+Math.random()*8,f=1-(y-1)/10.3,a=Math.random()*6.283,r=4.3*f;m4.makeTranslation(Math.cos(a)*r,y-.1,Math.sin(a)*r);baubles.setMatrixAt(i,m4);baubles.setColorAt(i,c.set([0xc4202a,0xd8ae48,0x2a5aa8,0xe8e8f0][i%4]))}
+   baubles.castShadow=true;tg.add(baubles);
+   const cols=[0xc4202a,0x2f7a3a,0x2a5aa8,0xd8ae48,0x8a2a8a,0xf2efe6];
+   for(let i=0;i<14;i++){const a=i/14*6.283+Math.random()*.2,r=5+Math.random()*.6,s=.6+Math.random()*.35,col=cols[i%cols.length],rib=col===0xd8ae48?matRed:matGold;
+     const p=new THREE.Group();p.position.set(Math.cos(a)*r,0,Math.sin(a)*r);p.rotation.y=Math.random()*3;tg.add(p);const w=s*(.8+Math.random()*.5),h=s*(.6+Math.random()*.6),d=s*(.8+Math.random()*.5);
+     box(w,h,d,mat(col),0,h/2,0,p);box(w+.02,h+.02,d*.18,rib,0,h/2,0,p,false);box(w*.18,h+.02,d+.02,rib,0,h/2,0,p,false)}}
+  gadd(TREE.x-5,TREE.z-5,TREE.x+5,TREE.z+5,{tree:[TREE.x,TREE.z,4.6*TREE.k+.5]});
+
+  // Santa, and Ant beside him, in front of the tree and facing the fountain
+  const SANTA={x:49.4,z:-245,rot:.76},ANT={x:51.3,z:-243.8,rot:.5};
+  const santa=makeFigure({coat:0xc4202a,pants:0xc4202a,boot:0x111111,hat:0xc4202a,beard:true,fur:true,belly:true,scale:1.12,gloves:0x1a1a1a,hatLen:.5});
+  santa.position.set(SANTA.x,0,SANTA.z);santa.rotation.y=SANTA.rot;scene.add(santa);gadd(SANTA.x-2,SANTA.z-2,SANTA.x+2,SANTA.z+2,{tree:[SANTA.x,SANTA.z,.5]});
+  const ant=makeFigure({coat:0x2f6fb5,pants:0x2a3a5a,boot:0x4a3020,skin:0xeec0a0,hair:0x3a2e28,shortHair:true,glasses:0x3a1216,smile:true,band:0xf2efe6});
+  ant.position.set(ANT.x,0,ANT.z);ant.rotation.y=ANT.rot;scene.add(ant);gadd(ANT.x-2,ANT.z-2,ANT.x+2,ANT.z+2,{tree:[ANT.x,ANT.z,.45]});
+  const antHit=new THREE.Mesh(new THREE.SphereGeometry(.75,8,6),new THREE.MeshBasicMaterial({visible:false}));antHit.position.y=1.1;ant.add(antHit);
+  const bubble=(()=>{const c=document.createElement('canvas');c.width=512;c.height=176;const x=c.getContext('2d'),W=512,H=176;
+    const rr=(X,Y,w,h,r)=>{x.beginPath();x.roundRect(X,Y,w,h,r)};
+    x.fillStyle='#fff6e0';rr(8,8,W-16,H-48,40);x.fill();x.beginPath();x.moveTo(W/2-22,H-42);x.lineTo(W/2,H-6);x.lineTo(W/2+22,H-42);x.fill();
+    x.strokeStyle='#d8b56a';x.lineWidth=6;rr(8,8,W-16,H-48,40);x.stroke();
+    x.fillStyle='#1d3523';x.textAlign='center';x.textBaseline='middle';x.font='700 60px Fraunces, Georgia, serif';x.fillText('Ask me anything!',W/2,(H-40)/2+4);
+    const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;
+    const s=new THREE.Sprite(new THREE.SpriteMaterial({map:t,transparent:true,depthWrite:false,fog:false}));s.scale.set(1.7,.585,1);s.visible=false;ant.add(s);s.position.set(0,2.75,0);return s})();
+
+  // the chat: the site-wide "Ask AI Ant" panel, themed to match the walk and opened from Ant instead of its avatar button
+  {const css=document.createElement('link');css.rel='stylesheet';css.href=new URL('../../chat-widget.css',import.meta.url).href;document.head.appendChild(css);
+   const js=document.createElement('script');js.src=new URL('../../chat-widget.js',import.meta.url).href;js.setAttribute('data-launcher','none');document.head.appendChild(js);
+   const st=document.createElement('style');st.textContent=`
+.site-chat{--paper:#1d3523;--panel:#2f5236;--ink:#f6efdf;--grid:#d8b56a88;--blue:#d8b56a;--muted:#e3dccb;--sage:#d8b56a;--body:system-ui,-apple-system,"Segoe UI",Arial,sans-serif;--head:Fraunces,Georgia,serif}
+.site-chat .button{display:inline-flex;align-items:center;justify-content:center;min-height:36px;padding:6px 12px;border:1px solid #d8b56a99;border-radius:999px;background:transparent;color:#f6efdf;font:600 13px/1.2 system-ui,sans-serif;cursor:pointer}
+.site-chat .button:hover{background:#5e2416;border-color:#d8b56a}
+.site-chat .button--primary{min-height:44px;background:#8c3a26;border:2px solid #f6efdf;color:#f6efdf}
+.site-chat .button--primary:hover{background:#5e2416}
+.site-chat .button:disabled{opacity:.55;cursor:default}
+.site-chat :focus-visible{outline:3px solid #d8b56a;outline-offset:2px}
+#askAnt{position:absolute;right:14px;bottom:296px;pointer-events:auto;padding:9px 18px}`;document.head.appendChild(st)}
+  // keys typed in the chat are for the chat, not for walking
+  document.addEventListener('keydown',e=>{if(e.target.closest&&e.target.closest('.site-chat'))e.stopPropagation()});
+  const askBtn=document.createElement('button');askBtn.type='button';askBtn.className='btn';askBtn.id='askAnt';askBtn.textContent='Ask AI Ant';askBtn.hidden=true;
+  document.getElementById('hud')?.appendChild(askBtn);
+  const chatOpen=()=>!!(window.siteChat&&window.siteChat.isOpen());
+  function openChat(){if(window.siteChat)window.siteChat.open()}
+  askBtn.onclick=openChat;
+  // click (or tap) Ant to open the chat; the pointer becomes a hand over Ant
+  const canvas=document.getElementById('c'),ray=new THREE.Raycaster(),ndc=new THREE.Vector2();
+  const overAnt=(cx,cy)=>{const r=canvas.getBoundingClientRect();ndc.set((cx-r.left)/r.width*2-1,-((cy-r.top)/r.height)*2+1);ray.setFromCamera(ndc,camera);return ray.intersectObject(antHit,false).length>0};
+  let down=null;
+  canvas.addEventListener('pointerdown',e=>{down={x:e.clientX,y:e.clientY}});
+  canvas.addEventListener('pointerup',e=>{if(down&&Math.hypot(e.clientX-down.x,e.clientY-down.y)<6&&started()&&!modalOpen()&&overAnt(e.clientX,e.clientY))openChat();down=null});
+  canvas.addEventListener('pointermove',e=>{if(!e.buttons&&e.pointerType==='mouse'&&started()&&overAnt(e.clientX,e.clientY))canvas.classList.add('squirrel')});
+
+  const WAVE_EVERY=4.5,WAVE_FOR=1.8;let askShown=false;
+  function updateGrotto(dt,t){const rm=RM(),k=rm?.2:1;
+    bulbMats.forEach((m,i)=>m.color.set(BULB_COLS[i]).multiplyScalar(1.2+.8*(.5+.5*Math.sin(t*1.7*k+i*1.57))));
+    star.rotation.y=rm?0:t*.4;
+    santa.userData.aR.rotation.z=rm?0:Math.max(0,Math.sin(t*1.3))*.5*(Math.sin(t*.4)>.6?1:0); // Santa waves now and then
+    // Ant turns to face you when you are about, and waves with an "Ask me anything!" bubble
+    const dx=player.position.x-ANT.x,dz=player.position.z-ANT.z,d=Math.hypot(dx,dz);
+    let dy=(d<30?Math.atan2(dx,dz):ANT.rot)-ant.rotation.y;dy=Math.atan2(Math.sin(dy),Math.cos(dy));ant.rotation.y+=rm?dy:dy*Math.min(1,dt*5);
+    const u=ant.userData,chatting=chatOpen()&&d<30;
+    if(chatting){u.aR.rotation.z=0;u.head.rotation.z=0;bubble.visible=false}
+    else if(rm){u.aR.rotation.z=0;u.head.rotation.z=0;bubble.visible=true;bubble.position.y=2.75}
+    else{const ph=t%WAVE_EVERY,e=clamp(Math.min(ph/.3,(WAVE_FOR-ph)/.3),0,1);u.aR.rotation.z=e*(2.55+Math.sin(t*11)*.35);u.head.rotation.z=e*Math.sin(t*11)*-.06;
+      bubble.visible=ph<WAVE_FOR+.6;bubble.position.y=2.75+(bubble.visible?Math.min(ph,.3)*.3:0)}
+    const show=started()&&!modalOpen()&&d<9&&!chatOpen()&&!!window.siteChat;if(show!==askShown){askShown=show;askBtn.hidden=!show}}
+
   const front=toW(0,4.5),lbl=toW(0,0);
   const place={key:'elfchoir',name:'The Elf Choir',text:'Visiting from the Festive Walk for Christmas: eight elves, two to a part, singing Carol of the Bells on the square where Eastcheap meets Leys Avenue. M turns their singing on and off.',
     x:front.x,z:front.z,lx:lbl.x,lz:lbl.z,ly:4};
+  const places=[place,{key:'santa',name:'Santa and AI Ant',text:'Santa is visiting for Christmas, with Ant beside him by the tree. Ask Ant anything about this site: click Ant, or the Ask AI Ant button when you are close.',
+    x:53,z:-240.5,lx:TREE.x,lz:TREE.z,ly:11.6*TREE.k+.4}];
 
   function update(dt,t){
     if(T0===null||onAC!==!!AC){onAC=!!AC;T0=clock()+.1;loopN=0;idx=0} // the song starts again from the top once the sound comes on
@@ -168,6 +275,7 @@ export function addElfChoir({THREE,scene,camera,player,makePerson,pm,gadd,reduce
     const horizon=nowB+.25*BPS;
     for(let guard=0;guard<400;guard++){if(idx>=NOTES.length){idx=0;loopN++}const n=NOTES[idx],b=loopN*LOOP+n.start;if(b>=horizon)break;idx++;
       if(audible&&b>=nowB-.2)voice(n,Math.max(AC.currentTime,T0+b/BPS),n.dur/BPS*(n.pad?.98:.88))}
+    if(d<300)updateGrotto(dt,t);
     // bells swing, notes float up and the singers move with their part (only when you are near enough to see)
     if(d>260)return;
     const rm=RM();
@@ -181,5 +289,5 @@ export function addElfChoir({THREE,scene,camera,player,makePerson,pm,gadd,reduce
       if(rm){e.m.position.y=e.base;e.u.head.rotation.z=0;continue}
       const s=Math.sin(at*Math.PI);e.m.position.y=e.base+lerp(Math.sin(t*1.3+e.ph)*.008+.008,s*s*.035,e.sing);e.u.head.rotation.z=Math.sin(at*Math.PI*2/3+e.ph)*.07*e.sing}
   }
-  return{place,update};
+  return{places,update};
 }
