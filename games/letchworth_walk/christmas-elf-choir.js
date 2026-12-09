@@ -165,6 +165,7 @@ export function addElfChoir({THREE,scene,camera,player,makePerson,pm,gadd,reduce
     const head=new THREE.Group();head.position.y=1.79;inner.add(head);box(.36,.38,.34,skin,0,0,0,head);
     for(const sx of[-1,1])box(.05,.05,.02,matBlack,sx*.08,.04,.175,head,false);sph(.045,mat(0xe89880),0,-.02,.18,head,6);
     if(o.beard){box(.4,.3,.12,matFur,0,-.2,.16,head);box(.3,.08,.05,matFur,0,-.04,.19,head,false)}
+    if(o.hair)box(.38,.14,.36,mat(o.hair),0,.17,-.02,head); // the hair on top of the head
     if(o.shortHair){const hm=mat(o.hair);box(.38,.26,.06,hm,0,.05,-.17,head);for(const sx of[-1,1])box(.03,.16,.24,hm,sx*.185,.1,-.05,head,false);
       for(let i=0;i<5;i++)box(.07,.06,.07,hm,-.14+i*.07,.25+(i%2)*.02,.08-(i%3)*.03,head,false)} // short, slightly spiky on top
     if(o.glasses){const gm=mat(o.glasses,{roughness:.4});
