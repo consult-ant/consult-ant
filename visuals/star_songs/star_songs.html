@@ -320,7 +320,7 @@
             </span>
           </div>
           <p class="hidden lg:block text-[11px] italic font-light text-slate-400/80 mt-0.5 tracking-wide">
-            15 "Star" originals &amp; 52 verified covers • Where a 1940 Disney ballad still out-orbits stadium rock
+            14 "Star" originals &amp; 42 covers • Where a 1940 Disney ballad still out-orbits stadium rock
           </p>
         </div>
       </div>
@@ -418,7 +418,7 @@
 
     <!-- 3D Layer Visibility Toggles -->
     <div class="ethereal ethereal-late rounded-[2rem] px-3 py-1 flex items-center gap-0.5 pointer-events-auto" role="group" aria-label="3D layer visibility">
-      <button type="button" id="toggle-lines-btn" class="layer-toggle" aria-pressed="true" title="Sky filaments linking the 15 star systems"><span class="layer-dot" aria-hidden="true"></span>Lines</button>
+      <button type="button" id="toggle-lines-btn" class="layer-toggle" aria-pressed="true" title="Sky filaments linking the 14 star systems"><span class="layer-dot" aria-hidden="true"></span>Lines</button>
       <button type="button" id="toggle-labels-btn" class="layer-toggle" aria-pressed="true" title="3D-projected titles and +Δ year tags"><span class="layer-dot" aria-hidden="true"></span>Labels</button>
       <button type="button" id="toggle-rings-btn" class="layer-toggle" aria-pressed="true" title="Tilted orbital paths and comet tails"><span class="layer-dot" aria-hidden="true"></span>Orbits</button>
     </div>
@@ -442,7 +442,10 @@
      */
 
     // =========================================================================
-    // 1. VERIFIED DATASET: 15 "STAR" ORIGINALS & 52 VERIFIED COVER VERSIONS
+    // 1. DATASET: 14 "STAR" ORIGINALS & 42 COVER VERSIONS
+    // Cover years checked against published sources (December 2026). Only
+    // released recordings and broadcast/film performances are included;
+    // concert-only performances are left out.
     // =========================================================================
     const STAR_SYSTEMS = [
       {
@@ -452,15 +455,14 @@
         year: 1940,
         era: 'pre80',
         genre: 'Disney / Jazz Standard',
-        note: '82-year cover tail—proving an animated cricket from 1940 still out-orbits modern stadium rock.',
+        note: 'An 83-year cover tail, from Glenn Miller’s 1940 chart-topper to Sara Bareilles’s 2023 single for Disney’s centenary.',
         pos3D: { x: -78, y: 26, z: -28 },
         covers: [
           { artist: 'Glenn Miller', year: 1940, style: 'Big Band Swing' },
           { artist: 'Louis Armstrong', year: 1968, style: 'Traditional Jazz' },
           { artist: 'Billy Joel', year: 1991, style: 'Pop / Vocal' },
-          { artist: 'Josh Groban', year: 2015, style: 'Classical Crossover' },
-          { artist: 'Sara Bareilles', year: 2016, style: 'Piano Acoustic' },
-          { artist: 'Cynthia Erivo', year: 2022, style: 'Orchestral Pop' }
+          { artist: 'Cynthia Erivo', year: 2022, style: 'Orchestral Pop (Pinocchio)' },
+          { artist: 'Sara Bareilles', year: 2023, style: 'Piano Pop' }
         ]
       },
       {
@@ -470,13 +472,14 @@
         year: 1972,
         era: 'pre80',
         genre: 'Glam Rock',
-        note: 'Launched in 1972; took 26 years before Culture Club and Seu Jorge brought it back down to Earth.',
+        note: 'Bowie’s Ziggy-era breakthrough, later sung in Portuguese by Seu Jorge for The Life Aquatic.',
         pos3D: { x: -30, y: 34, z: -12 },
         covers: [
-          { artist: 'Culture Club', year: 1998, style: 'New Wave Pop' },
+          { artist: '10,000 Maniacs', year: 1992, style: 'Alternative Rock' },
+          { artist: 'Culture Club', year: 1999, style: 'New Wave Pop' },
           { artist: 'Seu Jorge', year: 2004, style: 'Acoustic MPB (Portuguese)' },
-          { artist: 'Golden Smog', year: 2006, style: 'Alt-Country Rock' },
-          { artist: 'John C. Reilly', year: 2014, style: 'Folk Rock' }
+          { artist: 'Golden Smog', year: 2007, style: 'Alt-Country Rock' },
+          { artist: 'John C. Reilly', year: 2007, style: 'Film Soundtrack (Walk Hard)' }
         ]
       },
       {
@@ -486,13 +489,13 @@
         year: 1972,
         era: 'pre80',
         genre: 'Hard Rock / Proto-Metal',
-        note: 'Born on a tour bus in 1971, released in 1972, and adopted by thrash and doom metal bands ever since.',
+        note: 'The Machine Head opener, a metal favourite from Metal Church’s 1984 debut to the 2012 Re-Machined tribute.',
         pos3D: { x: 24, y: 30, z: -24 },
         covers: [
           { artist: 'Metal Church', year: 1984, style: 'Heavy Metal' },
-          { artist: 'Buckcherry', year: 2001, style: 'Hard Rock' },
-          { artist: 'Type O Negative', year: 2007, style: 'Gothic Doom Metal' },
-          { artist: 'Chickenfoot', year: 2011, style: 'Supergroup Rock' }
+          { artist: 'Type O Negative', year: 2006, style: 'Gothic Doom Metal' },
+          { artist: 'Stryper', year: 2011, style: 'Christian Metal' },
+          { artist: 'Chickenfoot', year: 2012, style: 'Supergroup Rock' }
         ]
       },
       {
@@ -502,12 +505,11 @@
         year: 1975,
         era: 'pre80',
         genre: 'Funk / Soul',
-        note: 'Even Finnish power-metal band Stratovarius couldn’t resist covering this 1975 funk-soul supernova.',
+        note: 'The 1975 funk-soul anthem, later covered by Chaka Khan on a 2007 Earth, Wind & Fire tribute album.',
         pos3D: { x: 74, y: 22, z: -10 },
         covers: [
-          { artist: 'Chaka Khan', year: 1996, style: 'R&B / Soul' },
-          { artist: 'Jump5', year: 2001, style: 'Dance-Pop' },
-          { artist: 'Stratovarius', year: 2003, style: 'Power Metal' }
+          { artist: 'Jump5', year: 2004, style: 'Dance-Pop (Donkey Konga)' },
+          { artist: 'Chaka Khan', year: 2007, style: 'R&B / Soul' }
         ]
       },
       {
@@ -517,15 +519,15 @@
         year: 1977,
         era: 'pre80',
         genre: 'Quiet Storm / Soul',
-        note: 'A UK Top 3 hit that became R&B & soul royalty—covered by Randy Crawford, Seal, Jay-Z, and Beyoncé.',
+        note: 'A UK Top 3 hit that became R&B and soul royalty, covered by Randy Crawford, Jay-Z, Beyoncé and Seal.',
         pos3D: { x: -84, y: -4, z: 16 },
         covers: [
-          { artist: 'Randy Crawford', year: 1981, style: 'Soul / Jazz' },
           { artist: 'The Cover Girls', year: 1992, style: 'Freestyle / Dance' },
+          { artist: 'Randy Crawford', year: 1998, style: 'Soul / House' },
+          { artist: 'Jay-Z feat. Gwen Dickey', year: 1998, style: 'Hip-Hop / Soul' },
           { artist: 'Paul Weller', year: 2004, style: 'Blue-Eyed Soul' },
-          { artist: 'Seal', year: 2004, style: 'Contemporary R&B' },
-          { artist: 'Jay-Z feat. Gwen Dickey', year: 2005, style: 'Hip-Hop / Soul' },
-          { artist: 'Beyoncé', year: 2005, style: 'R&B / Soul' }
+          { artist: 'Beyoncé', year: 2005, style: 'R&B / Soul' },
+          { artist: 'Seal', year: 2011, style: 'Contemporary R&B' }
         ]
       },
       {
@@ -535,14 +537,13 @@
         year: 1979,
         era: 'pre80',
         genre: 'New Wave / Synth-Pop',
-        note: 'Co-written by Bruce Woolley & Trevor Horn in 1979—famously inaugurated MTV in 1981.',
+        note: 'Written by Trevor Horn, Geoff Downes and Bruce Woolley in 1979, and the first video MTV ever played, in 1981.',
         pos3D: { x: -34, y: 4, z: 22 },
         covers: [
-          { artist: 'Erasure', year: 1992, style: 'Electropop' },
           { artist: 'The Presidents of the USA', year: 1998, style: 'Alt-Rock' },
-          { artist: 'Robbie Williams', year: 2006, style: 'Pop Rock' },
-          { artist: 'Amber Pacific', year: 2006, style: 'Pop Punk' },
-          { artist: 'Ben Folds Five', year: 2011, style: 'Piano Rock' }
+          { artist: 'Erasure', year: 2003, style: 'Electropop' },
+          { artist: 'Amber Pacific', year: 2005, style: 'Pop Punk' },
+          { artist: 'Ben Folds Five', year: 2005, style: 'Piano Rock' }
         ]
       },
       {
@@ -552,12 +553,12 @@
         year: 1983,
         era: '80s',
         genre: 'Dance-Pop',
-        note: 'Madonna’s first Top 5 Billboard hit—later reimagined from goth darkwave to Kelly Clarkson pop.',
+        note: 'Madonna’s first Top 5 Billboard hit, slowed to a darkwave crawl by Switchblade Symphony and rocked up by Kelly Clarkson.',
         pos3D: { x: 14, y: 2, z: 14 },
         covers: [
-          { artist: 'Switchblade Symphony', year: 1995, style: 'Darkwave / Goth' },
-          { artist: 'Kelly Clarkson', year: 2003, style: 'Pop' },
-          { artist: 'Jessie Frye', year: 2020, style: 'Synthwave' }
+          { artist: 'Switchblade Symphony', year: 2000, style: 'Darkwave / Goth' },
+          { artist: 'Birdy', year: 2014, style: 'Piano Ballad (BBC Radio 2)' },
+          { artist: 'Kelly Clarkson', year: 2023, style: 'Pop Rock (Kellyoke)' }
         ]
       },
       {
@@ -572,21 +573,7 @@
         covers: [
           { artist: 'Cabin Crew', year: 2005, style: 'House / Club' },
           { artist: 'Sunset Strippers', year: 2005, style: 'Electro House' },
-          { artist: 'Youngblood Hawke', year: 2013, style: 'Indie Pop' }
-        ]
-      },
-      {
-        id: 'stars',
-        title: 'Stars',
-        artist: 'Simply Red',
-        year: 1991,
-        era: '90s',
-        genre: 'Blue-Eyed Soul / Pop',
-        note: 'The title track from 1991’s best-selling UK album took nearly three decades to draw major studio covers.',
-        pos3D: { x: -72, y: -32, z: -14 },
-        covers: [
-          { artist: 'Callum J Wright', year: 2018, style: 'Acoustic Pop' },
-          { artist: 'The Hindley Street Country Club', year: 2021, style: 'Live Studio Soul' }
+          { artist: 'At The Movies', year: 2020, style: 'Rock / Metal' }
         ]
       },
       {
@@ -596,12 +583,10 @@
         year: 1995,
         era: '90s',
         genre: 'Alternative Rock',
-        note: 'From The Bends (1995)—covered across Americana banjo, brassy funk, and dark cabaret ukulele.',
+        note: 'From The Bends (1995), turned into a mournful bluegrass lament by Gillian Welch and David Rawlings.',
         pos3D: { x: -24, y: -28, z: -22 },
         covers: [
-          { artist: 'Gillian Welch', year: 2001, style: 'Americana / Folk' },
-          { artist: 'Mark Ronson', year: 2007, style: 'Funk / Brass' },
-          { artist: 'Amanda Palmer', year: 2010, style: 'Dark Cabaret' }
+          { artist: 'Gillian Welch', year: 2005, style: 'Americana / Folk' }
         ]
       },
       {
@@ -611,12 +596,11 @@
         year: 1998,
         era: '90s',
         genre: 'Alt-Country / Folk Rock',
-        note: 'Unrecorded Woody Guthrie lyrics given melody in 1998—now a modern Americana campfire staple.',
+        note: 'Unrecorded Woody Guthrie lyrics given a melody in 1998, now a modern Americana campfire staple.',
         pos3D: { x: 22, y: -32, z: -8 },
         covers: [
-          { artist: 'Bob Weir', year: 2012, style: 'Americana / Jam' },
-          { artist: 'Serena Guthrie', year: 2015, style: 'Folk' },
-          { artist: 'Molly Sierra', year: 2019, style: 'Indie Folk' }
+          { artist: 'Wanda Jackson', year: 2012, style: 'Rockabilly / Country' },
+          { artist: 'Bob Seger', year: 2014, style: 'Heartland Rock' }
         ]
       },
       {
@@ -626,12 +610,12 @@
         year: 1999,
         era: '90s',
         genre: 'Pop Rock / Alt-Rock',
-        note: 'SomeBODY once told us this 1999 meme-immortal hit would eventually get a 1920s Postmodern Jukebox makeover.',
+        note: 'SomeBODY once told us this meme-immortal 1999 hit would become an emo power ballad, courtesy of Future Teens.',
         pos3D: { x: 68, y: -34, z: -18 },
         covers: [
           { artist: 'Chunk! No, Captain Chunk!', year: 2014, style: 'Pop Punk / Easycore' },
-          { artist: 'Postmodern Jukebox', year: 2016, style: 'Vintage Soul / Jazz' },
-          { artist: 'First to Eleven', year: 2019, style: 'Modern Rock' }
+          { artist: 'Future Teens', year: 2020, style: 'Emo Ballad' },
+          { artist: 'Between You & Me', year: 2024, style: 'Pop Punk (Like a Version)' }
         ]
       },
       {
@@ -641,12 +625,10 @@
         year: 2013,
         era: '2000s',
         genre: 'Pop Rock / Folk-Pop',
-        note: 'YouTube-era speed: covered the exact same year it dropped (+0 yrs), followed by Shawn Mendes at +1 yr.',
+        note: 'YouTube-era speed: covered within a year of release by Alex Goot and Against the Current’s Chrissy Costanza.',
         pos3D: { x: 96, y: 12, z: 8 },
         covers: [
-          { artist: 'Alex Goot & Chrissy Costanza', year: 2013, style: 'Pop Rock' },
-          { artist: 'Shawn Mendes', year: 2014, style: 'Acoustic Pop' },
-          { artist: 'No Resolve & Saving Abel', year: 2021, style: 'Post-Grunge Rock' }
+          { artist: 'Alex Goot & Chrissy Costanza', year: 2014, style: 'Pop Rock' }
         ]
       },
       {
@@ -656,11 +638,10 @@
         year: 2014,
         era: '2000s',
         genre: 'EDM / Arena Pop',
-        note: 'Two covers arrived in 2014 before the confetti settled, plus Taron Egerton’s theatrical Sing 2 rendition.',
+        note: 'Coldplay’s Avicii co-write, reworked for cello and piano on the salt flats, then sung by a gorilla in Sing 2.',
         pos3D: { x: 92, y: -18, z: 22 },
         covers: [
-          { artist: 'The Piano Guys', year: 2014, style: 'Cello & Piano Instrumental' },
-          { artist: 'Boyce Avenue', year: 2014, style: 'Acoustic Ballad' },
+          { artist: 'The Piano Guys', year: 2015, style: 'Cello & Piano Instrumental' },
           { artist: 'Taron Egerton', year: 2021, style: 'Theatrical Pop (Sing 2)' }
         ]
       },
@@ -671,12 +652,10 @@
         year: 2017,
         era: '2000s',
         genre: 'Musical Theatre / Pop',
-        note: 'Tightest orbital cluster in the galaxy: all three major covers arrived within just 1 to 2 years.',
+        note: 'The Greatest Showman duet, re-recorded a year later by James Arthur and Anne-Marie for the Reimagined album.',
         pos3D: { x: -48, y: -48, z: 14 },
         covers: [
-          { artist: 'James Arthur & Anne-Marie', year: 2018, style: 'Pop Duet' },
-          { artist: 'Pentatonix', year: 2018, style: 'A Cappella' },
-          { artist: 'Kelly Clarkson', year: 2019, style: 'Power Pop' }
+          { artist: 'James Arthur & Anne-Marie', year: 2018, style: 'Pop Duet' }
         ]
       }
     ];
@@ -694,8 +673,7 @@
       ['lucky-star', 'waiting-for-a-star-to-fall'],
       ['waiting-for-a-star-to-fall', 'shining-star'],
       ['waiting-for-a-star-to-fall', 'counting-stars'],
-      ['wishing-on-a-star', 'stars'],
-      ['stars', 'black-star'],
+      ['wishing-on-a-star', 'black-star'],
       ['black-star', 'video-killed-the-radio-star'],
       ['black-star', 'california-stars'],
       ['california-stars', 'lucky-star'],
@@ -703,8 +681,8 @@
       ['all-star', 'waiting-for-a-star-to-fall'],
       ['all-star', 'a-sky-full-of-stars'],
       ['a-sky-full-of-stars', 'counting-stars'],
-      ['stars', 'rewrite-the-stars'],
-      ['rewrite-the-stars', 'black-star']
+      ['rewrite-the-stars', 'black-star'],
+      ['rewrite-the-stars', 'wishing-on-a-star']
     ];
 
     // =========================================================================
@@ -714,7 +692,7 @@
       sys.index = sIdx;
       sys.covers.sort((a, b) => a.year - b.year);
 
-      // Main Star radius scales smoothly with verified cover count
+      // Main Star radius scales smoothly with cover count
       sys.mainStarRadius = 1.65 + sys.covers.length * 0.28;
 
       // System base orbital tilt so each star system has distinct 3D orientation
