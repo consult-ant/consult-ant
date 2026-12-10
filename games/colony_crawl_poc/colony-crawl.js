@@ -1537,12 +1537,12 @@ function ringFX(x, z, r, color, dur = 0.45) {
 }
 // the Carapace ability: a shimmering shell around the hero
 const bubble = new THREE.Mesh(new THREE.SphereGeometry(0.95, 32, 20), new THREE.ShaderMaterial({
-  uniforms: { uA: { value: 1 }, uHit: { value: 0 } },
+  uniforms: { uA: { value: 1 }, uHit: { value: 0 }, uC: { value: new THREE.Color(0x4da6ff) } },
   vertexShader: 'varying vec3 vN; void main() { vN = normalize(normalMatrix * normal); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-  fragmentShader: `uniform float uA, uHit; varying vec3 vN;
+  fragmentShader: `uniform float uA, uHit; uniform vec3 uC; varying vec3 vN;
     void main() {
       float f = pow(1.0 - abs(normalize(vN).z), 3.0);
-      gl_FragColor = vec4(mix(vec3(0.3, 0.65, 1.0), vec3(1.0, 0.95, 0.8), uHit * 0.7) * (0.03 + f * 1.6 + uHit * 0.12) * uA, 1.0);
+      gl_FragColor = vec4(mix(uC, vec3(1.0, 0.95, 0.8), uHit * 0.7) * (0.03 + f * 1.6 + uHit * 0.12) * uA, 1.0);
     }`,
   transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
 }));
@@ -1696,6 +1696,17 @@ const SFX = {
   mend() { [392, 494, 587, 784].forEach((f, i) => tone('sine', f, f * 1.01, 0.6, 0.05, i * 0.09)); },
   scuttle() { hiss(0.18, 0.3, 1800, 600, 1.5); for (let i = 0; i < 4; i++) tone('square', 600, 500, 0.02, 0.025, i * 0.035); },
   lure() { tone('sine', 300, 700, 0.25, 0.08); hiss(0.25, 0.12, 2400, 1200, 3, 'bandpass', 0.05); },
+  throwAxe() { hiss(0.35, 0.3, 700, 1800, 1.2); tone('triangle', 220, 140, 0.2, 0.06); },
+  bigshot() { tone('triangle', 420, 120, 0.16, 0.2); hiss(0.14, 0.22, 2600, 900, 2.5); },
+  jump() { hiss(0.3, 0.25, 400, 1400, 1); tone('sine', 180, 360, 0.25, 0.06); },
+  nova() { [1568, 1976, 2349, 3136].forEach((f, i) => tone('sine', f, f * 0.98, 0.5, 0.035, i * 0.04)); hiss(0.5, 0.25, 6000, 3000, 2); },
+  meteor() { tone('sine', 1400, 300, 0.8, 0.05); hiss(0.8, 0.15, 3000, 600, 1.5); },
+  boom() { hiss(1.0, 0.6, 900, 50, 0.6, 'lowpass'); tone('sine', 80, 25, 0.9, 0.45); tone('sawtooth', 120, 40, 0.4, 0.06); },
+  blink() { tone('sine', 1800, 600, 0.18, 0.06); tone('sine', 600, 1800, 0.18, 0.05, 0.12); },
+  smoke() { hiss(0.9, 0.4, 1200, 300, 0.7, 'lowpass'); tone('sine', 200, 90, 0.3, 0.05); },
+  rage() { tone('sawtooth', 110, 70, 0.55, 0.12); tone('sawtooth', 165, 95, 0.5, 0.07, 0.04); hiss(0.4, 0.25, 600, 300, 1); },
+  banner() { tone('triangle', 523, 523, 0.15, 0.07); tone('triangle', 784, 784, 0.3, 0.07, 0.12); hiss(0.2, 0.12, 1200, 600, 2); },
+  mirror() { [880, 1109, 1319].forEach((f, i) => tone('sine', f, f * 1.02, 0.4, 0.04, i * 0.05)); },
   pop() { hiss(0.5, 0.45, 1600, 120, 0.8, 'lowpass'); tone('sine', 520, 90, 0.4, 0.14); },
 };
 function setMuted(m) {
@@ -2094,7 +2105,7 @@ function placeIdleHeroes() { // heroes you are not playing wait on the mat in th
 function clearLevel() {
   for (const o of [...dynRoot.children]) dynRoot.remove(o);
   for (const b of boltLines) { b.line.geometry.dispose(); b.line.material.dispose(); }
-  decoy = null;
+  decoy = null; zones = [];
   enemies = []; nests = []; items = []; shots = []; loot = []; boltLines.length = 0;
   glowFX.clear(); dustFX.clear();
 }
@@ -2335,7 +2346,7 @@ function refreshHud(force = false) {
 // ---------------------------------------------------------------- combat
 function hurtPlayer(dmg, src) {
   if (player.invuln > 0) return;
-  let real = dmg * (1 - G.armor(HEROES[state.hero].armor));
+  let real = dmg * (1 - G.armor(HEROES[state.hero].armor)) * (player.rage > 0 ? 0.6 : 1);
   if (player.shield > 0) { // the Carapace soaks up harm first
     const soak = Math.min(player.shield, real);
     player.shield -= soak; real -= soak; bubble.material.uniforms.uHit.value = 1;
@@ -2372,6 +2383,7 @@ function killEnemy(e) {
   SFX.squish();
   player.score += e.def.score; player.kills++; save.seen[e.type] = (save.seen[e.type] || 0) + 1;
   gainXp(e.def.score);
+  if (player.rage > 0) { player.hp += 25; glowFX.emit(player.x, 1.2, player.z, 0, 1.5, 0, 0.6, 0.18, 0x9cff8a, 1); }
   popup(`+${e.def.score}`, e.x, 1.6, e.z);
   if (Math.random() < DROP[e.type]) dropLoot(e.x, e.z, 'foe');
 }
@@ -2407,7 +2419,8 @@ function fireShot(dirX, dirZ) {
   const def = HEROES[state.hero], s = def.shot, R = heroes[state.hero];
   R.atk = 1;
   // melee: a sweeping arc in front (wider and longer for the fighters)
-  const reach = def.reach || 1.25, arc = s ? 0.35 : 0.15, hits = [];
+  const reach = (def.reach || 1.25) * (1 + skillT.reach / 100), arc = s ? 0.35 : 0.15, hits = [];
+  const crit = skillT.crit > 0 && Math.random() < skillT.crit / 100, mult = crit ? 2 : 1;
   for (const e of enemies) {
     if (!e.alive) continue;
     const dx = e.x - player.x, dz = e.z - player.z, d = Math.hypot(dx, dz);
@@ -2420,8 +2433,10 @@ function fireShot(dirX, dirZ) {
   }
   if (hits.length) {
     SFX.melee();
-    const md = def.melee * G.dmg();
+    const md = def.melee * G.dmg() * mult;
     for (const h of hits) { if (h.def.every) damageNest(h, md * 0.8); else damageEnemy(h, md, dirX, dirZ); }
+    if (skillT.lifesteal) player.hp += md * hits.length * skillT.lifesteal / 100;
+    if (crit) popup('Critical!', hits[0].x, 1.9, hits[0].z, 'key');
     burst(player.x + dirX * 0.9, 0.9, player.z + dirZ * 0.9, 8, 0xfff0c0, { speed: 2.5, size: 0.12, life: 0.25 });
     return;
   }
@@ -2433,7 +2448,7 @@ function fireShot(dirX, dirZ) {
   const obj = SHOT_LOOK[s.kind].clone(); dynRoot.add(obj);
   const sx = player.x + dirX * 0.6, sz = player.z + dirZ * 0.6;
   obj.position.set(sx, 0.95, sz); obj.rotation.y = Math.atan2(dirX, dirZ);
-  shots.push({ obj, x: sx, z: sz, y: 0.95, vx: dirX * s.speed, vz: dirZ * s.speed, life: 1.6, dmg: s.dmg * G.dmg(), r: s.r, pierce: s.pierce || 1, kind: s.kind, hit: new Set(), foe: false });
+  shots.push({ obj, x: sx, z: sz, y: 0.95, vx: dirX * s.speed, vz: dirZ * s.speed, life: 1.6, dmg: s.dmg * G.dmg() * mult, r: s.r, pierce: (s.pierce || 1) + skillT.pierce, kind: s.kind, hit: new Set(), foe: false, crit });
   SFX[s.kind]();
 }
 // ---------------------------------------------------------------- special attacks (one per hero, on a cooldown)
@@ -2614,14 +2629,14 @@ function recalcGear() {
   gear.total = t;
 }
 recalcGear();
-const skillT = { dmg: 0, armor: 0, speed: 0, haste: 0, cdr: 0, hearty: 0 }; // what the learned skills add (see the skill tree)
+const skillT = { dmg: 0, armor: 0, speed: 0, haste: 0, cdr: 0, hearty: 0, potion: 0, lifesteal: 0, reach: 0, thorns: 0, pierce: 0, crit: 0 }; // what the learned skills add (see the skill tree)
 const G = { // what the equipped gear, learned skills and a battle cry do to the hero
   dmg: () => (1 + (gear.total.dmg + skillT.dmg) / 100) * (player.fury > 0 ? 1.35 : 1),
   armor: (base) => Math.min(0.8, base + (gear.total.armor + skillT.armor) / 100),
   speed: () => 1 + (gear.total.speed + skillT.speed) / 100,
   haste: () => Math.max(0.5, 1 - (gear.total.haste + skillT.haste) / 100) * (player.fury > 0 ? 0.75 : 1),
   cdr: () => Math.max(0.4, 1 - (gear.total.cdr + skillT.cdr) / 100),
-  potion: () => 1 + gear.total.potion / 100,
+  potion: () => 1 + (gear.total.potion + skillT.potion) / 100,
 };
 // loot on the floor: a small model of the item in a beam of its rarity colour
 const lootLook = {};
@@ -2784,8 +2799,8 @@ function loadHero(k) { // each hero keeps their own gear and health
 
 // ---------------------------------------------------------------- levels and the skill tree
 // Each hero levels up on their own. Experience comes from insects, nests and escapes, and every
-// level after the first gives a skill point. The tree has three branches of passive boosts and six
-// abilities; learned abilities go in two slots beside the hero's own special.
+// level after the first gives a skill point. Each class has its own tree: three branches of passive
+// boosts and six abilities. Learned abilities go in two slots beside the hero's own special.
 const MAX_LEVEL = 12, ESCAPE_XP = 300, LEVEL_HP = 150;
 const xpNeed = (l) => 200 * l;
 function levelOf(xp) {
@@ -2796,29 +2811,263 @@ function levelOf(xp) {
 const svgI = (d) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
 const PLUS_SVG = svgI('<path d="M12 6v12M6 12h12"/>');
 const SPECIAL_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2 4 14h7l-1 8 9-12h-7z" fill="currentColor"/></svg>';
-const SKILLS = {
-  jaws: { name: 'Strong Jaws', max: 3, stat: 'dmg', per: 6, fx: (r) => `+${6 * r}% damage`, desc: 'Every blow and shot hits harder.', icon: svgI('<path d="M5 4c0 7 3 11 7 12M19 4c0 7-3 11-7 12M8 9l2 1.2M16 9l-2 1.2"/>') },
-  tremor: { name: 'Tremor', cd: 10, desc: 'Stamp the ground. Insects close by take a heavy blow and crawl at half speed for 3 seconds.', icon: svgI('<path d="M3 20h18M12 3v6M6.5 6l2.5 4M17.5 6 15 10M4 16l3-2.5 2.5 3 2.5-4.5 2.5 4.5 2.5-3 3 2.5"/>') },
-  fury: { name: 'Battle Fury', max: 2, stat: 'haste', per: 7, fx: (r) => `+${7 * r}% attack speed`, desc: 'Swing and shoot faster.', icon: svgI('<path d="M5 6l6 6-6 6M12 6l6 6-6 6"/>') },
-  cry: { name: 'Battle Cry', cd: 22, desc: 'A roar that lasts 6 seconds: 35% more damage and attacks a third faster.', icon: svgI('<path d="M4 10v4h3l5 4V6l-5 4z"/><path d="M15.5 9 19 7M15.5 12H20M15.5 15l3.5 2"/>') },
-  thick: { name: 'Thick Shell', max: 3, stat: 'armor', per: 4, fx: (r) => `${4 * r}% less harm`, desc: 'Take less harm from every bite and spit.', icon: svgI('<path d="M4 7.5 12 4l8 3.5M4 12.5 12 9l8 3.5M4 17.5 12 14l8 3.5"/>') },
-  carapace: { name: 'Carapace', cd: 18, desc: 'Grow a hard shell that soaks up the next 150 harm. It lasts up to 8 seconds.', icon: svgI('<path d="M12 3l8 3v6c0 4.5-3.4 8-8 9-4.6-1-8-4.5-8-9V6z"/><path d="M12 3.5v17M4.5 11h15"/>') },
-  hearty: { name: 'Hearty', max: 2, stat: 'hearty', per: 25, fx: (r) => `food heals ${25 * r}% more, health drains ${20 * r}% slower`, desc: 'A sturdy belly: more from every meal and a slower drain.', icon: svgI('<path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/>') },
-  mend: { name: 'Second Wind', cd: 25, desc: 'Catch your breath and heal 240 health over 4 seconds.', icon: svgI('<path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/><path d="M12 9.5v6M9 12.5h6"/>') },
-  legs: { name: 'Swift Legs', max: 3, stat: 'speed', per: 4, fx: (r) => `+${4 * r}% move speed`, desc: 'Scurry faster through the tunnels.', icon: svgI('<circle cx="12" cy="12" r="2.4"/><path d="M10 10 6 5M14 10l4-5M9.6 12H4M14.4 12H20M10 14l-4 5M14 14l4 5"/>') },
-  scuttle: { name: 'Scuttle', cd: 5, desc: 'A quick dodge the way you are moving. Nothing can hurt you mid-dodge.', icon: svgI('<path d="M13 5l7 7-7 7M4 8h7M2 12h12M4 16h7"/>') },
-  focus: { name: 'Focus', max: 2, stat: 'cdr', per: 8, fx: (r) => `specials and abilities recharge ${8 * r}% faster`, desc: 'A clear head: everything recharges sooner.', icon: svgI('<path d="M7 3h10M7 21h10M8 3c0 5 8 5 8 9s-8 4-8 9M16 3c0 5-8 5-8 9s8 4 8 9"/>') },
-  lure: { name: 'Scent Lure', cd: 16, desc: 'Toss a scent pod ahead. Insects nearby chase it, then it bursts after 5 seconds.', icon: svgI('<circle cx="12" cy="15.5" r="4"/><path d="M9.5 8c0-2 2-2 2-4M13.5 8.5c0-2 2-2 2-4M5 12c1-1 2-1 3 0M16 12c1-1 2-1 3 0"/>') },
+// what each passive stat does, in words
+const STAT_FX = {
+  dmg: (v) => `+${v}% damage`,
+  armor: (v) => `${v}% less harm`,
+  speed: (v) => `+${v}% move speed`,
+  haste: (v) => `+${v}% attack speed`,
+  cdr: (v) => `specials and abilities recharge ${v}% faster`,
+  hearty: (v) => `food heals ${v}% more, health drains ${Math.round(v * 0.8)}% slower`,
+  potion: (v) => `potions ${v}% stronger`,
+  lifesteal: (v) => `heal ${v}% of the melee damage you deal`,
+  reach: (v) => `+${v}% melee reach`,
+  thorns: (v) => `biters take ${v}% of their bite back`,
+  pierce: (v) => `bolts pass through ${v} more insect${v === 1 ? '' : 's'}`,
+  crit: (v) => `${v}% chance of a double-damage hit`,
 };
-const BRANCHES = [
-  { key: 'might', name: 'Might', color: '#ff9a6a', nodes: ['jaws', 'tremor', 'fury', 'cry'] },
-  { key: 'shell', name: 'Shell', color: '#8ac8ff', nodes: ['thick', 'carapace', 'hearty', 'mend'] },
-  { key: 'cunning', name: 'Cunning', color: '#9ae87a', nodes: ['legs', 'scuttle', 'focus', 'lure'] },
-];
+const IC = {
+  jaws: '<path d="M5 4c0 7 3 11 7 12M19 4c0 7-3 11-7 12M8 9l2 1.2M16 9l-2 1.2"/>',
+  plates: '<path d="M4 7.5 12 4l8 3.5M4 12.5 12 9l8 3.5M4 17.5 12 14l8 3.5"/>',
+  shield: '<path d="M12 3l8 3v6c0 4.5-3.4 8-8 9-4.6-1-8-4.5-8-9V6z"/><path d="M12 3.5v17M4.5 11h15"/>',
+  heart: '<path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/>',
+  mend: '<path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/><path d="M12 9.5v6M9 12.5h6"/>',
+  legs: '<circle cx="12" cy="12" r="2.4"/><path d="M10 10 6 5M14 10l4-5M9.6 12H4M14.4 12H20M10 14l-4 5M14 14l4 5"/>',
+  dash: '<path d="M13 5l7 7-7 7M4 8h7M2 12h12M4 16h7"/>',
+  hourglass: '<path d="M7 3h10M7 21h10M8 3c0 5 8 5 8 9s-8 4-8 9M16 3c0 5-8 5-8 9s8 4 8 9"/>',
+  pod: '<circle cx="12" cy="15.5" r="4"/><path d="M9.5 8c0-2 2-2 2-4M13.5 8.5c0-2 2-2 2-4M5 12c1-1 2-1 3 0M16 12c1-1 2-1 3 0"/>',
+  slam: '<path d="M3 20h18M12 3v6M6.5 6l2.5 4M17.5 6 15 10M4 16l3-2.5 2.5 3 2.5-4.5 2.5 4.5 2.5-3 3 2.5"/>',
+  cry: '<path d="M4 10v4h3l5 4V6l-5 4z"/><path d="M15.5 9 19 7M15.5 12H20M15.5 15l3.5 2"/>',
+  chev: '<path d="M5 6l6 6-6 6M12 6l6 6-6 6"/>',
+  drop: '<path d="M12 3c3.5 4.5 6 7.6 6 11a6 6 0 0 1-12 0c0-3.4 2.5-6.5 6-11z"/><path d="M9.5 14.5a2.5 2.5 0 0 0 2.5 2.5"/>',
+  flame: '<path d="M12 21c-4 0-6.5-2.6-6.5-6 0-3.5 3-5.5 3.5-9 2 1.5 3 3.5 3 5.5 1-1 1.5-2.2 1.5-3.5 2.5 2 5 4.5 5 7.5 0 3.4-2.5 5.5-6.5 5.5z"/>',
+  reach: '<path d="M3 12h18M7 8l-4 4 4 4M17 8l4 4-4 4"/>',
+  axe: '<path d="M5 20 15 9"/><path d="M12.5 6.5c2.5-2.5 6-2.5 7.5-1-.2 3.4-2.4 6-5.5 6.4z"/>',
+  arc: '<path d="M4 17a9 9 0 0 1 16 0"/><path d="M12 8V4M6.6 10.3 4.3 8M17.4 10.3 19.7 8"/>',
+  leap: '<path d="M3 21h18"/><path d="M4 18c2.5-9 13.5-9 16 0"/><path d="M16.5 15.5 20 18l-3.8 1.2"/>',
+  sword: '<path d="M20 4 9 15M20 4h-4.5M20 4v4.5M7 13l4 4M4.5 19.5l3-3"/>',
+  flurry: '<path d="M5 19 19 5M4 13l8-8M11 20l8-8"/>',
+  thorns: '<circle cx="12" cy="12" r="3"/><path d="M12 2v5M12 17v5M2 12h5M17 12h5M5 5l3.5 3.5M15.5 15.5 19 19M19 5l-3.5 3.5M8.5 15.5 5 19"/>',
+  banner: '<path d="M6 21V3"/><path d="M6 4h12l-3 4 3 4H6"/>',
+  wing: '<path d="M3 16c4-8 10-11 18-12-2 7-7 13-14 13"/><path d="M8 12h6M6 16h4"/>',
+  spark: '<path d="M12 3l2 7 7 2-7 2-2 7-2-7-7-2 7-2z"/>',
+  nova: '<path d="M12 2v20M3.3 7l17.4 10M3.3 17 20.7 7M9.5 3.5 12 6l2.5-2.5M9.5 20.5 12 18l2.5 2.5"/>',
+  pierce: '<path d="M2 12h17M15 8l4 4-4 4"/><path d="M8 7v10M12.5 7v10" stroke-dasharray="2 2.5"/>',
+  meteor: '<circle cx="15" cy="15" r="4.5"/><path d="M3 3l8 8M7.5 3l5 5M3 7.5l5 5"/>',
+  flask: '<path d="M9.5 3h5M10.5 3v5.2a7 7 0 1 0 3 0V3"/><path d="M7.5 15h9"/>',
+  blink: '<circle cx="6" cy="18" r="2.2" stroke-dasharray="2 2"/><path d="M8 16l8-8"/><path d="M12 7h5v5"/><circle cx="18.5" cy="5.5" r="1.6"/>',
+  mirror: '<circle cx="9" cy="8" r="3"/><path d="M3 20c0-3.5 2.7-6 6-6s6 2.5 6 6"/><circle cx="16" cy="8" r="3" stroke-dasharray="2 2"/><path d="M15.5 14c3.2.2 5.5 2.6 5.5 6" stroke-dasharray="2 2"/>',
+  arrowhead: '<path d="M4 20 17 7M12 5.5 19.5 4.5 18.5 12"/><path d="M4 16v4h4"/>',
+  target: '<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3.5"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/>',
+  rain: '<path d="M6 3v9M12 3v12M18 3v9M4 10l2 2 2-2M10 13l2 2 2-2M16 10l2 2 2-2M3 21h18"/>',
+  smoke: '<path d="M7 18a4 4 0 0 1-.5-8A5.5 5.5 0 0 1 17 8.5a4.5 4.5 0 0 1 .5 9.5z"/>',
+  leaf: '<path d="M5 19c0-8 5-14 14-14 0 9-6 14-14 14z"/><path d="M5 19 13 11"/>',
+};
+const pas = (name, stat, per, max, desc, icon) => ({ name, stat, per, max, fx: (r) => STAT_FX[stat](per * r), desc, icon: svgI(IC[icon]) });
+const abl = (name, cd, use, desc, icon) => ({ name, cd, use, desc, icon: svgI(IC[icon]) });
+
+// ---- ability mechanics; each class's abilities are built from these with their own numbers and looks
+let decoy = null, zones = [];
+function hitArea(x, z, r, dmg, nestDmg, { slow = 0, push = 2 } = {}) {
+  for (const e of enemies) {
+    if (!e.alive) continue;
+    const dx = e.x - x, dz = e.z - z, d = Math.hypot(dx, dz) || 1;
+    if (d < r + e.r) { if (slow) e.slow = slow; damageEnemy(e, dmg, (dx / d) * push, (dz / d) * push); }
+  }
+  for (const n of nests) if (n.alive && Math.hypot(n.x - x, n.z - z) < r + 0.6) damageNest(n, nestDmg);
+}
+function aheadPoint(dist, dx, dz) { // up to dist along a direction, stopping short of walls and doors
+  let x = player.x, z = player.z;
+  for (let d = 0.25; d <= dist; d += 0.25) { const nx = player.x + dx * d, nz = player.z + dz * d; if (blocksShot(toTile(nx), toTile(nz))) break; x = nx; z = nz; }
+  return [x, z];
+}
+const faceDir = () => [Math.sin(player.face), Math.cos(player.face)];
+const moveDir = () => { const l = Math.hypot(input.mx, input.mz); return l < 0.2 ? faceDir() : [input.mx / l, input.mz / l]; };
+const aimDir = (range) => { const d = aimAssist(...faceDir(), range); player.face = Math.atan2(d[0], d[1]); heroes[state.hero].atk = 1; return d; };
+const mkLook = (fn) => { const g = new THREE.Group(); fn(g); return g; };
+const LOOK = {
+  pod: mkLook((g) => kit(g, [P('gloss', SPH, 0x7a3a64, [0, 0.24, 0], [0, 0, 0], [0.26, 0.24, 0.26]), P('glow', SPH, hdr(0xff7ad8, 2.6), [0, 0.36, 0], [0, 0, 0], 0.12), P('matte', CONE, 0x5a7a3a, [0, 0.5, 0], [0, 0, 0], [0.05, 0.12, 0.05])], false)),
+  banner: mkLook((g) => kit(g, [P('matte', CYL, 0x6a4a2a, [0, 0.9, 0], [0, 0, 0], [0.035, 1.8, 0.035]), P('cloth', BOX, 0x2a5aa8, [0.3, 1.45, 0], [0, 0, 0], [0.56, 0.62, 0.03]), P('cloth', BOX, 0xe8c050, [0.3, 1.45, 0.02], [0, 0, 0.785], [0.18, 0.18, 0.02]), P('glow', SPH, hdr(0xffe08a, 2.6), [0, 1.86, 0], [0, 0, 0], 0.08), P('metal', CYL, 0xb8bcc4, [0, 0.06, 0], [0, 0, 0], [0.16, 0.12, 0.16])], false)),
+  meteor: mkLook((g) => kit(g, [P('glow', SPH, hdr(0xff8a3a, 3.2), [0, 0, 0], [0, 0, 0], 0.42), P('glow', SPH, hdr(0xffe0a0, 3.2), [0, 0, 0], [0, 0, 0], 0.24)], false)),
+};
+SHOT_LOOK.axe = mkLook((g) => { const s = new THREE.Group(); g.add(s); kit(s, [P('leather', CYL, 0x6a4a2a, [0, 0, 0], [0, 0, 0], [0.03, 0.8, 0.03]), P('metal', BOX, 0xb8bcc4, [0.16, 0.28, 0], [0, 0, 0], [0.32, 0.26, 0.035]), P('iron', BOX, 0x5a5a62, [0.02, 0.28, 0], [0, 0, 0], [0.08, 0.14, 0.06])], false); });
+SHOT_LOOK.bigarrow = (() => { const g = SHOT_LOOK.arrow.clone(); g.scale.setScalar(1.8); return g; })();
+const GHOST = new THREE.MeshBasicMaterial({ color: hdr(0xb88aff, 0.9), transparent: true, opacity: 0.5, blending: THREE.AdditiveBlending, depthWrite: false });
+function ghostOfHero() { // a see-through copy of the hero, for Mirror Image
+  const R = heroes[state.hero].root, g = new THREE.Group(), inv = new THREE.Matrix4();
+  R.updateMatrixWorld(true); inv.copy(R.matrixWorld).invert();
+  R.traverse((o) => { if (!o.isMesh || o.isInstancedMesh) return; const m = new THREE.Mesh(o.geometry, GHOST); m.matrix.multiplyMatrices(inv, o.matrixWorld); m.matrix.decompose(m.position, m.quaternion, m.scale); g.add(m); });
+  g.rotation.y = player.face; return g;
+}
+const AB = {
+  quake: (o) => () => { // a blast all around the hero
+    const dm = G.dmg();
+    SFX[o.sfx](); view.shake = Math.max(view.shake, o.shake ?? 0.4); heroes[state.hero].atk = 1;
+    ringFX(player.x, player.z, o.r, o.color);
+    if (o.frost) burst(player.x, 0.5, player.z, REDUCED ? 12 : 34, o.color, { speed: 7, size: 0.14, life: 0.55, up: 0.8, grav: 0.5 });
+    else burst(player.x, 0.2, player.z, REDUCED ? 10 : 26, 0xb8a890, { glow: false, speed: 5, up: 0.6, grav: 3, size: 0.4, life: 0.8, alpha: 0.5, grow: 1.2 });
+    hitArea(player.x, player.z, o.r, o.dmg * dm, o.nest * dm, { slow: o.slow });
+  },
+  fury: (o) => () => { // a battle cry
+    player.fury = o.t; SFX.cry(); heroes[state.hero].atk = 1;
+    ringFX(player.x, player.z, 2.4, o.color, 0.5);
+    burst(player.x, 1.2, player.z, REDUCED ? 8 : 22, o.color, { speed: 3, size: 0.15, life: 0.6, up: 3 });
+    popup(o.word, player.x, 2.3, player.z, 'bad');
+  },
+  shell: (o) => () => { // a ward that soaks up harm
+    player.shield = o.amt; player.shieldT = o.t; SFX.shield();
+    bubble.material.uniforms.uC.value.set(o.color); bubble.material.uniforms.uHit.value = 1;
+    burst(player.x, 1, player.z, REDUCED ? 6 : 18, o.color, { speed: 2, size: 0.14, life: 0.6, up: 1.5 });
+  },
+  regen: (o) => () => { // healing over a few seconds
+    player.regen = o.t; player.regenRate = o.amt / o.t; player.regenColor = o.color; SFX.mend();
+    popup(`+${o.amt} health`, player.x, 2.2, player.z, 'hp');
+    burst(player.x, 0.6, player.z, REDUCED ? 6 : 16, o.color, { speed: 1.6, size: 0.14, life: 0.8, up: 2.5, grav: 0 });
+  },
+  dash: () => () => { // a quick dodge
+    const [dx, dz] = moveDir();
+    Object.assign(player, { roll: 0.2, rollX: dx, rollZ: dz, face: Math.atan2(dx, dz), invuln: Math.max(player.invuln, 0.32) });
+    SFX.scuttle();
+  },
+  blink: (o) => () => { // vanish and reappear further on
+    const [dx, dz] = moveDir(), [x, z] = aheadPoint(o.dist, dx, dz);
+    burst(player.x, 0.9, player.z, REDUCED ? 8 : 22, 0xc8a0ff, { speed: 2.5, size: 0.14, life: 0.5, up: 1 });
+    player.x = x; player.z = z; player.face = Math.atan2(dx, dz); collideCircle(player, player.r);
+    player.invuln = Math.max(player.invuln, 0.4); heroes[state.hero].root.position.set(player.x, 0, player.z);
+    burst(player.x, 0.9, player.z, REDUCED ? 8 : 22, 0xc8a0ff, { speed: 2.5, size: 0.14, life: 0.5, up: 1 });
+    ringFX(player.x, player.z, 1.4, 0xb88aff, 0.35); SFX.blink();
+  },
+  lure: (o) => () => { // something insects chase, which bursts after a while
+    const [fx, fz] = faceDir(), [x, z] = aheadPoint(4, fx, fz);
+    if (decoy) popDecoy();
+    const obj = o.look === 'mirror' ? ghostOfHero() : LOOK[o.look].clone();
+    obj.position.set(x, 0, z); if (o.look === 'banner') obj.rotation.y = FACE_CAM + Math.PI / 2;
+    dynRoot.add(obj); heroes[state.hero].atk = 1;
+    decoy = { x, z, t: 5, obj, dmg: o.dmg, color: o.color, look: o.look }; SFX[o.sfx]();
+    burst(x, 0.4, z, 12, o.color, { speed: 2, size: 0.12, life: 0.5, up: 2 });
+  },
+  rage: (o) => () => { // take less harm; kills heal
+    player.rage = o.t; SFX.rage(); heroes[state.hero].atk = 1; view.shake = Math.max(view.shake, 0.2);
+    ringFX(player.x, player.z, 2.6, 0xff5030, 0.5);
+    burst(player.x, 1, player.z, REDUCED ? 8 : 24, 0xff6a2a, { speed: 3, size: 0.15, life: 0.7, up: 3 });
+    popup('Berserk!', player.x, 2.3, player.z, 'bad');
+  },
+  throw: (o) => () => { // one heavy missile that passes through every insect in its path
+    const [fx, fz] = aimDir(12), obj = SHOT_LOOK[o.look].clone(); dynRoot.add(obj);
+    const sx = player.x + fx * 0.6, sz = player.z + fz * 0.6;
+    obj.position.set(sx, 0.95, sz); obj.rotation.y = Math.atan2(fx, fz);
+    shots.push({ obj, x: sx, z: sz, y: 0.95, vx: fx * o.speed, vz: fz * o.speed, life: o.life, dmg: o.dmg * G.dmg(), r: o.r, pierce: 99, kind: o.look, hit: new Set(), foe: false });
+    SFX[o.sfx]();
+  },
+  leap: (o) => () => { // jump forward and crash down
+    const [dx, dz] = moveDir(), [x1, z1] = aheadPoint(o.dist, dx, dz);
+    player.leap = { t: 0, dur: 0.45, x0: player.x, z0: player.z, x1, z1, o };
+    player.face = Math.atan2(dx, dz); player.invuln = Math.max(player.invuln, 0.5); heroes[state.hero].atk = 1; SFX.jump();
+    burst(player.x, 0.2, player.z, REDUCED ? 6 : 14, 0xb8a890, { glow: false, speed: 2, up: 0.6, grav: 1, size: 0.35, life: 0.6, alpha: 0.4, grow: 1.2 });
+  },
+  flurry: (o) => () => { player.flurry = { n: o.hits, t: 0, o }; }, // quick strokes, one after another
+  zone: (o) => () => { // a strike on a spot ahead (on the insect you face, if there is one): a meteor or a rain of arrows
+    const [fx, fz] = aimDir(12);
+    let best = o.dist + 2, dist = o.dist;
+    for (const e of enemies) {
+      if (!e.alive) continue;
+      const dx = e.x - player.x, dz = e.z - player.z, d = Math.hypot(dx, dz);
+      if (d < best && d > 0.5 && (dx * fx + dz * fz) / d > 0.85) { best = d; dist = Math.min(d, o.dist + 2); }
+    }
+    const [x, z] = aheadPoint(dist, fx, fz);
+    const obj = o.kind === 'meteor' ? LOOK.meteor.clone() : null;
+    if (obj) { obj.position.set(x - 2, 9, z - 2); dynRoot.add(obj); }
+    zones.push({ x, z, o, age: 0, n: o.ticks, next: o.delay, obj, dm: G.dmg() });
+    ringFX(x, z, o.r, o.color, o.delay + 0.25); SFX[o.sfx]();
+  },
+  smoke: (o) => () => { // vanish from the insects' sight
+    player.hidden = o.t; SFX.smoke();
+    burst(player.x, 0.6, player.z, REDUCED ? 10 : 36, 0x8a8478, { glow: false, speed: 3, up: 1, grav: 0, drag: 3, size: 0.6, life: 1.4, alpha: 0.6, grow: 2 });
+  },
+};
+
+// ---- the four class trees: three branches each of passive boosts (some with ranks) and abilities
+const SKILLS = {
+  // Barbarian
+  ba_heavy: pas('Heavy Swings', 'dmg', 6, 3, 'Every axe blow hits harder.', 'jaws'),
+  ba_slam: abl('Ground Slam', 10, AB.quake({ r: 3.6, dmg: 55, nest: 30, slow: 3, color: 0xff9a5a, sfx: 'tremor' }), 'Slam the ground. Insects close by take a heavy blow and crawl at half speed for 3 seconds.', 'slam'),
+  ba_thirst: pas('Bloodthirst', 'lifesteal', 8, 2, 'Every axe blow that lands heals you a little.', 'drop'),
+  ba_warcry: abl('War Cry', 22, AB.fury({ t: 6, color: 0xff5a3a, word: 'War cry!' }), 'A roar that lasts 6 seconds: 35% more damage and attacks a third faster.', 'cry'),
+  ba_hide: pas('Thick Hide', 'armor', 4, 3, 'Take less harm from every bite and spit.', 'plates'),
+  ba_wind: abl('Second Wind', 25, AB.regen({ amt: 240, t: 4, color: 0x9cff8a }), 'Catch your breath and heal 240 health over 4 seconds.', 'mend'),
+  ba_belly: pas('Iron Belly', 'hearty', 25, 2, 'More from every meal and a slower health drain.', 'heart'),
+  ba_berserk: abl('Berserk', 24, AB.rage({ t: 8 }), 'For 8 seconds take 40% less harm, and every insect you defeat heals 25 health.', 'flame'),
+  ba_reach: pas('Long Arms', 'reach', 10, 3, 'Your axe reaches further.', 'reach'),
+  ba_axe: abl('Axe Throw', 8, AB.throw({ look: 'axe', dmg: 60, speed: 15, life: 0.75, r: 0.5, sfx: 'throwAxe' }), 'Hurl a spare axe. It spins through every insect in its path.', 'axe'),
+  ba_cleave: pas('Cleave', 'haste', 7, 2, 'Swing your axe faster.', 'arc'),
+  ba_leap: abl('Leap', 14, AB.leap({ dist: 5, r: 2.8, dmg: 70, nest: 40 }), 'Leap up to 5 paces the way you are moving and crash down on the insects there. Nothing can hurt you in the air.', 'leap'),
+  // Valkyrie
+  va_wall: pas('Shield Wall', 'armor', 4, 3, 'Your shield turns aside more of every bite.', 'plates'),
+  va_aegis: abl('Aegis', 18, AB.shell({ amt: 180, t: 8, color: 0x8ac8ff }), 'A shining ward that soaks up the next 180 harm. It lasts up to 8 seconds.', 'shield'),
+  va_thorns: pas('Spiked Shield', 'thorns', 50, 2, 'Insects that bite you are hurt in turn.', 'thorns'),
+  va_banner: abl('Rally Banner', 16, AB.lure({ look: 'banner', color: 0xffd36a, dmg: 80, sfx: 'banner' }), 'Plant a banner a few paces ahead. Insects nearby rush at it, and after 5 seconds it bursts with light.', 'banner'),
+  va_keen: pas('Keen Edge', 'dmg', 6, 3, 'Every sword stroke hits harder.', 'sword'),
+  va_flurry: abl('Blade Flurry', 7, AB.flurry({ hits: 3, dmg: 34, reach: 2.3 }), 'Three lightning-fast sword strokes at the insects in front of you.', 'flurry'),
+  va_rhythm: pas('Battle Rhythm', 'haste', 7, 2, 'Strike faster.', 'chev'),
+  va_call: abl('Valkyrie’s Call', 22, AB.fury({ t: 6, color: 0xffb86a, word: 'For the colony!' }), 'A battle call that lasts 6 seconds: 35% more damage and attacks a third faster.', 'cry'),
+  va_fleet: pas('Fleet Foot', 'speed', 4, 3, 'Move faster.', 'wing'),
+  va_step: abl('Sidestep', 5, AB.dash(), 'A quick dodge the way you are moving. Nothing can hurt you mid-dodge.', 'dash'),
+  va_focus: pas('Focus', 'cdr', 8, 2, 'A clear head: everything recharges sooner.', 'hourglass'),
+  va_bless: abl('Blessing', 25, AB.regen({ amt: 260, t: 4, color: 0xffe08a }), 'A warm light that heals 260 health over 4 seconds.', 'mend'),
+  // Wizard
+  wi_arcane: pas('Arcane Power', 'dmg', 6, 3, 'Bolts and spells hit harder.', 'spark'),
+  wi_nova: abl('Frost Nova', 11, AB.quake({ r: 3.8, dmg: 45, nest: 25, slow: 4, color: 0x9ae8ff, sfx: 'nova', frost: true, shake: 0.15 }), 'A ring of frost bursts out. Insects close by are hurt and crawl at half speed for 4 seconds.', 'nova'),
+  wi_pierce: pas('Piercing Bolts', 'pierce', 1, 2, 'Your bolts pass through more insects.', 'pierce'),
+  wi_meteor: abl('Meteor', 18, AB.zone({ kind: 'meteor', dist: 6, r: 3.2, delay: 0.8, ticks: 1, every: 0, dmg: 140, nest: 70, color: 0xff8a3a, sfx: 'meteor' }), 'Call down a meteor on the insect you face, or a few paces ahead. It lands a moment later with a huge blast.', 'meteor'),
+  wi_robes: pas('Warded Robes', 'armor', 4, 3, 'Take less harm from every bite and spit.', 'plates'),
+  wi_mana: abl('Mana Shield', 18, AB.shell({ amt: 150, t: 8, color: 0xb88aff }), 'A shimmering ward that soaks up the next 150 harm. It lasts up to 8 seconds.', 'shield'),
+  wi_lore: pas('Potion Lore', 'potion', 15, 2, 'Your potions blast harder.', 'flask'),
+  wi_rejuv: abl('Rejuvenate', 25, AB.regen({ amt: 240, t: 4, color: 0xb8ffda }), 'Gentle magic that heals 240 health over 4 seconds.', 'mend'),
+  wi_swift: pas('Swift Casting', 'haste', 7, 3, 'Cast bolts faster.', 'chev'),
+  wi_blink: abl('Blink', 6, AB.blink({ dist: 5 }), 'Vanish and reappear up to 5 paces the way you are moving.', 'blink'),
+  wi_focus: pas('Focus', 'cdr', 8, 2, 'A clear head: everything recharges sooner.', 'hourglass'),
+  wi_mirror: abl('Mirror Image', 16, AB.lure({ look: 'mirror', color: 0xb88aff, dmg: 75, sfx: 'mirror' }), 'Leave a shimmering copy of yourself ahead. Insects nearby chase it, and after 5 seconds it bursts in arcane fire.', 'mirror'),
+  // Archer
+  ar_sharp: pas('Sharp Arrows', 'dmg', 6, 3, 'Every arrow hits harder.', 'arrowhead'),
+  ar_pierce: abl('Piercing Shot', 8, AB.throw({ look: 'bigarrow', dmg: 90, speed: 28, life: 0.7, r: 0.35, sfx: 'bigshot' }), 'A heavy arrow that flies through every insect in a line.', 'pierce'),
+  ar_deadeye: pas('Deadeye', 'crit', 10, 2, 'Any arrow or blow may land a double-damage hit.', 'target'),
+  ar_rain: abl('Arrow Rain', 16, AB.zone({ kind: 'rain', dist: 6, r: 3, delay: 0.35, ticks: 8, every: 0.2, dmg: 20, nest: 10, color: 0xffe0a0, sfx: 'volley' }), 'Loose a storm of arrows at the insect you face, or a few paces ahead. They rain down for more than a second.', 'rain'),
+  ar_light: pas('Light Step', 'speed', 4, 3, 'Move faster.', 'legs'),
+  ar_tumble: abl('Tumble', 5, AB.dash(), 'A quick roll the way you are moving. Nothing can hurt you mid-roll.', 'dash'),
+  ar_draw: pas('Quick Draw', 'haste', 7, 2, 'Shoot faster.', 'chev'),
+  ar_lure: abl('Scent Lure', 16, AB.lure({ look: 'pod', color: 0xff7ad8, dmg: 70, sfx: 'lure' }), 'Toss a scent pod ahead. Insects nearby chase it, and after 5 seconds it bursts.', 'pod'),
+  ar_leather: pas('Leather Guard', 'armor', 4, 3, 'Take less harm from every bite and spit.', 'plates'),
+  ar_herbs: abl('Healing Herbs', 25, AB.regen({ amt: 240, t: 4, color: 0x9cff8a }), 'Chew healing herbs: 240 health over 4 seconds.', 'leaf'),
+  ar_forager: pas('Forager', 'hearty', 25, 2, 'More from every meal and a slower health drain.', 'heart'),
+  ar_smoke: abl('Smoke Bomb', 18, AB.smoke({ t: 4 }), 'Vanish in a cloud of smoke. For 4 seconds insects lose track of you and cannot bite.', 'smoke'),
+};
+const TREES = {
+  barbarian: [
+    { name: 'Fury', color: '#ff7a4a', nodes: ['ba_heavy', 'ba_slam', 'ba_thirst', 'ba_warcry'] },
+    { name: 'Hide', color: '#e0b070', nodes: ['ba_hide', 'ba_wind', 'ba_belly', 'ba_berserk'] },
+    { name: 'Brute', color: '#f0789a', nodes: ['ba_reach', 'ba_axe', 'ba_cleave', 'ba_leap'] },
+  ],
+  valkyrie: [
+    { name: 'Shield', color: '#8ac8ff', nodes: ['va_wall', 'va_aegis', 'va_thorns', 'va_banner'] },
+    { name: 'Blade', color: '#ffb86a', nodes: ['va_keen', 'va_flurry', 'va_rhythm', 'va_call'] },
+    { name: 'Wings', color: '#9ae8c8', nodes: ['va_fleet', 'va_step', 'va_focus', 'va_bless'] },
+  ],
+  wizard: [
+    { name: 'Storm', color: '#8ae8ff', nodes: ['wi_arcane', 'wi_nova', 'wi_pierce', 'wi_meteor'] },
+    { name: 'Ward', color: '#b88aff', nodes: ['wi_robes', 'wi_mana', 'wi_lore', 'wi_rejuv'] },
+    { name: 'Mind', color: '#ff9ae0', nodes: ['wi_swift', 'wi_blink', 'wi_focus', 'wi_mirror'] },
+  ],
+  archer: [
+    { name: 'Marksman', color: '#ff9a6a', nodes: ['ar_sharp', 'ar_pierce', 'ar_deadeye', 'ar_rain'] },
+    { name: 'Ranger', color: '#9ae87a', nodes: ['ar_light', 'ar_tumble', 'ar_draw', 'ar_lure'] },
+    { name: 'Survival', color: '#e0b070', nodes: ['ar_leather', 'ar_herbs', 'ar_forager', 'ar_smoke'] },
+  ],
+};
 const TIER_LV = [1, 2, 4, 6];
 const NODE_AT = {};
-BRANCHES.forEach((b) => b.nodes.forEach((id, tier) => { NODE_AT[id] = { b, tier }; }));
-const ABIL_IDS = Object.keys(SKILLS).filter((id) => SKILLS[id].cd);
+for (const [hero, tree] of Object.entries(TREES)) tree.forEach((b) => b.nodes.forEach((id, tier) => { NODE_AT[id] = { b, tier, hero }; }));
+const treeOf = (k = state.hero) => TREES[k];
+const treeIds = (k = state.hero) => TREES[k].flatMap((b) => b.nodes);
 function prog(k = state.hero) { // a hero's experience, learned skills and slotted abilities
   const p = (save.prog[k] ||= { xp: 0, ranks: {}, slots: [null, null] });
   if (!Array.isArray(p.slots) || p.slots.length !== 2) p.slots = [null, null];
@@ -2835,10 +3084,10 @@ function needs(id, p = prog()) { // what still stands between the hero and this 
 }
 const canLearn = (id, p = prog()) => rankOf(id, p) < (SKILLS[id].max || 1) && !needs(id, p).length && freePoints(p) > 0;
 function recalcSkills() {
-  const p = prog();
-  for (const id of Object.keys(p.ranks)) if (!SKILLS[id]) delete p.ranks[id];
-  p.slots = p.slots.map((id) => (id && SKILLS[id]?.cd && rankOf(id, p) ? id : null));
-  for (const k in skillT) skillT[k] = 0;
+  const k = state.hero, p = prog(k);
+  for (const id of Object.keys(p.ranks)) if (NODE_AT[id]?.hero !== k) delete p.ranks[id]; // skills from before the class trees are refunded
+  p.slots = p.slots.map((id) => (id && NODE_AT[id]?.hero === k && SKILLS[id].cd && rankOf(id, p) ? id : null));
+  for (const s in skillT) skillT[s] = 0;
   for (const [id, r] of Object.entries(p.ranks)) { const sk = SKILLS[id]; if (sk.stat) skillT[sk.stat] += sk.per * r; }
 }
 function gainXp(n) {
@@ -2855,83 +3104,63 @@ function gainXp(n) {
   writeSave();
 }
 
-// ---- abilities from the tree, used from the two slots
-let decoy = null;
-const POD = (() => {
-  const g = new THREE.Group();
-  kit(g, [P('gloss', SPH, 0x7a3a64, [0, 0.24, 0], [0, 0, 0], [0.26, 0.24, 0.26]), P('glow', SPH, hdr(0xff7ad8, 2.6), [0, 0.36, 0], [0, 0, 0], 0.12), P('matte', CONE, 0x5a7a3a, [0, 0.5, 0], [0, 0, 0], [0.05, 0.12, 0.05])], false);
-  return g;
-})();
-const RING_GOLD = heroRing.material.color.clone(), RING_FURY = new THREE.Color(hdr(0xff5a3a, 1.6));
-const ABIL = {
-  tremor() {
-    const dm = G.dmg(), R = 3.6;
-    SFX.tremor(); view.shake = Math.max(view.shake, 0.4); heroes[state.hero].atk = 1;
-    ringFX(player.x, player.z, R, 0xff9a5a);
-    burst(player.x, 0.2, player.z, REDUCED ? 10 : 26, 0xb8a890, { glow: false, speed: 5, up: 0.6, grav: 3, size: 0.4, life: 0.8, alpha: 0.5, grow: 1.2 });
-    for (const e of enemies) {
-      if (!e.alive) continue;
-      const dx = e.x - player.x, dz = e.z - player.z, d = Math.hypot(dx, dz) || 1;
-      if (d < R + e.r) { e.slow = 3; damageEnemy(e, 55 * dm, (dx / d) * 2, (dz / d) * 2); }
-    }
-    for (const n of nests) if (n.alive && Math.hypot(n.x - player.x, n.z - player.z) < R + 0.6) damageNest(n, 30 * dm);
-  },
-  cry() {
-    player.fury = 6; SFX.cry(); heroes[state.hero].atk = 1;
-    ringFX(player.x, player.z, 2.4, 0xff5a3a, 0.5);
-    burst(player.x, 1.2, player.z, REDUCED ? 8 : 22, 0xff7a4a, { speed: 3, size: 0.15, life: 0.6, up: 3 });
-    popup('Battle cry!', player.x, 2.3, player.z, 'bad');
-  },
-  carapace() {
-    player.shield = 150; player.shieldT = 8; SFX.shield();
-    bubble.material.uniforms.uHit.value = 1;
-    burst(player.x, 1, player.z, REDUCED ? 6 : 18, 0x8ac8ff, { speed: 2, size: 0.14, life: 0.6, up: 1.5 });
-  },
-  mend() {
-    player.regen = 4; SFX.mend();
-    popup('+240 health', player.x, 2.2, player.z, 'hp');
-    burst(player.x, 0.6, player.z, REDUCED ? 6 : 16, 0x9cff8a, { speed: 1.6, size: 0.14, life: 0.8, up: 2.5, grav: 0 });
-  },
-  scuttle() {
-    let dx = input.mx, dz = input.mz; const l = Math.hypot(dx, dz);
-    if (l < 0.2) { dx = Math.sin(player.face); dz = Math.cos(player.face); } else { dx /= l; dz /= l; }
-    Object.assign(player, { roll: 0.2, rollX: dx, rollZ: dz, face: Math.atan2(dx, dz), invuln: Math.max(player.invuln, 0.32) });
-    SFX.scuttle();
-  },
-  lure() {
-    const fx = Math.sin(player.face), fz = Math.cos(player.face);
-    let x = player.x, z = player.z;
-    for (let d = 0.25; d <= 4; d += 0.25) { const nx = player.x + fx * d, nz = player.z + fz * d; if (blocksShot(toTile(nx), toTile(nz))) break; x = nx; z = nz; }
-    if (decoy) popDecoy();
-    const obj = POD.clone(); obj.position.set(x, 0, z); dynRoot.add(obj);
-    decoy = { x, z, t: 5, obj }; SFX.lure(); heroes[state.hero].atk = 1;
-    burst(x, 0.4, z, 12, 0xff7ad8, { speed: 2, size: 0.12, life: 0.5, up: 2 });
-  },
-};
-function popDecoy() { // the scent pod bursts, hurting the insects it drew in
+// ---- using abilities from the two slots, and what they leave running
+const RING_GOLD = heroRing.material.color.clone(), RING_FURY = new THREE.Color(hdr(0xff5a3a, 1.6)), RING_RAGE = new THREE.Color(hdr(0xff8a2a, 1.6)), RING_HID = new THREE.Color(0x6a665e);
+function popDecoy() { // the lure bursts, hurting the insects it drew in
   const d = decoy; if (!d) return;
   decoy = null; dynRoot.remove(d.obj);
-  const dm = G.dmg(), R = 3.2;
-  SFX.pop(); ringFX(d.x, d.z, R, 0xff6ad0); view.shake = Math.max(view.shake, 0.2);
-  burst(d.x, 0.5, d.z, REDUCED ? 14 : 34, 0xff7ad8, { speed: 5, size: 0.16, life: 0.6, up: 2 });
+  const R = 3.2;
+  SFX.pop(); ringFX(d.x, d.z, R, d.color); view.shake = Math.max(view.shake, 0.2);
+  burst(d.x, 0.5, d.z, REDUCED ? 14 : 34, d.color, { speed: 5, size: 0.16, life: 0.6, up: 2 });
+  hitArea(d.x, d.z, R, d.dmg * G.dmg(), d.dmg * 0.5 * G.dmg());
+}
+function slash(o) { // one stroke of Blade Flurry
+  const [fx, fz] = aimDir(3.5), dm = G.dmg(), side = player.flurry.n % 2 ? 1 : -1;
+  SFX.sword();
   for (const e of enemies) {
     if (!e.alive) continue;
-    const dx = e.x - d.x, dz = e.z - d.z, l = Math.hypot(dx, dz) || 1;
-    if (l < R + e.r) damageEnemy(e, 70 * dm, (dx / l) * 2, (dz / l) * 2);
+    const dx = e.x - player.x, dz = e.z - player.z, d = Math.hypot(dx, dz);
+    if (d < o.reach + e.r && (dx * fx + dz * fz) / (d || 1) > 0.1) damageEnemy(e, o.dmg * dm, fx * 1.5, fz * 1.5);
   }
-  for (const n of nests) if (n.alive && Math.hypot(n.x - d.x, n.z - d.z) < R + 0.6) damageNest(n, 35 * dm);
+  for (const n of nests) { const dx = n.x - player.x, dz = n.z - player.z, d = Math.hypot(dx, dz); if (n.alive && d < o.reach + 0.9 && (dx * fx + dz * fz) / (d || 1) > 0.1) damageNest(n, o.dmg * 0.6 * dm); }
+  const base = Math.atan2(fx, fz);
+  if (!REDUCED) for (let i = 0; i < 9; i++) { const a = base + side * (i / 8 - 0.5) * 2; glowFX.emit(player.x + Math.sin(a) * o.reach * 0.75, 0.8 + i * 0.03, player.z + Math.cos(a) * o.reach * 0.75, 0, 0.2, 0, 0.2, 0.11, 0xffe8c0, 0.9); }
 }
 function useAbility(i) {
   if (state.mode !== 'play') return;
   const id = prog().slots[i];
   if (!id) { say(`Ability slot ${i + 1} is empty. Pause and open Skills to fill it.`, 2400); return; }
-  if ((player.abCd[id] || 0) > 0) return;
+  if ((player.abCd[id] || 0) > 0 || player.leap) return;
   player.abCd[id] = player.abMax[id] = SKILLS[id].cd * G.cdr();
-  ABIL[id](); refreshHud();
+  SKILLS[id].use(); refreshHud();
 }
 function resetAbilities() {
-  Object.assign(player, { abCd: {}, abMax: {}, fury: 0, shield: 0, shieldT: 0, regen: 0, roll: 0, xpRun: 0 });
-  decoy = null; bubble.visible = false; heroRing.material.color.copy(RING_GOLD);
+  Object.assign(player, { abCd: {}, abMax: {}, fury: 0, rage: 0, hidden: 0, shield: 0, shieldT: 0, regen: 0, regenRate: 0, roll: 0, leap: null, flurry: null, xpRun: 0 });
+  decoy = null; zones = []; bubble.visible = false; heroRing.material.color.copy(RING_GOLD);
+}
+function updateZones(dt) {
+  for (let i = zones.length - 1; i >= 0; i--) {
+    const z = zones[i], o = z.o;
+    z.age += dt;
+    if (z.obj) { // the meteor falls in at a slant
+      const k = Math.min(1, z.age / o.delay);
+      z.obj.position.set(z.x - 2 * (1 - k), lerp(9, 0.4, k * k), z.z - 2 * (1 - k));
+      if (!REDUCED) glowFX.emit(z.obj.position.x, z.obj.position.y, z.obj.position.z, rand(-0.4, 0.4), rand(0.5, 1.5), rand(-0.4, 0.4), 0.45, 0.3, 0xff8a3a, 0.9);
+    }
+    if (z.age < z.next) continue;
+    z.next += o.every || 1; z.n--;
+    if (o.kind === 'meteor') {
+      dynRoot.remove(z.obj); SFX.boom(); view.shake = Math.max(view.shake, 0.55); flash.set(1, 0.6, 0.25, REDUCED ? 0.08 : 0.25);
+      ringFX(z.x, z.z, o.r, o.color, 0.6);
+      burst(z.x, 0.5, z.z, REDUCED ? 16 : 48, 0xff9a4a, { speed: 7, size: 0.2, life: 0.8, up: 4, grav: 4 });
+      burst(z.x, 0.3, z.z, REDUCED ? 8 : 20, 0x6a5a4a, { glow: false, speed: 3, up: 1, grav: 0.5, size: 0.6, life: 1.2, alpha: 0.5, grow: 1.5 });
+    } else {
+      SFX.arrow();
+      for (let j = 0; j < (REDUCED ? 3 : 7); j++) { const a = rand(0, TAU), r = Math.sqrt(Math.random()) * o.r; glowFX.emit(z.x + Math.sin(a) * r, 5, z.z + Math.cos(a) * r, 0, -24, 0, 0.2, 0.08, 0xffe8c0, 1, 0, 0); }
+    }
+    hitArea(z.x, z.z, o.r, o.dmg * z.dm, o.nest * z.dm, { push: o.kind === 'meteor' ? 3 : 0.3 });
+    if (z.n <= 0) zones.splice(i, 1);
+  }
 }
 function updateAbilities(dt) {
   const slots = prog().slots;
@@ -2940,12 +3169,13 @@ function updateAbilities(dt) {
     player.abCd[id] = Math.max(0, player.abCd[id] - dt);
     if (player.abCd[id] === 0 && slots.includes(id)) SFX.ready();
   }
-  player.fury = Math.max(0, player.fury - dt);
-  heroRing.material.color.copy(player.fury > 0 ? RING_FURY : RING_GOLD);
-  if (player.fury > 0 && !REDUCED && Math.random() < dt * 14) glowFX.emit(player.x + rand(-0.4, 0.4), 0.3, player.z + rand(-0.4, 0.4), 0, rand(1, 2), 0, 0.5, 0.1, 0xff6a3a, 0.9);
+  player.fury = Math.max(0, player.fury - dt); player.rage = Math.max(0, player.rage - dt); player.hidden = Math.max(0, player.hidden - dt);
+  heroRing.material.color.copy(player.hidden > 0 ? RING_HID : player.rage > 0 ? RING_RAGE : player.fury > 0 ? RING_FURY : RING_GOLD);
+  if ((player.fury > 0 || player.rage > 0) && !REDUCED && Math.random() < dt * 14) glowFX.emit(player.x + rand(-0.4, 0.4), 0.3, player.z + rand(-0.4, 0.4), 0, rand(1, 2), 0, 0.5, 0.1, player.rage > 0 ? 0xff8a2a : 0xff6a3a, 0.9);
+  if (player.hidden > 0 && !REDUCED && Math.random() < dt * 12) dustFX.emit(player.x + rand(-0.6, 0.6), rand(0.3, 1.2), player.z + rand(-0.6, 0.6), rand(-0.2, 0.2), 0.3, rand(-0.2, 0.2), 1.1, 0.5, 0x8a8478, 0.35, 0, 1, 1.5);
   if (player.regen > 0) {
-    const h = Math.min(player.regen, dt); player.regen -= h; player.hp += 60 * h;
-    if (!REDUCED && Math.random() < dt * 10) glowFX.emit(player.x + rand(-0.4, 0.4), 0.4, player.z + rand(-0.4, 0.4), 0, rand(0.8, 1.6), 0, 0.7, 0.1, 0x9cff8a, 0.9);
+    const h = Math.min(player.regen, dt); player.regen -= h; player.hp += player.regenRate * h;
+    if (!REDUCED && Math.random() < dt * 10) glowFX.emit(player.x + rand(-0.4, 0.4), 0.4, player.z + rand(-0.4, 0.4), 0, rand(0.8, 1.6), 0, 0.7, 0.1, player.regenColor, 0.9);
   }
   if (player.shield > 0) { player.shieldT -= dt; if (player.shieldT <= 0) { player.shield = 0; SFX.shieldBreak(); } }
   bubble.visible = player.shield > 0;
@@ -2955,23 +3185,38 @@ function updateAbilities(dt) {
     u.uA.value = player.shieldT > 1.5 || REDUCED ? 1 : 0.45 + 0.55 * Math.abs(Math.sin(player.shieldT * 9));
     bubble.position.set(player.x, 0.85, player.z); bubble.scale.setScalar(1 + (REDUCED ? 0 : Math.sin(state.time * 5) * 0.02));
   }
+  const R = heroes[state.hero];
   if (player.roll > 0) {
     const h = Math.min(player.roll, dt); player.roll -= h;
     for (let k = 0; k < 2; k++) { player.x += player.rollX * 9 * h; player.z += player.rollZ * 9 * h; collideCircle(player, player.r); }
-    heroes[state.hero].root.position.set(player.x, 0, player.z);
+    R.root.position.set(player.x, 0, player.z);
     if (!REDUCED) dustFX.emit(player.x + rand(-0.2, 0.2), 0.12, player.z + rand(-0.2, 0.2), 0, 0.4, 0, 0.45, 0.3, 0xb8a890, 0.4, 0, 2, 1.5);
   }
+  if (player.leap) {
+    const L = player.leap, k = Math.min(1, (L.t += dt) / L.dur);
+    player.x = lerp(L.x0, L.x1, k); player.z = lerp(L.z0, L.z1, k);
+    R.root.position.set(player.x, Math.sin(k * Math.PI) * 1.6, player.z);
+    if (k >= 1) {
+      player.leap = null; collideCircle(player, player.r); R.root.position.set(player.x, 0, player.z);
+      const o = L.o, dm = G.dmg();
+      SFX.tremor(); view.shake = Math.max(view.shake, 0.45); ringFX(player.x, player.z, o.r, 0xffb06a);
+      burst(player.x, 0.2, player.z, REDUCED ? 10 : 26, 0xb8a890, { glow: false, speed: 5, up: 0.6, grav: 3, size: 0.4, life: 0.8, alpha: 0.5, grow: 1.2 });
+      hitArea(player.x, player.z, o.r, o.dmg * dm, o.nest * dm, { slow: 1.5, push: 3 });
+    }
+  }
+  if (player.flurry) { const F = player.flurry; F.t -= dt; if (F.t <= 0) { F.t = 0.13; slash(F.o); if (--F.n <= 0) player.flurry = null; } }
+  updateZones(dt);
   if (decoy) {
     decoy.t -= dt;
-    const s = 1 + (REDUCED ? 0 : Math.sin(decoy.t * (decoy.t < 1.5 ? 18 : 6)) * 0.08);
+    const s = 1 + (REDUCED ? 0 : Math.sin(decoy.t * (decoy.t < 1.5 ? 18 : 6)) * 0.06);
     decoy.obj.scale.setScalar(s);
-    if (!REDUCED && Math.random() < dt * 9) glowFX.emit(decoy.x + rand(-0.2, 0.2), 0.5, decoy.z + rand(-0.2, 0.2), rand(-0.3, 0.3), rand(0.6, 1.2), rand(-0.3, 0.3), 1, 0.12, 0xff8ae0, 0.7);
+    if (!REDUCED && Math.random() < dt * 9) glowFX.emit(decoy.x + rand(-0.3, 0.3), decoy.look === 'pod' ? 0.5 : 1.1, decoy.z + rand(-0.3, 0.3), rand(-0.3, 0.3), rand(0.6, 1.2), rand(-0.3, 0.3), 1, 0.12, decoy.color, 0.7);
     if (decoy.t <= 0) popDecoy();
   }
 }
 
 // ---- the Skills screen, opened from the pause menu
-let skSel = { kind: 'node', id: 'jaws' }, resetArm = 0, resetTimer = 0;
+let skSel = { kind: 'node', id: 'ba_heavy' }, resetArm = 0, resetTimer = 0;
 function updatePausePts() {
   const pts = freePoints(), el = $('pause-pts');
   el.hidden = !pts; el.textContent = pts;
@@ -2980,7 +3225,7 @@ function updatePausePts() {
 function openSkills(sel) {
   if (state.mode !== 'paused') return;
   state.mode = 'skills'; ui.pause.hidden = true; ui.skills.hidden = false;
-  skSel = sel || { kind: 'node', id: Object.keys(SKILLS).find((id) => canLearn(id)) || 'jaws' };
+  skSel = sel || { kind: 'node', id: treeIds().find((id) => canLearn(id)) || treeIds()[0] };
   resetArm = 0; renderSkills(); SFX.page();
   (ui.skills.querySelector('.sk-node.sel, .sk-slot.sel') || $('sk-close')).focus();
 }
@@ -2991,6 +3236,7 @@ function closeSkills() {
 }
 function renderSkills() {
   const p = prog(), L = levelOf(p.xp), pts = freePoints(p), def = HEROES[state.hero];
+  $('skills-title').textContent = `${def.name} skills`;
   $('sk-head').innerHTML = `<span>${esc(def.name)} &middot; Level <b>${L.level}</b></span><span>${L.need ? `${L.into} of ${L.need} experience to level ${L.level + 1}` : 'Highest level reached'}</span><span class="sk-pts${pts ? ' on' : ''}"><b>${pts}</b> skill point${pts === 1 ? '' : 's'}</span>`;
   $('sk-xp').style.transform = `scaleX(${L.need ? L.into / L.need : 1})`;
   const slotBtn = (i) => {
@@ -2998,7 +3244,7 @@ function renderSkills() {
     return `<button type="button" class="sk-slot${sel ? ' sel' : ''}${id ? '' : ' empty'}" data-slot="${i}" aria-pressed="${sel}" style="--bc:${id ? NODE_AT[id].b.color : '#8a7a5c'}"><span class="ic">${id ? SKILLS[id].icon : PLUS_SVG}</span><span class="nm">${id ? esc(SKILLS[id].name) : 'Empty slot'}<small>Slot ${i + 1} &middot; ${IS_TOUCH ? 'round button' : `key ${i + 1}`}</small></span></button>`;
   };
   $('sk-slots').innerHTML = `<div class="sk-slot fixed" style="--bc:#f2c45a"><span class="ic">${SPECIAL_SVG}</span><span class="nm">${esc(def.special.name)}<small>Special &middot; ${IS_TOUCH ? 'Special button' : 'R or Shift'}</small></span></div>${slotBtn(0)}${slotBtn(1)}`;
-  $('sk-tree').innerHTML = BRANCHES.map((b) => `<div class="sk-branch" style="--bc:${b.color}"><h4>${b.name}</h4>${b.nodes.map((id, tier) => {
+  $('sk-tree').innerHTML = treeOf().map((b) => `<div class="sk-branch" style="--bc:${b.color}"><h4>${b.name}</h4>${b.nodes.map((id, tier) => {
     const sk = SKILLS[id], r = rankOf(id, p), max = sk.max || 1, nd = needs(id, p);
     const st = r >= max ? 'has' : canLearn(id, p) ? 'can' : nd.length ? 'locked' : r ? 'part' : 'open';
     const sel = skSel.kind === 'node' && skSel.id === id;
@@ -3008,7 +3254,7 @@ function renderSkills() {
   }).join('')}</div>`).join('');
   const d = $('sk-detail');
   if (skSel.kind === 'slot') {
-    const i = skSel.id, cur = p.slots[i], learned = ABIL_IDS.filter((id) => rankOf(id, p));
+    const i = skSel.id, cur = p.slots[i], learned = treeIds().filter((id) => SKILLS[id].cd && rankOf(id, p));
     let h = `<h4>Ability slot ${i + 1}</h4><p class="meta">${cur ? `Holds ${esc(SKILLS[cur].name)}` : 'Empty'} &middot; ${IS_TOUCH ? 'a round button beside Attack' : `press ${i + 1} in the dungeon`}</p>`;
     if (!learned.length) h += '<p>Learn an ability to fill this slot. The second and fourth skills in each branch are abilities.</p>';
     else h += `<p class="meta">Choose an ability for this slot:</p><div class="sk-pick">${learned.map((id) => `<button type="button" class="sk-slot${cur === id ? ' sel' : ''}" data-sk="put" data-id="${id}" aria-pressed="${cur === id}" style="--bc:${NODE_AT[id].b.color}"><span class="ic">${SKILLS[id].icon}</span><span class="nm">${esc(SKILLS[id].name)}<small>${p.slots[1 - i] === id ? `In slot ${2 - i}: swaps over` : `${Math.round(SKILLS[id].cd * G.cdr())} s recharge`}</small></span></button>`).join('')}</div>`;
@@ -3362,7 +3608,7 @@ function updateEnemies(dt) {
     const ld = decoy ? Math.hypot(decoy.x - e.x, decoy.z - e.z) : 99;
     if (ld < 14 && lineOfSight(e.x, e.z, decoy.x, decoy.z)) { // a scent lure draws insects away from the hero
       if (ld > 0.7) { tx = decoy.x; tz = decoy.z; } else want = 0;
-    } else if (dist < 20) {
+    } else if (dist < 20 && !(player.hidden > 0)) {
       const los = dist < 9 && lineOfSight(e.x, e.z, player.x, player.z);
       if (def.ranged && los) {
         if (dist < 3.5) { tx = e.x - dx; tz = e.z - dz; }
@@ -3399,8 +3645,9 @@ function updateEnemies(dt) {
     let df = faceTo - e.face; df = Math.atan2(Math.sin(df), Math.cos(df)); e.face += df * damp(10, dt);
     e.obj.position.set(e.x, 0, e.z); e.obj.rotation.y = e.face;
     // melee bites
-    if (!def.ranged && dist < e.r + player.r + 0.25 && e.cd <= 0) { e.cd = def.cd * rand(0.85, 1.15); hurtPlayer(def.dmg, e); e.lunge = 1; }
-    if (def.ranged && dist < e.r + player.r + 0.2 && e.cd <= 0) { e.cd = def.cd; hurtPlayer(def.dmg * 0.5, e); }
+    const canBite = !(player.hidden > 0) && e.cd <= 0;
+    if (!def.ranged && dist < e.r + player.r + 0.25 && canBite) { e.cd = def.cd * rand(0.85, 1.15); hurtPlayer(def.dmg, e); e.lunge = 1; if (skillT.thorns) damageEnemy(e, def.dmg * skillT.thorns / 100); }
+    if (def.ranged && dist < e.r + player.r + 0.2 && canBite) { e.cd = def.cd; hurtPlayer(def.dmg * 0.5, e); if (skillT.thorns) damageEnemy(e, def.dmg * 0.5 * skillT.thorns / 100); }
     // animation
     const spd = Math.hypot(e.vx, e.vz);
     const gait = e.ph * (6 + spd * 3);
@@ -3441,6 +3688,7 @@ function updateShots(dt) {
         if (!e.alive || s.hit.has(e)) continue;
         if (Math.hypot(e.x - s.x, e.z - s.z) < e.r + s.r) {
           s.hit.add(e); damageEnemy(e, s.dmg, s.vx / 20, s.vz / 20);
+          if (s.crit) { popup('Critical!', e.x, 1.9, e.z, 'key'); s.crit = false; }
           if (--s.pierce <= 0) { dynRoot.remove(s.obj); break; }
         }
       }
@@ -3452,6 +3700,8 @@ function updateShots(dt) {
     }
     if (!s.obj.parent) continue;
     s.obj.position.set(s.x, s.y, s.z);
+    if (s.kind === 'axe') s.obj.children[0].rotation.x += dt * 24;
+    if (s.kind === 'bigarrow' && !REDUCED) glowFX.emit(s.x, s.y, s.z, 0, 0, 0, 0.25, 0.14, 0xffe0a0, 0.8);
     if (s.kind === 'bolt') { glowFX.emit(s.x, s.y, s.z, rand(-0.4, 0.4), rand(-0.2, 0.4), rand(-0.4, 0.4), 0.35, 0.22, 0x6ad8ff, 0.8); }
     if (s.kind === 'acid') { glowFX.emit(s.x, s.y, s.z, rand(-0.3, 0.3), rand(0, 0.4), rand(-0.3, 0.3), 0.3, 0.16, 0xb8ff3a, 0.7); s.y = 0.4 + Math.sin((2 - s.life) * 6) * 0.08; }
   }
