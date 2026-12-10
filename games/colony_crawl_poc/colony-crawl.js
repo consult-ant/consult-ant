@@ -860,6 +860,63 @@ function buildWizard() {
   R.weapon.position.set(0, -0.06, 0.05);
   return R;
 }
+// two-bone reach: turn arm and elbow so the hand lands on target (world), the elbow bending towards pole
+// (a world direction); w blends from the pose already set to the reach
+const DOWN = V3(0, -1, 0), UP = V3(0, 1, 0), _rS = V3(), _rD = V3(), _rP = V3(), _rE = V3(), _rH = V3(), _rQ = new THREE.Quaternion(), _rQ2 = new THREE.Quaternion();
+function reachTo(arm, elbow, hand, target, pole, w) {
+  const S = arm.getWorldPosition(_rS), ua = S.distanceTo(elbow.getWorldPosition(_rE)), fa = _rE.distanceTo(hand.getWorldPosition(_rH));
+  const d = _rD.subVectors(target, S), L = clamp(d.length(), Math.abs(ua - fa) + 1e-3, ua + fa - 1e-3); d.normalize();
+  const a = (ua * ua - fa * fa + L * L) / (2 * L), h = Math.sqrt(Math.max(0, ua * ua - a * a));
+  const p = _rP.copy(pole).addScaledVector(d, -pole.dot(d)).normalize();
+  const E = _rE.copy(S).addScaledVector(d, a).addScaledVector(p, h), H = _rH.copy(S).addScaledVector(d, L);
+  arm.parent.getWorldQuaternion(_rQ).invert();
+  arm.quaternion.slerp(_rQ2.setFromUnitVectors(DOWN, _rP.subVectors(E, S).normalize().applyQuaternion(_rQ)), w);
+  arm.getWorldQuaternion(_rQ).invert();
+  elbow.quaternion.slerp(_rQ2.setFromUnitVectors(DOWN, _rP.subVectors(H, elbow.getWorldPosition(_rS)).normalize().applyQuaternion(_rQ)), w);
+}
+// the archer's bow: string from tip to tip through the nock point (bow space)
+const BOW_TIP = 0.6, BOW_BRACE = -0.08;
+function setBowString(R, nock) {
+  [BOW_TIP, -BOW_TIP].forEach((y, i) => {
+    const g = R.bowString[i], d = _rD.set(nock.x, nock.y - y, nock.z - BOW_BRACE), len = d.length();
+    g.position.set(0, y, BOW_BRACE); g.quaternion.setFromUnitVectors(UP, d.divideScalar(len)); g.scale.set(1, len, 1);
+  });
+}
+// a shot: the arrow looses at full draw, the hand follows through, reaches back to the string and draws
+// again to the chin, holding there while the shots keep coming; then lets down and lowers the bow
+const _aL = V3(), _aA = V3(), _aG = V3(), _aT = V3(), _aN = V3(), _aRest = V3(), _aPole = V3(), _aQ = new THREE.Quaternion();
+const CANT = new THREE.Quaternion().setFromEuler(new THREE.Euler(0, 0, 0.15));
+function archerDraw(R, a, dt) {
+  R.aimW = lerp(R.aimW || 0, a >= 0 ? 1 - smooth(0.72, 1, a) : 0, damp(22, dt));
+  const w = R.aimW;
+  if (w < 0.01) { R.nocked.visible = false; R.nockAt = null; setBowString(R, _aN.set(0, 0, BOW_BRACE)); return; }
+  R.chest.rotation.y -= 0.45 * w; R.head.rotation.y = 0.4 * w; // side-on to the shot, eyes still on it
+  R.root.updateWorldMatrix(true, true);
+  const sy = R.root.worldToLocal(R.armL.getWorldPosition(_aL)).y;
+  const A = R.root.localToWorld(_aA.set(0.03, sy + 0.14, 0.16)), G = R.root.localToWorld(_aG.set(0.13, sy + 0.12, 0.62)); // anchor at the chin, grip at arm's length
+  const side = (x, y, z) => _aPole.set(x, y, z).applyQuaternion(R.root.getWorldQuaternion(_aQ)).normalize();
+  reachTo(R.armL, R.elbowL, R.handL, G, side(1, -0.4, 0), w);
+  // the bow stands upright, canted a touch, its belly towards the target
+  R.root.getWorldQuaternion(_aQ).multiply(CANT);
+  R.offhand.quaternion.slerp(R.handL.getWorldQuaternion(_rQ2).invert().multiply(_aQ), w);
+  R.offhand.updateWorldMatrix(true, false);
+  const rest = R.offhand.localToWorld(_aRest.set(0, 0, BOW_BRACE));
+  // where the drawing hand goes
+  const T = _aT;
+  if (a < 0 || a >= 0.6) T.copy(A).lerp(rest, a < 0 ? 0 : smooth(0.72, 0.95, a));
+  else if (a < 0.12) T.copy(A).addScaledVector(side(-0.35, 0.15, -1), 0.1 * smooth(0, 0.08, a)); // follow-through
+  else if (a < 0.3) T.copy(A).addScaledVector(side(-0.35, 0.15, -1), 0.1).lerp(rest, smooth(0.12, 0.3, a));
+  else T.copy(rest).lerp(A, smooth(0.3, 0.6, a));
+  reachTo(R.armR, R.elbowR, R.handR, T, side(-1, 0.35, -0.6), w);
+  // the string sits on the drawing hand once it has hold of it, and snaps back on the loose
+  const held = a >= 0.3;
+  const want = held ? R.offhand.worldToLocal(R.handR.getWorldPosition(_aN)) : _aN.set(0, 0, BOW_BRACE);
+  want.x = 0; // the string stays in the bow's plane
+  R.nockAt = held && R.nockAt ? R.nockAt.lerp(want, damp(40, dt)) : (R.nockAt || V3()).copy(want);
+  setBowString(R, R.nockAt);
+  R.nocked.visible = held && w > 0.6;
+  if (R.nocked.visible) { R.nocked.position.copy(R.nockAt); R.nocked.quaternion.setFromUnitVectors(UP, _aN.copy(R.nockAt).negate().setX(0).normalize()); }
+}
 function buildArcher() {
   const R = makeRig({ thigh: 0.4, shin: 0.4, shoulder: 0.24, neck: 0.58 });
   const c = 0x86b83c, dk = 0x5a8a24, belly = 0xbad66a, tunic = 0x4f8a2c, tunic2 = 0x3c6c20, lea = 0x6b4426, lea2 = 0x4a2c16;
@@ -902,14 +959,22 @@ function buildArcher() {
   kit(R.head, head);
   R.antL.position.set(0.06, 0.36, 0.0); R.antR.position.set(-0.06, 0.36, 0.0);
   antennae(R, c, [[0, 0, 0], [0.02, 0.18, -0.04], [0.06, 0.36, -0.06], [0.14, 0.5, 0.02], [0.2, 0.58, 0.12]], 0.015);
-  // bow in the left hand (along +y, bending forward to +z)
-  const bowPts = [[0, -0.6, 0.06], [0, -0.48, 0.0], [0, -0.25, 0.1], [0, 0, 0.14], [0, 0.25, 0.1], [0, 0.48, 0.0], [0, 0.6, 0.06]];
+  // bow held at its grip in the left hand (along +y, bending forward to +z); the string is drawn live
+  const bowPts = [[0, -0.6, BOW_BRACE], [0, -0.48, -0.14], [0, -0.25, -0.04], [0, 0, 0], [0, 0.25, -0.04], [0, 0.48, -0.14], [0, 0.6, BOW_BRACE]];
   kit(R.offhand, [
     P('matte', tube(bowPts, 0.024, 0.024, 30, 7), 0x6a3e1c),
-    P('leather', CYL, lea2, [0, 0, 0.14], [0, 0, 0], [0.03, 0.12, 0.03]),
-    P('matte', CYL, 0xece2c8, [0, 0, 0.0], [0, 0, 0], [0.004, 1.06, 0.004]),
+    P('leather', CYL, lea2, [0, 0, 0], [0, 0, 0], [0.03, 0.12, 0.03]),
   ], false);
-  R.offhand.position.set(0, -0.04, 0.03);
+  R.offhand.position.set(0, -0.03, 0.01);
+  R.bowString = [0, 1].map(() => { const g = new THREE.Group(); R.offhand.add(g); kit(g, [P('matte', CYL, 0xece2c8, [0, 0.5, 0], [0, 0, 0], [0.005, 1, 0.005])], false); return g; });
+  R.nocked = new THREE.Group(); R.offhand.add(R.nocked); R.nocked.visible = false; // the arrow on the string while drawing
+  kit(R.nocked, [
+    P('matte', CYL, 0xd8c8a0, [0, 0.31, 0], [0, 0, 0], [0.009, 0.62, 0.009]),
+    P('metal', CONE, 0xb8bcc4, [0, 0.66, 0], [0, 0, 0], [0.022, 0.08, 0.022]),
+    P('matte', BOX, 0xc23a2a, [0, 0.08, 0], [0, 0, 0], [0.004, 0.1, 0.045]),
+    P('matte', BOX, 0xf0ece0, [0, 0.08, 0], [0, Math.PI / 2, 0], [0.004, 0.1, 0.045]),
+  ], false);
+  setBowString(R, _v1.set(0, 0, BOW_BRACE));
   return R;
 }
 const HERO_BUILD = { barbarian: buildBarbarian, valkyrie: buildValkyrie, wizard: buildWizard, archer: buildArcher };
@@ -960,13 +1025,54 @@ function animateHero(R, dt, t) {
   const a = R.atk > 0 ? 1 - R.atk : -1;
   if (a >= 0) {
     const k = Math.sin(a * Math.PI); // 0 -> 1 -> 0
-    if (R.key === 'barbarian') { R.armR.rotation.x = lerp(-2.7, 0.2, smooth(0, 0.6, a)); R.elbowR.rotation.x = lerp(-0.4, -0.6, a); R.chest.rotation.x += k * 0.25; }
+    if (R.key === 'barbarian') swingStroke(R, a);
     else if (R.key === 'valkyrie' && player.dash > 0) { R.armL.rotation.x = -1.3; R.elbowL.rotation.x = -0.6; }
-    else if (R.key === 'valkyrie') { R.armR.rotation.x = -0.3 - k * 1.25; R.elbowR.rotation.x = -0.45 + k * 0.4; R.chest.rotation.y -= k * 0.35; }
+    else if (R.key === 'valkyrie') swingStroke(R, a);
     else if (R.key === 'wizard') { R.armR.rotation.x = -0.35 - k * 1.0; R.elbowR.rotation.x = -0.75 + k * 0.5; R.armL.rotation.x = -0.7 - k * 0.6; }
-    else { R.armL.rotation.x = -0.35 - k * 1.15; R.elbowL.rotation.x = -0.7 + k * 0.65; R.armR.rotation.x = -0.1 - k * 1.2; R.elbowR.rotation.x = -0.3 - k * 1.4; R.offhand.rotation.x = 0.75 - k * 0.75; R.offhand.rotation.y = 1.05 * (1 - k); }
   }
-  R.atk = Math.max(0, R.atk - dt * 3.4);
+  if (R.key === 'archer') archerDraw(R, a, dt);
+  R.atk = Math.max(0, R.atk - dt * (R.key === 'barbarian' ? 2.7 : 3.4)); // the great axe swings a little slower
+}
+
+// fighters' swings: wind up high to the right, cut down and across the body, follow through, recover.
+// Each key lists the channels in ch, then the chest twist; blades sit in line with the arm so the stroke
+// reads from the camera, and tip is where the trail comes off the weapon (in weapon space).
+const SWINGS = {
+  valkyrie: {
+    ch: ['armR.x', 'armR.y', 'armR.z', 'elbowR.x', 'weapon.x'], tip: [0, 0.78, 0], size: 0.09, lean: 0.15,
+    keys: {
+      rest: [-0.3, 0, -0.22, -0.45, 0.9, 0],
+      up: [-0.5, 0, -2.3, -0.5, 3.4, -0.4], // raised high to her right
+      strike: [-1.5, 0, -0.5, -0.2, 3.0, 0.05], // out in front of her mid-cut
+      through: [-1.1, 0, 0.85, -0.25, 3.0, 0.45], // swept down and across to her left
+    },
+  },
+  barbarian: { // two hands on the haft, the edge leading the chop
+    ch: ['armR.x', 'armR.y', 'armR.z', 'elbowR.x', 'weapon.x', 'weapon.y', 'weapon.z', 'armL.x', 'armL.y', 'armL.z', 'elbowL.x'], tip: [-0.45, 0.4, 0], size: 0.13, lean: 0.3,
+    keys: {
+      rest: [-0.55, 0, 0.35, -1.25, 1.921, -0.053, 0.39, -0.15, 0.7, -0.85, -0.05, 0],
+      up: [-0.4, 0, -2.5, -0.35, 3.4, 0, 0, -1.4, 0, -1.3, -0.7, -0.55], // hauled up over his right shoulder
+      strike: [-1.45, 0, -0.45, -0.15, 3.05, 0, 0, -1.35, 0, -0.35, -0.35, 0.05], // both arms driving it down in front
+      through: [-0.85, 0, 0.95, -0.2, 2.9, 0, 0, -0.55, 0, 0.55, -0.45, 0.6], // buried low to his left
+    },
+  },
+};
+const _tip = V3(0, 0, 0);
+function swingStroke(R, a) {
+  const S = SWINGS[R.key], K = S.keys, n = S.ch.length;
+  const up = smooth(0, 0.22, a), cut1 = smooth(0.22, 0.4, a), cut2 = smooth(0.4, 0.58, a), back = smooth(0.64, 1, a), cut = (cut1 + cut2) / 2;
+  const v = K.rest.map((r, i) => lerp(lerp(lerp(lerp(r, K.up[i], up), K.strike[i], cut1), K.through[i], cut2), r, back));
+  S.ch.forEach((c, i) => { const [part, axis] = c.split('.'); R[part].rotation[axis] = v[i]; });
+  R.chest.rotation.y += v[n]; R.chest.rotation.x += cut * (1 - back) * S.lean;
+  // a bright trail behind the blade while it cuts
+  if (REDUCED || !R.root.visible || a < 0.18 || a > 0.66) { R.tip = null; return; }
+  R.root.updateWorldMatrix(true, true);
+  R.weapon.localToWorld(_tip.set(S.tip[0], S.tip[1], S.tip[2]));
+  if (R.tip) for (let i = 1; i <= 4; i++) {
+    const f = i / 4, x = lerp(R.tip.x, _tip.x, f), y = lerp(R.tip.y, _tip.y, f), z = lerp(R.tip.z, _tip.z, f);
+    glowFX.emit(x, y, z, 0, 0, 0, 0.15, S.size, 0xfff2d0, 0.7);
+  }
+  R.tip = (R.tip || V3(0, 0, 0)).copy(_tip);
 }
 
 // ---------------------------------------------------------------- insects
@@ -1910,6 +2016,7 @@ addEventListener('keydown', (e) => {
   else if (m === 'shop' && e.code === 'Escape') { e.preventDefault(); closeShop(); return; }
   else if (m === 'records' && e.code === 'Escape') { e.preventDefault(); closeRecords(); return; }
   else if (m === 'skills' && e.code === 'Escape') { e.preventDefault(); closeSkills(); return; }
+  else if (m === 'select' && e.code === 'Escape' && selFocus) { e.preventDefault(); setFocus(false); return; }
   if (e.code === 'KeyM' && !e.repeat && state.mode !== 'select') setMuted(!muted);
   keys.add(e.code);
 });
@@ -2025,10 +2132,26 @@ addEventListener('resize', resize);
 // ---------------------------------------------------------------- hero selection
 const lineupPos = (i) => ({ x: LINEUP.x + SCREEN_RIGHT.x * (i - 1.5) * 1.6, z: LINEUP.z + SCREEN_RIGHT.z * (i - 1.5) * 1.6 });
 const FACE_CAM = Math.atan2(CAM_DIR.x, CAM_DIR.z);
+let selFocus = false; // a chosen card zooms the camera onto that hero alone and shows their card large
+function setFocus(on) {
+  selFocus = on; ui.select.classList.toggle('is-focused', on);
+  HERO_KEYS.forEach((k) => { heroes[k].root.visible = !on || k === state.hero; });
+  setSelectView();
+}
 function setSelectView() { // fit the line-up into the gap between the title and the hero cards
-  const H = innerHeight, a = innerWidth / H;
-  const top = document.querySelector('.title-block').getBoundingClientRect().bottom;
+  const H = innerHeight, W = innerWidth, a = W / H;
   const bottom = $('select-form').getBoundingClientRect().top;
+  if (selFocus) { // frame the chosen hero in the space the large card leaves free
+    const top = 64, band = Math.max(H * 0.25, bottom - top - 8);
+    const h = Math.max(2.75 / (band / H), 1.8 / a), halfW = h / 2 * a; // the hero stands about 2.35 units tall on screen
+    const panel = document.querySelector('.hero-detail'), side = getComputedStyle(panel).position === 'absolute';
+    const cx = side ? (panel.getBoundingClientRect().right + W) / 2 / W : 0.5;
+    const p = lineupPos(HERO_KEYS.indexOf(state.hero)), off = (cx - 0.5) * 2 * halfW;
+    view.goal.h = h; view.goal.minHalfW = 0; view.goal.shift = clamp(1 - 2 * (top + band / 2) / H, -0.6, 0.8);
+    view.goal.target.set(p.x + CAM_DIR.x * 0.45 - SCREEN_RIGHT.x * off, 1.0, p.z + CAM_DIR.z * 0.45 - SCREEN_RIGHT.z * off);
+    return;
+  }
+  const top = document.querySelector('.title-block').getBoundingClientRect().bottom;
   const band = Math.max(H * 0.22, bottom - top - 12);
   const h = Math.max(1.55 / (band * 0.82 / H), 7.0 / a, 3.8);
   const mid = (top + Math.max(top + band, bottom)) / 2 / H;
@@ -2050,6 +2173,7 @@ function showSelect() {
     lv.textContent = `Lv ${levelOf(prog(k).xp).level}`;
   });
   ui.lowhp.classList.remove('on');
+  selFocus = false; ui.select.classList.remove('is-focused');
   ui.select.hidden = false; setSelectView();
   const checked = document.querySelector('input[name=hero]:checked');
   chooseHero(checked.value, false);
@@ -2059,24 +2183,29 @@ function chooseHero(k, sound = true) {
   state.hero = k;
   const radio = document.querySelector(`input[name=hero][value=${k}]`); if (!radio.checked) radio.checked = true;
   $('hero-blurb').textContent = HEROES[k].blurb; showStats(k);
+  $('hero-feature-img').src = `hero-${k}-card.jpg`;
+  $('hero-feature-name').innerHTML = `${esc(HEROES[k].name)} <span class="hero-lv">Lv ${levelOf(prog(k).xp).level}</span>`;
   $('start-btn').textContent = `Play as ${HEROES[k].name}`;
   heroes[k].flourish = 1; heroes[k].atk = 1;
   if (state.mode === 'select' && !ui.select.hidden) setSelectView();
   if (sound) { initAudio(); SFX.select(); }
 }
-document.querySelectorAll('input[name=hero]').forEach((r) => r.addEventListener('change', () => chooseHero(r.value)));
+document.querySelectorAll('input[name=hero]').forEach((r) => {
+  r.addEventListener('click', () => { if (r.value === state.hero) setFocus(!selFocus); }); // the chosen card again toggles the close-up
+  r.addEventListener('change', () => { chooseHero(r.value); setFocus(true); });
+});
 $('select-form').addEventListener('submit', (e) => { e.preventDefault(); initAudio(); loadHero(state.hero); writeSave(); enterHome('select'); });
 $('select-form').addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.name === 'hero') { e.preventDefault(); $('select-form').requestSubmit(); } });
 function heroAt(ev) {
   const r = canvas.getBoundingClientRect();
   ndc.set(((ev.clientX - r.left) / r.width) * 2 - 1, -((ev.clientY - r.top) / r.height) * 2 + 1);
   raycaster.setFromCamera(ndc, camera);
-  const hit = raycaster.intersectObjects(HERO_KEYS.map((k) => heroes[k].root), true)[0];
+  const hit = raycaster.intersectObjects(HERO_KEYS.filter((k) => heroes[k].root.visible).map((k) => heroes[k].root), true)[0];
   return hit ? hit.object.userData.hero || null : null;
 }
 function pickHero(ev) {
   const k = heroAt(ev);
-  if (k) { chooseHero(k); document.querySelector(`input[name=hero][value=${k}]`).focus({ preventScroll: true }); }
+  if (k) { chooseHero(k); setFocus(true); document.querySelector(`input[name=hero][value=${k}]`).focus({ preventScroll: true }); }
 }
 
 // ---------------------------------------------------------------- game flow

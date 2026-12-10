@@ -46,11 +46,11 @@ h1,h2,.cinzel{font-family:'Cinzel',Georgia,serif}
 .select-bottom{width:min(100%,900px);display:flex;flex-direction:column;align-items:center;gap:.6rem}
 .select-bottom h2{margin:0;font-size:.95rem;letter-spacing:.24em;text-transform:uppercase;color:var(--gold);text-shadow:0 1px 6px #000}
 .heroes{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.6rem;width:100%;margin:0;padding:0;border:0}
-.hero-card{position:relative;display:grid;grid-template-columns:64px 1fr;align-items:center;gap:.6rem;padding:.4rem .55rem .4rem .4rem;text-align:left;cursor:pointer;border:2px solid #ffffff1f;border-radius:14px;background:linear-gradient(#1d1610ee,#120d09f4);transition:border-color .15s,box-shadow .15s}
+.hero-card{position:relative;display:grid;grid-template-columns:66px 1fr;align-items:center;gap:.6rem;padding:.4rem .55rem .4rem .4rem;text-align:left;cursor:pointer;border:2px solid #ffffff1f;border-radius:14px;background:linear-gradient(#1d1610ee,#120d09f4);transition:border-color .15s,box-shadow .15s}
 .hero-card:hover{border-color:#c99a3c99}
 .hero-card:has(input:checked){border-color:var(--gold);box-shadow:0 0 0 1px var(--gold),0 10px 30px #f2c45a33}
 .hero-card input{position:absolute;opacity:0;inset:0;width:100%;height:100%;margin:0;cursor:pointer}
-.hero-card img{display:block;width:64px;height:64px;border-radius:10px;object-fit:cover;object-position:50% 6%;border:1px solid #c99a3c66}
+.hero-card img{display:block;width:66px;height:88px;border-radius:5px;object-fit:cover;box-shadow:0 3px 10px #000a}
 .hero-name{display:block;font:700 1rem/1.1 'Cinzel',serif;color:var(--parch);letter-spacing:.04em}
 .hero-card:has(input:checked) .hero-name{color:var(--gold)}
 .hero-tag{display:block;font-size:.84rem;line-height:1.25;color:var(--muted);margin-top:.15rem}
@@ -61,8 +61,36 @@ h1,h2,.cinzel{font-family:'Cinzel',Georgia,serif}
 .pips{display:flex;gap:3px}.pips i{width:14px;height:6px;border-radius:2px;background:#ffffff22}.pips i.on{background:linear-gradient(#ffd77a,#d4952f)}
 .keys-hint{margin:0;font-size:.85rem;color:#b3a284;text-shadow:0 1px 3px #000}
 .keys-hint kbd{font:700 .75rem/1 'Alegreya Sans',sans-serif;border:1px solid #c99a3c88;border-bottom-width:2px;border-radius:4px;padding:.12rem .32rem;background:#ffffff0d;color:var(--parch)}
-@media (max-width:760px){.heroes{gap:.4rem}.hero-card{grid-template-columns:1fr;justify-items:center;padding:.35rem .25rem .4rem;gap:.3rem}.hero-card img{width:100%;height:auto;aspect-ratio:1}.hero-tag{display:none}.hero-name{font-size:.78rem;text-align:center}}
+@media (max-width:760px){.heroes{gap:.4rem}.hero-card{grid-template-columns:1fr;justify-items:center;padding:.35rem .25rem .4rem;gap:.3rem}.hero-card img{width:100%;max-width:120px;height:auto;aspect-ratio:3/4}.hero-tag{display:none}.hero-name{font-size:.78rem;text-align:center}}
 @media (max-height:600px){.hero-tag{display:none}.select-bottom h2{display:none}}
+/* a chosen card: the camera closes in on that hero and the card art and description grow */
+.title-block{transition:opacity .3s}
+.hero-feature-img,.hero-feature-name{display:none}
+#select.is-focused .title-block{opacity:0}
+#select.is-focused .select-bottom h2{display:none}
+#select.is-focused #hero-blurb{font-size:1.08rem;line-height:1.4}
+@keyframes feature-in{from{opacity:0;transform:translateX(-24px)}}
+@media (min-width:761px){
+  #select.is-focused .hero-detail{position:absolute;left:max(1.5rem,5vw);top:4.6rem;display:grid;grid-template-columns:auto minmax(12rem,min(24rem,28vw));align-content:center;align-items:center;column-gap:1.6rem;row-gap:.8rem;max-width:none;text-align:left;animation:feature-in .35s ease-out}
+  #select.is-focused .hero-feature-img{display:block;grid-row:1/span 3;height:min(calc(100vh - 19.5rem),40vw,540px);width:auto;aspect-ratio:3/4;border-radius:10px;box-shadow:0 0 0 1px #c99a3c88,0 18px 44px #000d}
+  #select.is-focused .hero-feature-name{display:block;margin:0;align-self:end;font:800 clamp(1.5rem,2.6vw,2.3rem)/1.05 'Cinzel',serif;letter-spacing:.05em;color:var(--gold);text-shadow:0 2px 0 #2a1a08,0 6px 18px #000}
+  #select.is-focused .hero-feature-name .hero-lv{font-size:.5em;color:var(--parch)}
+  #select.is-focused #hero-blurb{font-size:clamp(1rem,1.35vw,1.2rem);align-self:center}
+  #select.is-focused .stats-row{flex-direction:column;align-items:flex-start;align-self:start;gap:.45rem;font-size:.8rem}
+  #select.is-focused .stat{display:grid;grid-template-columns:5.5rem auto}
+  #select.is-focused .pips i{width:20px;height:8px}
+  #select.is-focused .hero-card{grid-template-columns:42px 1fr;padding:.3rem .5rem .3rem .3rem}
+  #select.is-focused .hero-card img{width:42px;height:56px}
+  #select.is-focused .hero-tag{display:none}
+}
+@media (max-width:760px){
+  #select.is-focused .heroes{display:flex}
+  #select.is-focused .hero-card{flex:1 1 0;min-width:0}
+  #select.is-focused .hero-card:has(input:checked){flex-grow:2}
+  #select.is-focused .hero-name{font-size:.66rem}
+  #select.is-focused .hero-card:has(input:checked) img{max-width:none}
+  #select.is-focused .hero-card:has(input:checked) .hero-name{font-size:.95rem}
+}
 /* HUD */
 #hud{position:fixed;top:max(12px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:8;display:flex;align-items:center;gap:.7rem;padding:.3rem .45rem .3rem .3rem;background:linear-gradient(#211910f0,#130e0af0);border:1px solid #c99a3c99;border-radius:999px;box-shadow:0 8px 24px #000a;max-width:calc(100vw - 128px);white-space:nowrap}
 .hud-portrait{width:44px;height:44px;flex:none;border-radius:50%;object-fit:cover;object-position:50% 10%;border:2px solid var(--gold);background:#000}
@@ -251,7 +279,7 @@ body[data-where=home] .dungeon-only,body[data-where=dungeon] .home-only{display:
 .beast-head h4{margin-bottom:.2rem}
 #beast-detail .inv-totals{margin-top:.6rem}
 @media (max-width:620px){.beast-head img{width:72px;height:72px}}
-@media (prefers-reduced-motion:reduce){.btn,.hero-card,.hpbar i,.xpbar i,#msg,#controls-hint,#lowhp,#fade,.place{transition:none}#lowhp.on{animation:none}.dots::after{animation:none;content:'...'}.hero-card:has(input:checked){transform:none}}
+@media (prefers-reduced-motion:reduce){#select.is-focused .hero-detail{animation:none}.title-block,.btn,.hero-card,.hpbar i,.xpbar i,#msg,#controls-hint,#lowhp,#fade,.place{transition:none}#lowhp.on{animation:none}.dots::after{animation:none;content:'...'}.hero-card:has(input:checked){transform:none}}
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"}}</script>
 </head>
@@ -317,12 +345,14 @@ body[data-where=home] .dungeon-only,body[data-where=dungeon] .home-only{display:
   <form class="select-bottom" id="select-form">
     <h2 id="choose-title">Choose your hero</h2>
     <fieldset class="heroes" aria-labelledby="choose-title">
-      <label class="hero-card"><input type="radio" name="hero" value="barbarian" checked><img src="hero-barbarian.jpg" alt="" width="340" height="510"><span><span class="hero-name">Barbarian</span><span class="hero-tag">A great axe that hits hardest. Special: Whirlwind.</span></span></label>
-      <label class="hero-card"><input type="radio" name="hero" value="valkyrie"><img src="hero-valkyrie.jpg" alt="" width="340" height="510"><span><span class="hero-name">Valkyrie</span><span class="hero-tag">The best armour. Special: Shield charge.</span></span></label>
-      <label class="hero-card"><input type="radio" name="hero" value="wizard"><img src="hero-wizard.jpg" alt="" width="340" height="510"><span><span class="hero-name">Wizard</span><span class="hero-tag">Piercing bolts. Special: Chain lightning.</span></span></label>
-      <label class="hero-card"><input type="radio" name="hero" value="archer"><img src="hero-archer.jpg" alt="" width="340" height="510"><span><span class="hero-name">Archer</span><span class="hero-tag">The quickest bow. Special: Arrow volley.</span></span></label>
+      <label class="hero-card"><input type="radio" name="hero" value="barbarian" checked><img src="hero-barbarian-card.jpg" alt="" width="360" height="480"><span><span class="hero-name">Barbarian</span><span class="hero-tag">A great axe that hits hardest. Special: Whirlwind.</span></span></label>
+      <label class="hero-card"><input type="radio" name="hero" value="valkyrie"><img src="hero-valkyrie-card.jpg" alt="" width="360" height="480"><span><span class="hero-name">Valkyrie</span><span class="hero-tag">The best armour. Special: Shield charge.</span></span></label>
+      <label class="hero-card"><input type="radio" name="hero" value="wizard"><img src="hero-wizard-card.jpg" alt="" width="360" height="480"><span><span class="hero-name">Wizard</span><span class="hero-tag">Piercing bolts. Special: Chain lightning.</span></span></label>
+      <label class="hero-card"><input type="radio" name="hero" value="archer"><img src="hero-archer-card.jpg" alt="" width="360" height="480"><span><span class="hero-name">Archer</span><span class="hero-tag">The quickest bow. Special: Arrow volley.</span></span></label>
     </fieldset>
     <div class="hero-detail">
+      <img class="hero-feature-img" id="hero-feature-img" src="hero-barbarian-card.jpg" alt="" width="360" height="480">
+      <h3 class="hero-feature-name" id="hero-feature-name">Barbarian</h3>
       <p id="hero-blurb" aria-live="polite"></p>
       <div class="stats-row" id="hero-stats" aria-hidden="true"></div>
     </div>
