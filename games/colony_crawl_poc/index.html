@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Colony Crawl – Ant Dungeon Proof of Concept</title>
-<meta name="description" content="Choose one of four ant heroes and fight through a small isometric dungeon of beetles, wasps and termites, collecting keys, food and treasure.">
+<meta name="description" content="Choose one of four ant heroes, gear up in the anthill&rsquo;s shop and fight through a small isometric dungeon of beetles, wasps and termites, bringing treasure home.">
 <link rel="icon" type="image/svg+xml" href="../../ap-negative-space-stamp-light-bg.svg">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -93,7 +93,7 @@ h1,h2,.cinzel{font-family:'Cinzel',Georgia,serif}
 @media (max-width:640px){#msg{top:124px}}
 @media (pointer:coarse){.hud-special{display:none}}
 @media (max-width:480px){#hud{gap:.4rem;padding-right:.35rem}#mute-btn{display:none}.hud-btn{width:34px;height:34px}.hud-hp{min-width:4.8rem}.hud-stat{letter-spacing:.04em}}
-@media (max-width:640px){#inv{justify-content:flex-start;padding-top:4.2rem}.inv-panel{max-height:calc(100vh - 5.2rem)}}
+@media (max-width:640px){#inv,#shop,#records{justify-content:flex-start;padding-top:4.2rem}.inv-panel{max-height:calc(100vh - 5.2rem)}}
 @media (max-width:900px){.sp-name{display:none}}
 #popups{position:fixed;inset:0;pointer-events:none;z-index:6;overflow:hidden}
 .pop{position:absolute;transform:translate(-50%,-50%);font:800 1rem/1 'Cinzel',serif;color:#ffe08a;text-shadow:0 2px 3px #000,0 0 8px #000;white-space:nowrap}
@@ -144,7 +144,49 @@ h1,h2,.cinzel{font-family:'Cinzel',Georgia,serif}
 #t-special{right:max(30px,env(safe-area-inset-right));bottom:calc(max(36px,env(safe-area-inset-bottom)) + 100px);width:66px;height:66px;font-size:.68rem;background:conic-gradient(#000000aa calc(var(--cd,0)*360deg),#120d09b0 0)}
 #t-special.ready{background:#f2c45a40;box-shadow:0 0 14px #f2c45a66}
 #t-potion{right:max(124px,calc(env(safe-area-inset-right) + 102px));bottom:max(30px,env(safe-area-inset-bottom));width:62px;height:62px}
-@media (prefers-reduced-motion:reduce){.btn,.hero-card,.hpbar i,#msg,#controls-hint,#lowhp{transition:none}#lowhp.on{animation:none}.dots::after{animation:none;content:'...'}.hero-card:has(input:checked){transform:none}}
+/* the anthill */
+body[data-where=home] .dungeon-only,body[data-where=dungeon] .home-only{display:none!important}
+#labels{position:fixed;inset:0;pointer-events:none;z-index:4;overflow:hidden}
+.place{position:absolute;transform:translate(-50%,-100%);padding:.18rem .65rem;border-radius:999px;background:#0b0806b8;border:1px solid #c99a3c66;font:700 .74rem/1.2 'Cinzel',serif;letter-spacing:.12em;text-transform:uppercase;color:#e8d3a8;white-space:nowrap;opacity:.72;transition:opacity .2s,border-color .2s,color .2s}
+.place.near{opacity:1;border-color:var(--gold);color:var(--gold)}
+.place--exit{color:#9affdc;border-color:#5cffc666}.place--exit.near{color:#c8fff0;border-color:#8affd4}
+#use-btn{position:fixed;z-index:9;transform:translate(-50%,0);min-height:40px;padding:.35rem 1rem;font-size:.85rem;box-shadow:0 6px 18px #000a}
+#use-btn kbd{margin-left:.35rem;font:700 .72rem/1 'Alegreya Sans',sans-serif;border:1px solid #22160a88;border-bottom-width:2px;border-radius:4px;padding:.1rem .3rem}
+#fade{position:fixed;inset:0;z-index:18;display:grid;place-items:center;background:#000;opacity:0;pointer-events:none;transition:opacity .35s}
+#fade.on{opacity:1;pointer-events:auto}
+#fade.sleep{background:radial-gradient(circle at 50% 45%,#141026,#030208 70%);transition-duration:.6s}
+#fade p{margin:0;font:800 clamp(1.6rem,5vw,2.4rem)/1 'Cinzel',serif;letter-spacing:.3em;color:#c9b8ff;opacity:0}
+#fade.sleep p{opacity:1}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.purse{display:flex;justify-content:center;align-items:center;gap:.4rem;margin:-.1rem 0 .2rem;color:var(--muted)}
+.panel .shop-note{min-height:1.4em;margin:0 0 .7rem;text-align:center;color:#e8d3a8;font-style:italic}
+.purse b{font:800 1.15rem/1 'Cinzel',serif;color:var(--gold)}
+.shop-list{display:grid;gap:.45rem}
+.shop-item{--rc:#7a6a50;display:flex;align-items:center;gap:.6rem;width:100%;min-height:54px;padding:.35rem .7rem .35rem .55rem;border:2px solid color-mix(in srgb,var(--rc) 45%,transparent);border-radius:10px;background:#0007;color:var(--rc);font:700 .92rem/1.15 'Alegreya Sans',sans-serif;text-align:left;cursor:pointer}
+.shop-item svg{width:28px;height:28px;flex:none}
+.shop-item .nm{flex:1;display:flex;flex-direction:column;min-width:0}
+.shop-item small{color:var(--muted);font-weight:400;font-size:.78rem}
+.shop-item:hover{background:#ffffff10}
+.shop-item.sel{border-color:var(--gold);box-shadow:0 0 0 1px var(--gold),0 0 14px #f2c45a44}
+.shop-item:focus-visible,.beast:focus-visible{outline:3px solid #38bdf8;outline-offset:2px}
+.price{font:700 .95rem/1 'Cinzel',serif;color:var(--gold);white-space:nowrap}.price::after{content:' gold';font:400 .72rem 'Alegreya Sans',sans-serif;color:var(--muted)}
+.price.dear{color:#c08070}
+.inv-detail .tip{margin:.5rem 0 0;color:#e8d3a8;font-style:italic}
+.beast-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.45rem}
+.beast{display:flex;align-items:center;gap:.5rem;min-width:0;padding:.3rem .5rem .3rem .3rem;border:2px solid #c99a3c44;border-radius:10px;background:#0007;color:var(--parch);font:700 .9rem/1.15 'Alegreya Sans',sans-serif;text-align:left;cursor:pointer}
+.beast:hover{background:#ffffff10}
+.beast img,.beast .unknown,.beast-head img{width:48px;height:48px;flex:none;border-radius:8px;background:radial-gradient(circle at 50% 40%,#4a3a26,#140f0a)}
+.beast .unknown{display:grid;place-items:center;font:800 1.4rem/1 'Cinzel',serif;color:#6a5a44}
+.beast .nm{display:flex;flex-direction:column;min-width:0}
+.beast small{color:var(--muted);font-weight:400;font-size:.76rem}
+.beast.locked{color:#9a8a6c}
+.beast.sel{border-color:var(--gold);box-shadow:0 0 0 1px var(--gold),0 0 14px #f2c45a44}
+.beast-head{display:flex;gap:.8rem;align-items:center}
+.beast-head img{width:104px;height:104px;border-radius:12px}
+.beast-head h4{margin-bottom:.2rem}
+#beast-detail .inv-totals{margin-top:.6rem}
+@media (max-width:620px){.beast-head img{width:72px;height:72px}}
+@media (prefers-reduced-motion:reduce){.btn,.hero-card,.hpbar i,#msg,#controls-hint,#lowhp,#fade,.place{transition:none}#lowhp.on{animation:none}.dots::after{animation:none;content:'...'}.hero-card:has(input:checked){transform:none}}
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"}}</script>
 </head>
@@ -172,22 +214,24 @@ h1,h2,.cinzel{font-family:'Cinzel',Georgia,serif}
     <div class="row"><span id="hud-name">Barbarian</span><b id="hud-hp-num" aria-label="Health">800</b></div>
     <div class="hpbar" aria-hidden="true"><i id="hud-hp-bar"></i></div>
   </div>
-  <div class="hud-stat">Score<b id="hud-score">0</b></div>
-  <div class="hud-stat">Keys<span class="hud-icons" id="hud-keys" aria-label="Keys: 0"></span></div>
+  <div class="hud-stat">Gold<b id="hud-gold">0</b></div>
+  <div class="hud-stat dungeon-only">Keys<span class="hud-icons" id="hud-keys" aria-label="Keys: 0"></span></div>
   <div class="hud-stat">Potions<span class="hud-icons" id="hud-potions" aria-label="Potions: 0"></span></div>
-  <button type="button" class="hud-special ready" id="special-btn" aria-label="Special attack"><span class="sp-ring" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2 4 14h7l-1 8 9-12h-7z" fill="currentColor"/></svg><span id="special-time"></span></span><span class="sp-name" id="special-name">Special</span></button>
+  <button type="button" class="hud-special ready dungeon-only" id="special-btn" aria-label="Special attack"><span class="sp-ring" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2 4 14h7l-1 8 9-12h-7z" fill="currentColor"/></svg><span id="special-time"></span></span><span class="sp-name" id="special-name">Special</span></button>
   <button type="button" class="hud-btn" id="bag-btn" aria-label="Open pack"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M5 9h14l-1 11H6z"/><path d="M9 9V7a3 3 0 0 1 6 0v2"/></svg><span class="badge" id="bag-badge" hidden></span></button>
   <button type="button" class="hud-btn" id="mute-btn" aria-label="Turn sound off" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z"/><path class="wave" d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/><path class="cross" d="M16 9l6 6M22 9l-6 6" style="display:none"/></svg></button>
   <button type="button" class="hud-btn" id="pause-btn" aria-label="Pause"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg></button>
 </div>
+<div id="labels" aria-hidden="true"></div>
+<button type="button" class="btn btn--primary" id="use-btn" hidden></button>
 <div id="msg" role="status" aria-live="polite"></div>
 <p id="controls-hint" hidden></p>
 
 <div id="touch" hidden aria-hidden="true">
   <div id="stick"><div id="knob"></div></div>
   <button type="button" class="tbtn" id="t-fire" tabindex="-1">Attack</button>
-  <button type="button" class="tbtn" id="t-potion" tabindex="-1">Potion</button>
-  <button type="button" class="tbtn ready" id="t-special" tabindex="-1">Special</button>
+  <button type="button" class="tbtn dungeon-only" id="t-potion" tabindex="-1">Potion</button>
+  <button type="button" class="tbtn ready dungeon-only" id="t-special" tabindex="-1">Special</button>
 </div>
 
 <section id="loading" class="ov" aria-live="polite">
@@ -212,7 +256,7 @@ h1,h2,.cinzel{font-family:'Cinzel',Georgia,serif}
       <p id="hero-blurb" aria-live="polite"></p>
       <div class="stats-row" id="hero-stats" aria-hidden="true"></div>
     </div>
-    <button type="submit" class="btn btn--primary" id="start-btn">Enter the dungeon</button>
+    <button type="submit" class="btn btn--primary" id="start-btn">Play as Barbarian</button>
     <p class="keys-hint" id="select-hint"></p>
   </form>
 </section>
@@ -228,14 +272,38 @@ h1,h2,.cinzel{font-family:'Cinzel',Georgia,serif}
   </div>
 </section>
 
+<section id="shop" class="ov" hidden aria-labelledby="shop-title" style="background:#000b">
+  <div class="panel inv-panel">
+    <h2 id="shop-title">The colony store</h2>
+    <p class="purse">Your gold <b id="shop-gold">0</b></p>
+    <p class="shop-note" id="shop-note" role="status"></p>
+    <div class="inv-cols">
+      <div><h3>For sale</h3><div class="shop-list" id="shop-stock"></div></div>
+      <div><h3>Your pack <span id="shop-count"></span></h3><div class="inv-bag" id="shop-bag"></div><div class="inv-detail" id="shop-detail" aria-live="polite"></div></div>
+    </div>
+    <div class="actions"><button type="button" class="btn btn--primary" id="shop-close">Back to the anthill</button></div>
+  </div>
+</section>
+
+<section id="records" class="ov" hidden aria-labelledby="records-title" style="background:#000b">
+  <div class="panel inv-panel">
+    <h2 id="records-title">Colony records</h2>
+    <div class="inv-cols">
+      <div><h3>Bestiary <span id="beast-count"></span></h3><div class="beast-list" id="beast-list"></div></div>
+      <div><div class="inv-detail" id="beast-detail" aria-live="polite"></div><h3 style="margin-top:1rem">Your deeds</h3><dl class="inv-totals" id="rec-list"></dl></div>
+    </div>
+    <div class="actions"><button type="button" class="btn btn--primary" id="records-close">Back to the anthill</button></div>
+  </div>
+</section>
+
 <section id="pause" class="ov" hidden aria-labelledby="pause-title" style="background:#000a">
   <div class="panel">
     <h2 id="pause-title">Paused</h2>
-    <p>Take a breather. The insects will wait.</p>
+    <p id="pause-text">Take a breather. The insects will wait.</p>
     <div class="actions">
       <button type="button" class="btn btn--primary" data-act="resume">Resume</button>
-      <button type="button" class="btn" data-act="restart">Restart level</button>
-      <button type="button" class="btn" data-act="heroes">Change hero</button>
+      <button type="button" class="btn dungeon-only" data-act="flee">Flee to the anthill</button>
+      <button type="button" class="btn home-only" data-act="heroes">Change hero</button>
       <button type="button" class="btn" id="pause-mute">Sound off</button>
     </div>
   </div>
@@ -247,8 +315,7 @@ h1,h2,.cinzel{font-family:'Cinzel',Georgia,serif}
     <p id="over-text">The colony will sing of this one.</p>
     <dl class="tally" id="over-tally"></dl>
     <div class="actions">
-      <button type="button" class="btn btn--primary" data-act="restart">Try again</button>
-      <button type="button" class="btn" data-act="heroes">Change hero</button>
+      <button type="button" class="btn btn--primary" data-act="home">Wake in the anthill</button>
     </div>
   </div>
 </section>
@@ -258,13 +325,14 @@ h1,h2,.cinzel{font-family:'Cinzel',Georgia,serif}
     <h2 id="win-title">Level complete!</h2>
     <p id="win-text">You found the way out of the nest.</p>
     <dl class="tally" id="win-tally"></dl>
-    <p>This proof of concept has one level, for now.</p>
+    <p>This proof of concept has one level, for now. The shop restocks after every trip.</p>
     <div class="actions">
-      <button type="button" class="btn btn--primary" data-act="restart">Play again</button>
-      <button type="button" class="btn" data-act="heroes">Change hero</button>
+      <button type="button" class="btn btn--primary" data-act="home">Return to the anthill</button>
     </div>
   </div>
 </section>
+
+<div id="fade" aria-hidden="true"><p>Zzz</p></div>
 
 <script type="module" src="colony-crawl.js"></script>
 <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "1360dffe57804f1eba78f4a3256f47e8"}'></script><!-- End Cloudflare Web Analytics -->

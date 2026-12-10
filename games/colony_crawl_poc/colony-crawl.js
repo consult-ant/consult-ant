@@ -32,9 +32,12 @@ const V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 const hdr = (hex, k) => new THREE.Color(hex).multiplyScalar(k);
 
 // ---------------------------------------------------------------- level
+// The dungeon (rows 0-25) and, below it across a band of solid rock, the anthill you start in (rows 35-44).
 // # wall  ! wall with torch  D locked door  . floor  , bones  o pillar  % barrels
-// K key  $ treasure  C chest  F roast  H honeydew  P potion  X exit  @ hero line-up  L weapon  A armour (loot)
+// K key  $ treasure  C chest  F roast  H honeydew  P potion  X exit  @ where a run starts
 // T termite mound  W wasp nest  B beetle burrow (generators)  t termite  w wasp  b stag beetle  s bombardier beetle
+// anthill: (space) solid rock  = earth wall  ? earth wall with torch  E shaft down to the dungeon  h hero line-up
+// m merchant  S shop counter  R records  Z bed  u glowing mushrooms  f seed store
 const MAP = [
   '##!####!#####!####!#####!####!##',
   '#$.......%#.C.......P#.........#',
@@ -43,7 +46,7 @@ const MAP = [
   '#.....#...!.....$....#.........#',
   '#.t...#.t.#H........,#...o....$#',
   '#...t..t..#...o..o...#.$....#..#',
-  '#.,.....$.#.wA.......#.....##..#',
+  '#.,.....$.#.w........#.....##..#',
   '#.........#$...w...K.#...o.....#',
   '####..#####..........#..W....F.#',
   '####..############..##....w....#',
@@ -52,7 +55,7 @@ const MAP = [
   '##!#..##!#######!#DD#!#####DD#!#',
   '#..........####t.......###.....#',
   '#.........,####.......$###.t...#',
-  '#.....L....####.b....b........s#',
+  '#..........####.b....b........s#',
   '!...@......#!##................#',
   '#...................t..###s....#',
   '#.................#....###.....#',
@@ -62,6 +65,25 @@ const MAP = [
   '#.F......$.####..,....%###...,.#',
   '#%.........####H.....%%###H...%#',
   '################################',
+  '                                ',
+  '                                ',
+  '                                ',
+  '                                ',
+  '                                ',
+  '                                ',
+  '                                ',
+  '                                ',
+  '                                ',
+  '        ==?===?=====?==         ',
+  '        =%..m.....E...=         ',
+  '        =..SSS.......u=         ',
+  '        =.............=         ',
+  '        =R............=         ',
+  '        =.......h....f=         ',
+  '        ?.............=         ',
+  '        =ZZ...........=         ',
+  '        =...f..u.....u=         ',
+  '        ===============         ',
 ];
 const MW = MAP[0].length, MH = MAP.length, T = 2, WALL_H = 2.7;
 const ti = (c, r) => r * MW + c;
@@ -69,22 +91,30 @@ const toTile = (v) => Math.round(v / T);
 // 0 floor, 1 wall, 2 closed door, 3 prop, 4 nest
 const solid = new Uint8Array(MW * MH);
 const half = new Float32Array(MW * MH);
-const wallTiles = [], torchTiles = [], doorTiles = [], propTiles = [], bonesTiles = [], spawnList = [];
-let exitTile = null;
+const wallTiles = [], earthTiles = [], rockTiles = [], torchTiles = [], doorTiles = [], propTiles = [], homeProps = {}, bonesTiles = [], spawnList = [];
+let exitTile = null, homeExit = null, runStart = null, lineupTile = null;
+const HOME_ROW = 26; // rows from here down belong to the anthill
+const HOME_HALF = { m: 0.5, S: 0.95, R: 0.8, Z: 0.85, u: 0.45, f: 0.7 };
 for (let r = 0; r < MH; r++) for (let c = 0; c < MW; c++) {
   const ch = MAP[r][c], i = ti(c, r);
   if (ch === '#' || ch === '!') { solid[i] = 1; half[i] = 1; wallTiles.push([c, r]); if (ch === '!') torchTiles.push([c, r]); }
+  else if (ch === '=' || ch === '?') { solid[i] = 1; half[i] = 1; earthTiles.push([c, r]); if (ch === '?') torchTiles.push([c, r]); }
+  else if (ch === ' ') { solid[i] = 1; half[i] = 1; rockTiles.push([c, r]); }
   else if (ch === 'D') { solid[i] = 2; half[i] = 1; doorTiles.push([c, r]); }
   else if (ch === 'o') { solid[i] = 3; half[i] = 0.6; propTiles.push([c, r, ch]); }
   else if (ch === '%') { solid[i] = 3; half[i] = 0.78; propTiles.push([c, r, ch]); }
+  else if (HOME_HALF[ch]) { solid[i] = 3; half[i] = HOME_HALF[ch]; (homeProps[ch] ||= []).push([c, r]); }
   else if ('TWB'.includes(ch)) { solid[i] = 4; half[i] = 0.82; spawnList.push([c, r, ch]); }
   else if (ch === ',') bonesTiles.push([c, r]);
   else if (ch === 'X') exitTile = [c, r];
-  else if (ch !== '.' && ch !== '@') spawnList.push([c, r, ch]);
+  else if (ch === 'E') homeExit = [c, r];
+  else if (ch === '@') runStart = { x: c * T, z: r * T };
+  else if (ch === 'h') lineupTile = [c, r];
+  else if (ch !== '.') spawnList.push([c, r, ch]);
 }
 const isWall = (c, r) => c < 0 || r < 0 || c >= MW || r >= MH || solid[ti(c, r)] === 1;
 const blocksShot = (c, r) => { if (c < 0 || r < 0 || c >= MW || r >= MH) return true; const s = solid[ti(c, r)]; return s === 1 || s === 2 || s === 3; };
-const LINEUP = { x: 4.1, z: 30.1 };
+const LINEUP = { x: lineupTile[0] * T, z: lineupTile[1] * T };
 
 // ---------------------------------------------------------------- renderer
 const canvas = $('game');
@@ -262,11 +292,50 @@ function flagTextures() {
   }
   return texPair(S, col, hgt, 3);
 }
+function soilTextures(wall) { // packed earth for the anthill floor; layered soil with stones for its walls
+  const S = 512;
+  const col = new Float32Array(S * S * 3), hgt = new Float32Array(S * S);
+  const n1 = makeNoise(8), n2 = makeNoise(32), n3 = makeNoise(64), n4 = makeNoise(16);
+  const pebH = new Float32Array(S * S), pebT = new Float32Array(S * S);
+  for (let k = 0; k < (wall ? 60 : 140); k++) { // stones, wrapped so the texture tiles
+    const px = srand() * S, py = srand() * S, rx = srange(3, wall ? 15 : 8), ry = rx * srange(0.6, 0.9), tone = srand();
+    for (let y = -ry - 1; y <= ry + 1; y++) for (let x = -rx - 1; x <= rx + 1; x++) {
+      const d = Math.hypot(x / rx, y / ry); if (d > 1) continue;
+      const i = (((Math.floor(py + y) % S) + S) % S) * S + (((Math.floor(px + x) % S) + S) % S), h = Math.sqrt(1 - d * d);
+      if (h > pebH[i]) { pebH[i] = h; pebT[i] = tone; }
+    }
+  }
+  for (let py = 0; py < S; py++) for (let px = 0; px < S; px++) {
+    const u = px / S, v = py / S, i = py * S + px;
+    const big = n1(u * 8, v * 8), mid = n4(u * 16, v * 16), fine = n2(u * 32, v * 32), grain = n3(u * 64, v * 64);
+    let r, g, b, h;
+    if (wall) { // horizontal strata, warped
+      const band = 0.5 + 0.5 * Math.sin(v * TAU * 6 + (big - 0.5) * 5 + (mid - 0.5) * 2);
+      const layer = Math.floor((v * 6 + (big - 0.5) * 0.8) % 6 + 6) % 6;
+      const lt = [0.95, 0.78, 1.08, 0.86, 1.0, 0.72][layer];
+      const sh = lt * (0.78 + 0.3 * fine) * (0.86 + 0.16 * grain) * (0.85 + 0.15 * band);
+      r = 0.4 * sh; g = 0.27 * sh; b = 0.17 * sh;
+      h = 0.35 + 0.25 * band + 0.2 * fine + 0.1 * grain;
+    } else {
+      const sh = (0.8 + 0.22 * big) * (0.86 + 0.18 * mid) * (0.9 + 0.14 * grain);
+      r = 0.42 * sh; g = 0.31 * sh; b = 0.2 * sh;
+      h = 0.25 * big + 0.25 * fine + 0.12 * grain;
+    }
+    const p = pebH[i];
+    if (p > 0) {
+      const t = pebT[i], k = smooth(0, 0.35, p), ps = 0.75 + 0.35 * p;
+      r = lerp(r * 0.55, (0.38 + t * 0.16) * ps, k); g = lerp(g * 0.55, (0.34 + t * 0.13) * ps, k); b = lerp(b * 0.55, (0.3 + t * 0.1) * ps, k);
+      h = Math.max(h, 0.55 + p * 0.45);
+    }
+    col[i * 3] = r; col[i * 3 + 1] = g; col[i * 3 + 2] = b; hgt[i] = h;
+  }
+  return texPair(S, col, hgt, wall ? 5 : 4);
+}
 function aoTexture() { // darkens the floor under and along the walls
   const S = 12, w = MW * S, h = MH * S;
   let a = new Float32Array(w * h).fill(1);
-  for (const [c, r] of wallTiles) for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) a[(r * S + y) * w + c * S + x] = 0;
-  for (const [c, r] of propTiles) for (let y = 3; y < S - 3; y++) for (let x = 3; x < S - 3; x++) a[(r * S + y) * w + c * S + x] = 0.4;
+  for (const [c, r] of [...wallTiles, ...earthTiles, ...rockTiles]) for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) a[(r * S + y) * w + c * S + x] = 0;
+  for (const [c, r] of [...propTiles, ...Object.values(homeProps).flat()]) for (let y = 3; y < S - 3; y++) for (let x = 3; x < S - 3; x++) a[(r * S + y) * w + c * S + x] = 0.4;
   const blur = (src, horiz, rad) => {
     const out = new Float32Array(src.length);
     for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
@@ -313,7 +382,7 @@ function robeTexture() { // purple robe with gold hem, front trim, stars and run
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = maxAniso;
   return t;
 }
-const BRICK = brickTextures(), FLAG = flagTextures(), AO = aoTexture();
+const BRICK = brickTextures(), FLAG = flagTextures(), SOIL = soilTextures(false), STRATA = soilTextures(true), AO = aoTexture();
 
 // ---------------------------------------------------------------- see-through walls
 // Walls between the camera and the hero are cut away (with a dithered edge) down to a low stub,
@@ -369,23 +438,42 @@ const wallTop = seeThrough(new THREE.MeshStandardMaterial({ map: capMap, color: 
   });
   walls.castShadow = walls.receiveShadow = true;
   scene.add(walls);
-  // floor: a single plane with tiled flagstones and baked darkness along the walls
-  const fmap = FLAG.map.clone(), fn = FLAG.nrm.clone();
-  for (const t of [fmap, fn]) { t.repeat.set(MW / 2, MH / 2); t.needsUpdate = true; }
-  const floorMat = new THREE.MeshStandardMaterial({ map: fmap, normalMap: fn, roughness: 0.86 });
-  floorMat.onBeforeCompile = (sh) => {
-    sh.uniforms.uAO = { value: AO }; sh.uniforms.uAOBox = { value: new THREE.Vector4(-T / 2, -T / 2, MW * T, MH * T) };
-    sh.uniforms.uHole = { value: new THREE.Vector3(exitTile[0] * T, exitTile[1] * T, 0.74) };
-    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vAOw;')
-      .replace('#include <project_vertex>', '#include <project_vertex>\nvAOw = (modelMatrix * vec4(transformed, 1.0)).xz;');
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vAOw;uniform sampler2D uAO;uniform vec4 uAOBox;uniform vec3 uHole;')
-      .replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\nif (distance(vAOw, uHole.xy) < uHole.z) discard;')
-      .replace('#include <map_fragment>', '#include <map_fragment>\ndiffuseColor.rgb *= texture2D(uAO, (vAOw - uAOBox.xy) / uAOBox.zw).r;');
+  // the anthill's walls are dug from layered earth
+  const smap = STRATA.map.clone(), snrm = STRATA.nrm.clone();
+  for (const t of [smap, snrm]) { t.repeat.set(1, 1.35); t.needsUpdate = true; }
+  const earthSide = seeThrough(new THREE.MeshStandardMaterial({ map: smap, normalMap: snrm, roughness: 0.97 }));
+  const earthTop = seeThrough(new THREE.MeshStandardMaterial({ map: SOIL.map, color: 0x5a4636, roughness: 1 }), { shade: false });
+  const earth = new THREE.InstancedMesh(geo, [earthSide, earthSide, earthTop, earthSide, earthSide, earthSide], earthTiles.length);
+  earthTiles.forEach(([c, r], i) => {
+    m.makeTranslation(c * T, WALL_H / 2, r * T); earth.setMatrixAt(i, m);
+    const k = 0.88 + srand() * 0.2; earth.setColorAt(i, col.setRGB(k, k * (0.96 + srand() * 0.05), k * 0.95));
+  });
+  earth.castShadow = earth.receiveShadow = true;
+  scene.add(earth);
+  // floors: one plane each for the dungeon (flagstones) and the anthill (packed earth), with baked darkness along the walls
+  const floorMat = (tex, rows, hole) => { // hole: the [col, row] of a shaft cut through this floor
+    const map = tex.map.clone(), nrm = tex.nrm.clone();
+    for (const t of [map, nrm]) { t.repeat.set(MW / 2, rows / 2); t.needsUpdate = true; }
+    const mat = new THREE.MeshStandardMaterial({ map, normalMap: nrm, roughness: tex === FLAG ? 0.86 : 0.95 });
+    mat.onBeforeCompile = (sh) => {
+      sh.uniforms.uAO = { value: AO }; sh.uniforms.uAOBox = { value: new THREE.Vector4(-T / 2, -T / 2, MW * T, MH * T) };
+      sh.uniforms.uHole = { value: new THREE.Vector3(hole[0] * T, hole[1] * T, 0.74) };
+      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vAOw;')
+        .replace('#include <project_vertex>', '#include <project_vertex>\nvAOw = (modelMatrix * vec4(transformed, 1.0)).xz;');
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vAOw;uniform sampler2D uAO;uniform vec4 uAOBox;uniform vec3 uHole;')
+        .replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\nif (distance(vAOw, uHole.xy) < uHole.z) discard;')
+        .replace('#include <map_fragment>', '#include <map_fragment>\ndiffuseColor.rgb *= texture2D(uAO, (vAOw - uAOBox.xy) / uAOBox.zw).r;');
+    };
+    mat.customProgramCacheKey = () => 'floor';
+    return mat;
   };
-  const floor = new THREE.Mesh(new THREE.PlaneGeometry(MW * T, MH * T), floorMat);
-  floor.rotation.x = -Math.PI / 2; floor.position.set((MW - 1) * T / 2, 0, (MH - 1) * T / 2);
-  floor.receiveShadow = true;
-  scene.add(floor);
+  for (const [r0, r1, tex, hole] of [[0, HOME_ROW, FLAG, exitTile], [HOME_ROW, MH, SOIL, homeExit]]) {
+    const rows = r1 - r0;
+    const floor = new THREE.Mesh(new THREE.PlaneGeometry(MW * T, rows * T), floorMat(tex, rows, hole));
+    floor.rotation.x = -Math.PI / 2; floor.position.set((MW - 1) * T / 2, 0, (r0 + rows / 2 - 0.5) * T);
+    floor.receiveShadow = true;
+    scene.add(floor);
+  }
 }
 
 // ---------------------------------------------------------------- model kit
@@ -1226,31 +1314,205 @@ const torches = [];
       if (isWall(c - 1, r)) ox = srange(-0.95, -0.55); else if (isWall(c + 1, r)) ox = srange(0.55, 0.95);
       if (isWall(c, r - 1)) oz = srange(-0.95, -0.55); else if (isWall(c, r + 1)) oz = srange(0.55, 0.95);
       const s = srange(0.05, 0.16);
-      rubble.push(P('matte', rockGeo, srand() < 0.5 ? 0x5a5046 : 0x4a4038, [c * T + ox, s * 0.5, r * T + oz], [srand() * 3, srand() * 3, 0], [s, s * 0.7, s]));
+      rubble.push(P('matte', rockGeo, r >= HOME_ROW ? (srand() < 0.5 ? 0x6a5038 : 0x54402c) : srand() < 0.5 ? 0x5a5046 : 0x4a4038, [c * T + ox, s * 0.5, r * T + oz], [srand() * 3, srand() * 3, 0], [s, s * 0.7, s]));
     }
   }
   const rg = new THREE.Group(); kit(rg, rubble); scene.add(rg);
 }
-// exit: a tunnel down, lit from within
-const exitObj = new THREE.Group();
-{
-  const [c, r] = exitTile; exitObj.position.set(c * T, 0, r * T);
+// exits: shafts down, lit from within (the dungeon's way out, and the anthill's way down to the dungeon)
+const wellMat = new THREE.ShaderMaterial({
+  side: THREE.BackSide, transparent: true, depthWrite: false,
+  uniforms: { uTime: { value: 0 } },
+  vertexShader: 'varying float vY;varying vec2 vUv;void main(){vY=position.y;vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+  fragmentShader: 'uniform float uTime;varying float vY;varying vec2 vUv;void main(){float d=smoothstep(.8,-.8,vY);float rings=.5+.5*sin(vUv.y*28.+uTime*4.);vec3 c=mix(vec3(.03,.02,.02),vec3(.2,1.6,1.1),d*d)*(.75+.25*rings);gl_FragColor=vec4(c,1.);}',
+});
+function makeShaft([c, r], stones) {
+  const g = new THREE.Group(); g.position.set(c * T, 0, r * T);
   const parts = [];
-  for (let i = 0; i < 14; i++) { const a = (i / 14) * TAU; parts.push(P('matte', shaggy(ICO, 0.3, 3), i % 2 ? 0x5a4a3a : 0x4a3c2e, [Math.cos(a) * 0.86, 0.06, Math.sin(a) * 0.86], [a, i, 0], [0.2, 0.13, 0.17])); }
-  kit(exitObj, parts);
-  const well = new THREE.Mesh(new THREE.CylinderGeometry(0.76, 0.5, 1.6, 28, 1, true), new THREE.ShaderMaterial({
-    side: THREE.BackSide, transparent: true, depthWrite: false,
-    uniforms: { uTime: { value: 0 } },
-    vertexShader: 'varying float vY;varying vec2 vUv;void main(){vY=position.y;vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-    fragmentShader: 'uniform float uTime;varying float vY;varying vec2 vUv;void main(){float d=smoothstep(.8,-.8,vY);float rings=.5+.5*sin(vUv.y*28.+uTime*4.);vec3 c=mix(vec3(.03,.02,.02),vec3(.2,1.6,1.1),d*d)*(.75+.25*rings);gl_FragColor=vec4(c,1.);}',
-  }));
-  well.position.y = -0.8; exitObj.add(well); exitObj.userData.well = well;
-  scene.add(exitObj);
-  exitLight.position.set(c * T, 1.2, r * T);
+  for (let i = 0; i < 14; i++) { const a = (i / 14) * TAU; parts.push(P('matte', shaggy(ICO, 0.3, 3), i % 2 ? stones[0] : stones[1], [Math.cos(a) * 0.86, 0.06, Math.sin(a) * 0.86], [a, i, 0], [0.2, 0.13, 0.17])); }
+  kit(g, parts);
+  const well = new THREE.Mesh(new THREE.CylinderGeometry(0.76, 0.5, 1.6, 28, 1, true), wellMat);
+  well.position.y = -0.8; g.add(well);
+  scene.add(g);
+  return g;
 }
+makeShaft(exitTile, [0x5a4a3a, 0x4a3c2e]);
+exitLight.position.set(exitTile[0] * T, 1.2, exitTile[1] * T);
+// ---------------------------------------------------------------- the anthill: shop, records, bed and the shaft down
+const centreOf = (tiles) => ({ x: tiles.reduce((a, t) => a + t[0], 0) / tiles.length * T, z: tiles.reduce((a, t) => a + t[1], 0) / tiles.length * T });
+const HOME = { box: [Math.min(...earthTiles.map((t) => t[0])) * T + 2, Math.max(...earthTiles.map((t) => t[0])) * T - 2, Math.min(...earthTiles.map((t) => t[1])) * T + 2, Math.max(...earthTiles.map((t) => t[1])) * T - 2], shop: centreOf(homeProps.S), records: centreOf(homeProps.R), bed: centreOf(homeProps.Z), exit: { x: homeExit[0] * T, z: homeExit[1] * T }, merchant: centreOf(homeProps.m) };
+function buildMerchant() { // a honeypot ant: round amber gaster, apron and spectacles
+  const R = makeRig({ thigh: 0.33, shin: 0.33, shoulder: 0.27, neck: 0.56 });
+  const c = 0xb06428, dk = 0x7a4018, apron = 0xece0c4, cap = 0x2f6a7a;
+  antLimbs(R, c, { limb: 0.06, arm: 0.056, claw: dk });
+  kit(R.hips, [
+    P('chitin', SPH, c, [0, 0.02, -0.14], [0, 0, 0], [0.15, 0.13, 0.15]),
+    P('gloss', SPH, 0xf2a434, [0, 0.1, -0.44], [-0.25, 0, 0], [0.3, 0.28, 0.33]),
+    P('chitin', torus(0.25, 0.022, TAU, 6, 28), dk, [0, 0.1, -0.37], [-0.25, 0, 0], [1.08, 1.02, 1]),
+    P('chitin', torus(0.25, 0.022, TAU, 6, 28), dk, [0, 0.11, -0.52], [-0.25, 0, 0], [1.02, 0.96, 1]),
+  ]);
+  const skirt = lathe([[0.25, -0.24], [0.24, -0.1], [0.215, 0.05], [0.22, 0.16]], 22);
+  kit(R.chest, [
+    P('chitin', SPH, c, [0, 0.27, 0], [0, 0, 0], [0.22, 0.26, 0.18]),
+    P('cloth', skirt, apron, [0, 0, 0]),
+    P('cloth', BOX, apron, [0, 0.24, 0.175], [0.06, 0, 0], [0.3, 0.36, 0.02]),
+    P('cloth', torus(0.12, 0.014, Math.PI, 6, 14), apron, [0, 0.42, 0.06], [0.5, 0, 0], [1.2, 1, 1]),
+    P('cloth', BOX, 0xd8c8a4, [0.06, 0.14, 0.19], [0.06, 0, 0], [0.12, 0.09, 0.02]),
+    P('leather', torus(0.225, 0.022, TAU, 6, 26), 0x7a4a24, [0, 0.06, 0], [Math.PI / 2, 0, 0]),
+    P('chitin', SPH, c, [0, 0.53, 0.02], [0, 0, 0], [0.08, 0.07, 0.08]),
+  ]);
+  const head = [
+    P('chitin', SPH, c, [0, 0.14, 0.02], [0, 0, 0], [0.22, 0.2, 0.21]),
+    P('chitin', SPH, c, [0, 0.07, 0.14], [0, 0, 0], [0.13, 0.1, 0.11]),
+    P('cloth', SPH, cap, [0, 0.29, -0.02], [-0.25, 0, 0.1], [0.2, 0.07, 0.2]),
+    P('cloth', SPHlo, 0x9ad0d8, [0.03, 0.36, -0.02], [0, 0, 0], 0.035),
+  ];
+  eyes(head, { x: 0.092, y: 0.16, z: 0.155, r: 0.064, white: 0xf6f0e0, iris: 0x8a5a1c, pupil: 0x080503 });
+  smile(head, 0x5a2a10, 0.065, 0.245, 0.05);
+  for (const s of [1, -1]) head.push(P('metal', torus(0.075, 0.009, TAU, 6, 20), 0xd8b35a, [s * 0.092, 0.16, 0.225]));
+  head.push(P('metal', CYL, 0xd8b35a, [0, 0.165, 0.235], [0, 0, Math.PI / 2], [0.008, 0.04, 0.008]));
+  kit(R.head, head);
+  R.antL.position.set(0.06, 0.33, 0.0); R.antR.position.set(-0.06, 0.33, 0.0);
+  antennae(R, c, [[0, 0, 0], [0.02, 0.16, -0.03], [0.06, 0.3, -0.04], [0.14, 0.42, 0.04], [0.2, 0.48, 0.14]], 0.016);
+  R.root.scale.setScalar(1.05);
+  return R;
+}
+const merchant = buildMerchant();
+merchant.root.position.set(HOME.merchant.x, 0, HOME.merchant.z + 0.5);
+merchant.wave = 0; merchant.waveT = 0; merchant.near = false;
+scene.add(merchant.root);
+const candles = [];
+{
+  const wood = 0x6e4a2a, wood2 = 0x553620, plank = 0xa27848;
+  const add = (x, z, parts, ry = 0, shadow = true) => { const g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = ry; kit(g, parts, shadow); scene.add(g); return g; };
+  const at = (list, dx, dy, dz) => list.map((pt) => ({ ...pt, p: [pt.p[0] + dx, pt.p[1] + dy, pt.p[2] + dz] }));
+  const potion = (x, y, z, col, s = 1) => [
+    P('glow', SPH, hdr(col, 1.4), [x, y + 0.16 * s, z], [0, 0, 0], 0.14 * s),
+    P('gloss', CYL, 0xcfe6ff, [x, y + 0.34 * s, z], [0, 0, 0], [0.045 * s, 0.1 * s, 0.045 * s]),
+    P('matte', CYL, 0x8a5a30, [x, y + 0.41 * s, z], [0, 0, 0], [0.05 * s, 0.05 * s, 0.05 * s]),
+  ];
+  const jar = (x, y, z, col, h = 0.32) => [
+    P('gloss', CYL, col, [x, y + h / 2, z], [0, 0, 0], [0.12, h, 0.12]),
+    P('cloth', SPH, 0xd8c8a4, [x, y + h + 0.01, z], [0, 0, 0], [0.135, 0.04, 0.135]),
+    P('leather', torus(0.125, 0.012, TAU, 6, 16), 0x7a4a24, [x, y + h - 0.03, z], [Math.PI / 2, 0, 0]),
+  ];
+  const sack = (x, z, s, col = 0xc8b48a) => [
+    P('cloth', shaggy(lathe([[0.01, 0], [0.3, 0.04], [0.38, 0.22], [0.33, 0.45], [0.14, 0.58], [0.09, 0.66], [0.15, 0.78], [0.01, 0.8]], 16), 0.03, 7), col, [x, 0, z], [0, srand() * 3, 0], s),
+    P('leather', torus(0.1, 0.02, TAU, 6, 14), 0x6a4424, [x, 0.6 * s, z], [Math.PI / 2, 0, 0], s),
+  ];
+  const seeds = (x, z, n, spread) => Array.from({ length: n }, (_, i) => P('gloss', SPHlo, i % 3 ? 0xc8984a : 0x8a5a2a, [x + srange(-spread, spread), 0.06 + (i % 4) * 0.03, z + srange(-spread, spread)], [srand() * 3, srand() * 3, 0], [0.11, 0.065, 0.075]));
+  // shop: a long counter with goods on top, shelves on the wall behind and a coin sign
+  const S = HOME.shop;
+  const counter = [
+    P('matte', BOX, wood, [0, 0.5, 0], [0, 0, 0], [5.6, 1.0, 1.0]),
+    P('matte', BOX, plank, [0, 1.04, 0.04], [0, 0, 0], [5.9, 0.1, 1.2]),
+    P('cloth', BOX, 0x4f8a2c, [0, 0.64, 0.515], [0, 0, 0], [2.0, 0.52, 0.02]),
+    P('cloth', BOX, 0x3c6c20, [0, 0.38, 0.52], [0, 0, 0], [2.0, 0.05, 0.02]),
+    P('metal', CYL, 0xffc23c, [0, 0.66, 0.54], [Math.PI / 2, 0, 0], [0.17, 0.02, 0.17]),
+    P('matte', CYL, 0xb88a2a, [0, 0.66, 0.552], [Math.PI / 2, 0, 0], [0.1, 0.012, 0.1]),
+    ...potion(-2.3, 1.09, 0.15, 0x3a9cff), ...potion(-1.95, 1.09, -0.1, 0x3a9cff, 0.85), ...potion(-1.65, 1.09, 0.2, 0xff5a8a, 0.8),
+    ...at(coinsParts(12, 0.26), 1.95, 1.09, 0.12),
+    P('metal', extrude([[0, 0], [0.05, 0.03], [0.045, 0.62], [0, 0.72], [-0.045, 0.62], [-0.05, 0.03]], 0.02), 0xdfe4ea, [0.55, 1.12, 0.1], [-Math.PI / 2, 0, 1.2]),
+    P('metal', BOX, 0xc89a3a, [0.55, 1.13, 0.1], [0, -1.2 + Math.PI / 2, 0], [0.26, 0.04, 0.05]),
+    P('leather', CYL, 0x4a2e1a, [0.47, 1.13, 0.06], [Math.PI / 2, 0, 1.2 + Math.PI / 2], [0.025, 0.18, 0.025]),
+    P('metal', DOME, 0xb8bec8, [-0.75, 1.09, 0.05], [0, 0.5, 0], [0.24, 0.26, 0.26]),
+    P('metal', torus(0.25, 0.03, TAU, 6, 24), 0xd8b35a, [-0.75, 1.12, 0.05], [Math.PI / 2, 0, 0]),
+    P('glow', SPHlo, hdr(0xffe48a, 2.4), [1.05, 1.32, -0.2], [0, 0, 0], 0.07),
+    P('glow', SPHlo, hdr(0xffe48a, 2.4), [1.13, 1.25, -0.16], [0, 0, 0], 0.05),
+    P('wing', CYL, 0xe8f4ff, [1.08, 1.3, -0.18], [0, 0, 0], [0.15, 0.4, 0.15]),
+    P('iron', CYL, 0x3a3632, [1.08, 1.51, -0.18], [0, 0, 0], [0.16, 0.03, 0.16]),
+    P('iron', torus(0.07, 0.012, Math.PI, 6, 12), 0x3a3632, [1.08, 1.53, -0.18]),
+  ];
+  for (let i = -2; i <= 2; i++) if (i) counter.push(P('matte', BOX, wood2, [i * 1.15, 0.5, 0.505], [0, 0, 0], [0.08, 0.92, 0.03]));
+  add(S.x, S.z - 0.2, counter);
+  const shelves = [];
+  for (const y of [1.2, 1.95]) shelves.push(P('matte', BOX, wood2, [0, y, 0], [0, 0, 0], [5.4, 0.07, 0.5]));
+  for (const x of [-2.5, 0, 2.5]) shelves.push(P('matte', BOX, wood, [x, 1.1, -0.1], [0, 0, 0], [0.08, 2.2, 0.3]));
+  shelves.push(...jar(-2.1, 1.235, 0, 0xffa020), ...jar(-1.75, 1.235, 0.05, 0xffb83a, 0.26), ...jar(1.4, 1.985, 0, 0xe0702a, 0.28));
+  for (const [x, y, col] of [[-2.1, 1.235, 0xffa020], [-1.75, 1.235, 0xffb83a]]) shelves.push(P('glow', SPHlo, hdr(col, 0.9), [x, y + 0.12, 0.09], [0, 0, 0], [0.07, 0.09, 0.04]));
+  shelves.push(...potion(-0.4, 1.235, 0.05, 0x3a9cff, 0.8), ...potion(-0.1, 1.235, 0, 0x3a9cff, 0.8), ...potion(2.1, 1.985, 0, 0x9a5aff, 0.75));
+  shelves.push(...at(sack(0, 0, 0.55, 0xd8c49a), 0.9, 1.235, 0), ...at(sack(0, 0, 0.5, 0xb8a47a), -1.2, 1.985, 0));
+  shelves.push(P('matte', BOX, 0x8a6a3a, [1.8, 1.4, 0], [0, 0.2, 0], [0.5, 0.3, 0.36]), P('matte', BOX, 0x7a5a30, [-2.0, 2.1, 0], [0, -0.1, 0], [0.4, 0.24, 0.3]));
+  shelves.push(P('matte', BOX, plank, [0, 2.55, 0.12], [0, 0, 0], [1.5, 0.5, 0.06]), P('metal', CYL, 0xffc23c, [-0.35, 2.55, 0.16], [Math.PI / 2, 0, 0], [0.15, 0.02, 0.15]), P('metal', CYL, 0xffc23c, [-0.05, 2.55, 0.16], [Math.PI / 2, 0, 0], [0.15, 0.02, 0.15]), P('metal', CYL, 0xffc23c, [0.25, 2.55, 0.16], [Math.PI / 2, 0, 0], [0.15, 0.02, 0.15]));
+  add(S.x, HOME.merchant.z - 0.75, shelves);
+  // records: a carved stone tablet of every insect met, a lectern with the colony ledger and two candles
+  const Rc = HOME.records, ink = hdr(0xffb84a, 1.1);
+  const tablet = [
+    P('matte', BOX, 0x5e5244, [0.15, 0.2, 0], [0, 0, 0], [0.8, 0.4, 1.9]),
+    P('matte', BOX, 0x8a7d6a, [-0.05, 1.5, 0], [0, 0, 0.05], [0.28, 2.2, 1.6]),
+    P('matte', BOX, 0x6e6252, [0.1, 2.62, 0], [0, 0, 0.05], [0.12, 0.08, 1.7]),
+  ];
+  const glyph = (y, z, kind) => {
+    const x = 0.1 - (y - 1.5) * 0.05, g = [];
+    if (kind === 0) g.push(P('glow', SPHlo, ink, [x, y, z - 0.08], [0, 0, 0], [0.01, 0.06, 0.06]), P('glow', SPHlo, ink, [x, y, z + 0.06], [0, 0, 0], [0.01, 0.08, 0.1]));
+    else if (kind === 1) g.push(P('glow', SPHlo, ink, [x, y, z], [0, 0, 0], [0.01, 0.06, 0.13]), P('glow', SPHlo, ink, [x, y + 0.08, z - 0.04], [0, 0, 0.4], [0.01, 0.07, 0.04]), P('glow', SPHlo, ink, [x, y + 0.08, z + 0.05], [0, 0, -0.4], [0.01, 0.07, 0.04]));
+    else if (kind === 2) g.push(P('glow', SPHlo, ink, [x, y, z], [0, 0, 0], [0.01, 0.1, 0.12]), P('glow', BOX, ink, [x, y + 0.13, z - 0.05], [0.5, 0, 0], [0.01, 0.1, 0.02]), P('glow', BOX, ink, [x, y + 0.13, z + 0.05], [-0.5, 0, 0], [0.01, 0.1, 0.02]));
+    else g.push(P('glow', CONE, ink, [x, y, z], [0, 0, 0], [0.01, 0.2, 0.15]), P('glow', BOX, ink, [x, y - 0.12, z], [0, 0, 0], [0.01, 0.03, 0.2]));
+    return g;
+  };
+  for (let i = 0; i < 6; i++) tablet.push(...glyph(2.1 - Math.floor(i / 2) * 0.48, (i % 2 ? 0.32 : -0.32), i % 4));
+  tablet.push(P('glow', BOX, ink, [0.1, 1.5, 0], [0, 0, 0.05], [0.01, 1.85, 0.02]));
+  tablet.push(P('matte', CYL, wood2, [1.05, 0.5, 0.45], [0, 0, 0], [0.06, 1.0, 0.06]), P('matte', BOX, wood, [1.05, 0.03, 0.45], [0, 0, 0], [0.4, 0.06, 0.4]), P('matte', BOX, wood, [1.05, 1.02, 0.45], [0, 0, 0.5], [0.5, 0.05, 0.42]));
+  tablet.push(P('cloth', BOX, 0xf0e4c8, [1.02, 1.07, 0.35], [0, 0.12, 0.5], [0.4, 0.02, 0.2]), P('cloth', BOX, 0xf0e4c8, [1.02, 1.07, 0.56], [0, -0.12, 0.5], [0.4, 0.02, 0.2]), P('leather', BOX, 0x6a2a1a, [1.01, 1.05, 0.45], [0, 0, 0.5], [0.44, 0.02, 0.45]));
+  for (const z of [-0.7, 0.7]) tablet.push(P('matte', CYL, 0xf0e8d0, [0.35, 0.52, z], [0, 0, 0], [0.06, 0.24, 0.06]), P('matte', CYL, 0xd8c8a0, [0.35, 0.41, z], [0, 0, 0], [0.09, 0.02, 0.09]));
+  add(Rc.x - 0.55, Rc.z, tablet);
+  for (const z of [-0.7, 0.7]) {
+    const f = new THREE.Mesh(SPHlo, new THREE.MeshBasicMaterial({ color: hdr(0xffb04a, 2.6) }));
+    f.position.set(Rc.x - 0.2, 0.71, Rc.z + z); f.scale.set(0.035, 0.07, 0.035); scene.add(f);
+    candles.push({ f, ph: srand() * 9 });
+  }
+  // bed: a woven grass cradle with a moss mattress, a petal blanket and a mushroom lamp
+  const B = HOME.bed, bed = [
+    P('matte', DOME, 0x9a7a3a, [0, 0.42, 0], [Math.PI, 0, 0], [1.75, 0.42, 0.85]),
+    P('matte', shaggy(torus(1, 0.09, TAU, 8, 44), 0.015, 9), 0xb48c4a, [0, 0.42, 0], [Math.PI / 2, 0, 0], [1.75, 0.85, 1]),
+    P('fur', shaggy(SPH, 0.06, 6), 0x5a8a3a, [0, 0.34, 0], [0, 0, 0], [1.62, 0.1, 0.76]),
+    P('cloth', SPH, 0xf0e4c8, [-1.18, 0.5, 0], [0, 0, 0.15], [0.3, 0.13, 0.5]),
+    P('cloth', SPH, 0xd86a8a, [0.35, 0.45, 0], [0, 0, 0.04], [1.15, 0.09, 0.78]),
+    P('cloth', SPH, 0xf09ab0, [-0.5, 0.49, 0], [0, 0, 0.1], [0.3, 0.07, 0.8]),
+  ];
+  for (let i = 0; i < 9; i++) { const a = (i / 9) * Math.PI - Math.PI / 2; bed.push(P('matte', torus(0.4, 0.02, Math.PI, 5, 12), 0x8a6a32, [Math.sin(a) * 1.55, 0.2, Math.cos(a) * 0.1], [0, a + Math.PI / 2, 0], [1, 0.55, 1])); }
+  const lamp = (x, z, h, col) => [
+    P('matte', CYL, 0xe8dcc0, [x, h / 2, z], [0, 0, 0], [0.06, h, 0.06]),
+    P('glow', DOME, hdr(col, 0.8), [x, h, z], [0, 0, 0], [0.26, 0.17, 0.26]),
+    P('matte', CYL, 0x2a5a52, [x, h - 0.005, z], [0, 0, 0], [0.25, 0.02, 0.25]),
+    P('glow', SPHlo, hdr(0xe8fff8, 1.6), [x + 0.1, h + 0.1, z + 0.08], [0, 0, 0], 0.03),
+    P('glow', SPHlo, hdr(0xe8fff8, 1.6), [x - 0.08, h + 0.13, z - 0.05], [0, 0, 0], 0.025),
+  ];
+  bed.push(...lamp(-1.35, -0.95, 0.85, 0x2ae0c8), ...lamp(-1.1, -1.05, 0.5, 0x2ac8e0));
+  add(B.x, B.z, bed);
+  // glowing mushroom clumps and seed stores
+  for (const [c, r] of homeProps.u) {
+    const parts = [];
+    for (let i = 0; i < 3; i++) { const a = i * 2.1 + srand(), d = i ? 0.42 : 0; parts.push(...lamp(Math.cos(a) * d, Math.sin(a) * d, [1.05, 0.6, 0.42][i], [0x2ae0c8, 0x3ab0ff, 0x7ae0a0][i]).map((pt, k) => (k === 1 ? { ...pt, s: pt.s.map((v) => v * [1.4, 0.95, 0.75][i]) } : pt))); }
+    add(c * T, r * T, parts, srand() * TAU, false);
+  }
+  for (const [c, r] of homeProps.f) add(c * T, r * T, [...sack(-0.25, -0.15, 1), ...sack(0.32, 0.05, 0.8, 0xb8a47a), ...seeds(0.1, 0.45, 16, 0.35)], srand() * TAU);
+  // the hero line-up stands on a woven mat
+  const rug = [P('cloth', CYL, 0x7a4a22, [0, 0.012, 0], [0, 0, 0], [3.3, 0.02, 3.3])];
+  [[3.0, 0xd8a64a], [2.35, 0x5a2a12], [1.7, 0xc8903a], [1.05, 0x8a3a1a], [0.45, 0xe0b860]].forEach(([rad, col]) => rug.push(P('cloth', torus(rad, 0.12, TAU, 6, 64), col, [0, 0.02, 0], [Math.PI / 2, 0, 0], [1, 1, 0.08])));
+  add(LINEUP.x, LINEUP.z, rug, 0, false);
+  // the way down: a shaft with a wooden headframe, a pulley, a rope and a sign
+  makeShaft(homeExit, [0x6a5038, 0x54402c]);
+  const E = HOME.exit, frame = [];
+  for (const sx of [-1, 1]) frame.push(P('matte', BOX, wood2, [sx * 1.05, 1.25, 0], [0, 0, sx * -0.06], [0.16, 2.5, 0.16]), P('matte', BOX, wood2, [sx * 0.75, 0.9, 0], [0, 0, sx * 0.75], [0.08, 0.7, 0.08]));
+  frame.push(P('matte', BOX, wood, [0, 2.48, 0], [0, 0, 0], [2.5, 0.18, 0.2]));
+  frame.push(P('metal', torus(0.2, 0.035, TAU, 8, 24), 0x8a7a64, [0, 2.24, 0], [0, 0, 0]), P('metal', CYL, 0x5a4a3a, [0, 2.24, 0], [Math.PI / 2, 0, 0], [0.05, 0.12, 0.05]));
+  frame.push(P('matte', CYL, 0xc8b48a, [0.2, 1.4, 0], [0, 0, 0], [0.014, 1.7, 0.014]), P('matte', CYL, 0xc8b48a, [-0.2, 1.85, 0], [0, 0, 0], [0.014, 0.8, 0.014]));
+  frame.push(P('matte', frustum(0.13, 0.1, 0.2, false, 12), wood, [-0.2, 1.38, 0]), P('metal', torus(0.12, 0.012, TAU, 6, 16), 0x5a4a3a, [-0.2, 1.46, 0], [Math.PI / 2, 0, 0]));
+  frame.push(P('matte', BOX, plank, [0, 2.92, 0.02], [0, 0, 0], [1.1, 0.4, 0.05]), P('leather', CYL, 0x5a3a20, [-0.35, 2.66, 0.02], [0, 0, 0], [0.012, 0.16, 0.012]), P('leather', CYL, 0x5a3a20, [0.35, 2.66, 0.02], [0, 0, 0], [0.012, 0.16, 0.012]));
+  frame.push(P('glow', BOX, hdr(0x6affc8, 1.4), [-0.08, 2.92, 0.05], [0, 0, 0.75], [0.05, 0.24, 0.01]), P('glow', BOX, hdr(0x6affc8, 1.4), [0.08, 2.92, 0.05], [0, 0, -0.75], [0.05, 0.24, 0.01]));
+  add(E.x, E.z, frame);
+}
+// stations you can use in the anthill, and floating name labels over them
+const STATIONS = [
+  { key: 'shop', name: 'Shop', verb: 'Trade', x: HOME.shop.x, z: HOME.shop.z, r: 2.4, label: V3(HOME.shop.x, 3.3, HOME.merchant.z) },
+  { key: 'records', name: 'Records', verb: 'Read', x: HOME.records.x, z: HOME.records.z, r: 2.3, label: V3(HOME.records.x - 0.3, 3.2, HOME.records.z) },
+  { key: 'bed', name: 'Bed', verb: 'Sleep', x: HOME.bed.x, z: HOME.bed.z, r: 2.6, label: V3(HOME.bed.x, 1.7, HOME.bed.z) },
+  { key: 'exit', name: 'To the dungeon', x: HOME.exit.x, z: HOME.exit.z, r: 0, label: V3(HOME.exit.x, 3.6, HOME.exit.z) },
+];
 // a ring under the hero, to find them in a crowd
 const heroRing = new THREE.Mesh(new THREE.RingGeometry(0.52, 0.6, 40), new THREE.MeshBasicMaterial({ color: hdr(0xffd36a, 1.2), transparent: true, opacity: 0.55, depthWrite: false }));
-heroRing.rotation.x = -Math.PI / 2; heroRing.position.y = 0.03; heroRing.visible = false; scene.add(heroRing);
+heroRing.rotation.x = -Math.PI / 2; heroRing.position.y = 0.045; heroRing.visible = false; scene.add(heroRing);
 const blastRing = new THREE.Mesh(new THREE.PlaneGeometry(28, 28), new THREE.ShaderMaterial({
   uniforms: { uR: { value: 0 }, uA: { value: 0 } },
   vertexShader: 'varying vec2 vP; void main() { vP = position.xy / 14.0; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
@@ -1399,6 +1661,9 @@ const SFX = {
   select() { tone('triangle', 660, 990, 0.12, 0.08); },
   low() { tone('sine', 440, 440, 0.12, 0.08); tone('sine', 440, 440, 0.12, 0.08, 0.25); },
   drip() { tone('sine', 1900 + Math.random() * 600, 900, 0.09, 0.025); },
+  sleep() { [659, 523, 440, 392, 330].forEach((f, i) => tone('sine', f, f, 0.6, 0.06, i * 0.28)); },
+  buy() { tone('square', 988, 988, 0.06, 0.05); tone('square', 1319, 1319, 0.12, 0.05, 0.06); tone('triangle', 1760, 1760, 0.2, 0.04, 0.14); },
+  page() { hiss(0.18, 0.18, 2600, 1200, 1.5); },
 };
 function setMuted(m) {
   muted = m;
@@ -1411,7 +1676,7 @@ function setMuted(m) {
 
 // ---------------------------------------------------------------- UI helpers
 const ui = {
-  hud: $('hud'), hp: $('hud-hp-num'), hpBar: $('hud-hp-bar'), score: $('hud-score'), keys: $('hud-keys'), potions: $('hud-potions'),
+  hud: $('hud'), hp: $('hud-hp-num'), hpBar: $('hud-hp-bar'), gold: $('hud-gold'), shop: $('shop'), records: $('records'), use: $('use-btn'), labels: $('labels'), fade: $('fade'), keys: $('hud-keys'), potions: $('hud-potions'),
   bag: $('bag-btn'), bagBadge: $('bag-badge'), inv: $('inv'), special: $('special-btn'), specialName: $('special-name'), specialTime: $('special-time'), tSpecial: $('t-special'), name: $('hud-name'), portrait: $('hud-portrait'), msg: $('msg'), popups: $('popups'), lowhp: $('lowhp'), hint: $('controls-hint'),
   select: $('select'), pause: $('pause'), over: $('over'), win: $('win'), touch: $('touch'), loading: $('loading'),
 };
@@ -1448,8 +1713,8 @@ const hintHTML = IS_TOUCH
 $('select-hint').innerHTML = hintHTML;
 
 // ---------------------------------------------------------------- game state
-const state = { mode: 'loading', hero: 'barbarian', time: 0 };
-const player = { spCd: 0, invuln: 0, dash: 0, spin: 0, x: 0, z: 0, face: Math.PI / 4, r: 0.42, hp: 800, score: 0, keys: 0, potions: 0, cd: 0, hurtCd: 0, kills: 0, nests: 0, treasure: 0, aimX: 0, aimZ: 0, lowWarned: false, tile: -1 };
+const state = { mode: 'loading', where: 'home', hero: 'barbarian', time: 0 };
+const player = { spCd: 0, invuln: 0, dash: 0, spin: 0, x: 0, z: 0, face: Math.PI / 4, r: 0.42, hp: 800, score: 0, keys: 0, potions: 0, gold: 0, cd: 0, hurtCd: 0, kills: 0, nests: 0, aimX: 0, aimZ: 0, lowWarned: false, tile: -1 };
 let enemies = [], nests = [], items = [], shots = [], doors = [];
 const flow = new Int16Array(MW * MH);
 const dynRoot = new THREE.Group(); scene.add(dynRoot);
@@ -1491,10 +1756,7 @@ function resetDoors() {
   }
 }
 function buildLevel() {
-  for (const o of [...dynRoot.children]) dynRoot.remove(o);
-  enemies = []; nests = []; items = []; shots = []; loot = [];
-  glowFX.clear(); dustFX.clear();
-  resetDoors();
+  clearLevel(); resetDoors();
   for (const [c, r, ch] of spawnList) {
     const x = c * T, z = r * T;
     if (NESTS[ch]) {
@@ -1502,8 +1764,6 @@ function buildLevel() {
       const obj = NEST_BUILD[ch](); obj.position.set(x, 0, z); obj.rotation.y = srand() * TAU; dynRoot.add(obj);
       const meshes = []; obj.traverse((o) => { if (o.isMesh) { o.userData.mat = o.material; meshes.push(o); } });
       nests.push({ ch, def: NESTS[ch], obj, meshes, c, r, x, z, hp: 90, level: 3, timer: rand(0.5, NESTS[ch].every), flash: 0, alive: true });
-    } else if (ch === 'L' || ch === 'A') {
-      dropLoot(x, z, 'floor', ch === 'L' ? 'weapon' : 'armour');
     } else if ('twbs'.includes(ch)) {
       spawnEnemy({ t: 'termite', w: 'wasp', b: 'beetle', s: 'spitter' }[ch], x, z);
     } else {
@@ -1586,16 +1846,21 @@ const MOVE_KEYS = { KeyW: [0, 1], ArrowUp: [0, 1], KeyS: [0, -1], ArrowDown: [0,
 const dialogOpen = () => !!document.querySelector('dialog[open]');
 addEventListener('keydown', (e) => {
   if (dialogOpen()) return;
-  if (state.mode === 'play') {
-    if (MOVE_KEYS[e.code] || e.code === 'Space') e.preventDefault();
+  const m = state.mode, onButton = e.target instanceof HTMLButtonElement;
+  if (m === 'play' || m === 'home') {
+    if (MOVE_KEYS[e.code] || (e.code === 'Space' && !onButton)) e.preventDefault();
     if (e.code === 'Escape' || e.code === 'KeyP') { e.preventDefault(); pauseGame(); return; }
-    if ((e.code === 'KeyE' || e.code === 'KeyQ' || e.code === 'KeyK') && !e.repeat) usePotion();
     if ((e.code === 'KeyI' || e.code === 'KeyB') && !e.repeat) { e.preventDefault(); openInv(); return; }
-    if ((e.code === 'KeyR' || e.code === 'ShiftLeft' || e.code === 'ShiftRight' || e.code === 'KeyL') && !e.repeat) { e.preventDefault(); player.spQueued = true; }
+    if (m === 'play') {
+      if ((e.code === 'KeyE' || e.code === 'KeyQ' || e.code === 'KeyK') && !e.repeat) usePotion();
+      if ((e.code === 'KeyR' || e.code === 'ShiftLeft' || e.code === 'ShiftRight' || e.code === 'KeyL') && !e.repeat) { e.preventDefault(); player.spQueued = true; }
+    } else if ((e.code === 'KeyE' || (e.code === 'Enter' && !onButton)) && !e.repeat) player.useQueued = true;
     if (e.code === 'Equal' || e.code === 'NumpadAdd') zoomBy(-1.5);
     if (e.code === 'Minus' || e.code === 'NumpadSubtract') zoomBy(1.5);
-  } else if (state.mode === 'paused' && (e.code === 'Escape' || e.code === 'KeyP')) { e.preventDefault(); resumeGame(); return; }
-  else if (state.mode === 'inv' && (e.code === 'Escape' || e.code === 'KeyI' || e.code === 'KeyB') && !e.repeat) { e.preventDefault(); closeInv(); return; }
+  } else if (m === 'paused' && (e.code === 'Escape' || e.code === 'KeyP')) { e.preventDefault(); resumeGame(); return; }
+  else if (m === 'inv' && (e.code === 'Escape' || e.code === 'KeyI' || e.code === 'KeyB') && !e.repeat) { e.preventDefault(); closeInv(); return; }
+  else if (m === 'shop' && e.code === 'Escape') { e.preventDefault(); closeShop(); return; }
+  else if (m === 'records' && e.code === 'Escape') { e.preventDefault(); closeRecords(); return; }
   if (e.code === 'KeyM' && !e.repeat && state.mode !== 'select') setMuted(!muted);
   keys.add(e.code);
 });
@@ -1626,7 +1891,7 @@ canvas.addEventListener('pointermove', (ev) => {
 const endMouse = () => { input.mouseFire = false; input.aimMouse = false; };
 canvas.addEventListener('pointerup', endMouse); canvas.addEventListener('pointercancel', endMouse);
 canvas.addEventListener('contextmenu', (e) => e.preventDefault());
-canvas.addEventListener('wheel', (e) => { if (state.mode === 'play') { e.preventDefault(); zoomBy(Math.sign(e.deltaY) * 1.2); } }, { passive: false });
+canvas.addEventListener('wheel', (e) => { if (state.mode === 'play' || state.mode === 'home') { e.preventDefault(); zoomBy(Math.sign(e.deltaY) * 1.2); } }, { passive: false });
 // touch stick and buttons
 const stick = { id: null, x: 0, y: 0 };
 {
@@ -1662,10 +1927,11 @@ function readInput() {
     if (Math.hypot(ax, ay) > 0.2) { x += ax; y -= ay; }
     if (p.buttons[12]?.pressed) y += 1; if (p.buttons[13]?.pressed) y -= 1; if (p.buttons[14]?.pressed) x -= 1; if (p.buttons[15]?.pressed) x += 1;
     if (p.buttons[0]?.pressed || p.buttons[7]?.pressed) input.padFire = true;
-    if (p.buttons[8]?.pressed) { if (!p._inv) { if (state.mode === 'play') openInv(); else if (state.mode === 'inv') closeInv(); } p._inv = true; } else p._inv = false;
+    if (p.buttons[8]?.pressed) { if (!p._inv) { if (state.mode === 'play' || state.mode === 'home') openInv(); else if (state.mode === 'inv') closeInv(); } p._inv = true; } else p._inv = false;
     if (p.buttons[3]?.pressed || p.buttons[6]?.pressed) { if (!p._special) player.spQueued = true; p._special = true; } else p._special = false;
     if (p.buttons[1]?.pressed || p.buttons[2]?.pressed) { if (!p._potion) usePotion(); p._potion = true; } else p._potion = false;
-    const st = p.buttons[9]?.pressed; if (st && !padPause) { if (state.mode === 'play') pauseGame(); else if (state.mode === 'paused') resumeGame(); } padPause = st;
+    const st = p.buttons[9]?.pressed; if (st && !padPause) { if (state.mode === 'play' || state.mode === 'home') pauseGame(); else if (state.mode === 'paused') resumeGame(); } padPause = st;
+    if (p.buttons[1]?.pressed && (state.mode === 'shop' || state.mode === 'records')) { if (state.mode === 'shop') closeShop(); else closeRecords(); }
   }
   const l = Math.hypot(x, y); if (l > 1) { x /= l; y /= l; }
   input.mx = (x - y) * Math.SQRT1_2; input.mz = (-x - y) * Math.SQRT1_2;
@@ -1687,7 +1953,7 @@ function applyFrustum() {
 function updateCamera(dt, instant = false) {
   const k = instant ? 1 : damp(4.5, dt), g = view.goal;
   view.h = lerp(view.h, g.h, k); view.shift = lerp(view.shift, g.shift, k); view.minHalfW = lerp(view.minHalfW, g.minHalfW, k);
-  view.target.lerp(g.target, instant ? 1 : damp(state.mode === 'play' ? 7 : 3.5, dt));
+  view.target.lerp(g.target, instant ? 1 : damp(state.mode === 'play' || state.mode === 'home' ? 7 : 3.5, dt));
   _v3.copy(view.target);
   if (view.shake > 0 && !REDUCED) { _v3.x += (Math.random() - 0.5) * view.shake; _v3.z += (Math.random() - 0.5) * view.shake; }
   view.shake = Math.max(0, view.shake - dt * 2.5);
@@ -1719,16 +1985,16 @@ function setSelectView() { // fit the line-up into the gap between the title and
   view.goal.target.set(LINEUP.x, 0.85, LINEUP.z);
 }
 function showSelect() {
-  state.mode = 'select';
+  state.mode = 'select'; setWhere('home'); hideNear();
   HERO_KEYS.forEach((k, i) => {
     const R = heroes[k], p = lineupPos(i);
     R.root.visible = true; R.root.position.set(p.x, 0, p.z); R.root.rotation.y = FACE_CAM; R.move = 0; R.atk = 0;
     R.meshes.forEach((m) => { m.material = m.userData.mat; });
   });
   heroRing.visible = false; cutU.uCutOn.value = 0;
-  for (const el of [ui.hud, ui.pause, ui.over, ui.win, ui.touch, ui.hint]) el.hidden = true;
+  for (const el of [ui.hud, ui.pause, ui.over, ui.win, ui.touch, ui.hint, ui.inv, ui.shop, ui.records]) el.hidden = true;
   ui.lowhp.classList.remove('on');
-  ui.select.hidden = false;
+  ui.select.hidden = false; setSelectView();
   const checked = document.querySelector('input[name=hero]:checked');
   chooseHero(checked.value, false);
   checked.focus({ preventScroll: true });
@@ -1737,12 +2003,13 @@ function chooseHero(k, sound = true) {
   state.hero = k;
   const radio = document.querySelector(`input[name=hero][value=${k}]`); if (!radio.checked) radio.checked = true;
   $('hero-blurb').textContent = HEROES[k].blurb; showStats(k);
+  $('start-btn').textContent = `Play as ${HEROES[k].name}`;
   heroes[k].flourish = 1; heroes[k].atk = 1;
   if (state.mode === 'select' && !ui.select.hidden) setSelectView();
   if (sound) { initAudio(); SFX.select(); }
 }
 document.querySelectorAll('input[name=hero]').forEach((r) => r.addEventListener('change', () => chooseHero(r.value)));
-$('select-form').addEventListener('submit', (e) => { e.preventDefault(); initAudio(); startGame(true); });
+$('select-form').addEventListener('submit', (e) => { e.preventDefault(); initAudio(); loadHero(state.hero); writeSave(); enterHome('select'); });
 $('select-form').addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.name === 'hero') { e.preventDefault(); $('select-form').requestSubmit(); } });
 function heroAt(ev) {
   const r = canvas.getBoundingClientRect();
@@ -1757,45 +2024,107 @@ function pickHero(ev) {
 }
 
 // ---------------------------------------------------------------- game flow
-function startGame(fromSelect) {
-  const k = state.hero, def = HEROES[k], idx = HERO_KEYS.indexOf(k);
-  buildLevel();
-  const p = fromSelect ? lineupPos(idx) : { x: LINEUP.x, z: LINEUP.z };
-  Object.assign(player, { x: p.x, z: p.z, face: FACE_CAM, hp: 800, score: 0, keys: 0, potions: 0, cd: 0.3, hurtCd: 0, kills: 0, nests: 0, treasure: 0, lowWarned: false, tile: -1, slowMsg: 0, lockMsg: 0, dmgPop: 0, popT: 0, spCd: 0, spMax: 1, spQueued: false, invuln: 0, dash: 0, dashHit: null, spin: 0, fullMsg: 0, lootFound: 0 });
-  gear.equip = { weapon: null, armour: null, charm: null }; gear.bag = []; recalcGear();
+// The anthill is home: you choose a hero there, shop, sleep and read the records, then climb down
+// the shaft to the dungeon. A run ends back in the anthill whether you escape, flee or fall.
+function setWhere(w) {
+  state.where = w; document.body.dataset.where = w;
+  $('t-fire').textContent = w === 'home' ? 'Use' : 'Attack';
+  if (w === 'home') exitLight.position.set(HOME.exit.x, 1.2, HOME.exit.z);
+  else exitLight.position.set(exitTile[0] * T, 1.2, exitTile[1] * T);
+}
+function heroHud() { const def = HEROES[state.hero]; ui.portrait.src = def.img; ui.name.textContent = def.name; }
+function showHint(html) {
+  ui.hint.innerHTML = html; ui.hint.hidden = false; ui.hint.classList.remove('fade');
+  clearTimeout(showHint.t); showHint.t = setTimeout(() => ui.hint.classList.add('fade'), 9000);
+}
+function placeIdleHeroes() { // heroes you are not playing wait on the mat in the middle of the anthill
   HERO_KEYS.forEach((h, i) => {
     const R = heroes[h];
-    if (h === k) { R.root.visible = true; R.root.position.set(player.x, 0, player.z); R.root.rotation.y = player.face; R.atk = 0; }
-    else if (R.root.visible) {
-      R.root.visible = false;
-      if (fromSelect) { const q = lineupPos(i); burst(q.x, 0.7, q.z, 18, 0xb8a890, { glow: false, speed: 1.6, up: 1, grav: 0.5, size: 0.32, life: 0.8, alpha: 0.35, grow: 1.2 }); }
-    }
+    R.root.visible = true; R.atk = 0;
+    if (h === state.hero) return;
+    const q = lineupPos(i); R.root.position.set(q.x, 0, q.z); R.root.rotation.y = FACE_CAM; R.move = 0;
+    R.meshes.forEach((m) => { m.material = m.userData.mat; flashing.delete(m); });
   });
-  state.time = 0; state.mode = 'play';
-  view.goal.h = view.zoom; view.goal.shift = 0; view.goal.minHalfW = IS_TOUCH ? 5.6 : 7; view.goal.target.set(player.x, 0.9, player.z);
-  if (!fromSelect) updateCamera(0, true);
-  heroRing.visible = true; cutU.uCutOn.value = 1;
-  for (const el of [ui.select, ui.pause, ui.over, ui.win]) el.hidden = true;
-  ui.hud.hidden = false; ui.touch.hidden = !IS_TOUCH;
-  ui.portrait.src = def.img; ui.name.textContent = def.name;
-  ui.hint.innerHTML = hintHTML; ui.hint.hidden = false; ui.hint.classList.remove('fade');
-  setTimeout(() => ui.hint.classList.add('fade'), 9000);
-  computeFlow(); refreshHud(true);
-  canvas.focus({ preventScroll: true });
-  say('Find the keys, open the doors and reach the exit!', 3600);
 }
+function clearLevel() {
+  for (const o of [...dynRoot.children]) dynRoot.remove(o);
+  for (const b of boltLines) { b.line.geometry.dispose(); b.line.material.dispose(); }
+  enemies = []; nests = []; items = []; shots = []; loot = []; boltLines.length = 0;
+  glowFX.clear(); dustFX.clear();
+}
+const homeHint = IS_TOUCH
+  ? 'Drag the stick to move &middot; <b>Use</b> at the shop, bed or records &middot; the bag opens your pack &middot; climb down the glowing shaft to enter the dungeon'
+  : '<kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> or arrows to move &middot; <kbd>E</kbd> to use the shop, bed or records &middot; <kbd>I</kbd> pack &middot; climb down the glowing shaft to enter the dungeon &middot; <kbd>Esc</kbd> menu';
+let homeUse = true; // the use button must be let go before it works again
+function enterHome(how) { // how: select, won, dead or fled
+  const k = state.hero, idx = HERO_KEYS.indexOf(k);
+  clearLevel(); setWhere('home');
+  player.hp = save.hp[k] ?? BED_HP;
+  let x, z, face;
+  if (how === 'select') { const q = lineupPos(idx); x = q.x + CAM_DIR.x * 0.45; z = q.z + CAM_DIR.z * 0.45; face = FACE_CAM; }
+  else if (how === 'dead') { x = HOME.bed.x + 2.5; z = HOME.bed.z + 0.2; face = Math.PI / 2; }
+  else { x = HOME.exit.x + 0.4; z = HOME.exit.z + 2.4; face = 0.3; }
+  Object.assign(player, { x, z, face, vx: 0, vz: 0, cd: 0, keys: 0, spCd: 0, spMax: 1, spQueued: false, useQueued: false, invuln: 0, dash: 0, spin: 0, dmgPop: 0, lowWarned: false, tile: -1 });
+  placeIdleHeroes();
+  const R = heroes[k]; R.root.position.set(x, 0, z); R.root.rotation.y = face; R.atk = 0;
+  state.mode = 'home'; homeUse = true; near = null;
+  view.goal.h = view.zoom; view.goal.shift = 0; view.goal.minHalfW = IS_TOUCH ? 5.6 : 7; view.goal.target.set(x, 0.9, z);
+  if (how !== 'select') updateCamera(0, true);
+  heroRing.visible = true; cutU.uCutOn.value = 1;
+  for (const el of [ui.select, ui.pause, ui.over, ui.win, ui.inv, ui.shop, ui.records]) el.hidden = true;
+  ui.hud.hidden = false; ui.touch.hidden = !IS_TOUCH; ui.lowhp.classList.remove('on');
+  heroHud(); showHint(homeHint); refreshHud(true);
+  canvas.focus({ preventScroll: true });
+  if (how === 'select') say(save.rec.runs ? `Home again, ${HEROES[k].name}.` : 'Welcome to the anthill. Visit the shop, then climb down the glowing shaft to the dungeon.', 4200);
+  else if (how === 'dead') say('The colony carried you home. Sleep in your bed to recover.', 4200);
+  else if (how === 'fled') say('You made it home. The shop has new stock.', 3200);
+  else say('Home with your treasure. The shop has new stock.', 3200);
+}
+function enterDungeon() {
+  const k = state.hero, def = HEROES[k];
+  buildLevel(); setWhere('dungeon');
+  Object.assign(player, { x: runStart.x, z: runStart.z, face: FACE_CAM, vx: 0, vz: 0, score: 0, keys: 0, gold: 0, banked: false, cd: 0.3, hurtCd: 0, kills: 0, nests: 0, lowWarned: false, tile: -1, slowMsg: 0, lockMsg: 0, dmgPop: 0, popT: 0, spCd: 0, spMax: 1, spQueued: false, useQueued: false, invuln: 0, dash: 0, dashHit: null, spin: 0, fullMsg: 0, lootFound: 0 });
+  HERO_KEYS.forEach((h) => { heroes[h].root.visible = h === k; });
+  const R = heroes[k]; R.root.position.set(player.x, 0, player.z); R.root.rotation.y = player.face; R.atk = 0;
+  state.time = 0; state.mode = 'play'; save.rec.runs++; writeSave();
+  view.goal.target.set(player.x, 0.9, player.z); updateCamera(0, true);
+  burst(player.x, 0.4, player.z, 16, 0xb8a890, { glow: false, speed: 1.6, up: 1, grav: 0.5, size: 0.4, life: 0.9, alpha: 0.4, grow: 1.4 });
+  heroRing.visible = true; cutU.uCutOn.value = 1;
+  ui.hud.hidden = false; ui.touch.hidden = !IS_TOUCH; hideNear();
+  showHint(hintHTML); computeFlow(); refreshHud(true);
+  canvas.focus({ preventScroll: true });
+  say(`Find the keys, open the doors and reach the glowing exit. ${def.special.name} is ready.`, 3800);
+}
+function endRun(how) { // bank what the run earned; a fall loses the gold carried
+  const k = state.hero, r = save.rec;
+  r.kills += player.kills; r.nests += player.nests;
+  if (how === 'won') { player.gold += ESCAPE_BONUS; r.clears++; r.fastest = Math.max(1, r.fastest ? Math.min(r.fastest, state.time) : state.time); }
+  if (how === 'dead') { r.deaths++; save.hp[k] = WAKE_HP; }
+  else { save.gold += player.gold; r.gold += player.gold; save.hp[k] = Math.ceil(player.hp); }
+  r.best = Math.max(r.best, player.score);
+  player.banked = true; restock(); writeSave(); refreshHud(true);
+}
+let fading = false;
+function fadeTo(fn, ms = 380) { // a short black fade between places
+  if (fading) return;
+  fading = true; state.mode = 'busy'; keys.clear(); input.mouseFire = false; hideNear();
+  ui.fade.classList.add('on');
+  setTimeout(() => { fn(); ui.fade.classList.remove('on', 'sleep'); fading = false; }, REDUCED ? 0 : ms);
+}
+let pauseFrom = 'play';
 function pauseGame() {
-  if (state.mode !== 'play') return;
-  state.mode = 'paused'; ui.pause.hidden = false; keys.clear(); input.mouseFire = false;
+  if (state.mode !== 'play' && state.mode !== 'home') return;
+  pauseFrom = state.mode; state.mode = 'paused'; ui.pause.hidden = false; keys.clear(); input.mouseFire = false;
+  $('pause-text').textContent = pauseFrom === 'play' ? 'Take a breather. The insects will wait.' : 'The colony is quiet. Nothing up here bites.';
   ui.pause.querySelector('[data-act=resume]').focus();
 }
 function resumeGame() {
   if (state.mode !== 'paused') return;
-  state.mode = 'play'; ui.pause.hidden = true; canvas.focus({ preventScroll: true });
+  state.mode = pauseFrom; ui.pause.hidden = true; homeUse = true; canvas.focus({ preventScroll: true });
 }
 function tally(el) {
   const t = Math.round(state.time), mm = Math.floor(t / 60), ss = String(t % 60).padStart(2, '0');
-  el.innerHTML = [['Score', player.score], ['Treasure', player.treasure], ['Insects defeated', player.kills], ['Loot found', player.lootFound], ['Nests destroyed', `${player.nests} of ${nests.length}`], ['Time', `${mm}:${ss}`]]
+  el.innerHTML = [['Score', player.score], ['Gold found', player.gold], ['Insects defeated', player.kills], ['Loot found', player.lootFound], ['Nests destroyed', `${player.nests} of ${nests.length}`], ['Time', `${mm}:${ss}`]]
     .map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join('');
 }
 function endGame(won) {
@@ -1803,19 +2132,28 @@ function endGame(won) {
   ui.touch.hidden = true; ui.lowhp.classList.remove('on'); input.mouseFire = false; keys.clear();
   if (won) { player.score += Math.ceil(player.hp); SFX.win(); }
   else { SFX.die(); burst(player.x, 0.8, player.z, 40, 0xffd27a, { speed: 3, size: 0.2 }); heroes[state.hero].root.visible = false; }
+  const lost = player.gold;
+  endRun(won ? 'won' : 'dead');
   setTimeout(() => {
     const el = won ? ui.win : ui.over;
     tally($(won ? 'win-tally' : 'over-tally'));
-    if (won) $('win-text').textContent = `${HEROES[state.hero].name} found the way out of the nest, with ${Math.ceil(player.hp)} health to spare (added to your score).`;
+    if (won) $('win-text').textContent = `${HEROES[state.hero].name} found the way out with ${Math.ceil(player.hp)} health to spare (added to your score), and ${player.gold} gold for the colony, including a ${ESCAPE_BONUS} gold escape bonus.`;
+    else $('over-text').textContent = lost ? `You dropped the ${lost} gold you were carrying. The colony will carry you home.` : 'The colony will carry you home.';
     el.hidden = false; el.querySelector('.btn--primary').focus();
   }, won ? 900 : 1400);
+}
+function fleeRun() {
+  ui.pause.hidden = true;
+  endRun('fled');
+  fadeTo(() => enterHome('fled'));
 }
 document.querySelectorAll('[data-act]').forEach((b) => b.addEventListener('click', () => {
   initAudio();
   const act = b.dataset.act;
   if (act === 'resume') resumeGame();
-  else if (act === 'restart') startGame(false);
-  else if (act === 'heroes') { buildLevel(); showSelect(); }
+  else if (act === 'home') { const how = state.mode === 'won' ? 'won' : 'dead'; ui.win.hidden = ui.over.hidden = true; fadeTo(() => enterHome(how)); }
+  else if (act === 'flee') fleeRun();
+  else if (act === 'heroes') { save.hp[state.hero] = Math.ceil(player.hp); writeSave(); showSelect(); }
 }));
 $('pause-btn').addEventListener('click', () => pauseGame());
 $('bag-btn').addEventListener('click', () => { initAudio(); openInv(); });
@@ -1823,12 +2161,85 @@ $('special-btn').addEventListener('click', () => { initAudio(); player.spQueued 
 $('mute-btn').addEventListener('click', () => { initAudio(); setMuted(!muted); });
 $('pause-mute').addEventListener('click', () => { initAudio(); setMuted(!muted); });
 
+// ---------------------------------------------------------------- the anthill: walking about and using things
+let near = null;
+function hideNear() { near = null; ui.use.hidden = true; }
+function updateHome(dt) {
+  readInput();
+  moveHero(dt, () => { // walk around the heroes waiting on the mat
+    for (const k of HERO_KEYS) {
+      if (k === state.hero) continue;
+      const p = heroes[k].root.position, dx = player.x - p.x, dz = player.z - p.z, d = Math.hypot(dx, dz), min = player.r + 0.4;
+      if (d < min && d > 1e-4) { player.x = p.x + (dx / d) * min; player.z = p.z + (dz / d) * min; }
+    }
+  });
+  let best = null, bd = 1e9;
+  for (const st of STATIONS) { if (!st.r) continue; const d = Math.hypot(st.x - player.x, st.z - player.z); if (d < st.r && d < bd) { bd = d; best = st; } }
+  for (const k of HERO_KEYS) {
+    if (k === state.hero) continue;
+    const p = heroes[k].root.position, d = Math.hypot(p.x - player.x, p.z - player.z);
+    if (d < 1.45 && d < bd) { bd = d; best = HERO_ST[k]; }
+  }
+  if (best !== near) {
+    near = best; ui.use.hidden = !near;
+    if (near) ui.use.innerHTML = `${esc(near.verb)}${IS_TOUCH ? '' : ' <kbd>E</kbd>'}`;
+  }
+  const use = input.fire || player.useQueued;
+  player.useQueued = false;
+  if (use && !homeUse && near) useStation(near);
+  homeUse = use;
+  if (Math.hypot(player.x - HOME.exit.x, player.z - HOME.exit.z) < 0.75) { SFX.door(); fadeTo(enterDungeon, 520); return; }
+  refreshHud();
+}
+const HERO_ST = Object.fromEntries(HERO_KEYS.map((k) => [k, { key: 'hero', hero: k, verb: `Play as ${HEROES[k].name}` }]));
+function useStation(st) {
+  player.useQueued = false; keys.clear();
+  if (st.key === 'shop') openShop();
+  else if (st.key === 'records') openRecords();
+  else if (st.key === 'bed') sleep();
+  else if (st.key === 'hero') swapHero(st.hero);
+}
+$('use-btn').addEventListener('click', () => { initAudio(); if (state.mode === 'home' && near) useStation(near); });
+function swapHero(k) {
+  const old = state.hero, R = heroes[k], p = R.root.position.clone();
+  save.hp[old] = Math.ceil(player.hp);
+  loadHero(k); writeSave();
+  player.x = p.x; player.z = p.z; player.face = R.root.rotation.y;
+  placeIdleHeroes();
+  const q = lineupPos(HERO_KEYS.indexOf(old));
+  burst(q.x, 0.6, q.z, 14, 0xb8a890, { glow: false, speed: 1.4, up: 1, grav: 0.5, size: 0.32, life: 0.7, alpha: 0.35, grow: 1.2 });
+  R.flourish = 1; R.atk = 1; heroHud(); hideNear(); refreshHud(true);
+  SFX.select(); say(`You are now the ${HEROES[k].name}. ${HEROES[k].special.name} is your special.`, 3000);
+}
+function sleep() {
+  state.mode = 'busy'; hideNear(); keys.clear();
+  ui.fade.classList.add('on', 'sleep'); SFX.sleep();
+  setTimeout(() => {
+    player.hp = Math.max(player.hp, BED_HP); save.rec.nights++; save.hp[state.hero] = Math.ceil(player.hp); writeSave();
+    player.x = HOME.bed.x + 2.5; player.z = HOME.bed.z + 0.2; player.face = Math.PI / 2;
+    const R = heroes[state.hero]; R.root.position.set(player.x, 0, player.z); R.root.rotation.y = player.face;
+    ui.fade.classList.remove('on', 'sleep');
+    state.mode = 'home'; homeUse = true; refreshHud(true);
+    say(`You wake rested. Health restored to ${Math.ceil(player.hp)}.`, 3000);
+  }, REDUCED ? 700 : 1900);
+}
+function updateHomeUI() { // name labels over the stations and the use prompt, placed on screen
+  const show = state.where === 'home' && (state.mode === 'home' || state.mode === 'busy');
+  ui.labels.hidden = !show;
+  if (!show) { ui.use.hidden = true; return; }
+  const w = innerWidth, h = innerHeight;
+  const put = (el, p, dy = 0) => { _v1.copy(p).project(camera); el.style.left = ((_v1.x * 0.5 + 0.5) * w) + 'px'; el.style.top = ((-_v1.y * 0.5 + 0.5) * h + dy) + 'px'; };
+  STATIONS.forEach((st, i) => { const el = ui.labels.children[i]; put(el, st.label); el.classList.toggle('near', near === st || (st.key === 'exit' && Math.hypot(player.x - st.x, player.z - st.z) < 5)); });
+  if (near) put(ui.use, _v2.set(player.x, 2.3, player.z), -46);
+}
+
 // ---------------------------------------------------------------- HUD
 const hudLast = {};
 function refreshHud(force = false) {
   const hp = Math.max(0, Math.ceil(player.hp));
   if (force || hudLast.hp !== hp) { ui.hp.textContent = hp; ui.hpBar.style.transform = `scaleX(${clamp(hp / 800, 0, 1)})`; hudLast.hp = hp; }
-  if (force || hudLast.score !== player.score) { ui.score.textContent = player.score; hudLast.score = player.score; }
+  const gold = save.gold + (state.where === 'dungeon' && !player.banked ? player.gold : 0);
+  if (force || hudLast.gold !== gold) { ui.gold.textContent = gold; hudLast.gold = gold; }
   if (force || hudLast.keys !== player.keys) { ui.keys.innerHTML = KEY_SVG.repeat(player.keys) || '<span style="color:#7a6a50">&ndash;</span>'; ui.keys.setAttribute('aria-label', `Keys: ${player.keys}`); hudLast.keys = player.keys; }
   if (force || hudLast.potions !== player.potions) { ui.potions.innerHTML = POTION_SVG.repeat(player.potions) || '<span style="color:#7a6a50">&ndash;</span>'; ui.potions.setAttribute('aria-label', `Potions: ${player.potions}`); hudLast.potions = player.potions; }
   const sp = HEROES[state.hero].special, f = player.spCd / (player.spMax || sp.cd), ready = f <= 0;
@@ -1875,7 +2286,7 @@ function killEnemy(e) {
   burst(e.x, y, e.z, 14, e.type === 'wasp' ? 0xffd040 : 0xb8e060, { glow: false, speed: 2.6, size: 0.22, life: 0.7, grav: 7, alpha: 0.9 });
   burst(e.x, y, e.z, 8, 0xfff0b0, { speed: 3, size: 0.1, life: 0.3 });
   SFX.squish();
-  player.score += e.def.score; player.kills++;
+  player.score += e.def.score; player.kills++; save.seen[e.type] = (save.seen[e.type] || 0) + 1;
   popup(`+${e.def.score}`, e.x, 1.6, e.z);
   if (Math.random() < DROP[e.type]) dropLoot(e.x, e.z, 'foe');
 }
@@ -1893,7 +2304,7 @@ function damageNest(n, dmg) {
     burst(n.x, 0.8, n.z, 20, 0xffd890, { speed: 4, size: 0.15, life: 0.5 });
     SFX.nest(); view.shake = 0.3;
     dropLoot(n.x, n.z, 'nest');
-    player.score += n.def.score; player.nests++;
+    player.score += n.def.score; player.nests++; save.seen[n.ch] = (save.seen[n.ch] || 0) + 1;
     popup(`+${n.def.score}`, n.x, 2.2, n.z);
     say(`${n.def.name} destroyed!`);
     computeFlow();
@@ -2093,13 +2504,13 @@ const gear = { equip: { weapon: null, armour: null, charm: null }, bag: [], tota
 let loot = [], itemId = 0;
 const pick = (a) => a[(Math.random() * a.length) | 0];
 function rollRarity(src) {
-  const w = { foe: [62, 29, 8, 1], nest: [0, 50, 38, 12], chest: [0, 0, 62, 38], floor: [0, 75, 25, 0] }[src];
+  const w = { foe: [62, 29, 8, 1], nest: [0, 50, 38, 12], chest: [0, 0, 62, 38], shop: [34, 38, 22, 6] }[src];
   let r = Math.random() * w.reduce((a, b) => a + b, 0);
   for (let i = 0; i < 4; i++) { r -= w[i]; if (r < 0) return i; }
   return 0;
 }
-function makeItem(src, slot = pick(SLOTS)) {
-  const rar = rollRarity(src), R = RARITY[rar], stats = {};
+function makeItem(src, slot = pick(SLOTS), rar = rollRarity(src)) {
+  const R = RARITY[rar], stats = {};
   const roll = (key, scale = 1) => { const [lo, hi] = STAT[key][1]; stats[key] = (stats[key] || 0) + Math.max(1, Math.round(rand(lo, hi) * R.k * scale)); };
   roll(MAIN[slot]);
   const aff = [...AFFIX[slot]].sort(() => Math.random() - 0.5).slice(0, R.aff);
@@ -2146,7 +2557,7 @@ function dropLoot(x, z, src, slot) {
   const item = makeItem(src, slot), obj = new THREE.Group(), model = lootModel(item.slot, item.rar);
   const beam = new THREE.Mesh(BEAM_GEO, beamMat[item.rar]); beam.renderOrder = 2;
   obj.add(model, beam); obj.position.set(x, 0, z); dynRoot.add(obj);
-  loot.push({ item, obj, model, x, z, t: rand(0, 6), taken: false, wait: src === 'floor' ? 0 : 0.5 });
+  loot.push({ item, obj, model, x, z, t: rand(0, 6), taken: false, wait: 0.5 });
   if (state.mode === 'play') {
     burst(x, 0.6, z, 14, RARITY[item.rar].hex, { speed: 2, size: 0.14, life: 0.7, up: 2.5 });
     popup(RARITY[item.rar].name + ' ' + SLOT_NAME[item.slot].toLowerCase(), x, 1.8, z, 'loot r' + item.rar);
@@ -2188,9 +2599,11 @@ const ICON = {
 const esc = (t) => String(t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 let invSel = null;
 const findItem = (id) => SLOTS.map((sl) => gear.equip[sl]).find((it) => it && it.id === id) || gear.bag.find((it) => it.id === id) || null;
+let invFrom = 'play';
 function openInv() {
-  if (state.mode !== 'play') return;
-  state.mode = 'inv'; keys.clear(); input.mouseFire = false;
+  if (state.mode !== 'play' && state.mode !== 'home') return;
+  invFrom = state.mode; state.mode = 'inv'; keys.clear(); input.mouseFire = false; hideNear();
+  $('inv-close').textContent = invFrom === 'home' ? 'Back to the anthill' : 'Back to the dungeon';
   const up = gear.bag.find((it) => itemScore(it) > itemScore(gear.equip[it.slot]));
   invSel = (up || gear.bag[0] || SLOTS.map((sl) => gear.equip[sl]).find(Boolean) || {}).id ?? null;
   ui.inv.hidden = false; renderInv();
@@ -2198,7 +2611,7 @@ function openInv() {
 }
 function closeInv() {
   if (state.mode !== 'inv') return;
-  state.mode = 'play'; ui.inv.hidden = true; refreshHud(true); canvas.focus({ preventScroll: true });
+  state.mode = invFrom; ui.inv.hidden = true; homeUse = true; refreshHud(true); canvas.focus({ preventScroll: true });
 }
 function renderInv() {
   const def = HEROES[state.hero];
@@ -2239,29 +2652,221 @@ $('inv').addEventListener('click', (e) => {
   else if (act === 'unequip' && gear.equip[it.slot] === it && gear.bag.length < BAG_SIZE) { gear.equip[it.slot] = null; gear.bag.push(it); SFX.equip(); }
   else if (act === 'scrap') {
     if (bi >= 0) gear.bag.splice(bi, 1); else if (gear.equip[it.slot] === it) gear.equip[it.slot] = null;
-    const g = RARITY[it.rar].scrap; player.score += g; player.treasure += g; SFX.coin(); invSel = null;
+    const g = RARITY[it.rar].scrap; if (state.where === 'dungeon') { player.score += g; player.gold += g; } else save.gold += g; SFX.coin(); invSel = null;
   }
-  recalcGear(); renderInv();
+  recalcGear(); renderInv(); if (state.where === 'home') writeSave();
   (ui.inv.querySelector(`[data-id="${invSel}"]`) || ui.inv.querySelector('.inv-item[data-id]') || $('inv-close')).focus();
 });
 
+// ---------------------------------------------------------------- save data (kept in this browser)
+const SAVE_KEY = 'colony-crawl-save-1';
+const BED_HP = 800, WAKE_HP = 300, ESCAPE_BONUS = 200, MAX_POTIONS = 5, POTION_PRICE = 100;
+const PRICE = [60, 180, 420, 850];
+const freshRec = () => ({ runs: 0, clears: 0, deaths: 0, best: 0, fastest: 0, kills: 0, nests: 0, gold: 0, nights: 0 });
+const save = (() => {
+  const base = { gold: 150, potions: 0, hero: 'barbarian', hp: {}, gear: {}, seen: {}, rec: freshRec(), stock: null };
+  try {
+    const s = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null');
+    if (s && typeof s === 'object' && s.rec) return { ...base, ...s, rec: { ...freshRec(), ...s.rec } };
+  } catch (e) { /* storage blocked or unreadable: start fresh */ }
+  return base;
+})();
+function writeSave() {
+  save.potions = player.potions;
+  try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch (e) { /* storage blocked or full: play on without saving */ }
+}
+{ // carry on numbering items after the saved ones
+  const all = [...Object.values(save.gear).flatMap((g) => [...Object.values(g.equip), ...g.bag]), ...(save.stock?.items || [])];
+  for (const it of all) if (it) itemId = Math.max(itemId, it.id);
+}
+if (HEROES[save.hero]) state.hero = save.hero;
+player.potions = clamp(save.potions | 0, 0, MAX_POTIONS);
+document.querySelector(`input[name=hero][value=${state.hero}]`).checked = true;
+function restock() { // fresh goods after every trip down
+  const items = [makeItem('shop', 'weapon'), makeItem('shop', 'armour'), makeItem('shop', 'charm'), makeItem('shop')];
+  for (const it of items) it.price = Math.round((PRICE[it.rar] + itemScore(it) * 3) / 5) * 5;
+  save.stock = { hero: state.hero, items };
+}
+function loadHero(k) { // each hero keeps their own gear and health
+  state.hero = k; save.hero = k;
+  if (!save.gear[k]) save.gear[k] = { equip: { weapon: makeItem('shop', 'weapon', 0), armour: makeItem('shop', 'armour', 0), charm: null }, bag: [] };
+  gear.equip = save.gear[k].equip; gear.bag = save.gear[k].bag; recalcGear();
+  player.hp = save.hp[k] ?? BED_HP;
+  if (!save.stock || save.stock.hero !== k) restock();
+}
+
+// ---------------------------------------------------------------- the shop
+let shopSel = null; // { from: 'stock' | 'bag' | 'potion', id }
+function openShop() {
+  state.mode = 'shop'; hideNear(); merchant.waveT = 1.6; SFX.coin();
+  $('shop-note').textContent = pick(['Fresh from the surface, all of it.', 'Mind the honey jars, dear.', 'Gold first, then the goods.', 'Back in one piece? Good. Spend!']);
+  shopSel = save.stock.items[0] ? { from: 'stock', id: save.stock.items[0].id } : { from: 'potion' };
+  ui.shop.hidden = false; renderShop();
+  (ui.shop.querySelector('.shop-item.sel') || $('shop-close')).focus();
+}
+function closeShop() {
+  if (state.mode !== 'shop') return;
+  state.mode = 'home'; ui.shop.hidden = true; homeUse = true; writeSave(); refreshHud(true); canvas.focus({ preventScroll: true });
+}
+const compareHTML = (it) => {
+  const cur = gear.equip[it.slot];
+  if (!cur || cur === it) return cur ? '' : `<p class="meta">Your ${SLOT_NAME[it.slot].toLowerCase()} slot is empty, so this would be worn straight away.</p>`;
+  const ks = STAT_KEYS.filter((k) => (it.stats[k] || 0) !== (cur.stats[k] || 0));
+  return `<p class="meta">Compared with your ${esc(cur.name)}:</p><ul class="cmp">${ks.map((k) => { const dv = (it.stats[k] || 0) - (cur.stats[k] || 0); return `<li class="${dv > 0 ? 'pos' : 'neg'}">${fmtStat(k, dv)}</li>`; }).join('') || '<li>No difference</li>'}</ul>`;
+};
+function renderShop() {
+  const st = save.stock.items, sel = shopSel || {};
+  $('shop-gold').textContent = save.gold;
+  const row = (id, from, icon, name, sub, price, css, label) => `<button type="button" class="shop-item${sel.from === from && sel.id === id ? ' sel' : ''}" data-from="${from}" data-id="${id ?? ''}" aria-pressed="${sel.from === from && sel.id === id}" aria-label="${esc(label)}" style="--rc:${css}">${icon}<span class="nm">${esc(name)}<small>${esc(sub)}</small></span><span class="price${price > save.gold ? ' dear' : ''}">${price}</span></button>`;
+  $('shop-stock').innerHTML = st.map((it) => {
+    const up = itemScore(it) > itemScore(gear.equip[it.slot]);
+    return row(it.id, 'stock', ICON[it.slot], it.name, `${RARITY[it.rar].name} ${SLOT_NAME[it.slot].toLowerCase()}${up ? ' · upgrade' : ''}`, it.price, RARITY[it.rar].css, `${it.name}, ${RARITY[it.rar].name.toLowerCase()} ${SLOT_NAME[it.slot].toLowerCase()}, ${it.price} gold${up ? ', an upgrade' : ''}`);
+  }).join('') + row(undefined, 'potion', POTION_SVG, 'Blast potion', `You carry ${player.potions} of ${MAX_POTIONS}`, POTION_PRICE, '#6ab8ff', `Blast potion, ${POTION_PRICE} gold`)
+    + (st.length ? '' : '<p class="meta">Sold out until your next trip down.</p>');
+  $('shop-bag').innerHTML = Array.from({ length: BAG_SIZE }, (_, i) => {
+    const it = gear.bag[i]; if (!it) return '<div class="inv-item empty" aria-hidden="true"></div>';
+    const on = sel.from === 'bag' && sel.id === it.id;
+    return `<button type="button" class="inv-item${on ? ' sel' : ''}" data-from="bag" data-id="${it.id}" aria-pressed="${on}" aria-label="${esc(`${it.name}, sells for ${RARITY[it.rar].scrap} gold`)}" style="--rc:${RARITY[it.rar].css}">${ICON[it.slot]}</button>`;
+  }).join('');
+  $('shop-count').textContent = `${gear.bag.length} of ${BAG_SIZE}`;
+  const d = $('shop-detail');
+  if (sel.from === 'potion') {
+    const full = player.potions >= MAX_POTIONS, poor = save.gold < POTION_PRICE;
+    d.innerHTML = `<h4 style="color:#6ab8ff">Blast potion</h4><p class="meta">Breaks in a ring of cold light that hurts every insect and nest nearby. You carry ${player.potions} of ${MAX_POTIONS}.</p>
+      <div class="actions"><button type="button" class="btn btn--primary" data-shop="potion"${full || poor ? ' disabled' : ''}>Buy for ${POTION_PRICE} gold</button></div>${full ? '<p class="meta">You cannot carry any more.</p>' : poor ? '<p class="meta">You need more gold.</p>' : ''}`;
+    return;
+  }
+  const it = sel.from === 'stock' ? st.find((x) => x.id === sel.id) : gear.bag.find((x) => x.id === sel.id);
+  if (!it) { d.innerHTML = '<p class="meta">Choose something to see it. Sell spare gear from your pack on the right.</p>'; return; }
+  const head = `<h4 style="color:${RARITY[it.rar].css}">${esc(it.name)}</h4><p class="meta">${RARITY[it.rar].name} ${SLOT_NAME[it.slot].toLowerCase()}</p><ul>${statLines(it).map((l) => `<li>${l}</li>`).join('')}</ul>${compareHTML(it)}`;
+  if (sel.from === 'stock') {
+    const poor = save.gold < it.price, full = gear.equip[it.slot] && gear.bag.length >= BAG_SIZE;
+    d.innerHTML = `${head}<div class="actions"><button type="button" class="btn btn--primary" data-shop="buy"${poor || full ? ' disabled' : ''}>Buy for ${it.price} gold</button></div>${poor ? '<p class="meta">You need more gold.</p>' : full ? '<p class="meta">Your pack is full. Sell something first.</p>' : ''}`;
+  } else d.innerHTML = `${head}<div class="actions"><button type="button" class="btn" data-shop="sell">Sell for ${RARITY[it.rar].scrap} gold</button></div>`;
+}
+$('shop').addEventListener('click', (e) => {
+  const b = e.target.closest('button'); if (!b || b.disabled) return;
+  if (b.id === 'shop-close') { closeShop(); return; }
+  if (b.dataset.from) { shopSel = { from: b.dataset.from, id: b.dataset.id ? +b.dataset.id : undefined }; renderShop(); ui.shop.querySelector(`[data-from="${shopSel.from}"]${shopSel.id ? `[data-id="${shopSel.id}"]` : ''}`)?.focus(); return; }
+  const act = b.dataset.shop, st = save.stock.items;
+  const note = (t) => { $('shop-note').textContent = t; };
+  if (act === 'potion' && save.gold >= POTION_PRICE && player.potions < MAX_POTIONS) { save.gold -= POTION_PRICE; player.potions++; SFX.buy(); note('A blast potion, wrapped in a leaf.'); }
+  else if (act === 'buy') { // an upgrade is worn straight away and the old piece goes in the pack
+    const i = st.findIndex((x) => x.id === shopSel.id), it = st[i]; if (!it || save.gold < it.price) return;
+    const cur = gear.equip[it.slot];
+    if (cur && gear.bag.length >= BAG_SIZE) return;
+    save.gold -= it.price; st.splice(i, 1); delete it.price; SFX.buy();
+    if (!cur) { gear.equip[it.slot] = it; note(`You put on the ${it.name}.`); }
+    else if (itemScore(it) > itemScore(cur)) { gear.equip[it.slot] = it; gear.bag.push(cur); note(`You put on the ${it.name}. Your ${cur.name === it.name ? "old one" : cur.name} is in your pack.`); }
+    else { gear.bag.push(it); note(`The ${it.name} is in your pack.`); }
+    recalcGear();
+    shopSel = st[0] ? { from: 'stock', id: st[0].id } : { from: 'potion' };
+  } else if (act === 'sell') {
+    const i = gear.bag.findIndex((x) => x.id === shopSel.id), it = gear.bag[i]; if (!it) return;
+    gear.bag.splice(i, 1); save.gold += RARITY[it.rar].scrap; SFX.coin(); note(`Sold the ${it.name} for ${RARITY[it.rar].scrap} gold.`);
+    shopSel = gear.bag[Math.min(i, gear.bag.length - 1)] ? { from: 'bag', id: gear.bag[Math.min(i, gear.bag.length - 1)].id } : null;
+  } else return;
+  writeSave(); renderShop(); refreshHud();
+  (ui.shop.querySelector('.sel') || ui.shop.querySelector('[data-shop]') || $('shop-close')).focus();
+});
+
+// ---------------------------------------------------------------- the records: a bestiary and the colony's tally
+const BEASTS = [
+  ['termite', 'Termite', 'A pale worker that pours out of termite mounds by the dozen. Weak alone, dangerous in a crowd.', 'Break the mound and the stream stops.'],
+  ['wasp', 'Wasp', 'Flies over everything on a wobbling line and stings hard. Doors and walls do not slow it down.', 'Strike as it closes in; it cannot dodge.'],
+  ['beetle', 'Stag beetle', 'Slow and armoured, with jaws that bite harder than anything else down here.', 'Keep moving and hit it from the side.'],
+  ['spitter', 'Bombardier beetle', 'Keeps its distance and sprays boiling acid from its rear end.', 'Watch for the glowing tail, step aside, then close in.'],
+  ['T', 'Termite mound', 'A tower of chewed earth that sends out termites while anyone is near.', 'Three cracks and it falls.'],
+  ['W', 'Wasp nest', 'Grey paper layered like a lantern. Wasps leave it every few seconds.', 'Bring it down quickly; wasps will follow you anywhere.'],
+  ['B', 'Beetle burrow', 'Red eyes in a dark hole. Slow to stir, but what crawls out is tough.', 'Potions break burrows fast.'],
+];
+const SPEED_WORD = (v) => (v < 2.5 ? 'Slow' : v < 3.5 ? 'Steady' : v < 4.2 ? 'Quick' : 'Fast');
+let beastSel = null;
+const portraits = {};
+function openRecords() {
+  state.mode = 'records'; hideNear(); SFX.page();
+  for (const [k] of BEASTS) if (save.seen[k] && !portraits[k]) portraits[k] = renderPortrait(k);
+  beastSel = beastSel || BEASTS[0][0];
+  ui.records.hidden = false; renderRecords();
+  (ui.records.querySelector('.beast.sel') || $('records-close')).focus();
+}
+function closeRecords() {
+  if (state.mode !== 'records') return;
+  state.mode = 'home'; ui.records.hidden = true; homeUse = true; canvas.focus({ preventScroll: true });
+}
+function renderRecords() {
+  const known = BEASTS.filter(([k]) => save.seen[k]).length;
+  $('beast-count').textContent = `${known} of ${BEASTS.length} known`;
+  $('beast-list').innerHTML = BEASTS.map(([k, name]) => {
+    const n = save.seen[k] || 0, on = beastSel === k;
+    return `<button type="button" class="beast${on ? ' sel' : ''}${n ? '' : ' locked'}" data-beast="${k}" aria-pressed="${on}">${n ? `<img src="${portraits[k]}" alt="">` : '<span class="unknown" aria-hidden="true">?</span>'}<span class="nm">${n ? esc(name) : 'Unknown'}<small>${n ? `${NESTS[k] ? 'Destroyed' : 'Defeated'} ${n}` : 'Not yet defeated'}</small></span></button>`;
+  }).join('');
+  const b = BEASTS.find(([k]) => k === beastSel), [k, name, text, tip] = b, n = save.seen[k] || 0, d = $('beast-detail');
+  if (!n) d.innerHTML = `<h4>Unknown</h4><p class="meta">Nobody in the colony has beaten one of these yet. Defeat one in the dungeon and the scribes will carve it here.</p>`;
+  else {
+    const foe = FOES[k], nest = NESTS[k];
+    const stats = foe
+      ? [['Health', foe.hp], ['Bite', foe.dmg], ['Speed', SPEED_WORD(foe.speed)], ['Moves', foe.fly ? 'Flies' : foe.ranged ? 'Spits from range' : 'Crawls'], ['Score', foe.score], ['Defeated', n]]
+      : [['Health', 90], ['Sends out', `${FOES[nest.kind].name.toLowerCase()}s, one every ${nest.every} s`], ['Score', nest.score], ['Destroyed', n]];
+    d.innerHTML = `<div class="beast-head"><img src="${portraits[k]}" alt=""><div><h4>${esc(name)}</h4><p class="meta">${esc(text)}</p></div></div><dl class="inv-totals">${stats.map(([a, v]) => `<dt>${a}</dt><dd>${esc(v)}</dd>`).join('')}</dl><p class="tip">${esc(tip)}</p>`;
+  }
+  const r = save.rec, f = Math.round(r.fastest);
+  $('rec-list').innerHTML = [
+    ['Trips into the dungeon', r.runs], ['Escapes', r.clears], ['Falls', r.deaths], ['Best score', r.best],
+    ['Fastest escape', f ? `${Math.floor(f / 60)}:${String(f % 60).padStart(2, '0')}` : '–'],
+    ['Insects defeated', r.kills], ['Nests destroyed', r.nests], ['Gold brought home', r.gold], ['Nights slept', r.nights],
+  ].map(([a, v]) => `<dt>${a}</dt><dd>${v}</dd>`).join('');
+}
+$('records').addEventListener('click', (e) => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.id === 'records-close') { closeRecords(); return; }
+  if (b.dataset.beast) { beastSel = b.dataset.beast; renderRecords(); ui.records.querySelector(`[data-beast="${beastSel}"]`)?.focus(); }
+});
+// portraits: each insect and nest is rendered once into a small picture for the bestiary
+const pScene = new THREE.Scene(), pCam = new THREE.PerspectiveCamera(28, 1, 0.05, 60);
+pScene.environment = scene.environment; pScene.environmentIntensity = 0.5;
+pScene.add(new THREE.HemisphereLight(0xc8d4ff, 0x4a3420, 1.6));
+{ const k = new THREE.DirectionalLight(0xfff0d8, 2.6); k.position.set(2, 4, 3); pScene.add(k); const r = new THREE.DirectionalLight(0x8ab8ff, 1.4); r.position.set(-3, 2, -2); pScene.add(r); }
+function renderPortrait(key) {
+  const S = 256;
+  let obj;
+  if (FOES[key]) {
+    obj = cloneFoe(key).obj;
+    const a = obj.anim; a.body.position.y = key === 'wasp' ? 0.3 : key === 'beetle' ? 0.36 : key === 'termite' ? 0.2 : 0.26;
+    a.wings?.forEach((w) => { w.rotation.z = 0.35 * w.userData.side; });
+  } else obj = NEST_BUILD[key]();
+  obj.rotation.y = 0.55;
+  pScene.add(obj); obj.updateMatrixWorld(true);
+  const box = new THREE.Box3().setFromObject(obj), c = box.getCenter(V3()), size = box.getSize(V3()).length();
+  pCam.position.copy(c).add(V3(0.15, 0.62, 1).normalize().multiplyScalar(size * 1.45)); pCam.lookAt(c);
+  const rt = new THREE.WebGLRenderTarget(S, S), px = new Uint8Array(S * S * 4);
+  const oldCol = renderer.getClearColor(new THREE.Color()), oldA = renderer.getClearAlpha(), oldShadow = renderer.shadowMap.autoUpdate;
+  renderer.shadowMap.autoUpdate = false;
+  renderer.setRenderTarget(rt); renderer.setClearColor(0x000000, 0); renderer.clear(); renderer.render(pScene, pCam);
+  renderer.readRenderTargetPixels(rt, 0, 0, S, S, px);
+  renderer.setRenderTarget(null); renderer.setClearColor(oldCol, oldA); renderer.shadowMap.autoUpdate = oldShadow;
+  pScene.remove(obj); rt.dispose();
+  const cv = document.createElement('canvas'); cv.width = cv.height = S;
+  const cx = cv.getContext('2d'), img = cx.createImageData(S, S);
+  const enc = (v) => { v = v / (1 + v * 0.25) * 1.25; return v <= 0.0031308 ? v * 12.92 : 1.055 * Math.pow(v, 1 / 2.4) - 0.055; }; // a soft shoulder, then sRGB
+  for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
+    const i = ((S - 1 - y) * S + x) * 4, o = (y * S + x) * 4, a = px[i + 3] / 255;
+    for (let ch = 0; ch < 3; ch++) img.data[o + ch] = clamp(enc(a > 0 ? px[i + ch] / 255 / a : 0), 0, 1) * 255;
+    img.data[o + 3] = px[i + 3];
+  }
+  cx.putImageData(img, 0, 0);
+  return cv.toDataURL();
+}
+
 // ---------------------------------------------------------------- update
 let dripT = 3;
-function update(dt) {
-  state.time += dt;
-  readInput();
+function moveHero(dt, blockers) { // shared by the dungeon and the anthill
   const def = HEROES[state.hero], R = heroes[state.hero];
-  // movement
   const mv = Math.hypot(input.mx, input.mz);
   const sp = def.speed * G.speed();
   const ox = player.x, oz = player.z;
   player.x += input.mx * sp * dt; player.z += input.mz * sp * dt;
-  // ground insects block the hero, who can nudge them a little
-  for (const e of enemies) {
-    if (!e.alive || e.def.fly) continue;
-    const dx = player.x - e.x, dz = player.z - e.z, d = Math.hypot(dx, dz), min = player.r + e.r;
-    if (d < min && d > 1e-4) { const push = min - d; player.x += (dx / d) * push * 0.7; player.z += (dz / d) * push * 0.7; e.x -= (dx / d) * push * 0.3; e.z -= (dz / d) * push * 0.3; }
-  }
+  blockers();
   collideCircle(player, player.r);
   player.vx = (player.x - ox) / Math.max(dt, 1e-4); player.vz = (player.z - oz) / Math.max(dt, 1e-4);
   if (input.aimMouse && input.mouseFire) {
@@ -2273,6 +2878,18 @@ function update(dt) {
   if (player.spin > 0) R.root.rotation.y = player.face + (1 - player.spin / 0.5) * TAU * 2;
   R.root.position.set(player.x, 0, player.z);
   R.move = lerp(R.move, Math.min(1, Math.hypot(player.vx, player.vz) / sp), damp(12, dt));
+}
+function update(dt) {
+  state.time += dt;
+  readInput();
+  const def = HEROES[state.hero];
+  moveHero(dt, () => { // ground insects block the hero, who can nudge them a little
+    for (const e of enemies) {
+      if (!e.alive || e.def.fly) continue;
+      const dx = player.x - e.x, dz = player.z - e.z, d = Math.hypot(dx, dz), min = player.r + e.r;
+      if (d < min && d > 1e-4) { const push = min - d; player.x += (dx / d) * push * 0.7; player.z += (dz / d) * push * 0.7; e.x -= (dx / d) * push * 0.3; e.z -= (dz / d) * push * 0.3; }
+    }
+  });
   // attack
   player.cd -= dt; player.hurtCd -= dt;
   if (input.fire && player.cd <= 0) {
@@ -2333,15 +2950,15 @@ function pickUp(it) {
   if (ch === 'C') {
     if (it.opened) return;
     it.opened = true; it.taken = true; SFX.chest();
-    player.score += 150; player.treasure += 150;
+    player.score += 150; player.gold += 150;
     burst(it.x, 0.8, it.z, 24, 0xffd04a, { speed: 3, size: 0.16, life: 0.8, up: 4 });
-    popup('+150', it.x, 1.6, it.z);
+    popup('+150 gold', it.x, 1.6, it.z);
     dropLoot(it.x, it.z, 'chest');
     return;
   }
   it.taken = true; dynRoot.remove(it.obj);
   const y = it.obj.userData.float ? 1 : 0.4;
-  if (ch === '$') { player.score += 50; player.treasure += 50; SFX.coin(); popup('+50', it.x, 1.4, it.z); burst(it.x, y, it.z, 14, 0xffd04a, { speed: 2.5, size: 0.14, life: 0.6, up: 3 }); }
+  if (ch === '$') { player.score += 50; player.gold += 50; SFX.coin(); popup('+50 gold', it.x, 1.4, it.z); burst(it.x, y, it.z, 14, 0xffd04a, { speed: 2.5, size: 0.14, life: 0.6, up: 3 }); }
   else if (ch === 'K') { player.keys++; SFX.key(); popup('Key', it.x, 1.6, it.z, 'key'); say(player.keys > 1 ? 'Another key.' : 'You found a key. Keys open locked doors.'); burst(it.x, y, it.z, 18, 0xffe08a, { speed: 2.5, size: 0.14, life: 0.7, up: 2 }); }
   else if (ch === 'F') { player.hp += 150; SFX.food(); popup('+150 health', it.x, 1.4, it.z, 'hp'); say('A roast feast!'); burst(it.x, y, it.z, 14, 0xa8ff8a, { speed: 2, size: 0.14, life: 0.7, up: 2 }); }
   else if (ch === 'H') { player.hp += 75; SFX.food(); popup('+75 health', it.x, 1.4, it.z, 'hp'); say('Sweet honeydew.'); burst(it.x, y, it.z, 12, 0xffc040, { speed: 2, size: 0.14, life: 0.7, up: 2 }); }
@@ -2478,7 +3095,7 @@ function updateShots(dt) {
 const torchDist = torches.map(() => 0), torchOrder = torches.map((_, i) => i);
 function animateWorld(dt, t) {
   fireMat.uniforms.uTime.value = t;
-  exitObj.userData.well.material.uniforms.uTime.value = t;
+  wellMat.uniforms.uTime.value = t;
   // nearest torches get real lights
   torches.forEach((tc, i) => { torchDist[i] = (tc.pos.x - view.target.x) ** 2 + (tc.pos.z - view.target.z) ** 2; tc.flame.visible = !cutHidden(tc.flame.position); });
   torchOrder.sort((a, b) => torchDist[a] - torchDist[b]);
@@ -2508,6 +3125,27 @@ function animateWorld(dt, t) {
   }
   flash.w = Math.max(0, flash.w - dt * 2.2);
   grade.uniforms.uFlash.value.copy(flash);
+  if (state.where === 'home') animateHome(dt, t);
+}
+function animateHome(dt, t) {
+  for (const c of candles) { const k = REDUCED ? 1 : 0.85 + 0.12 * Math.sin(t * 11 + c.ph) + 0.06 * Math.sin(t * 27 + c.ph); c.f.scale.set(0.035, 0.07 * k, 0.035); }
+  if (!REDUCED) {
+    if (Math.random() < dt * 6) { const a = rand(0, TAU), rr = rand(0, 0.6); glowFX.emit(HOME.exit.x + Math.cos(a) * rr, 0.1, HOME.exit.z + Math.sin(a) * rr, 0, rand(0.8, 1.6), 0, rand(0.8, 1.4), 0.12, 0x6affc8, 0.9, -0.2, 0.3); }
+    if (Math.random() < dt * 2.5) glowFX.emit(rand(HOME.box[0], HOME.box[1]), rand(0.6, 2.6), rand(HOME.box[2], HOME.box[3]), rand(-0.25, 0.25), rand(-0.05, 0.15), rand(-0.25, 0.25), rand(2.5, 4), 0.07, 0xffe680, 0.9, 0, 0.1);
+    for (const [c, r] of homeProps.u) if (Math.random() < dt * 0.8) glowFX.emit(c * T + rand(-0.4, 0.4), rand(0.5, 1.1), r * T + rand(-0.4, 0.4), 0, rand(0.1, 0.3), 0, rand(1.5, 2.5), 0.05, 0x7affe0, 0.9, -0.05, 0.2);
+  }
+  // the merchant breathes, watches you and waves when you come close
+  const M = merchant, d = Math.hypot(player.x - HOME.shop.x, player.z - HOME.shop.z), close = d < 5;
+  if (close && !M.near && state.mode === 'home') M.waveT = 1.5;
+  M.near = close; M.waveT = Math.max(0, M.waveT - dt);
+  M.wave = lerp(M.wave, M.waveT > 0 ? 1 : 0, damp(7, dt));
+  const breathe = REDUCED ? 0 : Math.sin(t * 1.8);
+  M.chest.position.y = 0.05 + breathe * 0.008;
+  M.armL.rotation.set(-0.55, 0, 0.12); M.elbowL.rotation.set(-0.75, 0, 0);
+  M.armR.rotation.set(-0.55 - M.wave * 2.0, 0, -0.12 - M.wave * 0.35); M.elbowR.rotation.set(-0.75 - M.wave * (0.25 + (REDUCED ? 0 : 0.35 * Math.sin(t * 11))), 0, 0);
+  const look = close ? clamp(Math.atan2(player.x - M.root.position.x, player.z - M.root.position.z), -0.7, 0.7) : (REDUCED ? 0 : Math.sin(t * 0.4) * 0.25);
+  M.head.rotation.y = lerp(M.head.rotation.y, look, damp(4, dt));
+  if (!REDUCED) { M.antL.rotation.set(Math.sin(t * 1.6) * 0.12, 0, Math.sin(t * 2.2) * 0.1); M.antR.rotation.set(Math.sin(t * 1.8 + 1) * 0.12, 0, -Math.sin(t * 2.0 + 1) * 0.1); }
 }
 function animateHeroes(dt, t) {
   if (state.mode === 'select') {
@@ -2527,9 +3165,16 @@ function animateHeroes(dt, t) {
   } else {
     selLight.intensity = lerp(selLight.intensity, 0, damp(4, dt));
     const R = heroes[state.hero];
-    if (state.mode === 'play') animateHero(R, dt, t);
+    if (state.mode === 'play' || state.mode === 'home') animateHero(R, dt, t);
+    if (state.where === 'home') for (const k of HERO_KEYS) { // the others wait on the mat and watch you go by
+      if (k === state.hero) continue;
+      const H = heroes[k], p = H.root.position, d = Math.hypot(player.x - p.x, player.z - p.z);
+      const want = d < 5 ? Math.atan2(player.x - p.x, player.z - p.z) : FACE_CAM;
+      let df = want - H.root.rotation.y; df = Math.atan2(Math.sin(df), Math.cos(df)); H.root.rotation.y += df * damp(3, dt);
+      H.move = 0; animateHero(H, dt, t);
+    }
     heroLight.position.set(player.x + 0.6, 3.1, player.z + 0.6);
-    heroRing.position.set(player.x, 0.03, player.z);
+    heroRing.position.set(player.x, 0.045, player.z);
     cutU.uCutPos.value.set(player.x, 0.9, player.z);
     if (heroes.wizard === R && R.root.visible && !REDUCED && Math.random() < dt * 8) {
       R.weapon.localToWorld(_v1.copy(R.crystalTip));
@@ -2544,17 +3189,17 @@ function frame(now) {
   requestAnimationFrame(frame);
   const dt = clamp((now - last) / 1000, 0, 0.05); last = Math.max(last, now); // rAF can hand back a stamp from before a long main-thread task
   const t = now / 1000;
-  if (state.mode === 'play') {
-    update(dt);
-    view.goal.target.set(player.x, 0.9, player.z);
-  }
-  if (state.mode === 'play' || state.mode === 'select' || state.mode === 'won' || state.mode === 'dead') {
+  if (state.mode === 'play') update(dt);
+  else if (state.mode === 'home') updateHome(dt);
+  if (state.mode === 'play' || state.mode === 'home') view.goal.target.set(player.x, 0.9, player.z);
+  if (state.mode !== 'paused' && state.mode !== 'inv' && state.mode !== 'loading') {
     animateHeroes(dt, t);
     glowFX.update(dt); dustFX.update(dt);
     updateFlashes(dt); updatePops(dt);
   }
   animateWorld(dt, t);
   updateCamera(dt, firstFrame);
+  updateHomeUI();
   composer.render();
   if (firstFrame) {
     firstFrame = false;
@@ -2563,7 +3208,9 @@ function frame(now) {
   }
 }
 setMuted(false);
-buildLevel();
+ui.labels.innerHTML = STATIONS.map((st) => `<div class="place place--${st.key}">${esc(st.name)}</div>`).join('');
+loadHero(state.hero);
+setWhere('home');
 state.mode = 'select';
 setSelectView();
 resize();
