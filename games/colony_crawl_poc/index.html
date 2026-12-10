@@ -76,6 +76,14 @@ h1,h2,.cinzel{font-family:'Cinzel',Georgia,serif}
 .hud-stat b{font-size:1.05rem;color:var(--gold);letter-spacing:.03em;margin-top:3px}
 .hud-icons{display:flex;align-items:center;gap:2px;min-width:1rem;margin-top:3px;height:18px}
 .hud-icons svg{width:16px;height:16px}
+.hud-special{display:flex;align-items:center;gap:.4rem;flex:none;padding:0 .2rem 0 0;border:0;background:none;color:var(--muted);cursor:pointer;font:700 .62rem/1.1 'Cinzel',serif;letter-spacing:.08em;text-transform:uppercase;text-align:left;max-width:6.5rem}
+.sp-ring{position:relative;width:36px;height:36px;flex:none;display:grid;place-items:center;border-radius:50%;color:#7a6a50;background:conic-gradient(#00000099 calc(var(--cd,0)*360deg),#f2c45a33 0);border:1px solid #c99a3c}
+.sp-ring svg{width:18px;height:18px}
+#special-time{position:absolute;inset:0;display:grid;place-items:center;font:700 .85rem/1 'Alegreya Sans',sans-serif;color:var(--parch);text-shadow:0 1px 3px #000}
+#special-time:empty{display:none}
+.hud-special:not(.ready) svg{opacity:.35}
+.hud-special.ready{color:var(--gold)}
+.hud-special.ready .sp-ring{color:#140f0a;background:radial-gradient(circle at 40% 35%,#ffe3a0,#e0a838);box-shadow:0 0 12px #f2c45a88}
 .hud-btn{width:36px;height:36px;flex:none;display:grid;place-items:center;border-radius:50%;border:1px solid #c99a3c;background:#00000066;color:var(--parch);cursor:pointer;padding:0}
 .hud-btn:hover{background:#3a2a16}
 .hud-btn svg{width:18px;height:18px}
@@ -83,6 +91,8 @@ h1,h2,.cinzel{font-family:'Cinzel',Georgia,serif}
 #msg{position:fixed;left:50%;top:84px;transform:translateX(-50%);z-index:7;max-width:min(90vw,560px);text-align:center;pointer-events:none;font:700 clamp(.95rem,2.4vw,1.2rem)/1.3 'Cinzel',serif;color:#fff3d4;text-shadow:0 2px 6px #000,0 0 14px #000;opacity:0;transition:opacity .35s}
 #msg.on{opacity:1}
 @media (max-width:640px){#msg{top:124px}}
+@media (pointer:coarse){.hud-special{display:none}}
+@media (max-width:900px){.sp-name{display:none}}
 #popups{position:fixed;inset:0;pointer-events:none;z-index:6;overflow:hidden}
 .pop{position:absolute;transform:translate(-50%,-50%);font:800 1rem/1 'Cinzel',serif;color:#ffe08a;text-shadow:0 2px 3px #000,0 0 8px #000;white-space:nowrap}
 .pop.hp{color:#9cff8a}.pop.bad{color:#ff7a6a}.pop.key{color:#ffe7a0}
@@ -90,7 +100,7 @@ h1,h2,.cinzel{font-family:'Cinzel',Georgia,serif}
 #lowhp.on{opacity:1;animation:pulse 1.2s ease-in-out infinite}
 @keyframes pulse{50%{opacity:.45}}
 #controls-hint{position:fixed;left:50%;bottom:max(14px,env(safe-area-inset-bottom));transform:translateX(-50%);z-index:7;margin:0;padding:.4rem .9rem;border-radius:1rem;background:#0009;color:#d8c7a4;font-size:.85rem;width:max-content;max-width:calc(100vw - 24px);text-align:center;line-height:1.5;transition:opacity 1s;pointer-events:none}
-@media (pointer:coarse){#controls-hint{bottom:calc(max(24px,env(safe-area-inset-bottom)) + 140px)}}
+@media (pointer:coarse){#controls-hint{bottom:calc(max(24px,env(safe-area-inset-bottom)) + 210px)}}
 #controls-hint kbd{font:700 .75rem/1 'Alegreya Sans',sans-serif;border:1px solid #c99a3c88;border-radius:4px;padding:.1rem .3rem;color:var(--parch)}
 #controls-hint.fade{opacity:0}
 /* touch controls */
@@ -100,6 +110,8 @@ h1,h2,.cinzel{font-family:'Cinzel',Georgia,serif}
 .tbtn{position:absolute;display:grid;place-items:center;border-radius:50%;border:2px solid #f2c45acc;background:#120d09b0;color:var(--parch);font:700 .8rem/1 'Cinzel',serif;letter-spacing:.06em;pointer-events:auto;touch-action:none;-webkit-user-select:none;user-select:none}
 .tbtn.held{background:#f2c45a55}
 #t-fire{right:max(22px,env(safe-area-inset-right));bottom:max(36px,env(safe-area-inset-bottom));width:88px;height:88px}
+#t-special{right:max(30px,env(safe-area-inset-right));bottom:calc(max(36px,env(safe-area-inset-bottom)) + 100px);width:66px;height:66px;font-size:.68rem;background:conic-gradient(#000000aa calc(var(--cd,0)*360deg),#120d09b0 0)}
+#t-special.ready{background:#f2c45a40;box-shadow:0 0 14px #f2c45a66}
 #t-potion{right:max(124px,calc(env(safe-area-inset-right) + 102px));bottom:max(30px,env(safe-area-inset-bottom));width:62px;height:62px}
 @media (prefers-reduced-motion:reduce){.btn,.hero-card,.hpbar i,#msg,#controls-hint,#lowhp{transition:none}#lowhp.on{animation:none}.dots::after{animation:none;content:'...'}.hero-card:has(input:checked){transform:none}}
 </style>
@@ -132,6 +144,7 @@ h1,h2,.cinzel{font-family:'Cinzel',Georgia,serif}
   <div class="hud-stat">Score<b id="hud-score">0</b></div>
   <div class="hud-stat">Keys<span class="hud-icons" id="hud-keys" aria-label="Keys: 0"></span></div>
   <div class="hud-stat">Potions<span class="hud-icons" id="hud-potions" aria-label="Potions: 0"></span></div>
+  <button type="button" class="hud-special ready" id="special-btn" aria-label="Special attack"><span class="sp-ring" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2 4 14h7l-1 8 9-12h-7z" fill="currentColor"/></svg><span id="special-time"></span></span><span class="sp-name" id="special-name">Special</span></button>
   <button type="button" class="hud-btn" id="mute-btn" aria-label="Turn sound off" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z"/><path class="wave" d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/><path class="cross" d="M16 9l6 6M22 9l-6 6" style="display:none"/></svg></button>
   <button type="button" class="hud-btn" id="pause-btn" aria-label="Pause"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg></button>
 </div>
@@ -142,6 +155,7 @@ h1,h2,.cinzel{font-family:'Cinzel',Georgia,serif}
   <div id="stick"><div id="knob"></div></div>
   <button type="button" class="tbtn" id="t-fire" tabindex="-1">Attack</button>
   <button type="button" class="tbtn" id="t-potion" tabindex="-1">Potion</button>
+  <button type="button" class="tbtn ready" id="t-special" tabindex="-1">Special</button>
 </div>
 
 <section id="loading" class="ov" aria-live="polite">
@@ -157,10 +171,10 @@ h1,h2,.cinzel{font-family:'Cinzel',Georgia,serif}
   <form class="select-bottom" id="select-form">
     <h2 id="choose-title">Choose your hero</h2>
     <fieldset class="heroes" aria-labelledby="choose-title">
-      <label class="hero-card"><input type="radio" name="hero" value="barbarian" checked><img src="hero-barbarian.jpg" alt="" width="340" height="510"><span><span class="hero-name">Barbarian</span><span class="hero-tag">Hurls heavy axes and hits hardest up close.</span></span></label>
-      <label class="hero-card"><input type="radio" name="hero" value="valkyrie"><img src="hero-valkyrie.jpg" alt="" width="340" height="510"><span><span class="hero-name">Valkyrie</span><span class="hero-tag">The best armour, with sword and shield.</span></span></label>
-      <label class="hero-card"><input type="radio" name="hero" value="wizard"><img src="hero-wizard.jpg" alt="" width="340" height="510"><span><span class="hero-name">Wizard</span><span class="hero-tag">Piercing magic bolts and the strongest potions.</span></span></label>
-      <label class="hero-card"><input type="radio" name="hero" value="archer"><img src="hero-archer.jpg" alt="" width="340" height="510"><span><span class="hero-name">Archer</span><span class="hero-tag">The fastest feet and the quickest bow.</span></span></label>
+      <label class="hero-card"><input type="radio" name="hero" value="barbarian" checked><img src="hero-barbarian.jpg" alt="" width="340" height="510"><span><span class="hero-name">Barbarian</span><span class="hero-tag">A great axe that hits hardest. Special: Whirlwind.</span></span></label>
+      <label class="hero-card"><input type="radio" name="hero" value="valkyrie"><img src="hero-valkyrie.jpg" alt="" width="340" height="510"><span><span class="hero-name">Valkyrie</span><span class="hero-tag">The best armour. Special: Shield charge.</span></span></label>
+      <label class="hero-card"><input type="radio" name="hero" value="wizard"><img src="hero-wizard.jpg" alt="" width="340" height="510"><span><span class="hero-name">Wizard</span><span class="hero-tag">Piercing bolts. Special: Chain lightning.</span></span></label>
+      <label class="hero-card"><input type="radio" name="hero" value="archer"><img src="hero-archer.jpg" alt="" width="340" height="510"><span><span class="hero-name">Archer</span><span class="hero-tag">The quickest bow. Special: Arrow volley.</span></span></label>
     </fieldset>
     <div class="hero-detail">
       <p id="hero-blurb" aria-live="polite"></p>

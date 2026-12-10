@@ -826,14 +826,14 @@ function buildArcher() {
 }
 const HERO_BUILD = { barbarian: buildBarbarian, valkyrie: buildValkyrie, wizard: buildWizard, archer: buildArcher };
 const HEROES = {
-  barbarian: { name: 'Barbarian', img: 'hero-barbarian.jpg', speed: 5.0, armor: 0.2, shot: { kind: 'axe', dmg: 30, speed: 13, rate: 0.46, r: 0.4 }, melee: 46, magic: 0.55, pose: { armR: [-0.55, 0, 0.35], elbowR: [-1.25, 0, 0], weapon: [1.921, -0.053, 0.39], armL: [-0.15, 0.7, -0.85], elbowL: [-0.05, 0, 0] },
-    blurb: 'Barbarian: a red ant from the deep tunnels. Throws heavy axes, hits hardest up close and shrugs off a few bites.' },
-  valkyrie: { name: 'Valkyrie', img: 'hero-valkyrie.jpg', speed: 5.4, armor: 0.45, shot: { kind: 'sword', dmg: 22, speed: 15, rate: 0.34, r: 0.35 }, melee: 34, magic: 0.6, pose: { armR: [-0.3, 0, -0.22], elbowR: [-0.45, 0, 0], weapon: [0.9, 0, 0], armL: [-0.45, 0, 0.25], elbowL: [-1.1, 0, 0] },
-    blurb: 'Valkyrie: a black ant in silver armour. The best protection of the four, with a fast, sure sword.' },
-  wizard: { name: 'Wizard', img: 'hero-wizard.jpg', speed: 5.0, armor: 0, shot: { kind: 'bolt', dmg: 20, speed: 16, rate: 0.36, r: 0.32, pierce: 2 }, melee: 14, magic: 1, pose: { armR: [-0.35, 0, -0.12], elbowR: [-0.75, 0, 0], weapon: [0.85, 0, 0.05], armL: [-0.7, 0, 0.55], elbowL: [-1.25, 0, 0] },
-    blurb: 'Wizard: an old ant sage. Magic bolts pass through foes, and potions are twice as strong. Fragile, so keep your distance.' },
-  archer: { name: 'Archer', img: 'hero-archer.jpg', speed: 6.6, armor: 0.1, shot: { kind: 'arrow', dmg: 14, speed: 22, rate: 0.19, r: 0.28 }, melee: 12, magic: 0.75, pose: { armR: [-0.1, 0, -0.12], elbowR: [-0.3, 0, 0], weapon: [0, 0, 0], armL: [-0.35, 0, 0.2], elbowL: [-0.7, 0, 0], offhand: [0.75, 1.05, 0] },
-    blurb: 'Archer: a nimble green ant from the garden edge. The quickest feet and the fastest bow, but light on armour.' },
+  barbarian: { name: 'Barbarian', img: 'hero-barbarian.jpg', speed: 5.0, armor: 0.2, shot: null, rate: 0.5, reach: 1.75, melee: 48, swing: 'axe', special: { name: 'Whirlwind', cd: 8 }, magic: 0.55, pose: { armR: [-0.55, 0, 0.35], elbowR: [-1.25, 0, 0], weapon: [1.921, -0.053, 0.39], armL: [-0.15, 0.7, -0.85], elbowL: [-0.05, 0, 0] },
+    blurb: 'Barbarian: a red ant from the deep tunnels. Fights up close with a great axe that hits hardest of all. Special: Whirlwind, a spinning strike on every insect around.' },
+  valkyrie: { name: 'Valkyrie', img: 'hero-valkyrie.jpg', speed: 5.4, armor: 0.45, shot: null, rate: 0.36, reach: 1.6, melee: 34, swing: 'sword', special: { name: 'Shield charge', cd: 7 }, magic: 0.6, pose: { armR: [-0.3, 0, -0.22], elbowR: [-0.45, 0, 0], weapon: [0.9, 0, 0], armL: [-0.45, 0, 0.25], elbowL: [-1.1, 0, 0] },
+    blurb: 'Valkyrie: a black ant in silver armour. The best protection of the four, with a fast, sure sword. Special: Shield charge, a dash that bowls insects aside.' },
+  wizard: { name: 'Wizard', img: 'hero-wizard.jpg', speed: 5.0, armor: 0, shot: { kind: 'bolt', dmg: 20, speed: 16, rate: 0.36, r: 0.32, pierce: 2 }, melee: 14, special: { name: 'Chain lightning', cd: 9 }, magic: 1, pose: { armR: [-0.35, 0, -0.12], elbowR: [-0.75, 0, 0], weapon: [0.85, 0, 0.05], armL: [-0.7, 0, 0.55], elbowL: [-1.25, 0, 0] },
+    blurb: 'Wizard: an old ant sage. Magic bolts pass through foes and potions are strongest. Fragile, so keep your distance. Special: Chain lightning.' },
+  archer: { name: 'Archer', img: 'hero-archer.jpg', speed: 6.6, armor: 0.1, shot: { kind: 'arrow', dmg: 14, speed: 22, rate: 0.19, r: 0.28 }, melee: 12, special: { name: 'Arrow volley', cd: 6 }, magic: 0.75, pose: { armR: [-0.1, 0, -0.12], elbowR: [-0.3, 0, 0], weapon: [0, 0, 0], armL: [-0.35, 0, 0.2], elbowL: [-0.7, 0, 0], offhand: [0.75, 1.05, 0] },
+    blurb: 'Archer: a nimble green ant from the garden edge. The quickest feet and the fastest bow, but light on armour. Special: Arrow volley, a wide fan of arrows.' },
 };
 const HERO_KEYS = Object.keys(HEROES);
 const heroes = {};
@@ -873,6 +873,7 @@ function animateHero(R, dt, t) {
   if (a >= 0) {
     const k = Math.sin(a * Math.PI); // 0 -> 1 -> 0
     if (R.key === 'barbarian') { R.armR.rotation.x = lerp(-2.7, 0.2, smooth(0, 0.6, a)); R.elbowR.rotation.x = lerp(-0.4, -0.6, a); R.chest.rotation.x += k * 0.25; }
+    else if (R.key === 'valkyrie' && player.dash > 0) { R.armL.rotation.x = -1.3; R.elbowL.rotation.x = -0.6; }
     else if (R.key === 'valkyrie') { R.armR.rotation.x = -0.3 - k * 1.25; R.elbowR.rotation.x = -0.45 + k * 0.4; R.chest.rotation.y -= k * 0.35; }
     else if (R.key === 'wizard') { R.armR.rotation.x = -0.35 - k * 1.0; R.elbowR.rotation.x = -0.75 + k * 0.5; R.armL.rotation.x = -0.7 - k * 0.6; }
     else { R.armL.rotation.x = -0.35 - k * 1.15; R.elbowL.rotation.x = -0.7 + k * 0.65; R.armR.rotation.x = -0.1 - k * 1.2; R.elbowR.rotation.x = -0.3 - k * 1.4; R.offhand.rotation.x = 0.75 - k * 0.75; R.offhand.rotation.y = 1.05 * (1 - k); }
@@ -1370,6 +1371,11 @@ const SFX = {
   sword() { hiss(0.16, 0.28, 3200, 1000, 2.5); tone('sine', 1400, 900, 0.1, 0.04); },
   bolt() { tone('sine', 700, 1500, 0.2, 0.14); tone('triangle', 350, 1050, 0.22, 0.07, 0.01); hiss(0.2, 0.08, 4000, 2000, 4); },
   arrow() { tone('triangle', 520, 160, 0.1, 0.16); hiss(0.07, 0.14, 3200, 1500, 3); },
+  whirl() { hiss(0.5, 0.4, 600, 2400, 1.2); tone('sawtooth', 90, 180, 0.4, 0.06); tone('square', 120, 60, 0.2, 0.06, 0.3); },
+  charge() { hiss(0.4, 0.35, 300, 1200, 0.8); tone('sawtooth', 70, 140, 0.35, 0.08); },
+  zap() { for (let i = 0; i < 4; i++) hiss(0.08, 0.3, 5000, 1500, 3, 'bandpass', i * 0.06); tone('sawtooth', 1200, 200, 0.3, 0.07); },
+  volley() { for (let i = 0; i < 5; i++) tone('triangle', 560 - i * 30, 160, 0.1, 0.1, i * 0.025); hiss(0.2, 0.2, 3200, 1500, 3); },
+  ready() { tone('sine', 880, 1320, 0.15, 0.05); },
   melee() { hiss(0.14, 0.35, 900, 250, 1); tone('square', 110, 70, 0.1, 0.06); },
   hit() { hiss(0.07, 0.25, 1600, 500, 1.5); },
   clank() { tone('square', 1400, 900, 0.06, 0.05); hiss(0.05, 0.12, 5000, 3000, 6); },
@@ -1402,7 +1408,7 @@ function setMuted(m) {
 // ---------------------------------------------------------------- UI helpers
 const ui = {
   hud: $('hud'), hp: $('hud-hp-num'), hpBar: $('hud-hp-bar'), score: $('hud-score'), keys: $('hud-keys'), potions: $('hud-potions'),
-  name: $('hud-name'), portrait: $('hud-portrait'), msg: $('msg'), popups: $('popups'), lowhp: $('lowhp'), hint: $('controls-hint'),
+  special: $('special-btn'), specialName: $('special-name'), specialTime: $('special-time'), tSpecial: $('t-special'), name: $('hud-name'), portrait: $('hud-portrait'), msg: $('msg'), popups: $('popups'), lowhp: $('lowhp'), hint: $('controls-hint'),
   select: $('select'), pause: $('pause'), over: $('over'), win: $('win'), touch: $('touch'), loading: $('loading'),
 };
 const KEY_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="7" cy="12" r="4.2" fill="none" stroke="#ffcf4a" stroke-width="2.6"/><path d="M11 12h11M18 12v4M21 12v3" stroke="#ffcf4a" stroke-width="2.6" fill="none" stroke-linecap="round"/></svg>';
@@ -1433,13 +1439,13 @@ function showStats(k) {
   $('hero-stats').innerHTML = ['Power', 'Armour', 'Magic', 'Speed'].map((n, i) => `<span class="stat">${n}<span class="pips">${[1, 2, 3, 4, 5].map((v) => `<i class="${v <= STATS[k][i] ? 'on' : ''}"></i>`).join('')}</span></span>`).join('');
 }
 const hintHTML = IS_TOUCH
-  ? 'Drag the stick to move &middot; <b>Attack</b> to strike &middot; <b>Potion</b> to blast every insect nearby'
-  : '<kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> or arrows to move &middot; <kbd>Space</kbd> or click to attack &middot; <kbd>E</kbd> potion &middot; <kbd>Esc</kbd> pause';
+  ? 'Drag the stick to move &middot; <b>Attack</b> to strike &middot; <b>Special</b> for your hero&rsquo;s power move &middot; <b>Potion</b> blasts every insect nearby'
+  : '<kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> or arrows to move &middot; <kbd>Space</kbd> or click to attack &middot; <kbd>R</kbd> or <kbd>Shift</kbd> special &middot; <kbd>E</kbd> potion &middot; <kbd>Esc</kbd> pause';
 $('select-hint').innerHTML = hintHTML;
 
 // ---------------------------------------------------------------- game state
 const state = { mode: 'loading', hero: 'barbarian', time: 0 };
-const player = { x: 0, z: 0, face: Math.PI / 4, r: 0.42, hp: 800, score: 0, keys: 0, potions: 0, cd: 0, hurtCd: 0, kills: 0, nests: 0, treasure: 0, aimX: 0, aimZ: 0, lowWarned: false, tile: -1 };
+const player = { spCd: 0, invuln: 0, dash: 0, spin: 0, x: 0, z: 0, face: Math.PI / 4, r: 0.42, hp: 800, score: 0, keys: 0, potions: 0, cd: 0, hurtCd: 0, kills: 0, nests: 0, treasure: 0, aimX: 0, aimZ: 0, lowWarned: false, tile: -1 };
 let enemies = [], nests = [], items = [], shots = [], doors = [];
 const flow = new Int16Array(MW * MH);
 const dynRoot = new THREE.Group(); scene.add(dynRoot);
@@ -1569,7 +1575,7 @@ function flowStep(e) {
 
 // ---------------------------------------------------------------- input
 const keys = new Set();
-const input = { mx: 0, mz: 0, fire: false, mouseFire: false, touchFire: false, padFire: false, aimMouse: false };
+const input = { special: false, mx: 0, mz: 0, fire: false, mouseFire: false, touchFire: false, padFire: false, aimMouse: false };
 const MOVE_KEYS = { KeyW: [0, 1], ArrowUp: [0, 1], KeyS: [0, -1], ArrowDown: [0, -1], KeyA: [-1, 0], ArrowLeft: [-1, 0], KeyD: [1, 0], ArrowRight: [1, 0] };
 const dialogOpen = () => !!document.querySelector('dialog[open]');
 addEventListener('keydown', (e) => {
@@ -1578,6 +1584,7 @@ addEventListener('keydown', (e) => {
     if (MOVE_KEYS[e.code] || e.code === 'Space') e.preventDefault();
     if (e.code === 'Escape' || e.code === 'KeyP') { e.preventDefault(); pauseGame(); return; }
     if ((e.code === 'KeyE' || e.code === 'KeyQ' || e.code === 'KeyK') && !e.repeat) usePotion();
+    if ((e.code === 'KeyR' || e.code === 'ShiftLeft' || e.code === 'ShiftRight' || e.code === 'KeyL') && !e.repeat) { e.preventDefault(); player.spQueued = true; }
     if (e.code === 'Equal' || e.code === 'NumpadAdd') zoomBy(-1.5);
     if (e.code === 'Minus' || e.code === 'NumpadSubtract') zoomBy(1.5);
   } else if (state.mode === 'paused' && (e.code === 'Escape' || e.code === 'KeyP')) { e.preventDefault(); resumeGame(); return; }
@@ -1632,6 +1639,7 @@ const stick = { id: null, x: 0, y: 0 };
   const fEnd = () => { input.touchFire = false; fire.classList.remove('held'); };
   fire.addEventListener('pointerup', fEnd); fire.addEventListener('pointercancel', fEnd);
   $('t-potion').addEventListener('pointerdown', () => { initAudio(); usePotion(); });
+  $('t-special').addEventListener('pointerdown', () => { initAudio(); player.spQueued = true; });
 }
 let padPause = false;
 function readInput() {
@@ -1646,6 +1654,7 @@ function readInput() {
     if (Math.hypot(ax, ay) > 0.2) { x += ax; y -= ay; }
     if (p.buttons[12]?.pressed) y += 1; if (p.buttons[13]?.pressed) y -= 1; if (p.buttons[14]?.pressed) x -= 1; if (p.buttons[15]?.pressed) x += 1;
     if (p.buttons[0]?.pressed || p.buttons[7]?.pressed) input.padFire = true;
+    if (p.buttons[3]?.pressed || p.buttons[6]?.pressed) { if (!p._special) player.spQueued = true; p._special = true; } else p._special = false;
     if (p.buttons[1]?.pressed || p.buttons[2]?.pressed) { if (!p._potion) usePotion(); p._potion = true; } else p._potion = false;
     const st = p.buttons[9]?.pressed; if (st && !padPause) { if (state.mode === 'play') pauseGame(); else if (state.mode === 'paused') resumeGame(); } padPause = st;
   }
@@ -1743,7 +1752,7 @@ function startGame(fromSelect) {
   const k = state.hero, def = HEROES[k], idx = HERO_KEYS.indexOf(k);
   buildLevel();
   const p = fromSelect ? lineupPos(idx) : { x: LINEUP.x, z: LINEUP.z };
-  Object.assign(player, { x: p.x, z: p.z, face: FACE_CAM, hp: 800, score: 0, keys: 0, potions: 0, cd: 0.3, hurtCd: 0, kills: 0, nests: 0, treasure: 0, lowWarned: false, tile: -1, slowMsg: 0, lockMsg: 0, dmgPop: 0, popT: 0 });
+  Object.assign(player, { x: p.x, z: p.z, face: FACE_CAM, hp: 800, score: 0, keys: 0, potions: 0, cd: 0.3, hurtCd: 0, kills: 0, nests: 0, treasure: 0, lowWarned: false, tile: -1, slowMsg: 0, lockMsg: 0, dmgPop: 0, popT: 0, spCd: 0, spQueued: false, invuln: 0, dash: 0, dashHit: null, spin: 0 });
   HERO_KEYS.forEach((h, i) => {
     const R = heroes[h];
     if (h === k) { R.root.visible = true; R.root.position.set(player.x, 0, player.z); R.root.rotation.y = player.face; R.atk = 0; }
@@ -1799,6 +1808,7 @@ document.querySelectorAll('[data-act]').forEach((b) => b.addEventListener('click
   else if (act === 'heroes') { buildLevel(); showSelect(); }
 }));
 $('pause-btn').addEventListener('click', () => pauseGame());
+$('special-btn').addEventListener('click', () => { initAudio(); player.spQueued = true; canvas.focus({ preventScroll: true }); });
 $('mute-btn').addEventListener('click', () => { initAudio(); setMuted(!muted); });
 
 // ---------------------------------------------------------------- HUD
@@ -1809,12 +1819,21 @@ function refreshHud(force = false) {
   if (force || hudLast.score !== player.score) { ui.score.textContent = player.score; hudLast.score = player.score; }
   if (force || hudLast.keys !== player.keys) { ui.keys.innerHTML = KEY_SVG.repeat(player.keys) || '<span style="color:#7a6a50">&ndash;</span>'; ui.keys.setAttribute('aria-label', `Keys: ${player.keys}`); hudLast.keys = player.keys; }
   if (force || hudLast.potions !== player.potions) { ui.potions.innerHTML = POTION_SVG.repeat(player.potions) || '<span style="color:#7a6a50">&ndash;</span>'; ui.potions.setAttribute('aria-label', `Potions: ${player.potions}`); hudLast.potions = player.potions; }
+  const sp = HEROES[state.hero].special, f = player.spCd / sp.cd, ready = f <= 0;
+  if (force || hudLast.sp !== Math.ceil(player.spCd * 10)) {
+    hudLast.sp = Math.ceil(player.spCd * 10);
+    for (const el of [ui.special, ui.tSpecial]) { el.style.setProperty('--cd', f.toFixed(3)); el.classList.toggle('ready', ready); }
+    ui.specialTime.textContent = ready ? '' : Math.ceil(player.spCd);
+    if (force || hudLast.spReady !== ready) { ui.special.setAttribute('aria-label', `${sp.name}: ${ready ? 'ready' : 'recharging'}`); hudLast.spReady = ready; }
+  }
+  if (force) { ui.specialName.textContent = sp.name; ui.special.title = `${sp.name} (${IS_TOUCH ? 'Special' : 'R or Shift'})`; }
   const low = hp < 200;
   ui.hud.classList.toggle('low', low); ui.lowhp.classList.toggle('on', low && state.mode === 'play');
 }
 
 // ---------------------------------------------------------------- combat
 function hurtPlayer(dmg, src) {
+  if (player.invuln > 0) return;
   const real = dmg * (1 - HEROES[state.hero].armor);
   player.hp -= real;
   flashMeshes(heroes[state.hero].meshes, 0.07, HURT);
@@ -1868,8 +1887,6 @@ function damageNest(n, dmg) {
 const SHOT_LOOK = {};
 {
   const mk = (fn) => { const g = new THREE.Group(); fn(g); return g; };
-  SHOT_LOOK.axe = mk((g) => kit(g, [P('matte', CYL, 0x5a3a20, [0, 0, 0], [0, 0, 0], [0.025, 0.55, 0.025]), P('metal', extrude([[0.02, 0.05], [0.1, 0.08], [0.2, 0.15], [0.24, 0], [0.2, -0.15], [0.1, -0.08], [0.02, -0.05]], 0.03), 0xc8ccd2, [0.02, 0.2, 0]), P('metal', extrude([[-0.02, -0.05], [-0.1, -0.08], [-0.2, -0.15], [-0.24, 0], [-0.2, 0.15], [-0.1, 0.08], [-0.02, 0.05]], 0.03), 0xc8ccd2, [-0.02, 0.2, 0])], false));
-  SHOT_LOOK.sword = mk((g) => kit(g, [P('metal', extrude([[0, 0], [0.035, 0.02], [0.033, 0.5], [0, 0.6], [-0.033, 0.5], [-0.035, 0.02]], 0.014), 0xeef2f8, [0, -0.25, 0]), P('metal', BOX, 0xd8a845, [0, -0.25, 0], [0, 0, 0], [0.18, 0.03, 0.04]), P('glow', SPHlo, hdr(0x9fd0ff, 1.3), [0, 0.05, 0], [0, 0, 0], [0.05, 0.3, 0.05])], false));
   SHOT_LOOK.bolt = mk((g) => kit(g, [P('glow', SPH, hdr(0x8ae8ff, 3.5), [0, 0, 0], [0, 0, 0], 0.16), P('glow', SPHlo, hdr(0xffffff, 3), [0, 0, 0], [0, 0, 0], 0.08)], false));
   SHOT_LOOK.arrow = mk((g) => kit(g, [P('matte', CYL, 0xd8c8a0, [0, 0, 0], [Math.PI / 2, 0, 0], [0.014, 0.7, 0.014]), P('metal', CONE, 0xb8bcc4, [0, 0, 0.38], [Math.PI / 2, 0, 0], [0.035, 0.1, 0.035]), P('matte', BOX, 0xf0ece0, [0, 0.03, -0.3], [0, 0, 0], [0.01, 0.06, 0.14]), P('matte', BOX, 0xc23a2a, [0, -0.03, -0.3], [0, 0, 0], [0.01, 0.06, 0.14])], false));
   SHOT_LOOK.acid = mk((g) => kit(g, [P('glow', SPH, hdr(0xcaff3a, 2.6), [0, 0, 0], [0, 0, 0], 0.17)], false));
@@ -1877,22 +1894,27 @@ const SHOT_LOOK = {};
 function fireShot(dirX, dirZ) {
   const def = HEROES[state.hero], s = def.shot, R = heroes[state.hero];
   R.atk = 1;
-  // melee if something is right in front of us
-  const reach = 1.25, hits = [];
+  // melee: a sweeping arc in front (wider and longer for the fighters)
+  const reach = def.reach || 1.25, arc = s ? 0.35 : 0.15, hits = [];
   for (const e of enemies) {
     if (!e.alive) continue;
     const dx = e.x - player.x, dz = e.z - player.z, d = Math.hypot(dx, dz);
-    if (d < reach + e.r && (dx * dirX + dz * dirZ) / (d || 1) > 0.35) hits.push(e);
+    if (d < reach + e.r && (dx * dirX + dz * dirZ) / (d || 1) > arc) hits.push(e);
   }
   for (const n of nests) {
     if (!n.alive) continue;
     const dx = n.x - player.x, dz = n.z - player.z, d = Math.hypot(dx, dz);
-    if (d < reach + 0.9 && (dx * dirX + dz * dirZ) / (d || 1) > 0.35) hits.push(n);
+    if (d < reach + 0.9 && (dx * dirX + dz * dirZ) / (d || 1) > arc) hits.push(n);
   }
   if (hits.length) {
     SFX.melee();
     for (const h of hits) { if (h.def.every) damageNest(h, def.melee * 0.8); else damageEnemy(h, def.melee, dirX, dirZ); }
     burst(player.x + dirX * 0.9, 0.9, player.z + dirZ * 0.9, 8, 0xfff0c0, { speed: 2.5, size: 0.12, life: 0.25 });
+    return;
+  }
+  if (!s) { // a swing at the air
+    SFX[def.swing]();
+    if (!REDUCED) for (let i = 0; i < 6; i++) { const a = Math.atan2(dirX, dirZ) + (i / 5 - 0.5) * 1.6; glowFX.emit(player.x + Math.sin(a) * reach * 0.8, 0.9, player.z + Math.cos(a) * reach * 0.8, 0, 0.2, 0, 0.18, 0.1, 0xfff0c0, 0.7); }
     return;
   }
   const obj = SHOT_LOOK[s.kind].clone(); dynRoot.add(obj);
@@ -1901,11 +1923,97 @@ function fireShot(dirX, dirZ) {
   shots.push({ obj, x: sx, z: sz, y: 0.95, vx: dirX * s.speed, vz: dirZ * s.speed, life: 1.6, dmg: s.dmg, r: s.r, pierce: s.pierce || 1, kind: s.kind, hit: new Set(), foe: false });
   SFX[s.kind]();
 }
-function aimAssist(fx, fz) { // nudge toward the best target within about 25 degrees of facing
-  let best = null, bestScore = 0.9;
+// ---------------------------------------------------------------- special attacks (one per hero, on a cooldown)
+const boltLines = [];
+function lightning(x0, y0, z0, x1, y1, z1) {
+  const pts = [], n = 9;
+  for (let i = 0; i <= n; i++) {
+    const t = i / n, j = i === 0 || i === n ? 0 : 0.35;
+    pts.push(V3(lerp(x0, x1, t) + rand(-j, j), lerp(y0, y1, t) + rand(-j, j) * 0.6, lerp(z0, z1, t) + rand(-j, j)));
+  }
+  const line = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts, false, 'catmullrom', 0.05), 36, 0.035, 5), new THREE.MeshBasicMaterial({ color: hdr(0xb8ecff, 4), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
+  dynRoot.add(line); boltLines.push({ line, t: 0.32 });
+  for (const p of pts) glowFX.emit(p.x, p.y, p.z, rand(-0.3, 0.3), rand(0, 0.4), rand(-0.3, 0.3), 0.3, 0.16, 0x8ae8ff, 1);
+}
+function useSpecial() {
+  if (state.mode !== 'play') return;
+  const k = state.hero, def = HEROES[k], R = heroes[k];
+  player.spCd = def.special.cd;
+  const fx = Math.sin(player.face), fz = Math.cos(player.face);
+  if (k === 'barbarian') { // Whirlwind: hits everything around
+    player.spin = 0.5; R.atk = 1; SFX.whirl(); view.shake = Math.max(view.shake, 0.25);
+    for (const e of enemies) {
+      if (!e.alive) continue;
+      const dx = e.x - player.x, dz = e.z - player.z, d = Math.hypot(dx, dz) || 1;
+      if (d < 2.9 + e.r) damageEnemy(e, 75, (dx / d) * 4, (dz / d) * 4);
+    }
+    for (const n of nests) if (n.alive && Math.hypot(n.x - player.x, n.z - player.z) < 3.4) damageNest(n, 45);
+    for (let i = 0; i < (REDUCED ? 12 : 28); i++) { const a = (i / 28) * TAU * (REDUCED ? 28 / 12 : 1); glowFX.emit(player.x + Math.sin(a) * 1.4, 0.8, player.z + Math.cos(a) * 1.4, Math.sin(a + 1.4) * 6, 0.4, Math.cos(a + 1.4) * 6, 0.35, 0.16, 0xffe0a0, 0.9, 0, 3); }
+  } else if (k === 'valkyrie') { // Shield charge: a dash that bowls insects aside, unhurt
+    player.dash = 0.34; player.dashX = fx; player.dashZ = fz; player.dashHit = new Set(); player.invuln = 0.5; SFX.charge();
+  } else if (k === 'wizard') { // Chain lightning: jumps between up to six insects or nests
+    SFX.zap(); flash.set(0.6, 0.85, 1, REDUCED ? 0.08 : 0.22);
+    let fromX = player.x, fromZ = player.z, fromY = 1.6; const done = new Set();
+    for (let hop = 0; hop < 6; hop++) {
+      let best = null, bd = 1e9;
+      const cand = (o, isNest) => {
+        if (!o.alive || done.has(o)) return;
+        const d = Math.hypot(o.x - fromX, o.z - fromZ);
+        if (d < (hop ? 6 : 10) && d < bd && lineOfSight(fromX, fromZ, o.x, o.z)) { bd = d; best = [o, isNest]; }
+      };
+      for (const e of enemies) cand(e, false);
+      for (const n of nests) cand(n, true);
+      if (!best) break;
+      const [o, isNest] = best, y = isNest ? 1 : o.def.fly ? 1 : 0.4;
+      done.add(o); lightning(fromX, fromY, fromZ, o.x, y, o.z);
+      if (isNest) damageNest(o, 45); else damageEnemy(o, 85);
+      fromX = o.x; fromZ = o.z; fromY = y;
+    }
+    if (!done.size) { lightning(player.x, 1.6, player.z, player.x + fx * 4, 0.3, player.z + fz * 4); say('No insects in reach of the lightning.', 1500); }
+    R.atk = 1;
+  } else { // Arrow volley: a wide fan
+    R.atk = 1; SFX.volley();
+    const s = def.shot, base = Math.atan2(fx, fz);
+    for (let i = 0; i < 11; i++) {
+      const a = base + (i / 10 - 0.5) * 1.25, dx = Math.sin(a), dz = Math.cos(a);
+      const obj = SHOT_LOOK.arrow.clone(); dynRoot.add(obj);
+      const sx = player.x + dx * 0.6, sz = player.z + dz * 0.6;
+      obj.position.set(sx, 0.95, sz); obj.rotation.y = a;
+      shots.push({ obj, x: sx, z: sz, y: 0.95, vx: dx * s.speed, vz: dz * s.speed, life: 1.2, dmg: 18, r: s.r, pierce: 2, kind: 'arrow', hit: new Set(), foe: false });
+    }
+  }
+  refreshHud();
+}
+function updateSpecial(dt) {
+  player.spin = Math.max(0, player.spin - dt);
+  if (player.dash > 0) {
+    player.dash -= dt;
+    player.x += player.dashX * 16 * dt; player.z += player.dashZ * 16 * dt;
+    collideCircle(player, player.r);
+    if (!REDUCED) dustFX.emit(player.x + rand(-0.3, 0.3), 0.15, player.z + rand(-0.3, 0.3), 0, 0.5, 0, 0.5, 0.35, 0xb8a890, 0.45, 0, 2, 1.5);
+    for (const e of enemies) {
+      if (!e.alive || player.dashHit.has(e)) continue;
+      const dx = e.x - player.x, dz = e.z - player.z, d = Math.hypot(dx, dz);
+      if (d < player.r + e.r + 0.5) { // shove to the side of the charge
+        player.dashHit.add(e);
+        const side = (dx * player.dashZ - dz * player.dashX) >= 0 ? 1 : -1;
+        damageEnemy(e, 65, (player.dashX * 0.5 + player.dashZ * side) * 7, (player.dashZ * 0.5 - player.dashX * side) * 7);
+      }
+    }
+    for (const n of nests) {
+      if (n.alive && !player.dashHit.has(n) && Math.hypot(n.x - player.x, n.z - player.z) < 1.5) { player.dashHit.add(n); damageNest(n, 40); player.dash = 0; view.shake = 0.3; }
+    }
+  }
+  for (let i = boltLines.length - 1; i >= 0; i--) {
+    const b = boltLines[i]; b.t -= dt; b.line.material.opacity = Math.max(0, b.t / 0.32);
+    if (b.t <= 0) { dynRoot.remove(b.line); b.line.geometry.dispose(); b.line.material.dispose(); boltLines.splice(i, 1); }
+  }
+}
+function aimAssist(fx, fz, range = 10) { // nudge toward the best target within about 25 degrees of facing (wider for melee)
+  let best = null, bestScore = range < 5 ? 0.55 : 0.9;
   const consider = (x, z) => {
     const ax = x - player.x, az = z - player.z, d = Math.hypot(ax, az);
-    if (d < 0.05 || d > 10) return;
+    if (d < 0.05 || d > range) return;
     const c = (ax * fx + az * fz) / d, score = c - d * 0.006;
     if (score > bestScore && (d < 2 || lineOfSight(player.x, player.z, x, z))) { bestScore = score; best = [ax / d, az / d]; }
   };
@@ -1964,16 +2072,24 @@ function update(dt) {
   } else if (mv > 0.15) player.face = Math.atan2(input.mx, input.mz);
   let df = player.face - R.root.rotation.y; df = Math.atan2(Math.sin(df), Math.cos(df));
   R.root.rotation.y += df * damp(16, dt);
+  if (player.spin > 0) R.root.rotation.y = player.face + (1 - player.spin / 0.5) * TAU * 2;
   R.root.position.set(player.x, 0, player.z);
   R.move = lerp(R.move, Math.min(1, Math.hypot(player.vx, player.vz) / sp), damp(12, dt));
   // attack
   player.cd -= dt; player.hurtCd -= dt;
   if (input.fire && player.cd <= 0) {
-    player.cd = def.shot.rate;
+    player.cd = def.shot ? def.shot.rate : def.rate;
     let fx = Math.sin(player.face), fz = Math.cos(player.face);
-    if (!input.aimMouse) { [fx, fz] = aimAssist(fx, fz); player.face = Math.atan2(fx, fz); }
+    if (!input.aimMouse) { [fx, fz] = aimAssist(fx, fz, def.shot ? 10 : (def.reach || 1.5) + 1.2); player.face = Math.atan2(fx, fz); }
     fireShot(fx, fz);
   }
+  // special attack
+  const wasCooling = player.spCd > 0;
+  player.spCd = Math.max(0, player.spCd - dt); player.invuln -= dt;
+  if (wasCooling && player.spCd === 0) { SFX.ready(); }
+  if ((input.special || player.spQueued) && player.spCd <= 0 && player.dash <= 0) useSpecial();
+  player.spQueued = false;
+  updateSpecial(dt);
   // health drains slowly, as in the classic arcade crawlers
   player.hp -= dt;
   player.popT -= dt;
@@ -2152,7 +2268,6 @@ function updateShots(dt) {
     }
     if (!s.obj.parent) continue;
     s.obj.position.set(s.x, s.y, s.z);
-    if (s.kind === 'axe' || s.kind === 'sword') s.obj.rotation.x += dt * 22;
     if (s.kind === 'bolt') { glowFX.emit(s.x, s.y, s.z, rand(-0.4, 0.4), rand(-0.2, 0.4), rand(-0.4, 0.4), 0.35, 0.22, 0x6ad8ff, 0.8); }
     if (s.kind === 'acid') { glowFX.emit(s.x, s.y, s.z, rand(-0.3, 0.3), rand(0, 0.4), rand(-0.3, 0.3), 0.3, 0.16, 0xb8ff3a, 0.7); s.y = 0.4 + Math.sin((2 - s.life) * 6) * 0.08; }
   }
