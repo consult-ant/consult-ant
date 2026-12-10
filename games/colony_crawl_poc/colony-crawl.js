@@ -33,7 +33,7 @@ const hdr = (hex, k) => new THREE.Color(hex).multiplyScalar(k);
 
 // ---------------------------------------------------------------- level
 // # wall  ! wall with torch  D locked door  . floor  , bones  o pillar  % barrels
-// K key  $ treasure  C chest  F roast  H honeydew  P potion  X exit  @ hero line-up
+// K key  $ treasure  C chest  F roast  H honeydew  P potion  X exit  @ hero line-up  L weapon  A armour (loot)
 // T termite mound  W wasp nest  B beetle burrow (generators)  t termite  w wasp  b stag beetle  s bombardier beetle
 const MAP = [
   '##!####!#####!####!#####!####!##',
@@ -43,7 +43,7 @@ const MAP = [
   '#.....#...!.....$....#.........#',
   '#.t...#.t.#H........,#...o....$#',
   '#...t..t..#...o..o...#.$....#..#',
-  '#.,.....$.#.w........#.....##..#',
+  '#.,.....$.#.wA.......#.....##..#',
   '#.........#$...w...K.#...o.....#',
   '####..#####..........#..W....F.#',
   '####..############..##....w....#',
@@ -52,7 +52,7 @@ const MAP = [
   '##!#..##!#######!#DD#!#####DD#!#',
   '#..........####t.......###.....#',
   '#.........,####.......$###.t...#',
-  '#..........####.b....b........s#',
+  '#.....L....####.b....b........s#',
   '!...@......#!##................#',
   '#...................t..###s....#',
   '#.................#....###.....#',
@@ -1375,6 +1375,9 @@ const SFX = {
   charge() { hiss(0.4, 0.35, 300, 1200, 0.8); tone('sawtooth', 70, 140, 0.35, 0.08); },
   zap() { for (let i = 0; i < 4; i++) hiss(0.08, 0.3, 5000, 1500, 3, 'bandpass', i * 0.06); tone('sawtooth', 1200, 200, 0.3, 0.07); },
   volley() { for (let i = 0; i < 5; i++) tone('triangle', 560 - i * 30, 160, 0.1, 0.1, i * 0.025); hiss(0.2, 0.2, 3200, 1500, 3); },
+  loot() { tone('triangle', 520, 780, 0.12, 0.08); tone('triangle', 780, 1040, 0.16, 0.06, 0.08); },
+  rare() { [784, 988, 1319].forEach((f, i) => tone('sine', f, f, 0.3, 0.05, i * 0.08)); },
+  equip() { tone('square', 300, 300, 0.05, 0.05); hiss(0.08, 0.2, 2500, 1500, 3, 'bandpass', 0.04); },
   ready() { tone('sine', 880, 1320, 0.15, 0.05); },
   melee() { hiss(0.14, 0.35, 900, 250, 1); tone('square', 110, 70, 0.1, 0.06); },
   hit() { hiss(0.07, 0.25, 1600, 500, 1.5); },
@@ -1403,12 +1406,13 @@ function setMuted(m) {
   const b = $('mute-btn');
   b.setAttribute('aria-pressed', String(m)); b.setAttribute('aria-label', m ? 'Turn sound on' : 'Turn sound off');
   b.querySelector('.wave').style.display = m ? 'none' : ''; b.querySelector('.cross').style.display = m ? '' : 'none';
+  $('pause-mute').textContent = m ? 'Sound on' : 'Sound off';
 }
 
 // ---------------------------------------------------------------- UI helpers
 const ui = {
   hud: $('hud'), hp: $('hud-hp-num'), hpBar: $('hud-hp-bar'), score: $('hud-score'), keys: $('hud-keys'), potions: $('hud-potions'),
-  special: $('special-btn'), specialName: $('special-name'), specialTime: $('special-time'), tSpecial: $('t-special'), name: $('hud-name'), portrait: $('hud-portrait'), msg: $('msg'), popups: $('popups'), lowhp: $('lowhp'), hint: $('controls-hint'),
+  bag: $('bag-btn'), bagBadge: $('bag-badge'), inv: $('inv'), special: $('special-btn'), specialName: $('special-name'), specialTime: $('special-time'), tSpecial: $('t-special'), name: $('hud-name'), portrait: $('hud-portrait'), msg: $('msg'), popups: $('popups'), lowhp: $('lowhp'), hint: $('controls-hint'),
   select: $('select'), pause: $('pause'), over: $('over'), win: $('win'), touch: $('touch'), loading: $('loading'),
 };
 const KEY_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="7" cy="12" r="4.2" fill="none" stroke="#ffcf4a" stroke-width="2.6"/><path d="M11 12h11M18 12v4M21 12v3" stroke="#ffcf4a" stroke-width="2.6" fill="none" stroke-linecap="round"/></svg>';
@@ -1439,8 +1443,8 @@ function showStats(k) {
   $('hero-stats').innerHTML = ['Power', 'Armour', 'Magic', 'Speed'].map((n, i) => `<span class="stat">${n}<span class="pips">${[1, 2, 3, 4, 5].map((v) => `<i class="${v <= STATS[k][i] ? 'on' : ''}"></i>`).join('')}</span></span>`).join('');
 }
 const hintHTML = IS_TOUCH
-  ? 'Drag the stick to move &middot; <b>Attack</b> to strike &middot; <b>Special</b> for your hero&rsquo;s power move &middot; <b>Potion</b> blasts every insect nearby'
-  : '<kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> or arrows to move &middot; <kbd>Space</kbd> or click to attack &middot; <kbd>R</kbd> or <kbd>Shift</kbd> special &middot; <kbd>E</kbd> potion &middot; <kbd>Esc</kbd> pause';
+  ? 'Drag the stick to move &middot; <b>Attack</b> to strike &middot; <b>Special</b> for your hero&rsquo;s power move &middot; <b>Potion</b> blasts every insect nearby &middot; the bag opens your pack'
+  : '<kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> or arrows to move &middot; <kbd>Space</kbd> or click to attack &middot; <kbd>R</kbd> or <kbd>Shift</kbd> special &middot; <kbd>E</kbd> potion &middot; <kbd>I</kbd> pack &middot; <kbd>Esc</kbd> pause';
 $('select-hint').innerHTML = hintHTML;
 
 // ---------------------------------------------------------------- game state
@@ -1488,7 +1492,7 @@ function resetDoors() {
 }
 function buildLevel() {
   for (const o of [...dynRoot.children]) dynRoot.remove(o);
-  enemies = []; nests = []; items = []; shots = [];
+  enemies = []; nests = []; items = []; shots = []; loot = [];
   glowFX.clear(); dustFX.clear();
   resetDoors();
   for (const [c, r, ch] of spawnList) {
@@ -1498,6 +1502,8 @@ function buildLevel() {
       const obj = NEST_BUILD[ch](); obj.position.set(x, 0, z); obj.rotation.y = srand() * TAU; dynRoot.add(obj);
       const meshes = []; obj.traverse((o) => { if (o.isMesh) { o.userData.mat = o.material; meshes.push(o); } });
       nests.push({ ch, def: NESTS[ch], obj, meshes, c, r, x, z, hp: 90, level: 3, timer: rand(0.5, NESTS[ch].every), flash: 0, alive: true });
+    } else if (ch === 'L' || ch === 'A') {
+      dropLoot(x, z, 'floor', ch === 'L' ? 'weapon' : 'armour');
     } else if ('twbs'.includes(ch)) {
       spawnEnemy({ t: 'termite', w: 'wasp', b: 'beetle', s: 'spitter' }[ch], x, z);
     } else {
@@ -1584,10 +1590,12 @@ addEventListener('keydown', (e) => {
     if (MOVE_KEYS[e.code] || e.code === 'Space') e.preventDefault();
     if (e.code === 'Escape' || e.code === 'KeyP') { e.preventDefault(); pauseGame(); return; }
     if ((e.code === 'KeyE' || e.code === 'KeyQ' || e.code === 'KeyK') && !e.repeat) usePotion();
+    if ((e.code === 'KeyI' || e.code === 'KeyB') && !e.repeat) { e.preventDefault(); openInv(); return; }
     if ((e.code === 'KeyR' || e.code === 'ShiftLeft' || e.code === 'ShiftRight' || e.code === 'KeyL') && !e.repeat) { e.preventDefault(); player.spQueued = true; }
     if (e.code === 'Equal' || e.code === 'NumpadAdd') zoomBy(-1.5);
     if (e.code === 'Minus' || e.code === 'NumpadSubtract') zoomBy(1.5);
   } else if (state.mode === 'paused' && (e.code === 'Escape' || e.code === 'KeyP')) { e.preventDefault(); resumeGame(); return; }
+  else if (state.mode === 'inv' && (e.code === 'Escape' || e.code === 'KeyI' || e.code === 'KeyB') && !e.repeat) { e.preventDefault(); closeInv(); return; }
   if (e.code === 'KeyM' && !e.repeat && state.mode !== 'select') setMuted(!muted);
   keys.add(e.code);
 });
@@ -1654,6 +1662,7 @@ function readInput() {
     if (Math.hypot(ax, ay) > 0.2) { x += ax; y -= ay; }
     if (p.buttons[12]?.pressed) y += 1; if (p.buttons[13]?.pressed) y -= 1; if (p.buttons[14]?.pressed) x -= 1; if (p.buttons[15]?.pressed) x += 1;
     if (p.buttons[0]?.pressed || p.buttons[7]?.pressed) input.padFire = true;
+    if (p.buttons[8]?.pressed) { if (!p._inv) { if (state.mode === 'play') openInv(); else if (state.mode === 'inv') closeInv(); } p._inv = true; } else p._inv = false;
     if (p.buttons[3]?.pressed || p.buttons[6]?.pressed) { if (!p._special) player.spQueued = true; p._special = true; } else p._special = false;
     if (p.buttons[1]?.pressed || p.buttons[2]?.pressed) { if (!p._potion) usePotion(); p._potion = true; } else p._potion = false;
     const st = p.buttons[9]?.pressed; if (st && !padPause) { if (state.mode === 'play') pauseGame(); else if (state.mode === 'paused') resumeGame(); } padPause = st;
@@ -1752,7 +1761,8 @@ function startGame(fromSelect) {
   const k = state.hero, def = HEROES[k], idx = HERO_KEYS.indexOf(k);
   buildLevel();
   const p = fromSelect ? lineupPos(idx) : { x: LINEUP.x, z: LINEUP.z };
-  Object.assign(player, { x: p.x, z: p.z, face: FACE_CAM, hp: 800, score: 0, keys: 0, potions: 0, cd: 0.3, hurtCd: 0, kills: 0, nests: 0, treasure: 0, lowWarned: false, tile: -1, slowMsg: 0, lockMsg: 0, dmgPop: 0, popT: 0, spCd: 0, spQueued: false, invuln: 0, dash: 0, dashHit: null, spin: 0 });
+  Object.assign(player, { x: p.x, z: p.z, face: FACE_CAM, hp: 800, score: 0, keys: 0, potions: 0, cd: 0.3, hurtCd: 0, kills: 0, nests: 0, treasure: 0, lowWarned: false, tile: -1, slowMsg: 0, lockMsg: 0, dmgPop: 0, popT: 0, spCd: 0, spMax: 1, spQueued: false, invuln: 0, dash: 0, dashHit: null, spin: 0, fullMsg: 0, lootFound: 0 });
+  gear.equip = { weapon: null, armour: null, charm: null }; gear.bag = []; recalcGear();
   HERO_KEYS.forEach((h, i) => {
     const R = heroes[h];
     if (h === k) { R.root.visible = true; R.root.position.set(player.x, 0, player.z); R.root.rotation.y = player.face; R.atk = 0; }
@@ -1785,7 +1795,7 @@ function resumeGame() {
 }
 function tally(el) {
   const t = Math.round(state.time), mm = Math.floor(t / 60), ss = String(t % 60).padStart(2, '0');
-  el.innerHTML = [['Score', player.score], ['Treasure', player.treasure], ['Insects defeated', player.kills], ['Nests destroyed', `${player.nests} of ${nests.length}`], ['Time', `${mm}:${ss}`]]
+  el.innerHTML = [['Score', player.score], ['Treasure', player.treasure], ['Insects defeated', player.kills], ['Loot found', player.lootFound], ['Nests destroyed', `${player.nests} of ${nests.length}`], ['Time', `${mm}:${ss}`]]
     .map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join('');
 }
 function endGame(won) {
@@ -1808,8 +1818,10 @@ document.querySelectorAll('[data-act]').forEach((b) => b.addEventListener('click
   else if (act === 'heroes') { buildLevel(); showSelect(); }
 }));
 $('pause-btn').addEventListener('click', () => pauseGame());
+$('bag-btn').addEventListener('click', () => { initAudio(); openInv(); });
 $('special-btn').addEventListener('click', () => { initAudio(); player.spQueued = true; canvas.focus({ preventScroll: true }); });
 $('mute-btn').addEventListener('click', () => { initAudio(); setMuted(!muted); });
+$('pause-mute').addEventListener('click', () => { initAudio(); setMuted(!muted); });
 
 // ---------------------------------------------------------------- HUD
 const hudLast = {};
@@ -1819,7 +1831,7 @@ function refreshHud(force = false) {
   if (force || hudLast.score !== player.score) { ui.score.textContent = player.score; hudLast.score = player.score; }
   if (force || hudLast.keys !== player.keys) { ui.keys.innerHTML = KEY_SVG.repeat(player.keys) || '<span style="color:#7a6a50">&ndash;</span>'; ui.keys.setAttribute('aria-label', `Keys: ${player.keys}`); hudLast.keys = player.keys; }
   if (force || hudLast.potions !== player.potions) { ui.potions.innerHTML = POTION_SVG.repeat(player.potions) || '<span style="color:#7a6a50">&ndash;</span>'; ui.potions.setAttribute('aria-label', `Potions: ${player.potions}`); hudLast.potions = player.potions; }
-  const sp = HEROES[state.hero].special, f = player.spCd / sp.cd, ready = f <= 0;
+  const sp = HEROES[state.hero].special, f = player.spCd / (player.spMax || sp.cd), ready = f <= 0;
   if (force || hudLast.sp !== Math.ceil(player.spCd * 10)) {
     hudLast.sp = Math.ceil(player.spCd * 10);
     for (const el of [ui.special, ui.tSpecial]) { el.style.setProperty('--cd', f.toFixed(3)); el.classList.toggle('ready', ready); }
@@ -1827,6 +1839,7 @@ function refreshHud(force = false) {
     if (force || hudLast.spReady !== ready) { ui.special.setAttribute('aria-label', `${sp.name}: ${ready ? 'ready' : 'recharging'}`); hudLast.spReady = ready; }
   }
   if (force) { ui.specialName.textContent = sp.name; ui.special.title = `${sp.name} (${IS_TOUCH ? 'Special' : 'R or Shift'})`; }
+  const up = hasUpgrade(); if (force || hudLast.up !== up) { ui.bagBadge.hidden = !up; ui.bag.setAttribute('aria-label', up ? 'Open pack: an upgrade is waiting' : 'Open pack'); hudLast.up = up; }
   const low = hp < 200;
   ui.hud.classList.toggle('low', low); ui.lowhp.classList.toggle('on', low && state.mode === 'play');
 }
@@ -1834,7 +1847,7 @@ function refreshHud(force = false) {
 // ---------------------------------------------------------------- combat
 function hurtPlayer(dmg, src) {
   if (player.invuln > 0) return;
-  const real = dmg * (1 - HEROES[state.hero].armor);
+  const real = dmg * (1 - G.armor(HEROES[state.hero].armor));
   player.hp -= real;
   flashMeshes(heroes[state.hero].meshes, 0.07, HURT);
   if (player.hurtCd <= 0) { SFX.hurt(); player.hurtCd = 0.25; }
@@ -1864,6 +1877,7 @@ function killEnemy(e) {
   SFX.squish();
   player.score += e.def.score; player.kills++;
   popup(`+${e.def.score}`, e.x, 1.6, e.z);
+  if (Math.random() < DROP[e.type]) dropLoot(e.x, e.z, 'foe');
 }
 function damageNest(n, dmg) {
   if (!n.alive) return;
@@ -1878,6 +1892,7 @@ function damageNest(n, dmg) {
     burst(n.x, 0.8, n.z, 40, 0xb08a60, { glow: false, speed: 4, size: 0.45, life: 1.1, grav: 5, alpha: 0.8, grow: 1 });
     burst(n.x, 0.8, n.z, 20, 0xffd890, { speed: 4, size: 0.15, life: 0.5 });
     SFX.nest(); view.shake = 0.3;
+    dropLoot(n.x, n.z, 'nest');
     player.score += n.def.score; player.nests++;
     popup(`+${n.def.score}`, n.x, 2.2, n.z);
     say(`${n.def.name} destroyed!`);
@@ -1908,7 +1923,8 @@ function fireShot(dirX, dirZ) {
   }
   if (hits.length) {
     SFX.melee();
-    for (const h of hits) { if (h.def.every) damageNest(h, def.melee * 0.8); else damageEnemy(h, def.melee, dirX, dirZ); }
+    const md = def.melee * G.dmg();
+    for (const h of hits) { if (h.def.every) damageNest(h, md * 0.8); else damageEnemy(h, md, dirX, dirZ); }
     burst(player.x + dirX * 0.9, 0.9, player.z + dirZ * 0.9, 8, 0xfff0c0, { speed: 2.5, size: 0.12, life: 0.25 });
     return;
   }
@@ -1920,7 +1936,7 @@ function fireShot(dirX, dirZ) {
   const obj = SHOT_LOOK[s.kind].clone(); dynRoot.add(obj);
   const sx = player.x + dirX * 0.6, sz = player.z + dirZ * 0.6;
   obj.position.set(sx, 0.95, sz); obj.rotation.y = Math.atan2(dirX, dirZ);
-  shots.push({ obj, x: sx, z: sz, y: 0.95, vx: dirX * s.speed, vz: dirZ * s.speed, life: 1.6, dmg: s.dmg, r: s.r, pierce: s.pierce || 1, kind: s.kind, hit: new Set(), foe: false });
+  shots.push({ obj, x: sx, z: sz, y: 0.95, vx: dirX * s.speed, vz: dirZ * s.speed, life: 1.6, dmg: s.dmg * G.dmg(), r: s.r, pierce: s.pierce || 1, kind: s.kind, hit: new Set(), foe: false });
   SFX[s.kind]();
 }
 // ---------------------------------------------------------------- special attacks (one per hero, on a cooldown)
@@ -1938,16 +1954,17 @@ function lightning(x0, y0, z0, x1, y1, z1) {
 function useSpecial() {
   if (state.mode !== 'play') return;
   const k = state.hero, def = HEROES[k], R = heroes[k];
-  player.spCd = def.special.cd;
+  player.spCd = player.spMax = def.special.cd * G.cdr();
+  const dm = G.dmg();
   const fx = Math.sin(player.face), fz = Math.cos(player.face);
   if (k === 'barbarian') { // Whirlwind: hits everything around
     player.spin = 0.5; R.atk = 1; SFX.whirl(); view.shake = Math.max(view.shake, 0.25);
     for (const e of enemies) {
       if (!e.alive) continue;
       const dx = e.x - player.x, dz = e.z - player.z, d = Math.hypot(dx, dz) || 1;
-      if (d < 2.9 + e.r) damageEnemy(e, 75, (dx / d) * 4, (dz / d) * 4);
+      if (d < 2.9 + e.r) damageEnemy(e, 75 * dm, (dx / d) * 4, (dz / d) * 4);
     }
-    for (const n of nests) if (n.alive && Math.hypot(n.x - player.x, n.z - player.z) < 3.4) damageNest(n, 45);
+    for (const n of nests) if (n.alive && Math.hypot(n.x - player.x, n.z - player.z) < 3.4) damageNest(n, 45 * dm);
     for (let i = 0; i < (REDUCED ? 12 : 28); i++) { const a = (i / 28) * TAU * (REDUCED ? 28 / 12 : 1); glowFX.emit(player.x + Math.sin(a) * 1.4, 0.8, player.z + Math.cos(a) * 1.4, Math.sin(a + 1.4) * 6, 0.4, Math.cos(a + 1.4) * 6, 0.35, 0.16, 0xffe0a0, 0.9, 0, 3); }
   } else if (k === 'valkyrie') { // Shield charge: a dash that bowls insects aside, unhurt
     player.dash = 0.34; player.dashX = fx; player.dashZ = fz; player.dashHit = new Set(); player.invuln = 0.5; SFX.charge();
@@ -1966,7 +1983,7 @@ function useSpecial() {
       if (!best) break;
       const [o, isNest] = best, y = isNest ? 1 : o.def.fly ? 1 : 0.4;
       done.add(o); lightning(fromX, fromY, fromZ, o.x, y, o.z);
-      if (isNest) damageNest(o, 45); else damageEnemy(o, 85);
+      if (isNest) damageNest(o, 45 * dm); else damageEnemy(o, 85 * dm);
       fromX = o.x; fromZ = o.z; fromY = y;
     }
     if (!done.size) { lightning(player.x, 1.6, player.z, player.x + fx * 4, 0.3, player.z + fz * 4); say('No insects in reach of the lightning.', 1500); }
@@ -1979,7 +1996,7 @@ function useSpecial() {
       const obj = SHOT_LOOK.arrow.clone(); dynRoot.add(obj);
       const sx = player.x + dx * 0.6, sz = player.z + dz * 0.6;
       obj.position.set(sx, 0.95, sz); obj.rotation.y = a;
-      shots.push({ obj, x: sx, z: sz, y: 0.95, vx: dx * s.speed, vz: dz * s.speed, life: 1.2, dmg: 18, r: s.r, pierce: 2, kind: 'arrow', hit: new Set(), foe: false });
+      shots.push({ obj, x: sx, z: sz, y: 0.95, vx: dx * s.speed, vz: dz * s.speed, life: 1.2, dmg: 18 * dm, r: s.r, pierce: 2, kind: 'arrow', hit: new Set(), foe: false });
     }
   }
   refreshHud();
@@ -1997,11 +2014,11 @@ function updateSpecial(dt) {
       if (d < player.r + e.r + 0.5) { // shove to the side of the charge
         player.dashHit.add(e);
         const side = (dx * player.dashZ - dz * player.dashX) >= 0 ? 1 : -1;
-        damageEnemy(e, 65, (player.dashX * 0.5 + player.dashZ * side) * 7, (player.dashZ * 0.5 - player.dashX * side) * 7);
+        damageEnemy(e, 65 * G.dmg(), (player.dashX * 0.5 + player.dashZ * side) * 7, (player.dashZ * 0.5 - player.dashX * side) * 7);
       }
     }
     for (const n of nests) {
-      if (n.alive && !player.dashHit.has(n) && Math.hypot(n.x - player.x, n.z - player.z) < 1.5) { player.dashHit.add(n); damageNest(n, 40); player.dash = 0; view.shake = 0.3; }
+      if (n.alive && !player.dashHit.has(n) && Math.hypot(n.x - player.x, n.z - player.z) < 1.5) { player.dashHit.add(n); damageNest(n, 40 * G.dmg()); player.dash = 0; view.shake = 0.3; }
     }
   }
   for (let i = boltLines.length - 1; i >= 0; i--) {
@@ -2036,7 +2053,7 @@ function usePotion() {
   if (state.mode !== 'play') return;
   if (player.potions <= 0) { say('No potions. Find a blue flask first.', 1800); return; }
   player.potions--;
-  const pow = HEROES[state.hero].magic, R = 14;
+  const pow = HEROES[state.hero].magic * G.potion(), R = 14;
   SFX.potion(); view.shake = 0.5;
   flash.set(0.75, 0.9, 1, REDUCED ? 0.15 : 0.55);
   blastRing.visible = true; blastRing.position.set(player.x, 0.3, player.z); blastRing.userData.t = 0;
@@ -2047,6 +2064,187 @@ function usePotion() {
   refreshHud();
 }
 
+// ---------------------------------------------------------------- loot and inventory
+const RARITY = [
+  { name: 'Common', css: '#d8cfbd', hex: 0xd8cfbd, k: 1, aff: 0, prefix: ['Worn', 'Plain', 'Old'], scrap: 20 },
+  { name: 'Fine', css: '#86e070', hex: 0x6fdc5a, k: 1.6, aff: 1, prefix: ['Sturdy', 'Keen', 'Fine'], scrap: 50 },
+  { name: 'Rare', css: '#6ab8ff', hex: 0x4aa8ff, k: 2.3, aff: 1, prefix: ['Glinting', 'Dewforged', 'Honed'], scrap: 120 },
+  { name: 'Epic', css: '#d494ff', hex: 0xc070ff, k: 3.1, aff: 2, prefix: ['Royal', 'Ancient', 'Queensguard'], scrap: 250 },
+];
+const SLOTS = ['weapon', 'armour', 'charm'];
+const SLOT_NAME = { weapon: 'Weapon', armour: 'Armour', charm: 'Charm' };
+const WEAPON_BASE = { barbarian: ['Axe', 'Cleaver', 'Greataxe'], valkyrie: ['Sword', 'Blade', 'Sabre'], wizard: ['Staff', 'Wand', 'Rod'], archer: ['Bow', 'Longbow', 'Recurve Bow'] };
+const ARMOUR_BASE = ['Chitin Vest', 'Beetle-shell Mail', 'Silk Jerkin', 'Bark Plate'];
+const CHARM_BASE = ['Amber Charm', 'Dewdrop Ring', 'Pollen Pendant', 'Resin Sigil'];
+const STAT = { // label, roll range per rarity step (percent), name suffix
+  dmg: ['damage', [6, 10], 'Ferocity'],
+  armor: ['armour', [3, 5], 'the Shell'],
+  speed: ['move speed', [3, 5], 'Swiftness'],
+  haste: ['attack speed', [4, 7], 'Haste'],
+  cdr: ['special cooldown', [5, 8], 'Focus'],
+  potion: ['potion power', [8, 12], 'Brewing'],
+};
+const STAT_KEYS = Object.keys(STAT);
+const MAIN = { weapon: 'dmg', armour: 'armor', charm: 'speed' };
+const AFFIX = { weapon: ['haste', 'cdr', 'speed'], armour: ['speed', 'potion', 'dmg'], charm: ['cdr', 'potion', 'haste', 'dmg', 'armor'] };
+const DROP = { termite: 0.05, wasp: 0.07, beetle: 0.14, spitter: 0.14 };
+const BAG_SIZE = 8;
+const gear = { equip: { weapon: null, armour: null, charm: null }, bag: [], total: {} };
+let loot = [], itemId = 0;
+const pick = (a) => a[(Math.random() * a.length) | 0];
+function rollRarity(src) {
+  const w = { foe: [62, 29, 8, 1], nest: [0, 50, 38, 12], chest: [0, 0, 62, 38], floor: [0, 75, 25, 0] }[src];
+  let r = Math.random() * w.reduce((a, b) => a + b, 0);
+  for (let i = 0; i < 4; i++) { r -= w[i]; if (r < 0) return i; }
+  return 0;
+}
+function makeItem(src, slot = pick(SLOTS)) {
+  const rar = rollRarity(src), R = RARITY[rar], stats = {};
+  const roll = (key, scale = 1) => { const [lo, hi] = STAT[key][1]; stats[key] = (stats[key] || 0) + Math.max(1, Math.round(rand(lo, hi) * R.k * scale)); };
+  roll(MAIN[slot]);
+  const aff = [...AFFIX[slot]].sort(() => Math.random() - 0.5).slice(0, R.aff);
+  for (const a of aff) roll(a, 0.7);
+  const base = slot === 'weapon' ? pick(WEAPON_BASE[state.hero]) : slot === 'armour' ? pick(ARMOUR_BASE) : pick(CHARM_BASE);
+  return { id: ++itemId, slot, rar, stats, name: `${pick(R.prefix)} ${base}${aff.length ? ' of ' + STAT[aff[0]][2] : ''}` };
+}
+const itemScore = (it) => (it ? Object.entries(it.stats).reduce((a, [k, v]) => a + v * (k === 'armor' ? 1.6 : k === 'potion' ? 0.4 : 1), 0) : 0);
+const fmtStat = (k, v) => `${k === 'cdr' ? (v >= 0 ? '−' : '+') : v >= 0 ? '+' : '−'}${Math.abs(v)}% ${STAT[k][0]}`;
+const statLines = (it) => Object.entries(it.stats).map(([k, v]) => fmtStat(k, v));
+const hasUpgrade = () => gear.bag.some((it) => itemScore(it) > itemScore(gear.equip[it.slot]));
+function recalcGear() {
+  const t = Object.fromEntries(STAT_KEYS.map((k) => [k, 0]));
+  for (const sl of SLOTS) { const it = gear.equip[sl]; if (it) for (const [k, v] of Object.entries(it.stats)) t[k] += v; }
+  gear.total = t;
+}
+recalcGear();
+const G = { // what the equipped gear does to the hero
+  dmg: () => 1 + gear.total.dmg / 100,
+  armor: (base) => Math.min(0.8, base + gear.total.armor / 100),
+  speed: () => 1 + gear.total.speed / 100,
+  haste: () => Math.max(0.5, 1 - gear.total.haste / 100),
+  cdr: () => Math.max(0.4, 1 - gear.total.cdr / 100),
+  potion: () => 1 + gear.total.potion / 100,
+};
+// loot on the floor: a small model of the item in a beam of its rarity colour
+const lootLook = {};
+function lootModel(slot, rar) {
+  const key = slot + rar;
+  if (!lootLook[key]) {
+    const g = new THREE.Group(), c = RARITY[rar].hex;
+    if (slot === 'weapon') kit(g, [P('metal', extrude([[0, 0], [0.05, 0.03], [0.045, 0.5], [0, 0.6], [-0.045, 0.5], [-0.05, 0.03]], 0.02), 0xdfe4ea, [0, 0.08, 0]), P('metal', BOX, c, [0, 0.07, 0], [0, 0, 0], [0.24, 0.04, 0.05]), P('leather', CYL, 0x4a2e1a, [0, -0.02, 0], [0, 0, 0], [0.025, 0.16, 0.025]), P('glow', SPHlo, hdr(c, 1.6), [0, -0.12, 0], [0, 0, 0], 0.04)], false);
+    else if (slot === 'armour') kit(g, [P('metal', SPH, 0xb8bec8, [0, 0.1, 0], [0, 0, 0], [0.22, 0.25, 0.15]), P('metal', torus(0.2, 0.025, TAU, 6, 24), c, [0, -0.02, 0], [Math.PI / 2, 0, 0], [1, 0.75, 1]), P('metal', torus(0.075, 0.02, TAU, 6, 16), c, [0.2, 0.22, 0], [0, Math.PI / 2, 0]), P('metal', torus(0.075, 0.02, TAU, 6, 16), c, [-0.2, 0.22, 0], [0, Math.PI / 2, 0]), P('glow', OCTA, hdr(c, 1.8), [0, 0.16, 0.15], [0, 0, 0], [0.04, 0.06, 0.03])], false);
+    else kit(g, [P('metal', torus(0.12, 0.025, TAU, 8, 24), 0xd8b35a, [0, 0, 0]), P('glow', OCTA, hdr(c, 2.2), [0, 0.13, 0], [0, 0, 0], [0.07, 0.1, 0.07])], false);
+    lootLook[key] = g;
+  }
+  return lootLook[key].clone();
+}
+const BEAM_GEO = new THREE.CylinderGeometry(0.14, 0.32, 3.2, 14, 1, true);
+BEAM_GEO.translate(0, 1.6, 0);
+{ const p = BEAM_GEO.attributes.position, col = new Float32Array(p.count * 3); for (let i = 0; i < p.count; i++) { const v = p.getY(i) > 1 ? 0 : 1; col.set([v, v, v], i * 3); } BEAM_GEO.setAttribute('color', new THREE.BufferAttribute(col, 3)); }
+const beamMat = RARITY.map((r) => new THREE.MeshBasicMaterial({ color: hdr(r.hex, 0.55), vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
+function dropLoot(x, z, src, slot) {
+  const item = makeItem(src, slot), obj = new THREE.Group(), model = lootModel(item.slot, item.rar);
+  const beam = new THREE.Mesh(BEAM_GEO, beamMat[item.rar]); beam.renderOrder = 2;
+  obj.add(model, beam); obj.position.set(x, 0, z); dynRoot.add(obj);
+  loot.push({ item, obj, model, x, z, t: rand(0, 6), taken: false, wait: src === 'floor' ? 0 : 0.5 });
+  if (state.mode === 'play') {
+    burst(x, 0.6, z, 14, RARITY[item.rar].hex, { speed: 2, size: 0.14, life: 0.7, up: 2.5 });
+    popup(RARITY[item.rar].name + ' ' + SLOT_NAME[item.slot].toLowerCase(), x, 1.8, z, 'loot r' + item.rar);
+    if (item.rar >= 2) SFX.rare();
+  }
+}
+function updateLoot(dt) {
+  player.fullMsg -= dt;
+  for (const L of loot) {
+    if (L.taken) continue;
+    L.t += dt; L.wait -= dt;
+    L.model.position.y = 0.55 + (REDUCED ? 0 : Math.sin(L.t * 2.4) * 0.08); L.model.rotation.y = L.t * 1.6;
+    if (L.wait > 0 || Math.hypot(L.x - player.x, L.z - player.z) > 1) continue;
+    if (takeItem(L.item)) { L.taken = true; dynRoot.remove(L.obj); }
+    else if (player.fullMsg <= 0) { player.fullMsg = 3; say(`Your pack is full. ${IS_TOUCH ? 'Tap the bag' : 'Press I'} to scrap something.`, 2400); }
+  }
+  if (loot.length > 30) loot = loot.filter((L) => !L.taken);
+}
+function takeItem(it) {
+  const cur = gear.equip[it.slot];
+  let how = 'bag';
+  if (!cur) { gear.equip[it.slot] = it; recalcGear(); how = 'equipped'; }
+  else { if (gear.bag.length >= BAG_SIZE) return false; gear.bag.push(it); if (itemScore(it) > itemScore(cur)) how = 'better'; }
+  player.lootFound++; SFX.loot();
+  popup(it.name, player.x, 2.4, player.z, 'loot r' + it.rar);
+  const lines = statLines(it).join(', ');
+  if (how === 'equipped') say(`Equipped ${it.name}: ${lines}.`, 3200);
+  else if (how === 'better') say(`${it.name} (${lines}) beats your ${SLOT_NAME[it.slot].toLowerCase()}. ${IS_TOUCH ? 'Tap the bag' : 'Press I'} to equip it.`, 3800);
+  else say(`${it.name} went in your pack.`, 2200);
+  refreshHud();
+  return true;
+}
+// the pack screen
+const ICON = {
+  weapon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 4 9.5 14.5M20 4h-4.5M20 4v4.5M6.5 12.5l5 5M4 20l4-4"/></svg>',
+  armour: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 5 6v6c0 4.5 3 7.5 7 9 4-1.5 7-4.5 7-9V6z"/><path d="M12 7v10"/></svg>',
+  charm: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l3-5h6l3 5-6 11zM6 9h12M9.5 9 12 20l2.5-11"/></svg>',
+};
+const esc = (t) => String(t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+let invSel = null;
+const findItem = (id) => SLOTS.map((sl) => gear.equip[sl]).find((it) => it && it.id === id) || gear.bag.find((it) => it.id === id) || null;
+function openInv() {
+  if (state.mode !== 'play') return;
+  state.mode = 'inv'; keys.clear(); input.mouseFire = false;
+  const up = gear.bag.find((it) => itemScore(it) > itemScore(gear.equip[it.slot]));
+  invSel = (up || gear.bag[0] || SLOTS.map((sl) => gear.equip[sl]).find(Boolean) || {}).id ?? null;
+  ui.inv.hidden = false; renderInv();
+  (ui.inv.querySelector('.inv-item.sel') || $('inv-close')).focus();
+}
+function closeInv() {
+  if (state.mode !== 'inv') return;
+  state.mode = 'play'; ui.inv.hidden = true; refreshHud(true); canvas.focus({ preventScroll: true });
+}
+function renderInv() {
+  const def = HEROES[state.hero];
+  const btn = (it, wide) => {
+    const better = !wide && itemScore(it) > itemScore(gear.equip[it.slot]);
+    const label = `${it.name}, ${RARITY[it.rar].name.toLowerCase()} ${SLOT_NAME[it.slot].toLowerCase()}${better ? ', an upgrade' : ''}`;
+    return `<button type="button" class="inv-item${invSel === it.id ? ' sel' : ''}" data-id="${it.id}" aria-label="${esc(label)}" aria-pressed="${invSel === it.id}" style="--rc:${RARITY[it.rar].css}">${ICON[it.slot]}${wide ? `<span class="nm">${esc(it.name)}<small>${SLOT_NAME[it.slot]}</small></span>` : ''}${better ? '<span class="up" aria-hidden="true">▲</span>' : ''}</button>`;
+  };
+  $('inv-equip').innerHTML = SLOTS.map((sl) => gear.equip[sl] ? btn(gear.equip[sl], true) : `<div class="inv-item empty">${ICON[sl]}<span class="nm">No ${SLOT_NAME[sl].toLowerCase()}<small>${SLOT_NAME[sl]}</small></span></div>`).join('');
+  $('inv-bag').innerHTML = Array.from({ length: BAG_SIZE }, (_, i) => gear.bag[i] ? btn(gear.bag[i], false) : '<div class="inv-item empty" aria-hidden="true"></div>').join('');
+  $('inv-count').textContent = `${gear.bag.length} of ${BAG_SIZE}`;
+  const t = gear.total;
+  $('inv-totals').innerHTML = [
+    ['Damage', `+${t.dmg}%`], ['Armour', `${Math.round(G.armor(def.armor) * 100)}% less harm`], ['Move speed', `+${t.speed}%`],
+    ['Attack speed', `+${t.haste}%`], ['Special cooldown', `${Math.round(def.special.cd * G.cdr())} s`], ['Potion power', `+${t.potion}%`],
+  ].map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join('');
+  const it = findItem(invSel), d = $('inv-detail');
+  if (!it) { d.innerHTML = `<p class="meta">${gear.bag.length || SLOTS.some((sl) => gear.equip[sl]) ? 'Choose an item to see it.' : 'Your pack is empty. Insects, nests and chests drop weapons, armour and charms.'}</p>`; return; }
+  const worn = gear.equip[it.slot] === it, cur = gear.equip[it.slot];
+  let cmp = '';
+  if (!worn && cur) {
+    const keys2 = STAT_KEYS.filter((k) => (it.stats[k] || 0) !== (cur.stats[k] || 0));
+    cmp = `<p class="meta">Compared with your ${esc(cur.name)}:</p><ul class="cmp">${keys2.map((k) => { const dv = (it.stats[k] || 0) - (cur.stats[k] || 0); return `<li class="${dv > 0 ? 'pos' : 'neg'}">${fmtStat(k, dv)}</li>`; }).join('') || '<li>No difference</li>'}</ul>`;
+  }
+  const canUnequip = worn && gear.bag.length < BAG_SIZE;
+  d.innerHTML = `<h4 style="color:${RARITY[it.rar].css}">${esc(it.name)}</h4><p class="meta">${RARITY[it.rar].name} ${SLOT_NAME[it.slot].toLowerCase()}${worn ? ' &middot; equipped' : ''}</p>
+    <ul>${statLines(it).map((l) => `<li>${l}</li>`).join('')}</ul>${cmp}
+    <div class="actions">${worn ? (canUnequip ? '<button type="button" class="btn" data-inv="unequip">Take off</button>' : '') : `<button type="button" class="btn btn--primary" data-inv="equip">${cur ? 'Swap and equip' : 'Equip'}</button>`}
+    <button type="button" class="btn" data-inv="scrap">Scrap for ${RARITY[it.rar].scrap} gold</button></div>`;
+}
+$('inv').addEventListener('click', (e) => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.id === 'inv-close') { closeInv(); return; }
+  if (b.dataset.id) { invSel = +b.dataset.id; renderInv(); ui.inv.querySelector(`[data-id="${invSel}"]`)?.focus(); return; }
+  const it = findItem(invSel); if (!it) return;
+  const act = b.dataset.inv, bi = gear.bag.indexOf(it);
+  if (act === 'equip' && bi >= 0) { const cur = gear.equip[it.slot]; gear.equip[it.slot] = it; if (cur) gear.bag[bi] = cur; else gear.bag.splice(bi, 1); SFX.equip(); }
+  else if (act === 'unequip' && gear.equip[it.slot] === it && gear.bag.length < BAG_SIZE) { gear.equip[it.slot] = null; gear.bag.push(it); SFX.equip(); }
+  else if (act === 'scrap') {
+    if (bi >= 0) gear.bag.splice(bi, 1); else if (gear.equip[it.slot] === it) gear.equip[it.slot] = null;
+    const g = RARITY[it.rar].scrap; player.score += g; player.treasure += g; SFX.coin(); invSel = null;
+  }
+  recalcGear(); renderInv();
+  (ui.inv.querySelector(`[data-id="${invSel}"]`) || ui.inv.querySelector('.inv-item[data-id]') || $('inv-close')).focus();
+});
+
 // ---------------------------------------------------------------- update
 let dripT = 3;
 function update(dt) {
@@ -2055,7 +2253,7 @@ function update(dt) {
   const def = HEROES[state.hero], R = heroes[state.hero];
   // movement
   const mv = Math.hypot(input.mx, input.mz);
-  const sp = def.speed;
+  const sp = def.speed * G.speed();
   const ox = player.x, oz = player.z;
   player.x += input.mx * sp * dt; player.z += input.mz * sp * dt;
   // ground insects block the hero, who can nudge them a little
@@ -2078,7 +2276,7 @@ function update(dt) {
   // attack
   player.cd -= dt; player.hurtCd -= dt;
   if (input.fire && player.cd <= 0) {
-    player.cd = def.shot ? def.shot.rate : def.rate;
+    player.cd = (def.shot ? def.shot.rate : def.rate) * G.haste();
     let fx = Math.sin(player.face), fz = Math.cos(player.face);
     if (!input.aimMouse) { [fx, fz] = aimAssist(fx, fz, def.shot ? 10 : (def.reach || 1.5) + 1.2); player.face = Math.atan2(fx, fz); }
     fireShot(fx, fz);
@@ -2090,6 +2288,7 @@ function update(dt) {
   if ((input.special || player.spQueued) && player.spCd <= 0 && player.dash <= 0) useSpecial();
   player.spQueued = false;
   updateSpecial(dt);
+  updateLoot(dt);
   // health drains slowly, as in the classic arcade crawlers
   player.hp -= dt;
   player.popT -= dt;
@@ -2137,6 +2336,7 @@ function pickUp(it) {
     player.score += 150; player.treasure += 150;
     burst(it.x, 0.8, it.z, 24, 0xffd04a, { speed: 3, size: 0.16, life: 0.8, up: 4 });
     popup('+150', it.x, 1.6, it.z);
+    dropLoot(it.x, it.z, 'chest');
     return;
   }
   it.taken = true; dynRoot.remove(it.obj);

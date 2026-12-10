@@ -92,9 +92,40 @@ h1,h2,.cinzel{font-family:'Cinzel',Georgia,serif}
 #msg.on{opacity:1}
 @media (max-width:640px){#msg{top:124px}}
 @media (pointer:coarse){.hud-special{display:none}}
+@media (max-width:480px){#hud{gap:.4rem;padding-right:.35rem}#mute-btn{display:none}.hud-btn{width:34px;height:34px}.hud-hp{min-width:4.8rem}.hud-stat{letter-spacing:.04em}}
+@media (max-width:640px){#inv{justify-content:flex-start;padding-top:4.2rem}.inv-panel{max-height:calc(100vh - 5.2rem)}}
 @media (max-width:900px){.sp-name{display:none}}
 #popups{position:fixed;inset:0;pointer-events:none;z-index:6;overflow:hidden}
 .pop{position:absolute;transform:translate(-50%,-50%);font:800 1rem/1 'Cinzel',serif;color:#ffe08a;text-shadow:0 2px 3px #000,0 0 8px #000;white-space:nowrap}
+.pop.loot{font-size:.85rem}.pop.r0{color:#d8cfbd}.pop.r1{color:#86e070}.pop.r2{color:#6ab8ff}.pop.r3{color:#d494ff}
+#bag-btn{position:relative}#bag-btn .badge{position:absolute;top:-3px;right:-3px;width:13px;height:13px;border-radius:50%;background:#86e070;border:2px solid #130e0a}
+.inv-panel{width:min(94vw,760px);max-width:none;max-height:calc(100vh - 2rem);overflow:auto;text-align:left;padding:1.2rem 1.4rem}
+.inv-panel h2{text-align:center}
+.inv-cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:1.3rem}
+.inv-panel h3{margin:.3rem 0 .5rem;font:700 .78rem/1 'Cinzel',serif;letter-spacing:.18em;text-transform:uppercase;color:var(--gold-2)}
+.inv-panel h3 span{letter-spacing:.04em;color:var(--muted);text-transform:none;font-family:'Alegreya Sans',sans-serif}
+.inv-slots{display:grid;gap:.45rem}
+.inv-bag{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.45rem}
+.inv-item{--rc:#7a6a50;position:relative;display:flex;align-items:center;gap:.55rem;min-height:54px;padding:.35rem .55rem;border:2px solid color-mix(in srgb,var(--rc) 45%,transparent);border-radius:10px;background:#0007;color:var(--rc);font:700 .9rem/1.15 'Alegreya Sans',sans-serif;text-align:left;cursor:pointer}
+.inv-item svg{width:28px;height:28px;flex:none}
+.inv-item .nm{display:flex;flex-direction:column;min-width:0}
+.inv-item small{color:var(--muted);font-weight:400;font-size:.78rem}
+.inv-bag .inv-item{justify-content:center;aspect-ratio:1;padding:.3rem}
+.inv-item:hover{background:#ffffff10}
+.inv-item.sel{border-color:var(--gold);box-shadow:0 0 0 1px var(--gold),0 0 14px #f2c45a44}
+.inv-item:focus-visible{outline:3px solid #38bdf8;outline-offset:2px}
+.inv-item.empty{cursor:default;border:2px dashed #ffffff1a;background:#0003;color:#6a5a44}
+.inv-item .up{position:absolute;top:3px;right:6px;color:#86e070;font-size:.75rem}
+.inv-totals{display:grid;grid-template-columns:1fr auto;gap:.2rem 1rem;margin:.9rem 0 0;font-size:.92rem}
+.inv-totals dt{color:var(--muted)}.inv-totals dd{margin:0;text-align:right;font-weight:700}
+.inv-detail{min-height:8rem;margin-top:.8rem;padding:.75rem .9rem;border:1px solid #c99a3c55;border-radius:12px;background:#0005}
+.inv-detail h4{margin:0;font:700 1.05rem/1.2 'Cinzel',serif}
+.inv-detail .meta{margin:.15rem 0 .35rem;color:var(--muted);font-size:.88rem}
+.inv-detail ul{margin:0 0 .3rem;padding-left:1.1rem}
+.cmp .pos{color:#8ee67a}.cmp .neg{color:#ff8a7a}
+.inv-detail .actions{justify-content:flex-start;margin-top:.5rem}
+.inv-detail .btn{min-height:40px;padding:.4rem 1rem;font-size:.82rem}
+@media (max-width:620px){.inv-cols{grid-template-columns:minmax(0,1fr)}.inv-panel{padding:1rem}}
 .pop.hp{color:#9cff8a}.pop.bad{color:#ff7a6a}.pop.key{color:#ffe7a0}
 #lowhp{position:fixed;inset:0;pointer-events:none;z-index:5;background:radial-gradient(ellipse at center,transparent 55%,#c0141488 100%);opacity:0;transition:opacity .4s}
 #lowhp.on{opacity:1;animation:pulse 1.2s ease-in-out infinite}
@@ -145,6 +176,7 @@ h1,h2,.cinzel{font-family:'Cinzel',Georgia,serif}
   <div class="hud-stat">Keys<span class="hud-icons" id="hud-keys" aria-label="Keys: 0"></span></div>
   <div class="hud-stat">Potions<span class="hud-icons" id="hud-potions" aria-label="Potions: 0"></span></div>
   <button type="button" class="hud-special ready" id="special-btn" aria-label="Special attack"><span class="sp-ring" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2 4 14h7l-1 8 9-12h-7z" fill="currentColor"/></svg><span id="special-time"></span></span><span class="sp-name" id="special-name">Special</span></button>
+  <button type="button" class="hud-btn" id="bag-btn" aria-label="Open pack"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M5 9h14l-1 11H6z"/><path d="M9 9V7a3 3 0 0 1 6 0v2"/></svg><span class="badge" id="bag-badge" hidden></span></button>
   <button type="button" class="hud-btn" id="mute-btn" aria-label="Turn sound off" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z"/><path class="wave" d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/><path class="cross" d="M16 9l6 6M22 9l-6 6" style="display:none"/></svg></button>
   <button type="button" class="hud-btn" id="pause-btn" aria-label="Pause"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg></button>
 </div>
@@ -185,6 +217,17 @@ h1,h2,.cinzel{font-family:'Cinzel',Georgia,serif}
   </form>
 </section>
 
+<section id="inv" class="ov" hidden aria-labelledby="inv-title" style="background:#000b">
+  <div class="panel inv-panel">
+    <h2 id="inv-title">Your pack</h2>
+    <div class="inv-cols">
+      <div><h3>Equipped</h3><div class="inv-slots" id="inv-equip"></div><dl class="inv-totals" id="inv-totals"></dl></div>
+      <div><h3>Pack <span id="inv-count"></span></h3><div class="inv-bag" id="inv-bag"></div><div class="inv-detail" id="inv-detail" aria-live="polite"></div></div>
+    </div>
+    <div class="actions"><button type="button" class="btn btn--primary" id="inv-close">Back to the dungeon</button></div>
+  </div>
+</section>
+
 <section id="pause" class="ov" hidden aria-labelledby="pause-title" style="background:#000a">
   <div class="panel">
     <h2 id="pause-title">Paused</h2>
@@ -193,6 +236,7 @@ h1,h2,.cinzel{font-family:'Cinzel',Georgia,serif}
       <button type="button" class="btn btn--primary" data-act="resume">Resume</button>
       <button type="button" class="btn" data-act="restart">Restart level</button>
       <button type="button" class="btn" data-act="heroes">Change hero</button>
+      <button type="button" class="btn" id="pause-mute">Sound off</button>
     </div>
   </div>
 </section>
