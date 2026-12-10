@@ -93,12 +93,70 @@ h1,h2,.cinzel{font-family:'Cinzel',Georgia,serif}
 @media (max-width:640px){#msg{top:124px}}
 @media (pointer:coarse){.hud-special{display:none}}
 @media (max-width:480px){#hud{gap:.4rem;padding-right:.35rem}#mute-btn{display:none}.hud-btn{width:34px;height:34px}.hud-hp{min-width:4.8rem}.hud-stat{letter-spacing:.04em}}
-@media (max-width:640px){#inv,#shop,#records{justify-content:flex-start;padding-top:4.2rem}.inv-panel{max-height:calc(100vh - 5.2rem)}}
+@media (max-width:640px){#inv,#shop,#records,#skills{justify-content:flex-start;padding-top:4.2rem}.inv-panel{max-height:calc(100vh - 5.2rem)}}
 @media (max-width:900px){.sp-name{display:none}}
 #popups{position:fixed;inset:0;pointer-events:none;z-index:6;overflow:hidden}
 .pop{position:absolute;transform:translate(-50%,-50%);font:800 1rem/1 'Cinzel',serif;color:#ffe08a;text-shadow:0 2px 3px #000,0 0 8px #000;white-space:nowrap}
 .pop.loot{font-size:.85rem}.pop.r0{color:#d8cfbd}.pop.r1{color:#86e070}.pop.r2{color:#6ab8ff}.pop.r3{color:#d494ff}
-#bag-btn{position:relative}#bag-btn .badge{position:absolute;top:-3px;right:-3px;width:13px;height:13px;border-radius:50%;background:#86e070;border:2px solid #130e0a}
+.hud-btn{position:relative}.hud-btn .badge{position:absolute;top:-3px;right:-3px;width:13px;height:13px;border-radius:50%;background:#86e070;border:2px solid #130e0a}.hud-btn .badge--gold{background:#ffd36a;box-shadow:0 0 8px #ffd36a}
+/* levels and skills */
+.hud-face{position:relative;flex:none;display:block}
+.hud-level{position:absolute;right:-5px;bottom:-4px;min-width:19px;height:19px;padding:0 4px;display:grid;place-items:center;border-radius:10px;background:linear-gradient(#ffe3a0,#d49a32);border:2px solid #130e0a;color:#1a1208;font:800 .68rem/1 'Cinzel',serif}
+.xpbar{height:3px;border-radius:2px;background:#00000080;overflow:hidden}
+.xpbar i{display:block;height:100%;width:100%;background:linear-gradient(90deg,#b88aff,#ffd36a);transform-origin:left;transform:scaleX(0);transition:transform .3s}
+.hud-skill{max-width:none;padding:0}
+.hud-skill .sp-ring{background:conic-gradient(#00000099 calc(var(--cd,0)*360deg),#ffffff14 0)}
+.hud-skill .sk-ico{display:grid;place-items:center}.hud-skill .sk-ico svg{width:18px;height:18px}
+.hud-skill.ready{color:var(--parch)}
+.hud-skill.ready .sp-ring{color:#fff4d8;background:radial-gradient(circle at 40% 35%,#5a4428,#241a10);box-shadow:0 0 10px #f2c45a55;border-color:var(--gold)}
+.hud-skill.empty .sp-ring{border-style:dashed;background:#0005;color:#8a7a5c}
+.hud-skill .sk-time{position:absolute;inset:0;display:grid;place-items:center;font:700 .85rem/1 'Alegreya Sans',sans-serif;color:var(--parch);text-shadow:0 1px 3px #000}
+.hud-skill .sk-time:empty{display:none}
+.hud-skill:not(.ready):not(.empty) .sk-ico{opacity:.35}
+.hud-skill .sk-key{position:absolute;right:-4px;bottom:-4px;width:15px;height:15px;display:grid;place-items:center;border-radius:4px;background:#130e0a;border:1px solid #c99a3c88;color:var(--muted);font:700 .58rem/1 'Alegreya Sans',sans-serif}
+.pts{display:inline-grid;place-items:center;min-width:1.4em;height:1.4em;margin-left:.45em;padding:0 .3em;border-radius:.7em;background:#ffd36a;color:#1a1208;font:800 .8em/1 'Alegreya Sans',sans-serif;box-shadow:0 0 8px #ffd36a88}
+.pts[hidden]{display:none}
+.sk-panel{width:min(94vw,820px)}
+.panel .sk-head{display:flex;flex-wrap:wrap;justify-content:center;gap:.3rem 1.2rem;margin:-.1rem 0 .4rem;color:var(--muted)}
+.sk-head b{font:800 1.05rem/1 'Cinzel',serif;color:var(--gold)}
+.sk-pts.on{color:#ffe7a0}.sk-pts.on b{color:#ffd36a;text-shadow:0 0 8px #ffd36a88}
+.sk-xpbar{height:5px;max-width:420px;margin:0 auto .9rem}
+.sk-slots{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.45rem;margin-bottom:1rem}
+.sk-slot{--bc:#8a7a5c;display:flex;align-items:center;gap:.55rem;min-width:0;min-height:54px;padding:.35rem .6rem .35rem .45rem;border:2px solid color-mix(in srgb,var(--bc) 50%,transparent);border-radius:10px;background:#0007;color:var(--parch);font:700 .9rem/1.15 'Alegreya Sans',sans-serif;text-align:left;cursor:pointer}
+.sk-slot .ic{width:34px;height:34px;flex:none;display:grid;place-items:center;border-radius:50%;border:1px solid var(--bc);color:var(--bc);background:#0006}
+.sk-slot .ic svg{width:19px;height:19px}
+.sk-slot .nm{display:flex;flex-direction:column;min-width:0}
+.sk-slot small{color:var(--muted);font-weight:400;font-size:.76rem}
+.sk-slot:hover{background:#ffffff10}
+.sk-slot.empty{border-style:dashed;color:#a8987a}
+.sk-slot.fixed{cursor:default}.sk-slot.fixed:hover{background:#0007}
+.sk-slot.sel{border-color:var(--gold);box-shadow:0 0 0 1px var(--gold),0 0 14px #f2c45a44}
+.sk-pick{display:grid;gap:.4rem;margin-top:.3rem}
+.sk-cols{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr)}
+.sk-tree{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.5rem}
+.sk-branch{--bc:#888;position:relative;display:grid;gap:.9rem;align-content:start}
+.sk-branch::before{content:'';position:absolute;left:50%;top:1.8rem;bottom:2rem;width:2px;margin-left:-1px;background:color-mix(in srgb,var(--bc) 35%,transparent)}
+.sk-branch h4{margin:0;text-align:center;font:700 .82rem/1.2 'Cinzel',serif;letter-spacing:.14em;text-transform:uppercase;color:var(--bc)}
+.sk-node{position:relative;display:flex;flex-direction:column;align-items:center;gap:.25rem;min-width:0;padding:.45rem .3rem .4rem;border:2px solid #ffffff1f;border-radius:12px;background:#140f0a;color:#a8987a;font:700 .78rem/1.1 'Alegreya Sans',sans-serif;text-align:center;cursor:pointer}
+.sk-node .ic{width:34px;height:34px;display:grid;place-items:center;border-radius:50%;border:1px solid currentColor;background:#0006}
+.sk-node.ab .ic{border-radius:9px;border-width:2px}
+.sk-node .ic svg{width:19px;height:19px}
+.sk-node .nm{overflow-wrap:anywhere}
+.sk-node .rk{display:flex;gap:3px;min-height:6px;font-size:.62rem;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+.sk-node .rk i{width:12px;height:5px;border-radius:2px;background:#ffffff22}.sk-node .rk i.on{background:var(--bc)}
+.sk-node .lv{position:absolute;top:4px;right:5px;font-size:.62rem;color:#8a7a5c}
+.sk-node:hover{background:#221a12}
+.sk-node.has,.sk-node.part{border-color:color-mix(in srgb,var(--bc) 70%,transparent);color:var(--parch)}.sk-node.has .ic,.sk-node.part .ic{color:var(--bc);background:color-mix(in srgb,var(--bc) 18%,#0008)}
+.sk-node.can{border-color:#ffd36a;color:#fff3d4;box-shadow:0 0 12px #ffd36a44}.sk-node.can .ic{color:#ffd36a}
+.sk-node.open{color:#c8b898}
+.sk-node.locked{opacity:.55}
+.sk-node.sel{outline:2px solid var(--gold);outline-offset:2px}
+.sk-node:focus-visible,.sk-slot:focus-visible{outline:3px solid #38bdf8;outline-offset:2px}
+.sk-panel .inv-detail p{margin:.2rem 0 .4rem;color:var(--parch)}
+.btn.warn{border-color:#ff8a7a;color:#ffb0a4}
+.hero-lv{font:700 .72em/1 'Alegreya Sans',sans-serif;letter-spacing:.04em;color:var(--gold-2)}
+@media (max-width:620px){.sk-slots{grid-template-columns:minmax(0,1fr)}.sk-slot{min-height:46px}.sk-tree{gap:.35rem}.sk-node{font-size:.72rem;padding:.4rem .2rem}}
+@media (max-width:820px){#mute-btn{display:none}}
 .inv-panel{width:min(94vw,760px);max-width:none;max-height:calc(100vh - 2rem);overflow:auto;text-align:left;padding:1.2rem 1.4rem}
 .inv-panel h2{text-align:center}
 .inv-cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:1.3rem}
@@ -126,12 +184,12 @@ h1,h2,.cinzel{font-family:'Cinzel',Georgia,serif}
 .inv-detail .actions{justify-content:flex-start;margin-top:.5rem}
 .inv-detail .btn{min-height:40px;padding:.4rem 1rem;font-size:.82rem}
 @media (max-width:620px){.inv-cols{grid-template-columns:minmax(0,1fr)}.inv-panel{padding:1rem}}
-.pop.hp{color:#9cff8a}.pop.bad{color:#ff7a6a}.pop.key{color:#ffe7a0}
+.pop.hp{color:#9cff8a}.pop.lvl{font-size:1.35rem;color:#ffd36a;text-shadow:0 2px 3px #000,0 0 14px #ffb84a}.pop.bad{color:#ff7a6a}.pop.key{color:#ffe7a0}
 #lowhp{position:fixed;inset:0;pointer-events:none;z-index:5;background:radial-gradient(ellipse at center,transparent 55%,#c0141488 100%);opacity:0;transition:opacity .4s}
 #lowhp.on{opacity:1;animation:pulse 1.2s ease-in-out infinite}
 @keyframes pulse{50%{opacity:.45}}
 #controls-hint{position:fixed;left:50%;bottom:max(14px,env(safe-area-inset-bottom));transform:translateX(-50%);z-index:7;margin:0;padding:.4rem .9rem;border-radius:1rem;background:#0009;color:#d8c7a4;font-size:.85rem;width:max-content;max-width:calc(100vw - 24px);text-align:center;line-height:1.5;transition:opacity 1s;pointer-events:none}
-@media (pointer:coarse){#controls-hint{bottom:calc(max(24px,env(safe-area-inset-bottom)) + 210px)}}
+@media (pointer:coarse){#controls-hint{bottom:calc(max(24px,env(safe-area-inset-bottom)) + 290px)}}
 #controls-hint kbd{font:700 .75rem/1 'Alegreya Sans',sans-serif;border:1px solid #c99a3c88;border-radius:4px;padding:.1rem .3rem;color:var(--parch)}
 #controls-hint.fade{opacity:0}
 /* touch controls */
@@ -144,6 +202,13 @@ h1,h2,.cinzel{font-family:'Cinzel',Georgia,serif}
 #t-special{right:max(30px,env(safe-area-inset-right));bottom:calc(max(36px,env(safe-area-inset-bottom)) + 100px);width:66px;height:66px;font-size:.68rem;background:conic-gradient(#000000aa calc(var(--cd,0)*360deg),#120d09b0 0)}
 #t-special.ready{background:#f2c45a40;box-shadow:0 0 14px #f2c45a66}
 #t-potion{right:max(124px,calc(env(safe-area-inset-right) + 102px));bottom:max(30px,env(safe-area-inset-bottom));width:62px;height:62px}
+.t-skill{width:56px;height:56px;background:conic-gradient(#000000aa calc(var(--cd,0)*360deg),#120d09b0 0)}
+.t-skill[hidden]{display:none}
+.t-skill svg{width:24px;height:24px}
+.t-skill.ready{background:#f2c45a30;box-shadow:0 0 10px #f2c45a55}
+.t-skill:not(.ready) svg{opacity:.4}
+#t-skill0{right:max(118px,calc(env(safe-area-inset-right) + 96px));bottom:calc(max(36px,env(safe-area-inset-bottom)) + 74px)}
+#t-skill1{right:max(36px,env(safe-area-inset-right));bottom:calc(max(36px,env(safe-area-inset-bottom)) + 176px)}
 /* the anthill */
 body[data-where=home] .dungeon-only,body[data-where=dungeon] .home-only{display:none!important}
 #labels{position:fixed;inset:0;pointer-events:none;z-index:4;overflow:hidden}
@@ -186,7 +251,7 @@ body[data-where=home] .dungeon-only,body[data-where=dungeon] .home-only{display:
 .beast-head h4{margin-bottom:.2rem}
 #beast-detail .inv-totals{margin-top:.6rem}
 @media (max-width:620px){.beast-head img{width:72px;height:72px}}
-@media (prefers-reduced-motion:reduce){.btn,.hero-card,.hpbar i,#msg,#controls-hint,#lowhp,#fade,.place{transition:none}#lowhp.on{animation:none}.dots::after{animation:none;content:'...'}.hero-card:has(input:checked){transform:none}}
+@media (prefers-reduced-motion:reduce){.btn,.hero-card,.hpbar i,.xpbar i,#msg,#controls-hint,#lowhp,#fade,.place{transition:none}#lowhp.on{animation:none}.dots::after{animation:none;content:'...'}.hero-card:has(input:checked){transform:none}}
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"}}</script>
 </head>
@@ -209,18 +274,21 @@ body[data-where=home] .dungeon-only,body[data-where=dungeon] .home-only{display:
 <div id="popups" aria-hidden="true"></div>
 
 <div id="hud" hidden>
-  <img class="hud-portrait" id="hud-portrait" src="hero-barbarian.jpg" alt="">
+  <span class="hud-face"><img class="hud-portrait" id="hud-portrait" src="hero-barbarian.jpg" alt=""><b class="hud-level" id="hud-level" aria-label="Level 1">1</b></span>
   <div class="hud-hp">
     <div class="row"><span id="hud-name">Barbarian</span><b id="hud-hp-num" aria-label="Health">800</b></div>
     <div class="hpbar" aria-hidden="true"><i id="hud-hp-bar"></i></div>
+    <div class="xpbar" id="hud-xp" aria-hidden="true"><i id="hud-xp-bar"></i></div>
   </div>
   <div class="hud-stat">Gold<b id="hud-gold">0</b></div>
   <div class="hud-stat dungeon-only">Keys<span class="hud-icons" id="hud-keys" aria-label="Keys: 0"></span></div>
   <div class="hud-stat">Potions<span class="hud-icons" id="hud-potions" aria-label="Potions: 0"></span></div>
   <button type="button" class="hud-special ready dungeon-only" id="special-btn" aria-label="Special attack"><span class="sp-ring" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2 4 14h7l-1 8 9-12h-7z" fill="currentColor"/></svg><span id="special-time"></span></span><span class="sp-name" id="special-name">Special</span></button>
+  <button type="button" class="hud-special hud-skill dungeon-only" id="skill-btn-0"><span class="sp-ring" aria-hidden="true"><span class="sk-ico"></span><span class="sk-time"></span><span class="sk-key">1</span></span></button>
+  <button type="button" class="hud-special hud-skill dungeon-only" id="skill-btn-1"><span class="sp-ring" aria-hidden="true"><span class="sk-ico"></span><span class="sk-time"></span><span class="sk-key">2</span></span></button>
   <button type="button" class="hud-btn" id="bag-btn" aria-label="Open pack"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M5 9h14l-1 11H6z"/><path d="M9 9V7a3 3 0 0 1 6 0v2"/></svg><span class="badge" id="bag-badge" hidden></span></button>
   <button type="button" class="hud-btn" id="mute-btn" aria-label="Turn sound off" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z"/><path class="wave" d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/><path class="cross" d="M16 9l6 6M22 9l-6 6" style="display:none"/></svg></button>
-  <button type="button" class="hud-btn" id="pause-btn" aria-label="Pause"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg></button>
+  <button type="button" class="hud-btn" id="pause-btn" aria-label="Pause"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg><span class="badge badge--gold" id="pause-badge" hidden></span></button>
 </div>
 <div id="labels" aria-hidden="true"></div>
 <button type="button" class="btn btn--primary" id="use-btn" hidden></button>
@@ -232,6 +300,8 @@ body[data-where=home] .dungeon-only,body[data-where=dungeon] .home-only{display:
   <button type="button" class="tbtn" id="t-fire" tabindex="-1">Attack</button>
   <button type="button" class="tbtn dungeon-only" id="t-potion" tabindex="-1">Potion</button>
   <button type="button" class="tbtn ready dungeon-only" id="t-special" tabindex="-1">Special</button>
+  <button type="button" class="tbtn t-skill dungeon-only" id="t-skill0" tabindex="-1" hidden></button>
+  <button type="button" class="tbtn t-skill dungeon-only" id="t-skill1" tabindex="-1" hidden></button>
 </div>
 
 <section id="loading" class="ov" aria-live="polite">
@@ -296,12 +366,28 @@ body[data-where=home] .dungeon-only,body[data-where=dungeon] .home-only{display:
   </div>
 </section>
 
+<section id="skills" class="ov" hidden aria-labelledby="skills-title" style="background:#000b">
+  <div class="panel inv-panel sk-panel">
+    <h2 id="skills-title">Skills</h2>
+    <p class="sk-head" id="sk-head"></p>
+    <div class="xpbar sk-xpbar" aria-hidden="true"><i id="sk-xp"></i></div>
+    <h3>Abilities equipped</h3>
+    <div class="sk-slots" id="sk-slots"></div>
+    <div class="inv-cols sk-cols">
+      <div><h3>Skill tree <span>a point per level</span></h3><div class="sk-tree" id="sk-tree"></div></div>
+      <div class="inv-detail" id="sk-detail" aria-live="polite"></div>
+    </div>
+    <div class="actions"><button type="button" class="btn" id="sk-reset">Reset skills</button><button type="button" class="btn btn--primary" id="sk-close">Back to the menu</button></div>
+  </div>
+</section>
+
 <section id="pause" class="ov" hidden aria-labelledby="pause-title" style="background:#000a">
   <div class="panel">
     <h2 id="pause-title">Paused</h2>
     <p id="pause-text">Take a breather. The insects will wait.</p>
     <div class="actions">
       <button type="button" class="btn btn--primary" data-act="resume">Resume</button>
+      <button type="button" class="btn" data-act="skills" id="pause-skills">Skills<span class="pts" id="pause-pts" hidden></span></button>
       <button type="button" class="btn dungeon-only" data-act="flee">Flee to the anthill</button>
       <button type="button" class="btn home-only" data-act="heroes">Change hero</button>
       <button type="button" class="btn" id="pause-mute">Sound off</button>

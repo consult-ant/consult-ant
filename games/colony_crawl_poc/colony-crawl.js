@@ -1514,17 +1514,39 @@ const STATIONS = [
 const heroRing = new THREE.Mesh(new THREE.RingGeometry(0.52, 0.6, 40), new THREE.MeshBasicMaterial({ color: hdr(0xffd36a, 1.2), transparent: true, opacity: 0.55, depthWrite: false }));
 heroRing.rotation.x = -Math.PI / 2; heroRing.position.y = 0.045; heroRing.visible = false; scene.add(heroRing);
 const blastRing = new THREE.Mesh(new THREE.PlaneGeometry(28, 28), new THREE.ShaderMaterial({
-  uniforms: { uR: { value: 0 }, uA: { value: 0 } },
+  uniforms: { uR: { value: 0 }, uA: { value: 0 }, uC: { value: new THREE.Color(0.6, 0.85, 1.0) } },
   vertexShader: 'varying vec2 vP; void main() { vP = position.xy / 14.0; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-  fragmentShader: `uniform float uR, uA; varying vec2 vP;
+  fragmentShader: `uniform float uR, uA; uniform vec3 uC; varying vec2 vP;
     void main() {
       float d = length(vP), x = (d - uR) * 18.0;
       float a = (exp(-x * x) + smoothstep(uR - 0.35, uR, d) * step(d, uR) * 0.22) * uA * step(d, 1.0);
-      gl_FragColor = vec4(vec3(0.6, 0.85, 1.0) * 2.2 * a, 1.0);
+      gl_FragColor = vec4(uC * 2.2 * a, 1.0);
     }`,
   transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
 }));
 blastRing.rotation.x = -Math.PI / 2; blastRing.position.y = 0.25; blastRing.visible = false; blastRing.renderOrder = 2; scene.add(blastRing);
+// smaller coloured shock rings for the skill-tree abilities
+const skillRings = [0, 1, 2].map(() => {
+  const m = new THREE.Mesh(blastRing.geometry, blastRing.material.clone());
+  m.rotation.x = -Math.PI / 2; m.visible = false; m.renderOrder = 2; m.userData.t = 1; scene.add(m); return m;
+});
+function ringFX(x, z, r, color, dur = 0.45) {
+  const m = skillRings.find((o) => !o.visible) || skillRings.reduce((o, q) => (q.userData.t > o.userData.t ? q : o));
+  m.position.set(x, 0.22, z); m.scale.set(r / 14, r / 14, 1); m.visible = true;
+  m.material.uniforms.uC.value.set(color); Object.assign(m.userData, { t: 0, dur });
+}
+// the Carapace ability: a shimmering shell around the hero
+const bubble = new THREE.Mesh(new THREE.SphereGeometry(0.95, 32, 20), new THREE.ShaderMaterial({
+  uniforms: { uA: { value: 1 }, uHit: { value: 0 } },
+  vertexShader: 'varying vec3 vN; void main() { vN = normalize(normalMatrix * normal); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+  fragmentShader: `uniform float uA, uHit; varying vec3 vN;
+    void main() {
+      float f = pow(1.0 - abs(normalize(vN).z), 3.0);
+      gl_FragColor = vec4(mix(vec3(0.3, 0.65, 1.0), vec3(1.0, 0.95, 0.8), uHit * 0.7) * (0.03 + f * 1.6 + uHit * 0.12) * uA, 1.0);
+    }`,
+  transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+}));
+bubble.visible = false; bubble.renderOrder = 3; scene.add(bubble);
 
 // ---------------------------------------------------------------- particles
 class Particles {
@@ -1664,6 +1686,17 @@ const SFX = {
   sleep() { [659, 523, 440, 392, 330].forEach((f, i) => tone('sine', f, f, 0.6, 0.06, i * 0.28)); },
   buy() { tone('square', 988, 988, 0.06, 0.05); tone('square', 1319, 1319, 0.12, 0.05, 0.06); tone('triangle', 1760, 1760, 0.2, 0.04, 0.14); },
   page() { hiss(0.18, 0.18, 2600, 1200, 1.5); },
+  levelup() { [523, 659, 784, 1047, 1319, 1568].forEach((f, i) => tone('triangle', f, f, 0.5, 0.09, i * 0.07)); tone('sine', 262, 523, 0.8, 0.08); },
+  learn() { tone('sine', 660, 990, 0.2, 0.07); tone('triangle', 990, 1320, 0.3, 0.05, 0.1); },
+  tremor() { hiss(0.7, 0.55, 500, 50, 0.6, 'lowpass'); tone('sine', 70, 28, 0.7, 0.4); tone('square', 110, 40, 0.25, 0.06); },
+  cry() { tone('sawtooth', 180, 260, 0.45, 0.09); tone('sawtooth', 240, 330, 0.45, 0.07, 0.05); hiss(0.4, 0.2, 900, 1800, 1); },
+  shield() { tone('sine', 400, 900, 0.35, 0.08); tone('triangle', 800, 1600, 0.4, 0.04, 0.05); hiss(0.3, 0.1, 5000, 2500, 4); },
+  shieldHit() { tone('triangle', 1200, 700, 0.12, 0.06); },
+  shieldBreak() { hiss(0.3, 0.3, 4000, 800, 2); tone('triangle', 900, 300, 0.25, 0.07); },
+  mend() { [392, 494, 587, 784].forEach((f, i) => tone('sine', f, f * 1.01, 0.6, 0.05, i * 0.09)); },
+  scuttle() { hiss(0.18, 0.3, 1800, 600, 1.5); for (let i = 0; i < 4; i++) tone('square', 600, 500, 0.02, 0.025, i * 0.035); },
+  lure() { tone('sine', 300, 700, 0.25, 0.08); hiss(0.25, 0.12, 2400, 1200, 3, 'bandpass', 0.05); },
+  pop() { hiss(0.5, 0.45, 1600, 120, 0.8, 'lowpass'); tone('sine', 520, 90, 0.4, 0.14); },
 };
 function setMuted(m) {
   muted = m;
@@ -1679,7 +1712,9 @@ const ui = {
   hud: $('hud'), hp: $('hud-hp-num'), hpBar: $('hud-hp-bar'), gold: $('hud-gold'), shop: $('shop'), records: $('records'), use: $('use-btn'), labels: $('labels'), fade: $('fade'), keys: $('hud-keys'), potions: $('hud-potions'),
   bag: $('bag-btn'), bagBadge: $('bag-badge'), inv: $('inv'), special: $('special-btn'), specialName: $('special-name'), specialTime: $('special-time'), tSpecial: $('t-special'), name: $('hud-name'), portrait: $('hud-portrait'), msg: $('msg'), popups: $('popups'), lowhp: $('lowhp'), hint: $('controls-hint'),
   select: $('select'), pause: $('pause'), over: $('over'), win: $('win'), touch: $('touch'), loading: $('loading'),
+  skills: $('skills'), level: $('hud-level'), xpBar: $('hud-xp-bar'), xp: $('hud-xp'), pauseBadge: $('pause-badge'),
 };
+const abBtns = [0, 1].map((i) => ({ hud: $(`skill-btn-${i}`), touch: $(`t-skill${i}`), time: $(`skill-btn-${i}`).querySelector('.sk-time') }));
 const KEY_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="7" cy="12" r="4.2" fill="none" stroke="#ffcf4a" stroke-width="2.6"/><path d="M11 12h11M18 12v4M21 12v3" stroke="#ffcf4a" stroke-width="2.6" fill="none" stroke-linecap="round"/></svg>';
 const POTION_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.5 3h5M10.5 3v5.2a7 7 0 1 0 3 0V3" fill="#3a9cff" stroke="#cfe6ff" stroke-width="1.6" stroke-linejoin="round"/></svg>';
 let msgTimer = 0;
@@ -1708,8 +1743,8 @@ function showStats(k) {
   $('hero-stats').innerHTML = ['Power', 'Armour', 'Magic', 'Speed'].map((n, i) => `<span class="stat">${n}<span class="pips">${[1, 2, 3, 4, 5].map((v) => `<i class="${v <= STATS[k][i] ? 'on' : ''}"></i>`).join('')}</span></span>`).join('');
 }
 const hintHTML = IS_TOUCH
-  ? 'Drag the stick to move &middot; <b>Attack</b> to strike &middot; <b>Special</b> for your hero&rsquo;s power move &middot; <b>Potion</b> blasts every insect nearby &middot; the bag opens your pack'
-  : '<kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> or arrows to move &middot; <kbd>Space</kbd> or click to attack &middot; <kbd>R</kbd> or <kbd>Shift</kbd> special &middot; <kbd>E</kbd> potion &middot; <kbd>I</kbd> pack &middot; <kbd>Esc</kbd> pause';
+  ? 'Drag the stick to move &middot; <b>Attack</b> to strike &middot; <b>Special</b> for your hero&rsquo;s power move &middot; <b>Potion</b> blasts every insect nearby &middot; the small round buttons use your abilities &middot; the bag opens your pack'
+  : '<kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> or arrows to move &middot; <kbd>Space</kbd> or click to attack &middot; <kbd>R</kbd> or <kbd>Shift</kbd> special &middot; <kbd>1</kbd><kbd>2</kbd> abilities &middot; <kbd>E</kbd> potion &middot; <kbd>I</kbd> pack &middot; <kbd>Esc</kbd> skills';
 $('select-hint').innerHTML = hintHTML;
 
 // ---------------------------------------------------------------- game state
@@ -1854,6 +1889,8 @@ addEventListener('keydown', (e) => {
     if (m === 'play') {
       if ((e.code === 'KeyE' || e.code === 'KeyQ' || e.code === 'KeyK') && !e.repeat) usePotion();
       if ((e.code === 'KeyR' || e.code === 'ShiftLeft' || e.code === 'ShiftRight' || e.code === 'KeyL') && !e.repeat) { e.preventDefault(); player.spQueued = true; }
+      if ((e.code === 'Digit1' || e.code === 'Numpad1') && !e.repeat) useAbility(0);
+      if ((e.code === 'Digit2' || e.code === 'Numpad2') && !e.repeat) useAbility(1);
     } else if ((e.code === 'KeyE' || (e.code === 'Enter' && !onButton)) && !e.repeat) player.useQueued = true;
     if (e.code === 'Equal' || e.code === 'NumpadAdd') zoomBy(-1.5);
     if (e.code === 'Minus' || e.code === 'NumpadSubtract') zoomBy(1.5);
@@ -1861,6 +1898,7 @@ addEventListener('keydown', (e) => {
   else if (m === 'inv' && (e.code === 'Escape' || e.code === 'KeyI' || e.code === 'KeyB') && !e.repeat) { e.preventDefault(); closeInv(); return; }
   else if (m === 'shop' && e.code === 'Escape') { e.preventDefault(); closeShop(); return; }
   else if (m === 'records' && e.code === 'Escape') { e.preventDefault(); closeRecords(); return; }
+  else if (m === 'skills' && e.code === 'Escape') { e.preventDefault(); closeSkills(); return; }
   if (e.code === 'KeyM' && !e.repeat && state.mode !== 'select') setMuted(!muted);
   keys.add(e.code);
 });
@@ -1913,6 +1951,7 @@ const stick = { id: null, x: 0, y: 0 };
   fire.addEventListener('pointerup', fEnd); fire.addEventListener('pointercancel', fEnd);
   $('t-potion').addEventListener('pointerdown', () => { initAudio(); usePotion(); });
   $('t-special').addEventListener('pointerdown', () => { initAudio(); player.spQueued = true; });
+  for (const i of [0, 1]) $(`t-skill${i}`).addEventListener('pointerdown', () => { initAudio(); useAbility(i); });
 }
 let padPause = false;
 function readInput() {
@@ -1930,8 +1969,9 @@ function readInput() {
     if (p.buttons[8]?.pressed) { if (!p._inv) { if (state.mode === 'play' || state.mode === 'home') openInv(); else if (state.mode === 'inv') closeInv(); } p._inv = true; } else p._inv = false;
     if (p.buttons[3]?.pressed || p.buttons[6]?.pressed) { if (!p._special) player.spQueued = true; p._special = true; } else p._special = false;
     if (p.buttons[1]?.pressed || p.buttons[2]?.pressed) { if (!p._potion) usePotion(); p._potion = true; } else p._potion = false;
+    for (const i of [0, 1]) { if (p.buttons[4 + i]?.pressed) { if (!p['_ab' + i]) useAbility(i); p['_ab' + i] = true; } else p['_ab' + i] = false; }
     const st = p.buttons[9]?.pressed; if (st && !padPause) { if (state.mode === 'play' || state.mode === 'home') pauseGame(); else if (state.mode === 'paused') resumeGame(); } padPause = st;
-    if (p.buttons[1]?.pressed && (state.mode === 'shop' || state.mode === 'records')) { if (state.mode === 'shop') closeShop(); else closeRecords(); }
+    if (p.buttons[1]?.pressed && (state.mode === 'shop' || state.mode === 'records' || state.mode === 'skills')) { if (state.mode === 'shop') closeShop(); else if (state.mode === 'skills') closeSkills(); else closeRecords(); }
   }
   const l = Math.hypot(x, y); if (l > 1) { x /= l; y /= l; }
   input.mx = (x - y) * Math.SQRT1_2; input.mz = (-x - y) * Math.SQRT1_2;
@@ -1992,7 +2032,12 @@ function showSelect() {
     R.meshes.forEach((m) => { m.material = m.userData.mat; });
   });
   heroRing.visible = false; cutU.uCutOn.value = 0;
-  for (const el of [ui.hud, ui.pause, ui.over, ui.win, ui.touch, ui.hint, ui.inv, ui.shop, ui.records]) el.hidden = true;
+  for (const el of [ui.hud, ui.pause, ui.over, ui.win, ui.touch, ui.hint, ui.inv, ui.shop, ui.records, ui.skills]) el.hidden = true;
+  document.querySelectorAll('.hero-card').forEach((c) => { // each hero's level on their card
+    const k = c.querySelector('input').value, n = c.querySelector('.hero-name');
+    let lv = n.querySelector('.hero-lv'); if (!lv) { lv = document.createElement('span'); lv.className = 'hero-lv'; n.append(' ', lv); }
+    lv.textContent = `Lv ${levelOf(prog(k).xp).level}`;
+  });
   ui.lowhp.classList.remove('on');
   ui.select.hidden = false; setSelectView();
   const checked = document.querySelector('input[name=hero]:checked');
@@ -2049,12 +2094,13 @@ function placeIdleHeroes() { // heroes you are not playing wait on the mat in th
 function clearLevel() {
   for (const o of [...dynRoot.children]) dynRoot.remove(o);
   for (const b of boltLines) { b.line.geometry.dispose(); b.line.material.dispose(); }
+  decoy = null;
   enemies = []; nests = []; items = []; shots = []; loot = []; boltLines.length = 0;
   glowFX.clear(); dustFX.clear();
 }
 const homeHint = IS_TOUCH
-  ? 'Drag the stick to move &middot; <b>Use</b> at the shop, bed or records &middot; the bag opens your pack &middot; climb down the glowing shaft to enter the dungeon'
-  : '<kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> or arrows to move &middot; <kbd>E</kbd> to use the shop, bed or records &middot; <kbd>I</kbd> pack &middot; climb down the glowing shaft to enter the dungeon &middot; <kbd>Esc</kbd> menu';
+  ? 'Drag the stick to move &middot; <b>Use</b> at the shop, bed or records &middot; the bag opens your pack &middot; pause for skills &middot; climb down the glowing shaft to enter the dungeon'
+  : '<kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> or arrows to move &middot; <kbd>E</kbd> to use the shop, bed or records &middot; <kbd>I</kbd> pack &middot; climb down the glowing shaft to enter the dungeon &middot; <kbd>Esc</kbd> menu and skills';
 let homeUse = true; // the use button must be let go before it works again
 function enterHome(how) { // how: select, won, dead or fled
   const k = state.hero, idx = HERO_KEYS.indexOf(k);
@@ -2065,13 +2111,13 @@ function enterHome(how) { // how: select, won, dead or fled
   else if (how === 'dead') { x = HOME.bed.x + 2.5; z = HOME.bed.z + 0.2; face = Math.PI / 2; }
   else { x = HOME.exit.x + 0.4; z = HOME.exit.z + 2.4; face = 0.3; }
   Object.assign(player, { x, z, face, vx: 0, vz: 0, cd: 0, keys: 0, spCd: 0, spMax: 1, spQueued: false, useQueued: false, invuln: 0, dash: 0, spin: 0, dmgPop: 0, lowWarned: false, tile: -1 });
-  placeIdleHeroes();
+  placeIdleHeroes(); resetAbilities();
   const R = heroes[k]; R.root.position.set(x, 0, z); R.root.rotation.y = face; R.atk = 0;
   state.mode = 'home'; homeUse = true; near = null;
   view.goal.h = view.zoom; view.goal.shift = 0; view.goal.minHalfW = IS_TOUCH ? 5.6 : 7; view.goal.target.set(x, 0.9, z);
   if (how !== 'select') updateCamera(0, true);
   heroRing.visible = true; cutU.uCutOn.value = 1;
-  for (const el of [ui.select, ui.pause, ui.over, ui.win, ui.inv, ui.shop, ui.records]) el.hidden = true;
+  for (const el of [ui.select, ui.pause, ui.over, ui.win, ui.inv, ui.shop, ui.records, ui.skills]) el.hidden = true;
   ui.hud.hidden = false; ui.touch.hidden = !IS_TOUCH; ui.lowhp.classList.remove('on');
   heroHud(); showHint(homeHint); refreshHud(true);
   canvas.focus({ preventScroll: true });
@@ -2085,6 +2131,7 @@ function enterDungeon() {
   buildLevel(); setWhere('dungeon');
   Object.assign(player, { x: runStart.x, z: runStart.z, face: FACE_CAM, vx: 0, vz: 0, score: 0, keys: 0, gold: 0, banked: false, cd: 0.3, hurtCd: 0, kills: 0, nests: 0, lowWarned: false, tile: -1, slowMsg: 0, lockMsg: 0, dmgPop: 0, popT: 0, spCd: 0, spMax: 1, spQueued: false, useQueued: false, invuln: 0, dash: 0, dashHit: null, spin: 0, fullMsg: 0, lootFound: 0 });
   HERO_KEYS.forEach((h) => { heroes[h].root.visible = h === k; });
+  resetAbilities();
   const R = heroes[k]; R.root.position.set(player.x, 0, player.z); R.root.rotation.y = player.face; R.atk = 0;
   state.time = 0; state.mode = 'play'; save.rec.runs++; writeSave();
   view.goal.target.set(player.x, 0.9, player.z); updateCamera(0, true);
@@ -2098,7 +2145,7 @@ function enterDungeon() {
 function endRun(how) { // bank what the run earned; a fall loses the gold carried
   const k = state.hero, r = save.rec;
   r.kills += player.kills; r.nests += player.nests;
-  if (how === 'won') { player.gold += ESCAPE_BONUS; r.clears++; r.fastest = Math.max(1, r.fastest ? Math.min(r.fastest, state.time) : state.time); }
+  if (how === 'won') { player.gold += ESCAPE_BONUS; gainXp(ESCAPE_XP); r.clears++; r.fastest = Math.max(1, r.fastest ? Math.min(r.fastest, state.time) : state.time); }
   if (how === 'dead') { r.deaths++; save.hp[k] = WAKE_HP; }
   else { save.gold += player.gold; r.gold += player.gold; save.hp[k] = Math.ceil(player.hp); }
   r.best = Math.max(r.best, player.score);
@@ -2116,7 +2163,7 @@ function pauseGame() {
   if (state.mode !== 'play' && state.mode !== 'home') return;
   pauseFrom = state.mode; state.mode = 'paused'; ui.pause.hidden = false; keys.clear(); input.mouseFire = false;
   $('pause-text').textContent = pauseFrom === 'play' ? 'Take a breather. The insects will wait.' : 'The colony is quiet. Nothing up here bites.';
-  ui.pause.querySelector('[data-act=resume]').focus();
+  updatePausePts(); ui.pause.querySelector('[data-act=resume]').focus();
 }
 function resumeGame() {
   if (state.mode !== 'paused') return;
@@ -2124,12 +2171,12 @@ function resumeGame() {
 }
 function tally(el) {
   const t = Math.round(state.time), mm = Math.floor(t / 60), ss = String(t % 60).padStart(2, '0');
-  el.innerHTML = [['Score', player.score], ['Gold found', player.gold], ['Insects defeated', player.kills], ['Loot found', player.lootFound], ['Nests destroyed', `${player.nests} of ${nests.length}`], ['Time', `${mm}:${ss}`]]
+  el.innerHTML = [['Score', player.score], ['Gold found', player.gold], ['Insects defeated', player.kills], ['Experience', `+${player.xpRun || 0}`], ['Loot found', player.lootFound], ['Nests destroyed', `${player.nests} of ${nests.length}`], ['Time', `${mm}:${ss}`]]
     .map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join('');
 }
 function endGame(won) {
   state.mode = won ? 'won' : 'dead';
-  ui.touch.hidden = true; ui.lowhp.classList.remove('on'); input.mouseFire = false; keys.clear();
+  ui.touch.hidden = true; ui.lowhp.classList.remove('on'); input.mouseFire = false; keys.clear(); bubble.visible = false;
   if (won) { player.score += Math.ceil(player.hp); SFX.win(); }
   else { SFX.die(); burst(player.x, 0.8, player.z, 40, 0xffd27a, { speed: 3, size: 0.2 }); heroes[state.hero].root.visible = false; }
   const lost = player.gold;
@@ -2153,11 +2200,16 @@ document.querySelectorAll('[data-act]').forEach((b) => b.addEventListener('click
   if (act === 'resume') resumeGame();
   else if (act === 'home') { const how = state.mode === 'won' ? 'won' : 'dead'; ui.win.hidden = ui.over.hidden = true; fadeTo(() => enterHome(how)); }
   else if (act === 'flee') fleeRun();
+  else if (act === 'skills') openSkills();
   else if (act === 'heroes') { save.hp[state.hero] = Math.ceil(player.hp); writeSave(); showSelect(); }
 }));
 $('pause-btn').addEventListener('click', () => pauseGame());
 $('bag-btn').addEventListener('click', () => { initAudio(); openInv(); });
 $('special-btn').addEventListener('click', () => { initAudio(); player.spQueued = true; canvas.focus({ preventScroll: true }); });
+abBtns.forEach((b, i) => b.hud.addEventListener('click', () => { // an empty slot opens the Skills screen on that slot
+  initAudio();
+  if (prog().slots[i]) { useAbility(i); canvas.focus({ preventScroll: true }); } else { pauseGame(); openSkills({ kind: 'slot', id: i }); }
+}));
 $('mute-btn').addEventListener('click', () => { initAudio(); setMuted(!muted); });
 $('pause-mute').addEventListener('click', () => { initAudio(); setMuted(!muted); });
 
@@ -2250,6 +2302,31 @@ function refreshHud(force = false) {
     if (force || hudLast.spReady !== ready) { ui.special.setAttribute('aria-label', `${sp.name}: ${ready ? 'ready' : 'recharging'}`); hudLast.spReady = ready; }
   }
   if (force) { ui.specialName.textContent = sp.name; ui.special.title = `${sp.name} (${IS_TOUCH ? 'Special' : 'R or Shift'})`; }
+  const pr = prog();
+  for (let i = 0; i < 2; i++) { // the two ability slots
+    const id = pr.slots[i], b = abBtns[i], cd = id ? player.abCd?.[id] || 0 : 0, ready = !!id && cd <= 0, key = `${id}|${Math.ceil(cd * 10)}`;
+    if (!force && hudLast['ab' + i] === key) continue;
+    hudLast['ab' + i] = key;
+    if (force || hudLast['abId' + i] !== id) {
+      hudLast['abId' + i] = id;
+      b.hud.querySelector('.sk-ico').innerHTML = id ? SKILLS[id].icon : PLUS_SVG; b.touch.innerHTML = id ? SKILLS[id].icon : '';
+      b.hud.classList.toggle('empty', !id); b.touch.hidden = !id;
+      b.hud.title = id ? `${SKILLS[id].name} (${IS_TOUCH ? 'ability' : `key ${i + 1}`})` : 'Empty ability slot: open Skills';
+    }
+    const f = id ? cd / (player.abMax?.[id] || 1) : 0;
+    for (const el of [b.hud, b.touch]) { el.style.setProperty('--cd', f.toFixed(3)); el.classList.toggle('ready', ready); }
+    b.time.textContent = cd > 0 ? Math.ceil(cd) : '';
+    b.hud.setAttribute('aria-label', id ? `${SKILLS[id].name}: ${ready ? 'ready' : 'recharging'}` : `Ability slot ${i + 1} is empty: open Skills`);
+  }
+  const L = levelOf(pr.xp), lk = `${L.level}|${L.into}`;
+  if (force || hudLast.lv !== lk) {
+    hudLast.lv = lk; ui.level.textContent = L.level;
+    ui.xpBar.style.transform = `scaleX(${L.need ? L.into / L.need : 1})`;
+    ui.xp.title = L.need ? `Level ${L.level}: ${L.into} of ${L.need} experience` : `Level ${L.level}`;
+    ui.level.setAttribute('aria-label', `Level ${L.level}`);
+  }
+  const pts = freePoints(pr);
+  if (force || hudLast.pts !== pts) { hudLast.pts = pts; ui.pauseBadge.hidden = !pts; $('pause-btn').setAttribute('aria-label', pts ? `Pause: ${pts} skill point${pts === 1 ? '' : 's'} to spend` : 'Pause'); }
   const up = hasUpgrade(); if (force || hudLast.up !== up) { ui.bagBadge.hidden = !up; ui.bag.setAttribute('aria-label', up ? 'Open pack: an upgrade is waiting' : 'Open pack'); hudLast.up = up; }
   const low = hp < 200;
   ui.hud.classList.toggle('low', low); ui.lowhp.classList.toggle('on', low && state.mode === 'play');
@@ -2258,7 +2335,14 @@ function refreshHud(force = false) {
 // ---------------------------------------------------------------- combat
 function hurtPlayer(dmg, src) {
   if (player.invuln > 0) return;
-  const real = dmg * (1 - G.armor(HEROES[state.hero].armor));
+  let real = dmg * (1 - G.armor(HEROES[state.hero].armor));
+  if (player.shield > 0) { // the Carapace soaks up harm first
+    const soak = Math.min(player.shield, real);
+    player.shield -= soak; real -= soak; bubble.material.uniforms.uHit.value = 1;
+    if (player.shield < 0.5) { player.shield = 0; player.shieldT = 0; SFX.shieldBreak(); burst(player.x, 1, player.z, REDUCED ? 8 : 20, 0x8ac8ff, { speed: 4, size: 0.14, life: 0.5 }); say('Your carapace cracked.', 1600); }
+    else if (player.hurtCd <= 0) { SFX.shieldHit(); player.hurtCd = 0.2; }
+    if (real < 0.01) return;
+  }
   player.hp -= real;
   flashMeshes(heroes[state.hero].meshes, 0.07, HURT);
   if (player.hurtCd <= 0) { SFX.hurt(); player.hurtCd = 0.25; }
@@ -2287,6 +2371,7 @@ function killEnemy(e) {
   burst(e.x, y, e.z, 8, 0xfff0b0, { speed: 3, size: 0.1, life: 0.3 });
   SFX.squish();
   player.score += e.def.score; player.kills++; save.seen[e.type] = (save.seen[e.type] || 0) + 1;
+  gainXp(e.def.score);
   popup(`+${e.def.score}`, e.x, 1.6, e.z);
   if (Math.random() < DROP[e.type]) dropLoot(e.x, e.z, 'foe');
 }
@@ -2305,6 +2390,7 @@ function damageNest(n, dmg) {
     SFX.nest(); view.shake = 0.3;
     dropLoot(n.x, n.z, 'nest');
     player.score += n.def.score; player.nests++; save.seen[n.ch] = (save.seen[n.ch] || 0) + 1;
+    gainXp(n.def.score);
     popup(`+${n.def.score}`, n.x, 2.2, n.z);
     say(`${n.def.name} destroyed!`);
     computeFlow();
@@ -2528,12 +2614,13 @@ function recalcGear() {
   gear.total = t;
 }
 recalcGear();
-const G = { // what the equipped gear does to the hero
-  dmg: () => 1 + gear.total.dmg / 100,
-  armor: (base) => Math.min(0.8, base + gear.total.armor / 100),
-  speed: () => 1 + gear.total.speed / 100,
-  haste: () => Math.max(0.5, 1 - gear.total.haste / 100),
-  cdr: () => Math.max(0.4, 1 - gear.total.cdr / 100),
+const skillT = { dmg: 0, armor: 0, speed: 0, haste: 0, cdr: 0, hearty: 0 }; // what the learned skills add (see the skill tree)
+const G = { // what the equipped gear, learned skills and a battle cry do to the hero
+  dmg: () => (1 + (gear.total.dmg + skillT.dmg) / 100) * (player.fury > 0 ? 1.35 : 1),
+  armor: (base) => Math.min(0.8, base + (gear.total.armor + skillT.armor) / 100),
+  speed: () => 1 + (gear.total.speed + skillT.speed) / 100,
+  haste: () => Math.max(0.5, 1 - (gear.total.haste + skillT.haste) / 100) * (player.fury > 0 ? 0.75 : 1),
+  cdr: () => Math.max(0.4, 1 - (gear.total.cdr + skillT.cdr) / 100),
   potion: () => 1 + gear.total.potion / 100,
 };
 // loot on the floor: a small model of the item in a beam of its rarity colour
@@ -2623,7 +2710,7 @@ function renderInv() {
   $('inv-equip').innerHTML = SLOTS.map((sl) => gear.equip[sl] ? btn(gear.equip[sl], true) : `<div class="inv-item empty">${ICON[sl]}<span class="nm">No ${SLOT_NAME[sl].toLowerCase()}<small>${SLOT_NAME[sl]}</small></span></div>`).join('');
   $('inv-bag').innerHTML = Array.from({ length: BAG_SIZE }, (_, i) => gear.bag[i] ? btn(gear.bag[i], false) : '<div class="inv-item empty" aria-hidden="true"></div>').join('');
   $('inv-count').textContent = `${gear.bag.length} of ${BAG_SIZE}`;
-  const t = gear.total;
+  const t = Object.fromEntries(STAT_KEYS.map((k) => [k, (gear.total[k] || 0) + (skillT[k] || 0)]));
   $('inv-totals').innerHTML = [
     ['Damage', `+${t.dmg}%`], ['Armour', `${Math.round(G.armor(def.armor) * 100)}% less harm`], ['Move speed', `+${t.speed}%`],
     ['Attack speed', `+${t.haste}%`], ['Special cooldown', `${Math.round(def.special.cd * G.cdr())} s`], ['Potion power', `+${t.potion}%`],
@@ -2664,7 +2751,7 @@ const BED_HP = 800, WAKE_HP = 300, ESCAPE_BONUS = 200, MAX_POTIONS = 5, POTION_P
 const PRICE = [60, 180, 420, 850];
 const freshRec = () => ({ runs: 0, clears: 0, deaths: 0, best: 0, fastest: 0, kills: 0, nests: 0, gold: 0, nights: 0 });
 const save = (() => {
-  const base = { gold: 150, potions: 0, hero: 'barbarian', hp: {}, gear: {}, seen: {}, rec: freshRec(), stock: null };
+  const base = { gold: 150, potions: 0, hero: 'barbarian', hp: {}, gear: {}, seen: {}, rec: freshRec(), stock: null, prog: {} };
   try {
     const s = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null');
     if (s && typeof s === 'object' && s.rec) return { ...base, ...s, rec: { ...freshRec(), ...s.rec } };
@@ -2690,10 +2777,285 @@ function restock() { // fresh goods after every trip down
 function loadHero(k) { // each hero keeps their own gear and health
   state.hero = k; save.hero = k;
   if (!save.gear[k]) save.gear[k] = { equip: { weapon: makeItem('shop', 'weapon', 0), armour: makeItem('shop', 'armour', 0), charm: null }, bag: [] };
-  gear.equip = save.gear[k].equip; gear.bag = save.gear[k].bag; recalcGear();
+  gear.equip = save.gear[k].equip; gear.bag = save.gear[k].bag; recalcGear(); recalcSkills();
   player.hp = save.hp[k] ?? BED_HP;
   if (!save.stock || save.stock.hero !== k) restock();
 }
+
+// ---------------------------------------------------------------- levels and the skill tree
+// Each hero levels up on their own. Experience comes from insects, nests and escapes, and every
+// level after the first gives a skill point. The tree has three branches of passive boosts and six
+// abilities; learned abilities go in two slots beside the hero's own special.
+const MAX_LEVEL = 12, ESCAPE_XP = 300, LEVEL_HP = 150;
+const xpNeed = (l) => 200 * l;
+function levelOf(xp) {
+  let l = 1;
+  while (l < MAX_LEVEL && xp >= xpNeed(l)) { xp -= xpNeed(l); l++; }
+  return { level: l, into: l < MAX_LEVEL ? xp : 0, need: l < MAX_LEVEL ? xpNeed(l) : 0 };
+}
+const svgI = (d) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+const PLUS_SVG = svgI('<path d="M12 6v12M6 12h12"/>');
+const SPECIAL_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2 4 14h7l-1 8 9-12h-7z" fill="currentColor"/></svg>';
+const SKILLS = {
+  jaws: { name: 'Strong Jaws', max: 3, stat: 'dmg', per: 6, fx: (r) => `+${6 * r}% damage`, desc: 'Every blow and shot hits harder.', icon: svgI('<path d="M5 4c0 7 3 11 7 12M19 4c0 7-3 11-7 12M8 9l2 1.2M16 9l-2 1.2"/>') },
+  tremor: { name: 'Tremor', cd: 10, desc: 'Stamp the ground. Insects close by take a heavy blow and crawl at half speed for 3 seconds.', icon: svgI('<path d="M3 20h18M12 3v6M6.5 6l2.5 4M17.5 6 15 10M4 16l3-2.5 2.5 3 2.5-4.5 2.5 4.5 2.5-3 3 2.5"/>') },
+  fury: { name: 'Battle Fury', max: 2, stat: 'haste', per: 7, fx: (r) => `+${7 * r}% attack speed`, desc: 'Swing and shoot faster.', icon: svgI('<path d="M5 6l6 6-6 6M12 6l6 6-6 6"/>') },
+  cry: { name: 'Battle Cry', cd: 22, desc: 'A roar that lasts 6 seconds: 35% more damage and attacks a third faster.', icon: svgI('<path d="M4 10v4h3l5 4V6l-5 4z"/><path d="M15.5 9 19 7M15.5 12H20M15.5 15l3.5 2"/>') },
+  thick: { name: 'Thick Shell', max: 3, stat: 'armor', per: 4, fx: (r) => `${4 * r}% less harm`, desc: 'Take less harm from every bite and spit.', icon: svgI('<path d="M4 7.5 12 4l8 3.5M4 12.5 12 9l8 3.5M4 17.5 12 14l8 3.5"/>') },
+  carapace: { name: 'Carapace', cd: 18, desc: 'Grow a hard shell that soaks up the next 150 harm. It lasts up to 8 seconds.', icon: svgI('<path d="M12 3l8 3v6c0 4.5-3.4 8-8 9-4.6-1-8-4.5-8-9V6z"/><path d="M12 3.5v17M4.5 11h15"/>') },
+  hearty: { name: 'Hearty', max: 2, stat: 'hearty', per: 25, fx: (r) => `food heals ${25 * r}% more, health drains ${20 * r}% slower`, desc: 'A sturdy belly: more from every meal and a slower drain.', icon: svgI('<path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/>') },
+  mend: { name: 'Second Wind', cd: 25, desc: 'Catch your breath and heal 240 health over 4 seconds.', icon: svgI('<path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/><path d="M12 9.5v6M9 12.5h6"/>') },
+  legs: { name: 'Swift Legs', max: 3, stat: 'speed', per: 4, fx: (r) => `+${4 * r}% move speed`, desc: 'Scurry faster through the tunnels.', icon: svgI('<circle cx="12" cy="12" r="2.4"/><path d="M10 10 6 5M14 10l4-5M9.6 12H4M14.4 12H20M10 14l-4 5M14 14l4 5"/>') },
+  scuttle: { name: 'Scuttle', cd: 5, desc: 'A quick dodge the way you are moving. Nothing can hurt you mid-dodge.', icon: svgI('<path d="M13 5l7 7-7 7M4 8h7M2 12h12M4 16h7"/>') },
+  focus: { name: 'Focus', max: 2, stat: 'cdr', per: 8, fx: (r) => `specials and abilities recharge ${8 * r}% faster`, desc: 'A clear head: everything recharges sooner.', icon: svgI('<path d="M7 3h10M7 21h10M8 3c0 5 8 5 8 9s-8 4-8 9M16 3c0 5-8 5-8 9s8 4 8 9"/>') },
+  lure: { name: 'Scent Lure', cd: 16, desc: 'Toss a scent pod ahead. Insects nearby chase it, then it bursts after 5 seconds.', icon: svgI('<circle cx="12" cy="15.5" r="4"/><path d="M9.5 8c0-2 2-2 2-4M13.5 8.5c0-2 2-2 2-4M5 12c1-1 2-1 3 0M16 12c1-1 2-1 3 0"/>') },
+};
+const BRANCHES = [
+  { key: 'might', name: 'Might', color: '#ff9a6a', nodes: ['jaws', 'tremor', 'fury', 'cry'] },
+  { key: 'shell', name: 'Shell', color: '#8ac8ff', nodes: ['thick', 'carapace', 'hearty', 'mend'] },
+  { key: 'cunning', name: 'Cunning', color: '#9ae87a', nodes: ['legs', 'scuttle', 'focus', 'lure'] },
+];
+const TIER_LV = [1, 2, 4, 6];
+const NODE_AT = {};
+BRANCHES.forEach((b) => b.nodes.forEach((id, tier) => { NODE_AT[id] = { b, tier }; }));
+const ABIL_IDS = Object.keys(SKILLS).filter((id) => SKILLS[id].cd);
+function prog(k = state.hero) { // a hero's experience, learned skills and slotted abilities
+  const p = (save.prog[k] ||= { xp: 0, ranks: {}, slots: [null, null] });
+  if (!Array.isArray(p.slots) || p.slots.length !== 2) p.slots = [null, null];
+  return p;
+}
+const rankOf = (id, p = prog()) => p.ranks[id] || 0;
+const spentPts = (p) => Object.values(p.ranks).reduce((a, b) => a + b, 0);
+const freePoints = (p = prog()) => Math.max(0, levelOf(p.xp).level - 1 - spentPts(p));
+function needs(id, p = prog()) { // what still stands between the hero and this skill
+  const { b, tier } = NODE_AT[id], out = [];
+  if (tier > 0 && !rankOf(b.nodes[tier - 1], p)) out.push(`learn ${SKILLS[b.nodes[tier - 1]].name}`);
+  if (levelOf(p.xp).level < TIER_LV[tier]) out.push(`reach level ${TIER_LV[tier]}`);
+  return out;
+}
+const canLearn = (id, p = prog()) => rankOf(id, p) < (SKILLS[id].max || 1) && !needs(id, p).length && freePoints(p) > 0;
+function recalcSkills() {
+  const p = prog();
+  for (const id of Object.keys(p.ranks)) if (!SKILLS[id]) delete p.ranks[id];
+  p.slots = p.slots.map((id) => (id && SKILLS[id]?.cd && rankOf(id, p) ? id : null));
+  for (const k in skillT) skillT[k] = 0;
+  for (const [id, r] of Object.entries(p.ranks)) { const sk = SKILLS[id]; if (sk.stat) skillT[sk.stat] += sk.per * r; }
+}
+function gainXp(n) {
+  const p = prog(), before = levelOf(p.xp).level;
+  p.xp += n; player.xpRun = (player.xpRun || 0) + n;
+  const lv = levelOf(p.xp).level;
+  if (lv <= before) return;
+  player.hp += LEVEL_HP * (lv - before);
+  SFX.levelup(); flash.set(1, 0.85, 0.4, REDUCED ? 0.08 : 0.25);
+  ringFX(player.x, player.z, 3, 0xffd36a, 0.7);
+  burst(player.x, 1, player.z, REDUCED ? 12 : 30, 0xffd36a, { speed: 3, size: 0.16, life: 0.9, up: 4, grav: 2 });
+  popup(`Level ${lv}!`, player.x, 2.5, player.z, 'lvl');
+  say(`Level ${lv}! +${LEVEL_HP} health and a skill point. Pause and open Skills to spend it.`, 4200);
+  writeSave();
+}
+
+// ---- abilities from the tree, used from the two slots
+let decoy = null;
+const POD = (() => {
+  const g = new THREE.Group();
+  kit(g, [P('gloss', SPH, 0x7a3a64, [0, 0.24, 0], [0, 0, 0], [0.26, 0.24, 0.26]), P('glow', SPH, hdr(0xff7ad8, 2.6), [0, 0.36, 0], [0, 0, 0], 0.12), P('matte', CONE, 0x5a7a3a, [0, 0.5, 0], [0, 0, 0], [0.05, 0.12, 0.05])], false);
+  return g;
+})();
+const RING_GOLD = heroRing.material.color.clone(), RING_FURY = new THREE.Color(hdr(0xff5a3a, 1.6));
+const ABIL = {
+  tremor() {
+    const dm = G.dmg(), R = 3.6;
+    SFX.tremor(); view.shake = Math.max(view.shake, 0.4); heroes[state.hero].atk = 1;
+    ringFX(player.x, player.z, R, 0xff9a5a);
+    burst(player.x, 0.2, player.z, REDUCED ? 10 : 26, 0xb8a890, { glow: false, speed: 5, up: 0.6, grav: 3, size: 0.4, life: 0.8, alpha: 0.5, grow: 1.2 });
+    for (const e of enemies) {
+      if (!e.alive) continue;
+      const dx = e.x - player.x, dz = e.z - player.z, d = Math.hypot(dx, dz) || 1;
+      if (d < R + e.r) { e.slow = 3; damageEnemy(e, 55 * dm, (dx / d) * 2, (dz / d) * 2); }
+    }
+    for (const n of nests) if (n.alive && Math.hypot(n.x - player.x, n.z - player.z) < R + 0.6) damageNest(n, 30 * dm);
+  },
+  cry() {
+    player.fury = 6; SFX.cry(); heroes[state.hero].atk = 1;
+    ringFX(player.x, player.z, 2.4, 0xff5a3a, 0.5);
+    burst(player.x, 1.2, player.z, REDUCED ? 8 : 22, 0xff7a4a, { speed: 3, size: 0.15, life: 0.6, up: 3 });
+    popup('Battle cry!', player.x, 2.3, player.z, 'bad');
+  },
+  carapace() {
+    player.shield = 150; player.shieldT = 8; SFX.shield();
+    bubble.material.uniforms.uHit.value = 1;
+    burst(player.x, 1, player.z, REDUCED ? 6 : 18, 0x8ac8ff, { speed: 2, size: 0.14, life: 0.6, up: 1.5 });
+  },
+  mend() {
+    player.regen = 4; SFX.mend();
+    popup('+240 health', player.x, 2.2, player.z, 'hp');
+    burst(player.x, 0.6, player.z, REDUCED ? 6 : 16, 0x9cff8a, { speed: 1.6, size: 0.14, life: 0.8, up: 2.5, grav: 0 });
+  },
+  scuttle() {
+    let dx = input.mx, dz = input.mz; const l = Math.hypot(dx, dz);
+    if (l < 0.2) { dx = Math.sin(player.face); dz = Math.cos(player.face); } else { dx /= l; dz /= l; }
+    Object.assign(player, { roll: 0.2, rollX: dx, rollZ: dz, face: Math.atan2(dx, dz), invuln: Math.max(player.invuln, 0.32) });
+    SFX.scuttle();
+  },
+  lure() {
+    const fx = Math.sin(player.face), fz = Math.cos(player.face);
+    let x = player.x, z = player.z;
+    for (let d = 0.25; d <= 4; d += 0.25) { const nx = player.x + fx * d, nz = player.z + fz * d; if (blocksShot(toTile(nx), toTile(nz))) break; x = nx; z = nz; }
+    if (decoy) popDecoy();
+    const obj = POD.clone(); obj.position.set(x, 0, z); dynRoot.add(obj);
+    decoy = { x, z, t: 5, obj }; SFX.lure(); heroes[state.hero].atk = 1;
+    burst(x, 0.4, z, 12, 0xff7ad8, { speed: 2, size: 0.12, life: 0.5, up: 2 });
+  },
+};
+function popDecoy() { // the scent pod bursts, hurting the insects it drew in
+  const d = decoy; if (!d) return;
+  decoy = null; dynRoot.remove(d.obj);
+  const dm = G.dmg(), R = 3.2;
+  SFX.pop(); ringFX(d.x, d.z, R, 0xff6ad0); view.shake = Math.max(view.shake, 0.2);
+  burst(d.x, 0.5, d.z, REDUCED ? 14 : 34, 0xff7ad8, { speed: 5, size: 0.16, life: 0.6, up: 2 });
+  for (const e of enemies) {
+    if (!e.alive) continue;
+    const dx = e.x - d.x, dz = e.z - d.z, l = Math.hypot(dx, dz) || 1;
+    if (l < R + e.r) damageEnemy(e, 70 * dm, (dx / l) * 2, (dz / l) * 2);
+  }
+  for (const n of nests) if (n.alive && Math.hypot(n.x - d.x, n.z - d.z) < R + 0.6) damageNest(n, 35 * dm);
+}
+function useAbility(i) {
+  if (state.mode !== 'play') return;
+  const id = prog().slots[i];
+  if (!id) { say(`Ability slot ${i + 1} is empty. Pause and open Skills to fill it.`, 2400); return; }
+  if ((player.abCd[id] || 0) > 0) return;
+  player.abCd[id] = player.abMax[id] = SKILLS[id].cd * G.cdr();
+  ABIL[id](); refreshHud();
+}
+function resetAbilities() {
+  Object.assign(player, { abCd: {}, abMax: {}, fury: 0, shield: 0, shieldT: 0, regen: 0, roll: 0, xpRun: 0 });
+  decoy = null; bubble.visible = false; heroRing.material.color.copy(RING_GOLD);
+}
+function updateAbilities(dt) {
+  const slots = prog().slots;
+  for (const id in player.abCd) {
+    if (player.abCd[id] <= 0) continue;
+    player.abCd[id] = Math.max(0, player.abCd[id] - dt);
+    if (player.abCd[id] === 0 && slots.includes(id)) SFX.ready();
+  }
+  player.fury = Math.max(0, player.fury - dt);
+  heroRing.material.color.copy(player.fury > 0 ? RING_FURY : RING_GOLD);
+  if (player.fury > 0 && !REDUCED && Math.random() < dt * 14) glowFX.emit(player.x + rand(-0.4, 0.4), 0.3, player.z + rand(-0.4, 0.4), 0, rand(1, 2), 0, 0.5, 0.1, 0xff6a3a, 0.9);
+  if (player.regen > 0) {
+    const h = Math.min(player.regen, dt); player.regen -= h; player.hp += 60 * h;
+    if (!REDUCED && Math.random() < dt * 10) glowFX.emit(player.x + rand(-0.4, 0.4), 0.4, player.z + rand(-0.4, 0.4), 0, rand(0.8, 1.6), 0, 0.7, 0.1, 0x9cff8a, 0.9);
+  }
+  if (player.shield > 0) { player.shieldT -= dt; if (player.shieldT <= 0) { player.shield = 0; SFX.shieldBreak(); } }
+  bubble.visible = player.shield > 0;
+  if (bubble.visible) {
+    const u = bubble.material.uniforms;
+    u.uHit.value = Math.max(0, u.uHit.value - dt * 4);
+    u.uA.value = player.shieldT > 1.5 || REDUCED ? 1 : 0.45 + 0.55 * Math.abs(Math.sin(player.shieldT * 9));
+    bubble.position.set(player.x, 0.85, player.z); bubble.scale.setScalar(1 + (REDUCED ? 0 : Math.sin(state.time * 5) * 0.02));
+  }
+  if (player.roll > 0) {
+    const h = Math.min(player.roll, dt); player.roll -= h;
+    for (let k = 0; k < 2; k++) { player.x += player.rollX * 9 * h; player.z += player.rollZ * 9 * h; collideCircle(player, player.r); }
+    heroes[state.hero].root.position.set(player.x, 0, player.z);
+    if (!REDUCED) dustFX.emit(player.x + rand(-0.2, 0.2), 0.12, player.z + rand(-0.2, 0.2), 0, 0.4, 0, 0.45, 0.3, 0xb8a890, 0.4, 0, 2, 1.5);
+  }
+  if (decoy) {
+    decoy.t -= dt;
+    const s = 1 + (REDUCED ? 0 : Math.sin(decoy.t * (decoy.t < 1.5 ? 18 : 6)) * 0.08);
+    decoy.obj.scale.setScalar(s);
+    if (!REDUCED && Math.random() < dt * 9) glowFX.emit(decoy.x + rand(-0.2, 0.2), 0.5, decoy.z + rand(-0.2, 0.2), rand(-0.3, 0.3), rand(0.6, 1.2), rand(-0.3, 0.3), 1, 0.12, 0xff8ae0, 0.7);
+    if (decoy.t <= 0) popDecoy();
+  }
+}
+
+// ---- the Skills screen, opened from the pause menu
+let skSel = { kind: 'node', id: 'jaws' }, resetArm = 0, resetTimer = 0;
+function updatePausePts() {
+  const pts = freePoints(), el = $('pause-pts');
+  el.hidden = !pts; el.textContent = pts;
+  $('pause-skills').setAttribute('aria-label', pts ? `Skills: ${pts} point${pts === 1 ? '' : 's'} to spend` : 'Skills');
+}
+function openSkills(sel) {
+  if (state.mode !== 'paused') return;
+  state.mode = 'skills'; ui.pause.hidden = true; ui.skills.hidden = false;
+  skSel = sel || { kind: 'node', id: Object.keys(SKILLS).find((id) => canLearn(id)) || 'jaws' };
+  resetArm = 0; renderSkills(); SFX.page();
+  (ui.skills.querySelector('.sk-node.sel, .sk-slot.sel') || $('sk-close')).focus();
+}
+function closeSkills() {
+  if (state.mode !== 'skills') return;
+  ui.skills.hidden = true; state.mode = 'paused'; ui.pause.hidden = false;
+  updatePausePts(); refreshHud(true); $('pause-skills').focus();
+}
+function renderSkills() {
+  const p = prog(), L = levelOf(p.xp), pts = freePoints(p), def = HEROES[state.hero];
+  $('sk-head').innerHTML = `<span>${esc(def.name)} &middot; Level <b>${L.level}</b></span><span>${L.need ? `${L.into} of ${L.need} experience to level ${L.level + 1}` : 'Highest level reached'}</span><span class="sk-pts${pts ? ' on' : ''}"><b>${pts}</b> skill point${pts === 1 ? '' : 's'}</span>`;
+  $('sk-xp').style.transform = `scaleX(${L.need ? L.into / L.need : 1})`;
+  const slotBtn = (i) => {
+    const id = p.slots[i], sel = skSel.kind === 'slot' && skSel.id === i;
+    return `<button type="button" class="sk-slot${sel ? ' sel' : ''}${id ? '' : ' empty'}" data-slot="${i}" aria-pressed="${sel}" style="--bc:${id ? NODE_AT[id].b.color : '#8a7a5c'}"><span class="ic">${id ? SKILLS[id].icon : PLUS_SVG}</span><span class="nm">${id ? esc(SKILLS[id].name) : 'Empty slot'}<small>Slot ${i + 1} &middot; ${IS_TOUCH ? 'round button' : `key ${i + 1}`}</small></span></button>`;
+  };
+  $('sk-slots').innerHTML = `<div class="sk-slot fixed" style="--bc:#f2c45a"><span class="ic">${SPECIAL_SVG}</span><span class="nm">${esc(def.special.name)}<small>Special &middot; ${IS_TOUCH ? 'Special button' : 'R or Shift'}</small></span></div>${slotBtn(0)}${slotBtn(1)}`;
+  $('sk-tree').innerHTML = BRANCHES.map((b) => `<div class="sk-branch" style="--bc:${b.color}"><h4>${b.name}</h4>${b.nodes.map((id, tier) => {
+    const sk = SKILLS[id], r = rankOf(id, p), max = sk.max || 1, nd = needs(id, p);
+    const st = r >= max ? 'has' : canLearn(id, p) ? 'can' : nd.length ? 'locked' : r ? 'part' : 'open';
+    const sel = skSel.kind === 'node' && skSel.id === id;
+    const label = `${sk.name}, ${sk.cd ? 'ability' : 'passive'}, ${max > 1 ? `rank ${r} of ${max}` : r ? 'learned' : 'not learned'}${st === 'can' ? ', can learn now' : nd.length ? `, needs: ${nd.join(' and ')}` : ''}`;
+    const pips = max > 1 ? `<span class="rk">${Array.from({ length: max }, (_, i) => `<i class="${i < r ? 'on' : ''}"></i>`).join('')}</span>` : `<span class="rk">${sk.cd ? 'Ability' : ''}</span>`;
+    return `<button type="button" class="sk-node ${st}${sel ? ' sel' : ''}${sk.cd ? ' ab' : ''}" data-node="${id}" aria-pressed="${sel}" aria-label="${esc(label)}"><span class="ic">${sk.icon}</span><span class="nm">${esc(sk.name)}</span>${pips}${st === 'locked' && L.level < TIER_LV[tier] ? `<span class="lv">Lv ${TIER_LV[tier]}</span>` : ''}</button>`;
+  }).join('')}</div>`).join('');
+  const d = $('sk-detail');
+  if (skSel.kind === 'slot') {
+    const i = skSel.id, cur = p.slots[i], learned = ABIL_IDS.filter((id) => rankOf(id, p));
+    let h = `<h4>Ability slot ${i + 1}</h4><p class="meta">${cur ? `Holds ${esc(SKILLS[cur].name)}` : 'Empty'} &middot; ${IS_TOUCH ? 'a round button beside Attack' : `press ${i + 1} in the dungeon`}</p>`;
+    if (!learned.length) h += '<p>Learn an ability to fill this slot. The second and fourth skills in each branch are abilities.</p>';
+    else h += `<p class="meta">Choose an ability for this slot:</p><div class="sk-pick">${learned.map((id) => `<button type="button" class="sk-slot${cur === id ? ' sel' : ''}" data-sk="put" data-id="${id}" aria-pressed="${cur === id}" style="--bc:${NODE_AT[id].b.color}"><span class="ic">${SKILLS[id].icon}</span><span class="nm">${esc(SKILLS[id].name)}<small>${p.slots[1 - i] === id ? `In slot ${2 - i}: swaps over` : `${Math.round(SKILLS[id].cd * G.cdr())} s recharge`}</small></span></button>`).join('')}</div>`;
+    if (cur) h += '<div class="actions"><button type="button" class="btn" data-sk="clear">Clear slot</button></div>';
+    d.innerHTML = h;
+  } else {
+    const id = skSel.id, sk = SKILLS[id], { b } = NODE_AT[id], r = rankOf(id, p), max = sk.max || 1, nd = needs(id, p);
+    let h = `<h4 style="color:${b.color}">${esc(sk.name)}</h4><p class="meta">${b.name} &middot; ${sk.cd ? `Ability &middot; ${Math.round(sk.cd * G.cdr())} s recharge` : `Passive &middot; rank ${r} of ${max}`}</p><p>${esc(sk.desc)}</p>`;
+    if (sk.stat) h += `<ul><li>Now: ${r ? sk.fx(r) : 'not learned yet'}</li>${r < max ? `<li>Next rank: ${sk.fx(r + 1)}</li>` : ''}</ul>`;
+    if (nd.length) h += `<p class="tip">To learn it, ${nd.join(' and ')}.</p>`;
+    else if (r < max && !pts) h += '<p class="tip">No skill points left. Earn experience in the dungeon to level up.</p>';
+    const acts = [];
+    if (r < max) acts.push(`<button type="button" class="btn btn--primary" data-sk="learn"${canLearn(id, p) ? '' : ' disabled'}>${r ? 'Learn next rank' : 'Learn'} &middot; 1 point</button>`);
+    if (sk.cd && r) for (const i of [0, 1]) acts.push(`<button type="button" class="btn" data-sk="slot" data-to="${i}"${p.slots[i] === id ? ' disabled' : ''}>${p.slots[i] === id ? `In slot ${i + 1}` : `Put in slot ${i + 1}`}</button>`);
+    d.innerHTML = h + (acts.length ? `<div class="actions">${acts.join('')}</div>` : '');
+  }
+  const rb = $('sk-reset');
+  rb.disabled = !spentPts(p); rb.textContent = resetArm ? 'Press again to reset' : 'Reset skills'; rb.classList.toggle('warn', !!resetArm);
+}
+function assignSlot(i, id) { const p = prog(), j = 1 - i; if (p.slots[j] === id) p.slots[j] = p.slots[i]; p.slots[i] = id; SFX.equip(); }
+$('skills').addEventListener('click', (e) => {
+  const b = e.target.closest('button'); if (!b || b.disabled) return;
+  const p = prog();
+  if (b.id === 'sk-close') { closeSkills(); return; }
+  let focus = null;
+  if (b.id === 'sk-reset') {
+    if (!resetArm) { resetArm = 1; renderSkills(); clearTimeout(resetTimer); resetTimer = setTimeout(() => { if (resetArm && state.mode === 'skills') { resetArm = 0; renderSkills(); } }, 4000); $('sk-reset').focus(); return; }
+    p.ranks = {}; p.slots = [null, null]; resetArm = 0; SFX.page(); focus = '#sk-reset';
+    say('Skills reset. Your points are ready to spend again.', 2600);
+  } else if (b.dataset.node) { skSel = { kind: 'node', id: b.dataset.node }; focus = `[data-node="${b.dataset.node}"]`; }
+  else if (b.dataset.slot) { skSel = { kind: 'slot', id: +b.dataset.slot }; focus = `[data-slot="${b.dataset.slot}"]`; }
+  else {
+    const act = b.dataset.sk;
+    if (act === 'learn' && skSel.kind === 'node' && canLearn(skSel.id, p)) {
+      const id = skSel.id; p.ranks[id] = rankOf(id, p) + 1; SFX.learn();
+      if (SKILLS[id].cd && !p.slots.includes(id) && p.slots.includes(null)) p.slots[p.slots.indexOf(null)] = id;
+      focus = '[data-sk="learn"]';
+    } else if (act === 'slot') { assignSlot(+b.dataset.to, skSel.id); focus = `[data-sk="slot"][data-to="${1 - +b.dataset.to}"]`; }
+    else if (act === 'put') { assignSlot(skSel.id, b.dataset.id); focus = `[data-sk="put"][data-id="${b.dataset.id}"]`; }
+    else if (act === 'clear') { p.slots[skSel.id] = null; SFX.equip(); focus = `[data-slot="${skSel.id}"]`; }
+  }
+  if (b.id !== 'sk-reset') resetArm = 0;
+  recalcSkills(); writeSave(); renderSkills(); refreshHud(true);
+  const f = (focus && ui.skills.querySelector(focus)) || null;
+  (f && !f.disabled ? f : ui.skills.querySelector('.sk-node.sel, .sk-slot.sel') || $('sk-close')).focus({ preventScroll: true });
+  if ((b.dataset.node || b.dataset.slot) && matchMedia('(max-width: 620px)').matches) $('sk-detail').scrollIntoView({ block: 'nearest', behavior: REDUCED ? 'auto' : 'smooth' }); // the details sit below the tree on phones
+});
 
 // ---------------------------------------------------------------- the shop
 let shopSel = null; // { from: 'stock' | 'bag' | 'potion', id }
@@ -2905,9 +3267,10 @@ function update(dt) {
   if ((input.special || player.spQueued) && player.spCd <= 0 && player.dash <= 0) useSpecial();
   player.spQueued = false;
   updateSpecial(dt);
+  updateAbilities(dt);
   updateLoot(dt);
   // health drains slowly, as in the classic arcade crawlers
-  player.hp -= dt;
+  player.hp -= dt * (1 - skillT.hearty * 0.008);
   player.popT -= dt;
   if (player.dmgPop >= 1 && player.popT <= 0) { popup(`-${Math.round(player.dmgPop)}`, player.x, 2, player.z, 'bad'); player.dmgPop = 0; player.popT = 0.45; }
   if (player.hp < 200 && !player.lowWarned) { player.lowWarned = true; say('Your health is running low. Find food!', 3200); SFX.low(); }
@@ -2960,8 +3323,8 @@ function pickUp(it) {
   const y = it.obj.userData.float ? 1 : 0.4;
   if (ch === '$') { player.score += 50; player.gold += 50; SFX.coin(); popup('+50 gold', it.x, 1.4, it.z); burst(it.x, y, it.z, 14, 0xffd04a, { speed: 2.5, size: 0.14, life: 0.6, up: 3 }); }
   else if (ch === 'K') { player.keys++; SFX.key(); popup('Key', it.x, 1.6, it.z, 'key'); say(player.keys > 1 ? 'Another key.' : 'You found a key. Keys open locked doors.'); burst(it.x, y, it.z, 18, 0xffe08a, { speed: 2.5, size: 0.14, life: 0.7, up: 2 }); }
-  else if (ch === 'F') { player.hp += 150; SFX.food(); popup('+150 health', it.x, 1.4, it.z, 'hp'); say('A roast feast!'); burst(it.x, y, it.z, 14, 0xa8ff8a, { speed: 2, size: 0.14, life: 0.7, up: 2 }); }
-  else if (ch === 'H') { player.hp += 75; SFX.food(); popup('+75 health', it.x, 1.4, it.z, 'hp'); say('Sweet honeydew.'); burst(it.x, y, it.z, 12, 0xffc040, { speed: 2, size: 0.14, life: 0.7, up: 2 }); }
+  else if (ch === 'F') { const h = Math.round(150 * (1 + skillT.hearty / 100)); player.hp += h; SFX.food(); popup(`+${h} health`, it.x, 1.4, it.z, 'hp'); say('A roast feast!'); burst(it.x, y, it.z, 14, 0xa8ff8a, { speed: 2, size: 0.14, life: 0.7, up: 2 }); }
+  else if (ch === 'H') { const h = Math.round(75 * (1 + skillT.hearty / 100)); player.hp += h; SFX.food(); popup(`+${h} health`, it.x, 1.4, it.z, 'hp'); say('Sweet honeydew.'); burst(it.x, y, it.z, 12, 0xffc040, { speed: 2, size: 0.14, life: 0.7, up: 2 }); }
   else if (ch === 'P') {
     player.potions++; SFX.key(); popup('Potion', it.x, 1.4, it.z, 'key');
     say(IS_TOUCH ? 'A potion! Tap Potion to blast every insect nearby.' : 'A potion! Press E to blast every insect nearby.', 3200);
@@ -2996,7 +3359,10 @@ function updateEnemies(dt) {
     e.cd -= dt; e.ph += dt;
     const dx = player.x - e.x, dz = player.z - e.z, dist = Math.hypot(dx, dz);
     let tx = null, tz = null, want = 1;
-    if (dist < 20) {
+    const ld = decoy ? Math.hypot(decoy.x - e.x, decoy.z - e.z) : 99;
+    if (ld < 14 && lineOfSight(e.x, e.z, decoy.x, decoy.z)) { // a scent lure draws insects away from the hero
+      if (ld > 0.7) { tx = decoy.x; tz = decoy.z; } else want = 0;
+    } else if (dist < 20) {
       const los = dist < 9 && lineOfSight(e.x, e.z, player.x, player.z);
       if (def.ranged && los) {
         if (dist < 3.5) { tx = e.x - dx; tz = e.z - dz; }
@@ -3015,8 +3381,9 @@ function updateEnemies(dt) {
       const sx = e.x - o.x, sz = e.z - o.z, d2 = sx * sx + sz * sz, min = e.r + o.r;
       if (d2 < min * min && d2 > 1e-6) { const d = Math.sqrt(d2), k = (min - d) / min; mx += (sx / d) * k * 1.6; mz += (sz / d) * k * 1.6; }
     }
-    const sp = def.speed * (e.spawnT > 0 ? 0.3 : 1);
-    e.spawnT -= dt;
+    const sp = def.speed * (e.spawnT > 0 ? 0.3 : 1) * (e.slow > 0 ? 0.45 : 1);
+    e.spawnT -= dt; e.slow = (e.slow || 0) - dt;
+    if (e.slow > 0 && !REDUCED && Math.random() < dt * 4) dustFX.emit(e.x + rand(-0.3, 0.3), 0.15, e.z + rand(-0.3, 0.3), 0, 0.3, 0, 0.6, 0.3, 0xb8a890, 0.4, 0, 2, 1.2);
     const ml = Math.hypot(mx, mz); if (ml > 1) { mx /= ml; mz /= ml; }
     e.vx = lerp(e.vx, mx * sp, damp(8, dt)); e.vz = lerp(e.vz, mz * sp, damp(8, dt));
     e.x += e.vx * dt; e.z += e.vz * dt;
@@ -3123,6 +3490,12 @@ function animateWorld(dt, t) {
     blastLight.intensity = Math.max(0, 400 * (1 - k * 1.4));
     if (k >= 1) { blastRing.visible = false; blastLight.intensity = 0; }
   }
+  for (const m of skillRings) {
+    if (!m.visible) continue;
+    const k = (m.userData.t += dt) / m.userData.dur;
+    m.material.uniforms.uR.value = 1 - (1 - Math.min(k, 1)) ** 2; m.material.uniforms.uA.value = Math.max(0, 1 - k);
+    if (k >= 1) m.visible = false;
+  }
   flash.w = Math.max(0, flash.w - dt * 2.2);
   grade.uniforms.uFlash.value.copy(flash);
   if (state.where === 'home') animateHome(dt, t);
@@ -3192,7 +3565,7 @@ function frame(now) {
   if (state.mode === 'play') update(dt);
   else if (state.mode === 'home') updateHome(dt);
   if (state.mode === 'play' || state.mode === 'home') view.goal.target.set(player.x, 0.9, player.z);
-  if (state.mode !== 'paused' && state.mode !== 'inv' && state.mode !== 'loading') {
+  if (state.mode !== 'paused' && state.mode !== 'inv' && state.mode !== 'skills' && state.mode !== 'loading') {
     animateHeroes(dt, t);
     glowFX.update(dt); dustFX.update(dt);
     updateFlashes(dt); updatePops(dt);
