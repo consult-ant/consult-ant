@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Colony Crawl – Ant Dungeon Proof of Concept</title>
+<meta name="description" content="Choose one of four ant heroes and fight through a small isometric dungeon of beetles, wasps and termites, collecting keys, food and treasure.">
+<link rel="icon" type="image/svg+xml" href="../../ap-negative-space-stamp-light-bg.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;800&family=Alegreya+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../back-button.css"><script src="../../back-button.js" defer></script>
+<link rel="stylesheet" href="../../info-button.css"><script src="../../info-button.js" defer></script>
+<style>
+:root{--gold:#f2c45a;--gold-2:#c99a3c;--parch:#f3e7cf;--muted:#cdbb98;--stone:#1b150f;--red:#e0574a;--blue:#68c4ff;--green:#7fd36a}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#060508;color:var(--parch);font:400 16px/1.4 'Alegreya Sans',system-ui,-apple-system,'Segoe UI',sans-serif;overflow:hidden;overscroll-behavior:none}
+#game{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;outline:none}
+.sr-only{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+[hidden]{display:none!important}
+h1,h2,.cinzel{font-family:'Cinzel',Georgia,serif}
+.btn{min-height:44px;padding:.55rem 1.35rem;border:2px solid var(--gold);border-radius:999px;background:#120d09cc;color:var(--parch);font:700 .95rem/1.1 'Cinzel',Georgia,serif;letter-spacing:.07em;cursor:pointer;transition:background .15s,color .15s,transform .15s}
+.btn:hover{background:#3a2a16}
+.btn--primary{background:linear-gradient(#f8d888,#d49a36);color:#22160a;border-color:#ffe6a8;box-shadow:0 6px 22px #f2c45a38}
+.btn--primary:hover{background:linear-gradient(#ffe39e,#e2aa46)}
+.btn:focus-visible,.hud-btn:focus-visible,.tbtn:focus-visible,.hero-card:has(input:focus-visible){outline:3px solid #38bdf8;outline-offset:3px}
+.ov{position:fixed;inset:0;z-index:20;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:1rem;text-align:center}
+.panel{background:radial-gradient(ellipse at 50% 0%,#2b2116f2,#120d09f5 70%);border:2px solid #c99a3caa;border-radius:16px;box-shadow:0 24px 60px #000c,inset 0 0 0 1px #00000080;padding:1.6rem 1.8rem 1.4rem;max-width:min(92vw,460px)}
+.panel h2{margin:0 0 .4rem;font-size:clamp(1.5rem,5vw,2.1rem);color:var(--gold);letter-spacing:.06em;text-shadow:0 2px 10px #000}
+.panel p{margin:.2rem 0 1rem;color:var(--muted)}
+.actions{display:flex;flex-wrap:wrap;gap:.6rem;justify-content:center;margin-top:.6rem}
+.tally{display:grid;grid-template-columns:1fr auto;gap:.25rem 1.4rem;margin:.6rem auto 1rem;text-align:left;max-width:280px}
+.tally dt{color:var(--muted)}.tally dd{margin:0;font-weight:700;text-align:right;color:var(--parch)}
+/* loading */
+#loading{background:radial-gradient(circle at 50% 40%,#1c140d,#060508 70%);z-index:30}
+#loading .cinzel{font-size:clamp(1.6rem,6vw,2.6rem);color:var(--gold);letter-spacing:.12em}
+#load-msg{color:var(--muted);margin-top:.4rem}
+.dots::after{content:'';animation:dots 1.4s steps(4) infinite}
+@keyframes dots{0%{content:''}25%{content:'.'}50%{content:'..'}75%{content:'...'}}
+/* character select */
+#select{justify-content:space-between;padding:4.4rem 1rem max(1rem,env(safe-area-inset-bottom));background:linear-gradient(180deg,#060508b0 0%,#06050800 16%,#06050800 44%,#060508d8 64%,#060508f6 100%);pointer-events:none}
+#select>*{pointer-events:auto}
+.title-block{pointer-events:none}
+.title-block .kicker{margin:0;font:700 .74rem/1.2 'Cinzel',serif;letter-spacing:.32em;text-transform:uppercase;color:var(--gold-2);text-shadow:0 1px 4px #000}
+.title-block h1{margin:.1rem 0 0;font-size:clamp(2rem,6vw,3.6rem);font-weight:800;letter-spacing:.1em;line-height:1;background:linear-gradient(#fff1c8,#f2c45a 55%,#b9832c);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 3px 0 #2a1a08) drop-shadow(0 8px 18px #000)}
+.select-bottom{width:min(100%,900px);display:flex;flex-direction:column;align-items:center;gap:.6rem}
+.select-bottom h2{margin:0;font-size:.95rem;letter-spacing:.24em;text-transform:uppercase;color:var(--gold);text-shadow:0 1px 6px #000}
+.heroes{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.6rem;width:100%;margin:0;padding:0;border:0}
+.hero-card{position:relative;display:grid;grid-template-columns:64px 1fr;align-items:center;gap:.6rem;padding:.4rem .55rem .4rem .4rem;text-align:left;cursor:pointer;border:2px solid #ffffff1f;border-radius:14px;background:linear-gradient(#1d1610ee,#120d09f4);transition:border-color .15s,box-shadow .15s}
+.hero-card:hover{border-color:#c99a3c99}
+.hero-card:has(input:checked){border-color:var(--gold);box-shadow:0 0 0 1px var(--gold),0 10px 30px #f2c45a33}
+.hero-card input{position:absolute;opacity:0;inset:0;width:100%;height:100%;margin:0;cursor:pointer}
+.hero-card img{display:block;width:64px;height:64px;border-radius:10px;object-fit:cover;object-position:50% 6%;border:1px solid #c99a3c66}
+.hero-name{display:block;font:700 1rem/1.1 'Cinzel',serif;color:var(--parch);letter-spacing:.04em}
+.hero-card:has(input:checked) .hero-name{color:var(--gold)}
+.hero-tag{display:block;font-size:.84rem;line-height:1.25;color:var(--muted);margin-top:.15rem}
+.hero-detail{display:flex;flex-direction:column;align-items:center;gap:.35rem;max-width:44rem}
+#hero-blurb{margin:0;color:var(--parch);min-height:1.4em;text-shadow:0 1px 4px #000}
+.stats-row{display:flex;flex-wrap:wrap;justify-content:center;gap:.3rem 1.1rem;font-size:.72rem;letter-spacing:.1em;text-transform:uppercase;color:#cbb994}
+.stat{display:flex;align-items:center;gap:.45rem}
+.pips{display:flex;gap:3px}.pips i{width:14px;height:6px;border-radius:2px;background:#ffffff22}.pips i.on{background:linear-gradient(#ffd77a,#d4952f)}
+.keys-hint{margin:0;font-size:.85rem;color:#b3a284;text-shadow:0 1px 3px #000}
+.keys-hint kbd{font:700 .75rem/1 'Alegreya Sans',sans-serif;border:1px solid #c99a3c88;border-bottom-width:2px;border-radius:4px;padding:.12rem .32rem;background:#ffffff0d;color:var(--parch)}
+@media (max-width:760px){.heroes{gap:.4rem}.hero-card{grid-template-columns:1fr;justify-items:center;padding:.35rem .25rem .4rem;gap:.3rem}.hero-card img{width:100%;height:auto;aspect-ratio:1}.hero-tag{display:none}.hero-name{font-size:.78rem;text-align:center}}
+@media (max-height:600px){.hero-tag{display:none}.select-bottom h2{display:none}}
+/* HUD */
+#hud{position:fixed;top:max(12px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:8;display:flex;align-items:center;gap:.7rem;padding:.3rem .45rem .3rem .3rem;background:linear-gradient(#211910f0,#130e0af0);border:1px solid #c99a3c99;border-radius:999px;box-shadow:0 8px 24px #000a;max-width:calc(100vw - 128px);white-space:nowrap}
+.hud-portrait{width:44px;height:44px;flex:none;border-radius:50%;object-fit:cover;object-position:50% 10%;border:2px solid var(--gold);background:#000}
+.hud-hp{display:flex;flex-direction:column;gap:3px;min-width:7.8rem}
+.hud-hp .row{display:flex;justify-content:space-between;align-items:baseline;gap:.5rem;font:700 .78rem/1 'Cinzel',serif;letter-spacing:.05em}
+.hud-hp .row b{font-size:1.05rem;color:#fff}
+.hpbar{height:7px;border-radius:4px;background:#00000080;overflow:hidden;box-shadow:inset 0 0 0 1px #ffffff1a}
+.hpbar i{display:block;height:100%;width:100%;background:linear-gradient(90deg,#c9302a,#ff7a52);transform-origin:left;transition:transform .2s}
+#hud.low .hpbar i{background:linear-gradient(90deg,#ff2a2a,#ffb14a)}
+.hud-stat{display:flex;flex-direction:column;align-items:center;font:700 .62rem/1 'Cinzel',serif;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.hud-stat b{font-size:1.05rem;color:var(--gold);letter-spacing:.03em;margin-top:3px}
+.hud-icons{display:flex;align-items:center;gap:2px;min-width:1rem;margin-top:3px;height:18px}
+.hud-icons svg{width:16px;height:16px}
+.hud-btn{width:36px;height:36px;flex:none;display:grid;place-items:center;border-radius:50%;border:1px solid #c99a3c;background:#00000066;color:var(--parch);cursor:pointer;padding:0}
+.hud-btn:hover{background:#3a2a16}
+.hud-btn svg{width:18px;height:18px}
+@media (max-width:640px){#hud{gap:.45rem;top:max(64px,env(safe-area-inset-top));max-width:calc(100vw - 16px)}.hud-hp{min-width:5.6rem}.hud-portrait{width:36px;height:36px}}
+#msg{position:fixed;left:50%;top:84px;transform:translateX(-50%);z-index:7;max-width:min(90vw,560px);text-align:center;pointer-events:none;font:700 clamp(.95rem,2.4vw,1.2rem)/1.3 'Cinzel',serif;color:#fff3d4;text-shadow:0 2px 6px #000,0 0 14px #000;opacity:0;transition:opacity .35s}
+#msg.on{opacity:1}
+@media (max-width:640px){#msg{top:124px}}
+#popups{position:fixed;inset:0;pointer-events:none;z-index:6;overflow:hidden}
+.pop{position:absolute;transform:translate(-50%,-50%);font:800 1rem/1 'Cinzel',serif;color:#ffe08a;text-shadow:0 2px 3px #000,0 0 8px #000;white-space:nowrap}
+.pop.hp{color:#9cff8a}.pop.bad{color:#ff7a6a}.pop.key{color:#ffe7a0}
+#lowhp{position:fixed;inset:0;pointer-events:none;z-index:5;background:radial-gradient(ellipse at center,transparent 55%,#c0141488 100%);opacity:0;transition:opacity .4s}
+#lowhp.on{opacity:1;animation:pulse 1.2s ease-in-out infinite}
+@keyframes pulse{50%{opacity:.45}}
+#controls-hint{position:fixed;left:50%;bottom:max(14px,env(safe-area-inset-bottom));transform:translateX(-50%);z-index:7;margin:0;padding:.4rem .9rem;border-radius:1rem;background:#0009;color:#d8c7a4;font-size:.85rem;width:max-content;max-width:calc(100vw - 24px);text-align:center;line-height:1.5;transition:opacity 1s;pointer-events:none}
+@media (pointer:coarse){#controls-hint{bottom:calc(max(24px,env(safe-area-inset-bottom)) + 140px)}}
+#controls-hint kbd{font:700 .75rem/1 'Alegreya Sans',sans-serif;border:1px solid #c99a3c88;border-radius:4px;padding:.1rem .3rem;color:var(--parch)}
+#controls-hint.fade{opacity:0}
+/* touch controls */
+#touch{position:fixed;inset:0;z-index:6;pointer-events:none}
+#stick{position:absolute;left:max(20px,env(safe-area-inset-left));bottom:max(24px,env(safe-area-inset-bottom));width:128px;height:128px;border-radius:50%;border:2px solid #f2c45a66;background:radial-gradient(#ffffff10,#00000040);pointer-events:auto;touch-action:none}
+#knob{position:absolute;left:50%;top:50%;width:56px;height:56px;margin:-28px;border-radius:50%;background:radial-gradient(circle at 40% 35%,#ffe3a0,#c99a3c);box-shadow:0 4px 12px #000a}
+.tbtn{position:absolute;display:grid;place-items:center;border-radius:50%;border:2px solid #f2c45acc;background:#120d09b0;color:var(--parch);font:700 .8rem/1 'Cinzel',serif;letter-spacing:.06em;pointer-events:auto;touch-action:none;-webkit-user-select:none;user-select:none}
+.tbtn.held{background:#f2c45a55}
+#t-fire{right:max(22px,env(safe-area-inset-right));bottom:max(36px,env(safe-area-inset-bottom));width:88px;height:88px}
+#t-potion{right:max(124px,calc(env(safe-area-inset-right) + 102px));bottom:max(30px,env(safe-area-inset-bottom));width:62px;height:62px}
+@media (prefers-reduced-motion:reduce){.btn,.hero-card,.hpbar i,#msg,#controls-hint,#lowhp{transition:none}#lowhp.on{animation:none}.dots::after{animation:none;content:'...'}.hero-card:has(input:checked){transform:none}}
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"}}</script>
+</head>
+<body>
+<a class="site-back" href="../" aria-label="Back" style="--site-back-bg:#1a130ccc;--site-back-fg:#f2c45a"><span class="site-back__icon" aria-hidden="true">&larr;</span><span class="site-back__label" aria-hidden="true">Back</span></a>
+<button type="button" class="site-info" aria-label="How this page was built" aria-haspopup="dialog" aria-controls="site-info-dialog" aria-expanded="false" style="--site-info-bg:#1a130ccc;--site-info-fg:#f2c45a"><span aria-hidden="true">i</span></button>
+<dialog id="site-info-dialog" class="site-info-dialog" aria-labelledby="site-info-title" style="--site-info-panel:linear-gradient(#251c13,#140f0a);--site-info-fg:#f3e7cf;--site-info-edge:#c99a3c;--site-info-close-hover:#140f0a">
+  <h2 id="site-info-title">How this page was built</h2>
+  <dl>
+    <dt>Idea</dt><dd>Ant Pulley</dd>
+    <dt>Character art</dt><dd>AI-generated images supplied by Ant Pulley</dd>
+    <dt>Game design, 3D models and code</dt><dd>Claude (Claude Code) with three.js</dd>
+    <dt>Sound</dt><dd>Claude, synthesised with Web Audio</dd>
+  </dl>
+  <form method="dialog"><button type="submit" class="site-info-close">Close</button></form>
+</dialog>
+
+<canvas id="game" tabindex="-1" aria-label="Colony Crawl: an isometric 3D dungeon"></canvas>
+<div id="lowhp" aria-hidden="true"></div>
+<div id="popups" aria-hidden="true"></div>
+
+<div id="hud" hidden>
+  <img class="hud-portrait" id="hud-portrait" src="hero-barbarian.jpg" alt="">
+  <div class="hud-hp">
+    <div class="row"><span id="hud-name">Barbarian</span><b id="hud-hp-num" aria-label="Health">800</b></div>
+    <div class="hpbar" aria-hidden="true"><i id="hud-hp-bar"></i></div>
+  </div>
+  <div class="hud-stat">Score<b id="hud-score">0</b></div>
+  <div class="hud-stat">Keys<span class="hud-icons" id="hud-keys" aria-label="Keys: 0"></span></div>
+  <div class="hud-stat">Potions<span class="hud-icons" id="hud-potions" aria-label="Potions: 0"></span></div>
+  <button type="button" class="hud-btn" id="mute-btn" aria-label="Turn sound off" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z"/><path class="wave" d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/><path class="cross" d="M16 9l6 6M22 9l-6 6" style="display:none"/></svg></button>
+  <button type="button" class="hud-btn" id="pause-btn" aria-label="Pause"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg></button>
+</div>
+<div id="msg" role="status" aria-live="polite"></div>
+<p id="controls-hint" hidden></p>
+
+<div id="touch" hidden aria-hidden="true">
+  <div id="stick"><div id="knob"></div></div>
+  <button type="button" class="tbtn" id="t-fire" tabindex="-1">Attack</button>
+  <button type="button" class="tbtn" id="t-potion" tabindex="-1">Potion</button>
+</div>
+
+<section id="loading" class="ov" aria-live="polite">
+  <div class="cinzel">Colony Crawl</div>
+  <p id="load-msg"><span class="dots">Digging the tunnels</span></p>
+</section>
+
+<section id="select" class="ov" hidden aria-labelledby="select-title">
+  <div class="title-block">
+    <p class="kicker">An ant dungeon proof of concept</p>
+    <h1 id="select-title">Colony Crawl</h1>
+  </div>
+  <form class="select-bottom" id="select-form">
+    <h2 id="choose-title">Choose your hero</h2>
+    <fieldset class="heroes" aria-labelledby="choose-title">
+      <label class="hero-card"><input type="radio" name="hero" value="barbarian" checked><img src="hero-barbarian.jpg" alt="" width="340" height="510"><span><span class="hero-name">Barbarian</span><span class="hero-tag">Hurls heavy axes and hits hardest up close.</span></span></label>
+      <label class="hero-card"><input type="radio" name="hero" value="valkyrie"><img src="hero-valkyrie.jpg" alt="" width="340" height="510"><span><span class="hero-name">Valkyrie</span><span class="hero-tag">The best armour, with sword and shield.</span></span></label>
+      <label class="hero-card"><input type="radio" name="hero" value="wizard"><img src="hero-wizard.jpg" alt="" width="340" height="510"><span><span class="hero-name">Wizard</span><span class="hero-tag">Piercing magic bolts and the strongest potions.</span></span></label>
+      <label class="hero-card"><input type="radio" name="hero" value="archer"><img src="hero-archer.jpg" alt="" width="340" height="510"><span><span class="hero-name">Archer</span><span class="hero-tag">The fastest feet and the quickest bow.</span></span></label>
+    </fieldset>
+    <div class="hero-detail">
+      <p id="hero-blurb" aria-live="polite"></p>
+      <div class="stats-row" id="hero-stats" aria-hidden="true"></div>
+    </div>
+    <button type="submit" class="btn btn--primary" id="start-btn">Enter the dungeon</button>
+    <p class="keys-hint" id="select-hint"></p>
+  </form>
+</section>
+
+<section id="pause" class="ov" hidden aria-labelledby="pause-title" style="background:#000a">
+  <div class="panel">
+    <h2 id="pause-title">Paused</h2>
+    <p>Take a breather. The insects will wait.</p>
+    <div class="actions">
+      <button type="button" class="btn btn--primary" data-act="resume">Resume</button>
+      <button type="button" class="btn" data-act="restart">Restart level</button>
+      <button type="button" class="btn" data-act="heroes">Change hero</button>
+    </div>
+  </div>
+</section>
+
+<section id="over" class="ov" hidden aria-labelledby="over-title" style="background:radial-gradient(#3a0a0699,#000d)">
+  <div class="panel">
+    <h2 id="over-title">Your hero has fallen</h2>
+    <p id="over-text">The colony will sing of this one.</p>
+    <dl class="tally" id="over-tally"></dl>
+    <div class="actions">
+      <button type="button" class="btn btn--primary" data-act="restart">Try again</button>
+      <button type="button" class="btn" data-act="heroes">Change hero</button>
+    </div>
+  </div>
+</section>
+
+<section id="win" class="ov" hidden aria-labelledby="win-title" style="background:radial-gradient(#1d3a2a99,#000d)">
+  <div class="panel">
+    <h2 id="win-title">Level complete!</h2>
+    <p id="win-text">You found the way out of the nest.</p>
+    <dl class="tally" id="win-tally"></dl>
+    <p>This proof of concept has one level, for now.</p>
+    <div class="actions">
+      <button type="button" class="btn btn--primary" data-act="restart">Play again</button>
+      <button type="button" class="btn" data-act="heroes">Change hero</button>
+    </div>
+  </div>
+</section>
+
+<script type="module" src="colony-crawl.js"></script>
+<!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "1360dffe57804f1eba78f4a3256f47e8"}'></script><!-- End Cloudflare Web Analytics -->
+</body>
+</html>
