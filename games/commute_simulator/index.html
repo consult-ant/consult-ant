@@ -65,9 +65,11 @@ kbd{background:#fff;border:1px solid #c9cce0;border-bottom-width:2px;border-radi
 #board .calling span{color:#fff}
 
 /* announcements, log and controls */
-#announce{position:fixed;left:50%;bottom:5.4rem;transform:translateX(-50%);width:min(680px,calc(100vw - 2rem));background:rgba(255,255,255,.96);border-left:8px solid var(--navy);border-radius:12px;padding:.6rem .9rem;box-shadow:0 8px 24px rgba(0,0,0,.3)}
+#announce{position:fixed;left:50%;top:6.6rem;transform:translateX(-50%);width:min(680px,calc(100vw - 2rem));background:rgba(255,255,255,.96);border-left:8px solid var(--navy);border-radius:12px;padding:.6rem .9rem;box-shadow:0 8px 24px rgba(0,0,0,.3)}
 #announce[data-kind=warn]{border-left-color:#e0a000}
 #announce[data-kind=bad]{border-left-color:#d62828}
+/* keep clear of the departure board (top left) while it shows on the platform */
+#board:not([hidden]) + #announce{left:max(calc(380px + 2rem),calc(50% - 340px));transform:none;width:min(680px,calc(100vw - 380px - 3rem))}
 #announce p{margin:0}
 #announce p::before{content:"Announcement  ";font-weight:800;color:var(--pink);font-size:.75rem;text-transform:uppercase;letter-spacing:.06em}
 #log{position:fixed;right:1rem;bottom:5.4rem;width:270px;margin:0;padding:0;list-style:none;display:grid;gap:.3rem;pointer-events:none}
@@ -107,7 +109,8 @@ kbd{background:#fff;border:1px solid #c9cce0;border-bottom-width:2px;border-radi
   #hud{width:calc(100vw - 7.5rem)}
   #board{top:auto;bottom:9.5rem;font-size:.72rem;width:calc(100vw - 2rem)}
   #log{display:none}
-  #announce{bottom:7.2rem;font-size:.85rem}
+  #announce{font-size:.85rem}
+  #board:not([hidden]) + #announce{left:50%;transform:translateX(-50%);width:calc(100vw - 2rem)}
   .strip-stop .lbl{display:none}
   .fields{grid-template-columns:1fr}
 }
@@ -155,7 +158,7 @@ kbd{background:#fff;border:1px solid #c9cce0;border-bottom-width:2px;border-radi
     <p class="meta" id="timetable"></p>
     <div class="actions">
       <button type="submit" class="btn" id="start-btn">Go to the platform</button>
-      <span class="keys"><kbd>Space</kbd> pause · <kbd>1</kbd>–<kbd>6</kbd> speed · <kbd>S</kbd> skip ahead</span>
+      <span class="keys"><kbd>Space</kbd> pause · <kbd>1</kbd>–<kbd>6</kbd> speed · <kbd>S</kbd> skip ahead · <kbd>M</kbd> sound</span>
     </div>
   </form>
 </div>
@@ -173,6 +176,7 @@ kbd{background:#fff;border:1px solid #c9cce0;border-bottom-width:2px;border-radi
   <button type="button" class="ctl" id="pause" aria-pressed="false">Pause</button>
   <button type="button" class="ctl" id="skip" title="Jump to just before the next train or the next stop">Skip ahead</button>
   <label class="auto"><input type="checkbox" id="autoslow" checked> Slow down at stops</label>
+  <label class="auto"><input type="checkbox" id="sound" checked> Sound</label>
   <button type="button" class="ctl" id="menu-btn">New journey</button>
 </div>
 
@@ -192,7 +196,7 @@ kbd{background:#fff;border:1px solid #c9cce0;border-bottom-width:2px;border-radi
 </div>
 <div id="fade" aria-hidden="true"></div>
 
-<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js"}}</script>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"}}</script>
 <script type="module">
 try { await import('./game.js'); }
 catch (err) { document.getElementById('loading').textContent = 'Could not start the game. Check your connection and reload.'; console.error(err); }

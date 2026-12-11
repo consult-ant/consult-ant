@@ -1,7 +1,7 @@
 // Scenes for Commute Simulator: the platform view, the carriage interior and the
 // lineside scenery that streams past the windows, plus sky and weather.
 import * as THREE from 'three';
-import { mesh, mat, makeAnt, makeTrain, tree, house, block, mast, lamp, bench, nameBoard, sign, pick, geo } from './models.js';
+import { mesh, mat, makeAnt, makeTrain, tree, house, block, mast, lamp, bench, nameBoard, sign, pick, geo, rmesh, texMat, SEAT_TOP } from './models.js';
 
 const rnd = (a, b) => a + Math.random() * (b - a);
 
@@ -136,30 +136,55 @@ export function buildPlatformScene(st, { snowy, night } = {}) {
 // The camera looks through a cut-away near side at the far side of the carriage. The train
 // runs towards -x, so the scenery streams to the right.
 export const DOOR_X = -3.6, SEAT_WIN = -1.12, SEAT_AISLE = -0.58, WALL_Z = -1.5;
+// Floor an ant can stand on: the aisle (z from AISLE_Z0 to AISLE_Z1, clear of the seats) and the
+// vestibule by the door (within VEST of DOOR_X, from VEST_Z0 just inside the door).
+export const DOOR_HW = 0.75, AISLE_Z0 = 0, AISLE_Z1 = 0.6, VEST = 1.0, VEST_Z0 = WALL_Z + 0.32;
+const lampOff = () => mat('#6b5524'), lampOn = () => mat('#ffb330', { glow: true });
+// Speckled vinyl for the carriage floor.
+function floorTexture(base) {
+  const c = document.createElement('canvas'); c.width = c.height = 128;
+  const x = c.getContext('2d'), n = parseInt(base.slice(1), 16), rgb = [n >> 16, (n >> 8) & 255, n & 255];
+  x.fillStyle = base; x.fillRect(0, 0, 128, 128);
+  for (let i = 0; i < 900; i++) {
+    const k = 0.72 + Math.random() * 0.56; x.fillStyle = `rgb(${rgb.map((v) => Math.min(255, Math.round(v * k))).join()})`;
+    x.fillRect(Math.random() * 128, Math.random() * 128, 1 + Math.random(), 1 + Math.random());
+  }
+  const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(30, 2.3); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
+  return t;
+}
 export function buildInterior(scene, cfg) {
   const I = cfg.interior, L = cfg.livery, g = new THREE.Group(); scene.add(g);
-  const X0 = -18, X1 = 18;
-  g.add(mesh('box', I.floor, X1 - X0, 0.12, 2.7, 0, -0.06, -0.15));
+  const X0 = -18, X1 = 18, D0 = DOOR_X - DOOR_HW, D1 = DOOR_X + DOOR_HW, K0 = DOOR_X - 1.6, K1 = DOOR_X + 1.6;
+  const run = (col, a, b, h, d, y, z, o) => { const m = mesh('box', col, b - a, h, d, (a + b) / 2, y, z, o); g.add(m); return m; };
+  // floor (running out under the door sill) and the cut-away near side
+  const floor = new THREE.Mesh(geo.box, texMat(floorTexture(I.floor))); floor.scale.set(X1 - X0, 0.12, 2.75); floor.position.set(0, -0.06, -0.175); g.add(floor);
   g.add(mesh('box', L.lower, X1 - X0, 0.75, 0.14, 0, -0.45, 1.2));
   g.add(mesh('box', L.stripe, X1 - X0, 0.1, 0.02, 0, -0.2, 1.28));
   g.add(mesh('box', L.body, X1 - X0, 0.08, 0.14, 0, 0.0, 1.2));
-  // far wall: low panel, upper panel and pillars between big windows
-  g.add(mesh('box', I.wall, X1 - X0, 0.55, 0.1, 0, 0.275, WALL_Z));
-  g.add(mesh('box', I.wall, X1 - X0, 0.45, 0.1, 0, 2.33, WALL_Z));
-  g.add(mesh('box', L.body, X1 - X0, 3.4, 0.1, 0, 1.2, WALL_Z - 0.45)); // outer skin hidden behind
-  g.children.at(-1).visible = false;
-  const pillars = [];
-  for (let x = X0; x <= X1; x += 2.25) { if (x > DOOR_X - 1.3 && x < DOOR_X + 1.3) continue; pillars.push(x); }
-  pillars.push(DOOR_X - 1.0, DOOR_X + 1.0);
-  for (const x of pillars) g.add(mesh('box', I.wall, x === DOOR_X - 1.0 || x === DOOR_X + 1.0 ? 0.35 : 0.3, 1.6, 0.1, x, 1.3, WALL_Z));
-  const glass = mesh('box', '#bcd6e6', X1 - X0, 1.56, 0.02, 0, 1.33, WALL_Z - 0.02, { basic: true, opacity: 0.12 }); g.add(glass);
-  // door on the far wall
+  // far wall. Nothing crosses the doorway below the door, so the way out is clear down to the floor.
+  for (const [a, b] of [[X0, D0], [D1, X1]]) run(I.wall, a, b, 0.55, 0.1, 0.275, WALL_Z);
+  run(I.wall, X0, X1, 0.45, 0.1, 2.33, WALL_Z);
+  // door pockets: solid wall each side of the doorway, which the door leaves slide away behind
+  for (const [a, b] of [[K0, D0], [D1, K1]]) run(I.wall, a, b, 1.56, 0.1, 1.33, WALL_Z);
+  for (let x = X0; x <= X1; x += 2.25) if (x < K0 - 0.2 || x > K1 + 0.2) g.add(mesh('box', I.wall, 0.3, 1.6, 0.1, x, 1.3, WALL_Z));
+  const glass = [];
+  for (const [a, b] of [[X0, K0], [K1, X1]]) {
+    glass.push(run('#bcd6e6', a, b, 1.56, 0.02, 1.33, WALL_Z - 0.02, { basic: true, opacity: 0.12 }));
+    run('#d3d7df', a, b, 0.04, 0.1, 0.57, WALL_Z + 0.08); // window ledge
+    run('#59606e', a, b, 0.03, 0.03, 2.105, WALL_Z + 0.06); // seal along the top of the glass
+  }
+  // the doorway: frame, sill and yellow edge, the two leaves (outside the wall, so they slide away
+  // into the pockets) and a light above that shows when the doors are open
+  for (const s of [-1, 1]) g.add(mesh('box', '#4a5060', 0.07, 2.14, 0.16, DOOR_X + s * (DOOR_HW + 0.035), 1.07, WALL_Z + 0.01));
+  g.add(mesh('box', '#4a5060', 2 * DOOR_HW + 0.14, 0.07, 0.16, DOOR_X, 2.135, WALL_Z + 0.01));
+  g.add(mesh('box', '#9aa1ad', 2 * DOOR_HW, 0.024, 0.24, DOOR_X, 0, WALL_Z - 0.03));
+  g.add(mesh('box', '#f1cf1d', 2 * DOOR_HW, 0.012, 0.07, DOOR_X, 0.004, WALL_Z + 0.15));
   const leaves = [];
   for (const s of [-1, 1]) {
-    const p = new THREE.Group(); p.add(mesh('box', L.body, 0.84, 2.1, 0.06)); p.add(mesh('box', '#bcd6e6', 0.42, 0.9, 0.02, -s * 0.06, 0.35, 0.04, { basic: true, opacity: 0.25 })); p.add(mesh('box', L.stripe, 0.84, 0.06, 0.02, 0, -0.85, 0.04));
-    p.position.set(DOOR_X + s * 0.42, 1.05, WALL_Z + 0.03); g.add(p); leaves.push(p);
+    const p = new THREE.Group(); p.add(mesh('box', L.body, DOOR_HW, 2.1, 0.05)); p.add(mesh('box', '#bcd6e6', 0.4, 0.9, 0.02, -s * 0.06, 0.35, 0.03, { basic: true, opacity: 0.3 })); p.add(mesh('box', L.stripe, DOOR_HW, 0.06, 0.02, 0, -0.85, 0.03));
+    p.position.set(DOOR_X + s * DOOR_HW / 2, 1.05, WALL_Z - 0.09); g.add(p); leaves.push(p);
   }
-  g.add(mesh('box', '#f1cf1d', 1.75, 0.04, 0.3, DOOR_X, 0.01, WALL_Z + 0.2));
+  const lamp = mesh('box', lampOff(), 0.34, 0.06, 0.04, DOOR_X, 2.22, WALL_Z + 0.07); g.add(lamp);
   // ceiling, lights, racks, poles
   g.add(mesh('box', I.ceiling, X1 - X0, 0.1, 1.9, 0, 2.6, -0.6));
   // roof section of the cut-away, so the carriage reads as a slice of a train
@@ -167,40 +192,61 @@ export function buildInterior(scene, cfg) {
   g.add(mesh('box', L.lower, X1 - X0, 0.1, 0.04, 0, 2.7, 1.28));
   g.add(mesh('box', '#c9ccd3', X1 - X0, 0.35, 0.04, 0, 4.3, 1.28));
   for (let x = X0 + 1; x < X1; x += 2.25) g.add(mesh('box', '#fffbea', 1.6, 0.03, 0.18, x, 2.54, -0.95, { glow: true }));
-  g.add(mesh('box', '#c7ccd6', X1 - X0, 0.04, 0.32, 0, 2.18, WALL_Z + 0.16));
-  for (const x of [DOOR_X - 1.15, DOOR_X + 1.15]) g.add(mesh('cyl', I.pole, 0.03, 2.6, 0.03, x, 1.3, -0.25));
-  for (const x of [-7.4, 3.9, 9.9]) g.add(mesh('cyl', I.pole, 0.025, 2.6, 0.025, x, 1.3, -0.32));
+  for (const [a, b] of [[X0, K0 - 0.1], [K1 + 0.1, X1]]) {
+    run('#c7ccd6', a, b, 0.04, 0.32, 2.18, WALL_Z + 0.16); // luggage rack, with a rail along the front
+    g.add(mesh('cyl', '#9ea5b1', 0.018, b - a, 0.018, (a + b) / 2, 2.21, WALL_Z + 0.32).rotateZ(Math.PI / 2));
+  }
+  // grab poles by the doors and between back-to-back seats; ants keep clear of them
+  const poles = [[DOOR_X - 1.15, -0.25, 0.03], [DOOR_X + 1.15, -0.25, 0.03], [-7.05, -0.3, 0.025], [4.15, -0.3, 0.025], [6.3, -0.3, 0.025]];
+  for (const [x, z, r] of poles) g.add(mesh('cyl', I.pole, r, 2.6, r, x, 1.3, z));
   // seats: rows facing back (+x) or forward (-x), two per row (window and aisle)
   const rows = [];
-  const add = (x, face) => rows.push({ x, face });
   for (const [x0, n] of [[DOOR_X + 1.65, 10], [DOOR_X - 1.65, -10]]) {
     const dir = Math.sign(n); let x = x0;
     for (let i = 0; i < Math.abs(n); i++) {
       // bays: a pair facing each other, then back-to-back with the next pair
-      const face = (i % 2 === 0) ? dir : -dir; add(x, face); x += dir * (i % 2 === 0 ? 1.45 : 0.62);
+      const face = (i % 2 === 0) ? dir : -dir; rows.push({ x, face }); x += dir * (i % 2 === 0 ? 1.45 : 0.7);
     }
   }
-  const seats = [];
+  const seats = [], frame = '#3a3f4c';
   for (const r of rows) {
+    const pair = [];
     for (const z of [SEAT_WIN, SEAT_AISLE]) {
-      g.add(mesh('box', I.seat, 0.5, 0.14, 0.5, r.x, 0.4, z));
-      g.add(mesh('box', I.seat, 0.12, 0.78, 0.5, r.x - r.face * 0.28, 0.83, z));
-      g.add(mesh('box', I.headrest, 0.13, 0.17, 0.46, r.x - r.face * 0.285, 1.13, z));
-      g.add(mesh('box', '#2a2f45', 0.3, 0.33, 0.45, r.x - r.face * 0.05, 0.17, z));
-      seats.push({ x: r.x, z, face: r.face, ant: null, row: r });
+      // a deep cushion with its top at SEAT_TOP, a back and a headrest cover
+      g.add(rmesh(I.seat, 0.56, 0.13, 0.48, 0.045, r.x + r.face * 0.035, SEAT_TOP - 0.065, z));
+      g.add(rmesh(I.seat, 0.12, 0.82, 0.48, 0.045, r.x - r.face * 0.28, 0.85, z));
+      g.add(rmesh(I.headrest, 0.135, 0.18, 0.44, 0.04, r.x - r.face * 0.285, 1.16, z));
+      const s = { x: r.x, z, face: r.face, ant: null, row: r, win: z === SEAT_WIN }; seats.push(s); pair.push(s);
     }
-    // tables in facing bays
+    pair[0].partner = pair[1]; pair[1].partner = pair[0];
+    // cantilevered from the wall, with one leg at the aisle end and a grab handle on the aisle seat
+    g.add(mesh('box', frame, 0.42, 0.05, 1.1, r.x + r.face * 0.03, 0.315, WALL_Z + 0.6));
+    g.add(mesh('box', frame, 0.06, 0.3, 0.06, r.x + r.face * 0.03, 0.15, SEAT_AISLE + 0.14));
+    g.add(mesh('ring', '#aeb4bf', 0.07, 0.07, 0.12, r.x - r.face * 0.28, 1.27, SEAT_AISLE + 0.16).rotateY(Math.PI / 2));
   }
-  for (let i = 0; i < rows.length - 1; i++) { const a = rows[i], b = rows[i + 1]; if (a.face === -b.face && Math.abs(a.x - b.x) > 1.2 && a.face === Math.sign(b.x - a.x)) g.add(mesh('box', '#c8ccd4', 0.6, 0.05, 0.42, (a.x + b.x) / 2, 0.72, SEAT_WIN + 0.02)); }
+  // tables in facing bays, fixed to the wall
+  for (let i = 0; i < rows.length - 1; i++) {
+    const a = rows[i], b = rows[i + 1];
+    if (a.face === -b.face && Math.abs(a.x - b.x) > 1.2 && a.face === Math.sign(b.x - a.x)) {
+      const mx = (a.x + b.x) / 2;
+      g.add(rmesh('#c8ccd4', 0.54, 0.045, 0.46, 0.02, mx, 0.72, WALL_Z + 0.28));
+      g.add(mesh('box', frame, 0.07, 0.2, 0.05, mx, 0.6, WALL_Z + 0.075));
+    }
+  }
   // next-stop screens
   const pis = [];
   for (const x of [-2.2]) {
     const s = sign(['', ''], 1.5, 0.36, { w: 640, h: 154, bg: '#0d0f16', fg: '#ffb330', font: '600 44px system-ui, sans-serif' });
     s.position.set(x, 2.28, 0.15); g.add(s); g.add(mesh('box', '#2a2d36', 1.6, 0.44, 0.06, x, 2.28, 0.11)); pis.push(s);
   }
-  return { group: g, seats, leaves, pis, glass };
+  return { group: g, seats, leaves, pis, glass, lamp, poles };
 }
-export function setInteriorDoors(I, k) { I.leaves[0].position.x = DOOR_X - 0.42 - 0.8 * k; I.leaves[1].position.x = DOOR_X + 0.42 + 0.8 * k; }
+// k: 0 closed .. 1 open. The leaves slide out of the doorway into the wall either side.
+export function setInteriorDoors(I, k) {
+  const o = DOOR_HW / 2 + (DOOR_HW + 0.08) * k;
+  I.leaves[0].position.x = DOOR_X - o; I.leaves[1].position.x = DOOR_X + o;
+  I.lamp.material = k > 0.02 ? lampOn() : lampOff();
+}
 
 // ---------- lineside scenery stream ----------
 // Objects live in "chunks" with local x in [-len/2, len/2]. A chunk at stream position c sits at
@@ -329,7 +375,7 @@ function lampPost(x) { const l = lamp(true); l.position.set(x, -1.3, 2); return 
 
 // A station platform as seen from the train, centred on local x = 0. Returns the waiting ants.
 export function stationOutside(st, snowy) {
-  const g = new THREE.Group(), under = st.style === 'underground', ants = [];
+  const g = new THREE.Group(), under = st.style === 'underground', ants = [], posts = [];
   const len = 170;
   g.add(mesh('box', snowy && !under ? '#eef1f4' : '#b8b2a8', len, 1.2, 4.4, 0, -0.6, -4.0));
   g.add(mesh('box', '#f2c200', len, 0.02, 0.1, 0, 0.02, -2.15));
@@ -339,13 +385,14 @@ export function stationOutside(st, snowy) {
     g.add(mesh('box', '#3a3f48', len, 0.3, 5, 0, 3.9, -4.2));
     for (let x = -80; x <= 80; x += 6) g.add(mesh('box', '#fff6dc', 3.4, 0.05, 0.3, x, 3.72, -3.5, { glow: true }));
   } else {
-    for (let x = -60; x <= 60; x += 8) g.add(mesh('cyl', '#3d5a40', 0.09, 3.4, 0.09, x, 1.7, -4.6));
+    for (let x = -60; x <= 60; x += 8) { g.add(mesh('cyl', '#3d5a40', 0.09, 3.4, 0.09, x, 1.7, -4.6)); posts.push([x, -4.6, 0.09]); }
     g.add(mesh('box', snowy ? '#f4f6f8' : '#6c5a4c', 130, 0.22, 3.8, 0, 3.5, -4.4));
     g.add(mesh('box', '#efe6cf', 130, 0.45, 0.05, 0, 3.2, -2.55));
     g.add(mesh('box', '#5f7b45', 220, 0.2, 40, 0, -1.3, -26));
   }
   for (const x of [-48, -16, 16, 48]) { const b = nameBoard(st.name, 4.2, !under); b.position.set(x, under ? 2.3 : 0, under ? -6.2 : -5.5); g.add(b); }
   for (const x of [-30, 34]) { const b = bench(); b.position.set(x, 0, -5); g.add(b); }
-  return { group: g, ants, len };
+  g.userData.posts = posts; // canopy columns that people on the platform walk round
+  return { group: g, ants, len, posts };
 }
 export { makeAnt, makeTrain };
