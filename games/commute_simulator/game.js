@@ -27,7 +27,7 @@ addEventListener('resize', resize);
 
 // ---------- route and timetable ----------
 const G = {
-  route: ROUTES[0], mode: 'menu', clock: 8 * 3600, mult: 1, paused: false, autoSlow: true, key: false,
+  route: ROUTES[0], dir: 1, mode: 'menu', clock: 8 * 3600, mult: 1, paused: false, autoSlow: true, key: false,
   weather: 'sunny', weatherPick: 'random', level: 'normal', svc: new Map(), log: [], stats: null, date: new Date(),
 };
 const LEVEL = { off: 0, normal: 1, chaos: 2.4 };
@@ -53,8 +53,13 @@ function trainsFrom(from, to, time, n = 4) {
   return out;
 }
 const st = (code) => G.route.stations[code];
-const posM = (code) => st(code).km * 1000;
-function zoneAt(km) {
+const shortName = (code) => st(code).short || st(code).name;
+// Positions along the journey grow in the direction of travel: G.dir is 1 for a journey the
+// way the line's km run (towards Brighton) and -1 the other way, so the ride, the scenery and
+// the journey strip work the same both ways. zoneAt takes such a position, in km.
+const posM = (code) => G.dir * st(code).km * 1000;
+function zoneAt(x) {
+  const km = G.dir * x;
   for (const z of G.route.zones) if (km >= z[0] && km < z[1]) return { type: z[2], label: z[3] };
   return { type: 'country' };
 }
@@ -378,7 +383,8 @@ function svcFor(train) {
 const DELAY_REASONS = () => [
   'a fault with the signalling system', 'a shortage of train crew', 'a late-running train in front of this one', 'a points failure near Hitchin',
   'a broken-down train near Stevenage', 'an earlier trespass incident', 'a passenger taken ill on an earlier train', 'a goose on the line near Welwyn',
-  ...(G.weather === 'snow' ? ['the wrong kind of snow', 'frozen points'] : []), ...(G.weather === 'rain' ? ['flooding near Hatfield'] : []),
+  'a signalling fault at Three Bridges', 'a points failure near East Croydon', 'a late-running train at Gatwick Airport',
+  ...(G.weather === 'snow' ? ['the wrong kind of snow', 'frozen points'] : []), ...(G.weather === 'rain' ? ['flooding near Hatfield', 'flooding in Clayton Tunnel'] : []),
   ...([9, 10].includes(G.date.getMonth()) ? ['leaves on the line'] : []),
 ];
 // Upcoming services from this platform to the destination
@@ -450,7 +456,7 @@ function updatePlatform(dt, dts) {
 }
 function callingList(t, i) {
   const names = t.calls.slice(i + 1).map((c) => st(c.code).name);
-  return names.join(', ') + ', and on to ' + t.destination;
+  return names.length > 1 ? names.slice(0, -1).join(', ') + ' and ' + names[names.length - 1] : names[0];
 }
 function startApproach(x, arr) {
   const tr = makeTrain(G.route.train, { hollow: true }); P.train = tr; tr.group.position.z = TRACK1;
@@ -865,7 +871,7 @@ function stepIn(a) {
 }
 function dwellExchange() {
   // some get off, people on the platform get on
-  const r = R, code = R.train.calls[R.idx].code, inLondon = ['FPK', 'STP', 'ZFD', 'CTK'].includes(code), morning = G.clock % 86400 < 12 * 3600;
+  const r = R, code = R.train.calls[R.idx].code, inLondon = ['FPK', 'STP', 'ZFD', 'CTK', 'BFR', 'LBG'].includes(code), morning = G.clock % 86400 < 12 * 3600;
   const offP = inLondon ? (morning ? 0.45 : 0.2) : 0.12;
   // seated passengers getting off: aisle seats first; a window seat's neighbour may have to let them out
   for (const a of R.ants.filter((a) => a !== R.main && a.seated && !a.leaving && !a.makingWay && Math.random() < offP)) {
@@ -1124,7 +1130,8 @@ function moment(k) {
     const spot = standSpot(), a = fromAisle(crowdAnt({ hold: 'case' }), spot[0]); a.spot = spot; R.standing.push(a);
     walk(a, route(a.group.position, spot), () => {
       a.yaw = 0; bubble(a, 'Excuse me, is this the train to Gatwick?', 3);
-      setTimeout(() => { if (R !== r) return; const b = pick(R.standing.filter((x) => x !== a)); if (b) bubble(b, 'It is! Good luck with that suitcase.', 3); }, 2800);
+      const yes = R.train.calls.slice(R.idx + 1).some((c) => c.code === 'GTW');
+      setTimeout(() => { if (R !== r) return; const b = pick(R.standing.filter((x) => x !== a)); if (b) bubble(b, yes ? 'It is! Good luck with that suitcase.' : 'Wrong way, I’m afraid!', 3); }, 2800);
     });
     note('Someone has brought a giant suitcase onto a rush-hour train.', 'fun');
   }
@@ -1153,7 +1160,7 @@ function moment(k) {
     const a = fromAisle(makeAnt({ hat: 'cap', cloth: '#2b2f5e', tie: '#d6007f', body: '#4a3a33' }), 1, WALK_Z + 0.1);
     note('A ticket inspector is working through the train.', 'fun');
     walk(a, [[mx + 0.8, WALK_Z + 0.1]], () => {
-      lookAt(a, main); bubble(a, 'Tickets from Letchworth, please!'.replace('Letchworth', st(G.journey.from).name.split(' ')[0]), 3);
+      lookAt(a, main); bubble(a, `Tickets from ${shortName(G.journey.from)}, please!`, 3);
       setTimeout(() => { if (R !== r) return; main.setHold('phone'); bubble(main, 'Here you go!', 2.5); }, 2200);
       setTimeout(() => { if (R !== r) return; bubble(a, 'Thank you. Have a good day.', 2.5); main.setHold(null); walk(a, [[-16, WALK_Z + 0.1]], () => ride.scene.remove(a.group)); }, 5200);
     });
@@ -1224,10 +1231,13 @@ function expectedArrival() {
 function buildStrip() {
   const J = G.journey, t = J.train, a = posM(J.from), b = posM(J.to);
   ui.strip.innerHTML = '<div class="strip-line"></div>';
-  for (let i = ci(t, J.from); i <= ci(t, J.to); i++) {
+  // on a long journey only every few stops is named (always the first and last), so the names fit
+  const i0 = ci(t, J.from), i1 = ci(t, J.to), every = Math.max(1, Math.ceil((i1 - i0) * 95 / Math.max(320, innerWidth - 40)));
+  for (let i = i0; i <= i1; i++) {
     const c = t.calls[i], el = document.createElement('div'); el.className = 'strip-stop';
-    el.style.left = ((i - ci(t, J.from)) / (ci(t, J.to) - ci(t, J.from)) * 100).toFixed(2) + '%';
-    el.innerHTML = `<span class="dot"></span><span class="lbl">${st(c.code).name.replace('St Pancras International', 'St Pancras').replace('Letchworth Garden City', 'Letchworth')}</span>`;
+    el.style.left = ((i - i0) / (i1 - i0) * 100).toFixed(2) + '%';
+    const named = i === i0 || i === i1 || ((i - i0) % every === 0 && i1 - i >= every);
+    el.innerHTML = `<span class="dot"></span>${named ? `<span class="lbl">${shortName(c.code)}</span>` : ''}`;
     ui.strip.append(el);
   }
   const m = document.createElement('div'); m.className = 'strip-train'; m.setAttribute('aria-hidden', 'true'); ui.strip.append(m); lastStrip = '';
@@ -1300,13 +1310,30 @@ const form = $('menu-form');
 function fillMenu() {
   const r = G.route;
   $('route').innerHTML = ROUTES.map((x, i) => `<option value="${i}">${x.name}</option>`).join('');
-  $('from').innerHTML = r.fromStations.map((c) => `<option value="${c}">${st(c).name}</option>`).join('');
-  $('to').innerHTML = r.toStations.map((c) => `<option value="${c}">${st(c).name}</option>`).join('');
+  const all = Object.keys(r.stations).sort((a, b) => st(a).km - st(b).km);
+  $('from').innerHTML = all.filter((c) => reach(c).length).map((c) => `<option value="${c}"${c === r.defaultFrom ? ' selected' : ''}>${st(c).name}</option>`).join('');
+  fillTo(r.defaultTo);
   $('timetable').textContent = r.timetableLabel;
   const now = new Date(), t = now.getHours() * 3600 + now.getMinutes() * 60;
   const start = t > 5 * 3600 && t < 21 * 3600 ? t : 7.75 * 3600;
   $('start').value = fmt(start);
   previewTrain();
+}
+// Stations a direct train goes to from `from`, in line order.
+function reach(from) {
+  const out = new Set();
+  for (const t of TRAINS) { const a = ci(t, from); if (a >= 0) for (const c of t.calls.slice(a + 1)) out.add(c.code); }
+  return [...out].sort((a, b) => st(a).km - st(b).km);
+}
+// The To menu offers the stations a train goes to from From, grouped by direction, keeping the
+// current choice when it still fits, otherwise `want`, otherwise the far end of the line.
+function fillTo(want) {
+  const r = G.route, from = $('from').value, km = st(from).km, keep = $('to').value, opts = reach(from);
+  const south = opts.filter((c) => st(c).km > km), north = opts.filter((c) => st(c).km < km).reverse();
+  const sel = [keep, want, south[south.length - 1], north[north.length - 1]].find((c) => opts.includes(c));
+  const group = (label, list) => list.length ? `<optgroup label="${label}">${list.map((c) => `<option value="${c}"${c === sel ? ' selected' : ''}>${st(c).name}</option>`).join('')}</optgroup>` : '';
+  const ends = Object.keys(r.stations).sort((a, b) => st(a).km - st(b).km);
+  $('to').innerHTML = group(`Towards ${st(ends[ends.length - 1]).name}`, south) + group(`Towards ${st(ends[0]).name}`, north);
 }
 function previewTrain() {
   const from = $('from').value, to = $('to').value, t = toSec($('start').value || '08:00');
@@ -1326,6 +1353,7 @@ function startGame() {
   const from = $('from').value, to = $('to').value, start = toSec($('start').value || '08:00');
   const [train] = trainsFrom(from, to, start, 1); if (!train) return;
   sound.unlock(); // always from a click or key press, as browsers require before any sound
+  G.dir = st(to).km > st(from).km ? 1 : -1;
   G.level = form.elements.level.value; G.weather = pickWeather(); G.svc.clear(); G.hadBreakdown = false;
   G.clock = Math.min(start, train.calls[ci(train, from)].dep - 60);
   G.journey = { from, to, train, plannedArr: train.calls[ci(train, to)].arr, plannedDep: train.calls[ci(train, from)].dep };
@@ -1373,6 +1401,8 @@ const soundBox = $('sound'); soundBox.checked = sound.on;
 soundBox.addEventListener('change', () => sound.setOn(soundBox.checked));
 form.addEventListener('submit', (e) => { e.preventDefault(); startGame(); });
 for (const id of ['from', 'to', 'start']) $(id).addEventListener('input', previewTrain);
+// a new starting station: its own platform behind the menu, and only later stations to go to
+$('from').addEventListener('change', () => { fillTo(); previewTrain(); if (G.mode === 'menu') { clearBubbles(); enterPlatform($('from').value, { preview: true }); P.phase = 'preview'; } });
 $('route').addEventListener('change', (e) => { G.route = ROUTES[+e.target.value]; TRAINS = parseTrains(G.route); fillMenu(); });
 $('again').addEventListener('click', () => { startGame(); });
 $('change').addEventListener('click', () => { ui.summary.hidden = true; ui.hud.hidden = true; ui.controls.hidden = true; G.mode = 'menu'; showMenu(); });
