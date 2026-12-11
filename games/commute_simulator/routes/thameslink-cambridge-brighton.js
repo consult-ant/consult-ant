@@ -1,8 +1,4 @@
-// Route data for Commute Simulator.
-//
-// Each route lists its stations in running order with a position in km along the line,
-// the scenery zones between them, and its real timetable. Add another route by adding
-// another object to ROUTES: the game builds its menus, journey strip and scenery from this.
+// Thameslink · Cambridge – Brighton, for Commute Simulator (see routes.js).
 //
 // Timetable: Network Rail timetable, December 2026 edition, Monday to Friday Thameslink
 // Cambridge – Brighton trains in both directions (the trains of Monday 14 December 2026),
@@ -11,17 +7,16 @@
 // Positions (km from Letchworth) and zone extents are approximate, worked out from
 // published line mileages.
 
-export const ROUTES = [{
+export default {
   id: 'thameslink-cambridge-brighton',
   operator: 'Thameslink',
   name: 'Thameslink · Cambridge – Brighton line',
   timetableLabel: 'Weekdays · Network Rail timetable, December 2026',
-  // Every station in `stations` can be picked in the menu. The To menu offers the stations a
-  // direct train goes to from the chosen From station, in either direction.
   defaultFrom: 'LET',
   defaultTo: 'CTK',
   train: {
     name: 'Class 700 Desiro City',
+    label: 'thameslink',
     cars: 8,
     livery: { body: '#f3f4f6', lower: '#2b2f5e', stripe: '#d6007f', accent: '#00a3da', window: '#1a2030', doorEdge: '#2b2f5e', cab: '#2b2f5e' },
     interior: { seat: '#34407a', headrest: '#d6007f', wall: '#e9ebf0', floor: '#59627a', pole: '#f1cf1d', ceiling: '#f7f8fa' },
@@ -35,12 +30,12 @@ export const ROUTES = [{
     LET: { name: 'Letchworth Garden City', short: 'Letchworth', km: 0, style: 'outdoor', brick: '#9a4b32', platform: '1' },
     HIT: { name: 'Hitchin', km: 4.3, style: 'outdoor', brick: '#a5583c' },
     SVG: { name: 'Stevenage', km: 11.2, style: 'outdoor', brick: '#8f8a83', modern: true },
-    FPK: { name: 'Finsbury Park', short: 'Finsbury Pk', km: 51.6, style: 'outdoor', brick: '#7d4a37' },
-    STP: { name: 'St Pancras International', short: 'St Pancras', km: 55.4, style: 'underground' },
-    ZFD: { name: 'Farringdon', km: 56.8, style: 'underground' },
-    CTK: { name: 'City Thameslink', short: 'City TL', km: 57.5, style: 'underground', platform: '2' },
-    BFR: { name: 'London Blackfriars', short: 'Blackfriars', km: 58.2, style: 'outdoor', brick: '#8f8a83', modern: true },
-    LBG: { name: 'London Bridge', short: 'London Br', km: 60.1, style: 'outdoor', brick: '#8f8a83', modern: true },
+    FPK: { name: 'Finsbury Park', short: 'Finsbury Pk', km: 51.6, style: 'outdoor', brick: '#7d4a37', london: true },
+    STP: { name: 'St Pancras International', short: 'St Pancras', km: 55.4, style: 'underground', london: true },
+    ZFD: { name: 'Farringdon', km: 56.8, style: 'underground', london: true },
+    CTK: { name: 'City Thameslink', short: 'City TL', km: 57.5, style: 'underground', platform: '2', london: true },
+    BFR: { name: 'London Blackfriars', short: 'Blackfriars', km: 58.2, style: 'outdoor', brick: '#8f8a83', modern: true, london: true },
+    LBG: { name: 'London Bridge', short: 'London Br', km: 60.1, style: 'outdoor', brick: '#8f8a83', modern: true, london: true },
     ECR: { name: 'East Croydon', short: 'E Croydon', km: 76.8, style: 'outdoor', brick: '#8f8a83', modern: true },
     GTW: { name: 'Gatwick Airport', short: 'Gatwick', km: 102.9, style: 'outdoor', brick: '#8f8a83', modern: true },
     TBD: { name: 'Three Bridges', short: '3 Bridges', km: 107.5, style: 'outdoor', brick: '#a5583c' },
@@ -52,6 +47,9 @@ export const ROUTES = [{
     PRP: { name: 'Preston Park', short: 'Preston Pk', km: 139.6, style: 'outdoor', brick: '#a5583c' },
     BTN: { name: 'Brighton', km: 141.5, style: 'outdoor', brick: '#c9b99a' },
   },
+  // Extra reasons for delays, on top of the general ones
+  delayReasons: ['a goose on the line near Welwyn', 'a signalling fault at Three Bridges', 'a points failure near Hitchin'],
+  delayReasonsRain: ['flooding near Hatfield', 'flooding in Clayton Tunnel'],
   // [fromKm, toKm, type, label] — types: town, country, woods, suburb, city, cutting, tunnel, viaduct
   zones: [
     [-40, -36.0, 'country'],
@@ -198,4 +196,4 @@ export const ROUTES = [{
     {origin:'Brighton', destination:'Cambridge', calls:'BTN 22:14 22:14,BUG 22:24 22:25,HHE 22:30 22:31,TBD 22:39 22:40,GTW 22:45 22:46,ECR 23:01 23:01,LBG 23:15 23:16,BFR 23:21 23:22,ZFD 23:26 23:26,STP 23:30 23:31,FPK 23:37 23:38,SVG 23:57 23:59,HIT 00:04 00:04,LET 00:09 00:10,BDK 00:13 00:13,AWM 00:18 00:18,RYS 00:22 00:23,CMS 00:35 00:35,CBG 00:39 00:39'},
     ],
   },
-}];
+};

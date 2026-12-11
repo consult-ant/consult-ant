@@ -2,13 +2,13 @@
 <html lang="en"><head><meta charset="utf-8">
 <title>Commute Simulator</title>
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="description" content="Ride the real weekday Thameslink timetable between any stations from Cambridge to Brighton, in either direction, as a chibi ant, with delays, red signals, breakdowns and British weather.">
+<meta name="description" content="Ride real weekday commuter timetables into and out of London on ten lines, from Thameslink and Southern to c2c, Chiltern and GWR, as a chibi ant, with delays, red signals, breakdowns and British weather.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="../../back-button.css"><script src="../../back-button.js" defer></script>
 <link rel="stylesheet" href="../../info-button.css"><script src="../../info-button.js" defer></script>
 <style>
-:root{--navy:#2b2f5e;--navy-deep:#1b1e40;--pink:#d6007f;--cyan:#00a3da;--amber:#ffb330;--paper:#f6f7fb;--ink:#14162b}
+:root{--navy:#1e2a4a;--navy-deep:#141c33;--red:#e1251b;--grey:#8c96a8;--amber:#ffb330;--paper:#f6f7fb;--ink:#14162b}
 *{box-sizing:border-box}
 html,body{margin:0;height:100%;overflow:hidden;background:#0c1430;color:var(--ink);font:15px/1.4 system-ui,-apple-system,"Segoe UI",sans-serif}
 canvas{display:block;width:100vw;height:100vh}
@@ -16,14 +16,14 @@ button,select,input{font:inherit}
 :focus-visible{outline:3px solid var(--amber);outline-offset:2px}
 [hidden]{display:none!important}
 h1,h2,.display{font-family:"Baloo 2",system-ui,sans-serif}
-.btn{appearance:none;border:2px solid transparent;border-radius:999px;padding:.5rem 1.1rem;font-weight:700;cursor:pointer;background:var(--pink);color:#fff}
-.btn:hover{background:#b8006d}
+.btn{appearance:none;border:2px solid transparent;border-radius:999px;padding:.5rem 1.1rem;font-weight:700;cursor:pointer;background:var(--red);color:#fff}
+.btn:hover{background:#b81d15}
 .btn.secondary{background:#fff;color:var(--navy);border-color:var(--navy)}
 .btn.secondary:hover{background:#e9eaf5}
 
 /* start screen */
 #menu{position:fixed;inset:0;display:grid;place-items:center;padding:1rem;background:linear-gradient(180deg,rgba(12,20,48,.15),rgba(12,20,48,.55))}
-.card{width:min(560px,100%);max-height:calc(100vh - 2rem);overflow:auto;background:var(--paper);border-radius:22px;padding:1.4rem 1.5rem;box-shadow:0 20px 60px rgba(0,0,0,.35);border-top:8px solid var(--pink)}
+.card{width:min(560px,100%);max-height:calc(100vh - 2rem);overflow:auto;background:var(--paper);border-radius:22px;padding:1.4rem 1.5rem;box-shadow:0 20px 60px rgba(0,0,0,.35);border-top:8px solid var(--red)}
 .card h1{margin:0;font-size:2.3rem;line-height:1;color:var(--navy)}
 .card .lede{margin:.4rem 0 1rem;color:#3b3f5c}
 .fields{display:grid;grid-template-columns:1fr 1fr;gap:.75rem 1rem}
@@ -34,7 +34,7 @@ fieldset{border:0;padding:0;margin:0}
 legend{font-weight:600;color:var(--navy);font-size:.9rem;margin-bottom:.25rem}
 .seg{display:flex;gap:.4rem;flex-wrap:wrap}
 .seg label{display:flex;align-items:center;gap:.35rem;font-weight:500;color:var(--ink);background:#fff;border:2px solid #c9cce0;border-radius:999px;padding:.25rem .7rem;cursor:pointer}
-.seg label:has(input:checked){border-color:var(--pink);background:#fde6f2}
+.seg label:has(input:checked){border-color:var(--red);background:#fde8e6}
 .next{margin:.9rem 0 0;padding:.6rem .8rem;background:#e9eaf5;border-radius:12px;color:var(--navy);min-height:2.6rem}
 .meta{font-size:.8rem;color:#5a5f7d;margin:.6rem 0 0}
 .actions{display:flex;gap:.6rem;align-items:center;margin-top:1rem;flex-wrap:wrap}
@@ -47,11 +47,11 @@ kbd{background:#fff;border:1px solid #c9cce0;border-bottom-width:2px;border-radi
 #clock{font:700 1.5rem/1.1 ui-monospace,"Cascadia Mono",Consolas,monospace;color:var(--amber);letter-spacing:.04em}
 #status{font-size:.9rem}
 #strip{position:relative;height:44px;margin:.5rem 1.2rem 0}
-.strip-line{position:absolute;left:0;right:0;top:9px;height:6px;border-radius:3px;background:linear-gradient(90deg,var(--pink),var(--cyan));box-shadow:0 1px 3px rgba(0,0,0,.4)}
+.strip-line{position:absolute;left:0;right:0;top:9px;height:6px;border-radius:3px;background:var(--red);box-shadow:0 1px 3px rgba(0,0,0,.4)}
 .strip-stop{position:absolute;top:4px;transform:translateX(-50%);display:grid;justify-items:center}
 .strip-stop .dot{width:16px;height:16px;border-radius:50%;background:#fff;border:3px solid var(--navy)}
 .strip-stop .lbl{margin-top:2px;font-size:.72rem;font-weight:700;color:#fff;text-shadow:0 1px 2px #000,0 0 6px #000;white-space:nowrap}
-.strip-train{position:absolute;top:1px;width:26px;height:22px;transform:translateX(-50%);border-radius:7px 7px 4px 4px;background:#fff;border:3px solid var(--pink);transition:left .25s linear}
+.strip-train{position:absolute;top:1px;width:26px;height:22px;transform:translateX(-50%);border-radius:7px 7px 4px 4px;background:#fff;border:3px solid var(--red);transition:left .25s linear}
 .strip-train::after{content:"";position:absolute;inset:3px 4px 8px;background:var(--navy);border-radius:2px}
 
 /* departure board */
@@ -71,18 +71,18 @@ kbd{background:#fff;border:1px solid #c9cce0;border-bottom-width:2px;border-radi
 /* keep clear of the departure board (top left) while it shows on the platform */
 #board:not([hidden]) + #announce{left:max(calc(380px + 2rem),calc(50% - 340px));transform:none;width:min(680px,calc(100vw - 380px - 3rem))}
 #announce p{margin:0}
-#announce p::before{content:"Announcement  ";font-weight:800;color:var(--pink);font-size:.75rem;text-transform:uppercase;letter-spacing:.06em}
+#announce p::before{content:"Announcement  ";font-weight:800;color:var(--red);font-size:.75rem;text-transform:uppercase;letter-spacing:.06em}
 #log{position:fixed;right:1rem;bottom:5.4rem;width:270px;margin:0;padding:0;list-style:none;display:grid;gap:.3rem;pointer-events:none}
 #log li:nth-child(n+3){opacity:.7}
-#log li{background:rgba(20,22,43,.72);color:#fff;border-radius:10px;padding:.3rem .6rem;font-size:.8rem;border-left:4px solid var(--cyan)}
+#log li{background:rgba(20,22,43,.72);color:#fff;border-radius:10px;padding:.3rem .6rem;font-size:.8rem;border-left:4px solid var(--grey)}
 #log li[data-kind=warn],#log li[data-kind=announce]{border-left-color:var(--amber)}
 #log li[data-kind=bad]{border-left-color:#ff5252}
-#log li[data-kind=fun]{border-left-color:var(--pink)}
+#log li[data-kind=fun]{border-left-color:var(--red)}
 #log time{color:var(--amber);font-family:ui-monospace,Consolas,monospace;margin-right:.3rem}
 #controls{position:fixed;left:50%;bottom:.8rem;transform:translateX(-50%);display:flex;gap:.5rem;align-items:center;flex-wrap:wrap;justify-content:center;background:rgba(20,22,43,.86);color:#fff;padding:.45rem .6rem;border-radius:999px;box-shadow:0 6px 20px rgba(0,0,0,.35);max-width:calc(100vw - 1rem)}
 #speeds{display:flex;gap:.2rem}
 .speed,.ctl{appearance:none;border:2px solid transparent;background:transparent;color:#fff;border-radius:999px;padding:.3rem .55rem;font-weight:700;cursor:pointer;min-width:2.4rem}
-.speed[aria-pressed=true]{background:var(--pink)}
+.speed[aria-pressed=true]{background:var(--red)}
 .speed:hover,.ctl:hover{border-color:rgba(255,255,255,.5)}
 .ctl{background:var(--navy)}
 .ctl[aria-pressed=true]{background:var(--amber);color:var(--ink)}
@@ -90,7 +90,7 @@ kbd{background:#fff;border:1px solid #c9cce0;border-bottom-width:2px;border-radi
 .vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 #bubbles{position:fixed;inset:0;pointer-events:none;overflow:hidden}
 .bubble{position:absolute;left:0;top:0;background:#fff;color:var(--ink);border:3px solid var(--ink);border-radius:16px;padding:.2rem .6rem;font:700 .9rem/1.25 "Baloo 2",system-ui,sans-serif;max-width:220px;text-align:center}
-.bubble.you{background:var(--pink);color:#fff;border-color:#fff;font-size:.8rem;padding:.05rem .5rem}
+.bubble.you{background:var(--red);color:#fff;border-color:#fff;font-size:.8rem;padding:.05rem .5rem}
 .bubble.you::after{border-top-color:#fff}
 .bubble::after{content:"";position:absolute;left:50%;bottom:-11px;margin-left:-7px;border:7px solid transparent;border-top-color:var(--ink)}
 
@@ -99,9 +99,9 @@ kbd{background:#fff;border:1px solid #c9cce0;border-bottom-width:2px;border-radi
 #summary dl{display:grid;grid-template-columns:auto 1fr;gap:.25rem 1rem;margin:.8rem 0}
 #summary dt{font-weight:700;color:var(--navy)}
 #summary dd{margin:0}
-#sum-rating{font-size:1.8rem;color:var(--pink);letter-spacing:.1em}
+#sum-rating{font-size:1.8rem;color:var(--red);letter-spacing:.1em}
 #sum-events{margin:.3rem 0 0;padding-left:1.1rem;font-size:.86rem;max-height:30vh;overflow:auto}
-#sum-events time{font-family:ui-monospace,Consolas,monospace;color:var(--pink)}
+#sum-events time{font-family:ui-monospace,Consolas,monospace;color:var(--red)}
 #fade{position:fixed;inset:0;background:#0c1430;opacity:0;pointer-events:none;transition:opacity .45s}
 #fade.on{opacity:1}
 #loading{position:fixed;inset:0;display:grid;place-items:center;color:#fff;font:700 1.2rem "Baloo 2",system-ui,sans-serif}
@@ -118,15 +118,16 @@ kbd{background:#fff;border:1px solid #c9cce0;border-bottom-width:2px;border-radi
 </style>
 </head>
 <body>
-<a class="site-back" href="../" aria-label="Back" style="--site-back-bg:#2b2f5ecc;--site-back-fg:#ffffff"><span class="site-back__icon" aria-hidden="true">&larr;</span><span class="site-back__label" aria-hidden="true">Back</span></a>
-<button type="button" class="site-info" aria-label="How this page was built" aria-haspopup="dialog" aria-controls="site-info-dialog" aria-expanded="false" style="--site-info-bg:#2b2f5ecc;--site-info-fg:#ffffff"><span aria-hidden="true">i</span></button>
-<dialog id="site-info-dialog" class="site-info-dialog" aria-labelledby="site-info-title" style="--site-info-panel:#1f2346;--site-info-fg:#ffffff;--site-info-edge:#d6007f;--site-info-close-hover:#1f2346">
+<a class="site-back" href="../" aria-label="Back" style="--site-back-bg:#1e2a4acc;--site-back-fg:#ffffff"><span class="site-back__icon" aria-hidden="true">&larr;</span><span class="site-back__label" aria-hidden="true">Back</span></a>
+<button type="button" class="site-info" aria-label="How this page was built" aria-haspopup="dialog" aria-controls="site-info-dialog" aria-expanded="false" style="--site-info-bg:#1e2a4acc;--site-info-fg:#ffffff"><span aria-hidden="true">i</span></button>
+<dialog id="site-info-dialog" class="site-info-dialog" aria-labelledby="site-info-title" style="--site-info-panel:#1e2a4a;--site-info-fg:#ffffff;--site-info-edge:#e1251b;--site-info-close-hover:#1e2a4a">
   <h2 id="site-info-title">How this page was built</h2>
   <dl>
     <dt>Idea</dt><dd>Ant Pulley</dd>
     <dt>Build</dt><dd>Claude</dd>
     <dt>Rendering</dt><dd>three.js</dd>
-    <dt>Timetable</dt><dd>Network Rail timetable, December 2026 edition (weekday Thameslink Cambridge – Brighton trains, both directions), via <a href="https://www.traintime.uk/" style="color:inherit">traintime.uk</a></dd>
+    <dt>Timetable</dt><dd>Network Rail timetable, December 2026 edition (weekday trains in both directions on ten commuter lines: Thameslink, Great Northern, Southern, Southeastern, South Western Railway, c2c, Greater Anglia, Chiltern Railways, London Northwestern Railway and GWR), via <a href="https://www.traintime.uk/" style="color:inherit">traintime.uk</a></dd>
+    <dt>Station locations</dt><dd><a href="https://github.com/davwheat/uk-railway-stations" style="color:inherit">uk-railway-stations</a> dataset, used to place stations along the new lines</dd>
   </dl>
   <form method="dialog"><button type="submit" class="site-info-close">Close</button></form>
 </dialog>
@@ -139,7 +140,7 @@ kbd{background:#fff;border:1px solid #c9cce0;border-bottom-width:2px;border-radi
 <div id="menu" hidden>
   <form class="card" id="menu-form" aria-labelledby="menu-title">
     <h1 id="menu-title">Commute Simulator</h1>
-    <p class="lede">Be a chibi ant on the morning train. Pick a time, catch the next real Thameslink service and hope for the best.</p>
+    <p class="lede">Be a chibi ant on the morning train. Pick a line and a time, catch the next real train and hope for the best.</p>
     <div class="fields">
       <label class="wide">Route<select id="route"></select></label>
       <label>From<select id="from"></select></label>

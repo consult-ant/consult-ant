@@ -245,7 +245,7 @@ export function animateAnt(a, dt, calm) {
 // A `hollow` train (one that stops for you) has real doorways: open doors show the lit vestibule
 // with its floor level with the platform, so passengers step straight in.
 export const TRAIN_DOOR = { halfWidth: 0.725, height: 2.075 };
-export function makeTrain(cfg, { cars = cfg.cars, side = 1, label = 'thameslink', hollow = false } = {}) {
+export function makeTrain(cfg, { cars = cfg.cars, side = 1, label = cfg.label ?? 'thameslink', hollow = false } = {}) {
   const L = cfg.livery, I = cfg.interior || {}, g = new THREE.Group(), doors = [];
   const CAR = 20, W = 2.8, hz = side * W / 2; // hz: the side facing the camera
   const DW = TRAIN_DOOR.halfWidth, DH = TRAIN_DOOR.height, TOP = 2.995, sk = hz - side * 0.04;
