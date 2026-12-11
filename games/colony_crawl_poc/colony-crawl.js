@@ -1014,8 +1014,9 @@ function buildValkyrie() {
     P('metal', SPHlo, gold, [0, -0.11, 0], [0, 0, 0], 0.03),
   ]);
   R.weapon.position.set(0, -0.03, 0.03);
-  // round shield on the left forearm
-  const sh = new THREE.Group(); sh.position.set(0.1, -0.15, 0.05); sh.rotation.set(0, 0.55, 0); R.elbowL.add(sh); R.shield = sh;
+  // round shield gripped in the left fist. The forearm points forward (-y in elbow space), so the
+  // shield is tipped up a quarter turn to face along it, then turned a little out to her left
+  const sh = new THREE.Group(); sh.position.set(0.06, -0.3, 0); sh.rotation.set(Math.PI / 2, 0.35, 0); R.elbowL.add(sh); R.shield = sh;
   const shield = [
     P('metal', CYL, silver, [0, 0, 0], [Math.PI / 2, 0, 0], [0.31, 0.04, 0.31]),
     P('metal', torus(0.31, 0.024, TAU, 8, 36), steel, [0, 0, 0.012]),
