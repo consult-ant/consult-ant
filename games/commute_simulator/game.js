@@ -87,21 +87,38 @@ const ui = {
   clock: $('clock'), status: $('status'), strip: $('strip'), board: $('board'), log: $('log'), banner: $('announce'), live: $('live'),
   menu: $('menu'), summary: $('summary'), hud: $('hud'), controls: $('controls'), fade: $('fade'), bubbles: $('bubbles'), pause: $('pause'), skip: $('skip'),
 };
-let bannerTimer = 0;
+let bannerTimer = 0, bannerAuto = false;
 // On narrow screens the board and the announcement banner fold into icon buttons (CSS hides them until .open).
-const boardBtn = $('board-btn'), annBtn = $('ann-btn');
+const boardBtn = $('board-btn'), annBtn = $('ann-btn'), narrow = matchMedia('(max-width: 760px)');
+const store = { get: (k, d) => { try { return localStorage.getItem(k) ?? d; } catch { return d; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch { /* not remembered */ } } };
+// Pop-up announcements (on by default): each new one shows for a few seconds, on phones too.
+// Off: they go to the journey log and, on phones, light up the "!" button to open them by hand.
+const annPop = $('ann-pop'); annPop.checked = store.get('commute-announcements', 'on') !== 'off';
+annPop.addEventListener('change', () => { store.set('commute-announcements', annPop.checked ? 'on' : 'off'); if (!annPop.checked && bannerAuto) { bannerAuto = false; openPanel(ui.banner, annBtn, false); ui.banner.hidden = true; } });
 function openPanel(el, btn, open) {
   el.classList.toggle('open', open); btn.setAttribute('aria-expanded', String(open));
-  if (el === ui.banner) { if (open) { ui.banner.hidden = false; annBtn.classList.remove('new'); annBtn.setAttribute('aria-label', 'Announcement'); } else if (bannerTimer <= 0) ui.banner.hidden = true; }
+  if (el === ui.banner) { if (open) { ui.banner.hidden = false; annBtn.classList.remove('new'); annBtn.setAttribute('aria-label', 'Announcement'); } else { bannerAuto = false; if (bannerTimer <= 0 || !annPop.checked) ui.banner.hidden = true; } }
 }
+const anyOpen = () => ui.board.classList.contains('open') || ui.banner.classList.contains('open');
 function closePanels() { openPanel(ui.board, boardBtn, false); openPanel(ui.banner, annBtn, false); }
 boardBtn.addEventListener('click', () => { const o = !ui.board.classList.contains('open'); closePanels(); openPanel(ui.board, boardBtn, o); });
-annBtn.addEventListener('click', () => { const o = !ui.banner.classList.contains('open'); closePanels(); openPanel(ui.banner, annBtn, o); });
-addEventListener('keydown', (e) => { if (e.key === 'Escape' && (ui.board.classList.contains('open') || ui.banner.classList.contains('open'))) { const btn = ui.board.classList.contains('open') ? boardBtn : annBtn; closePanels(); btn.focus(); } });
+annBtn.addEventListener('click', () => { const o = !ui.banner.classList.contains('open') || bannerAuto; closePanels(); openPanel(ui.banner, annBtn, o); });
+$('board-close').addEventListener('click', () => { closePanels(); boardBtn.focus(); });
+$('ann-close').addEventListener('click', () => { const back = !annBtn.hidden && narrow.matches; bannerTimer = 0; closePanels(); ui.banner.hidden = true; if (back) annBtn.focus(); });
+addEventListener('keydown', (e) => { if (e.key === 'Escape' && anyOpen()) { const btn = ui.board.classList.contains('open') ? boardBtn : annBtn; closePanels(); if (narrow.matches) btn.focus(); } });
+// a tap anywhere else closes an open pop-up on a phone
+addEventListener('pointerdown', (e) => { if (narrow.matches && anyOpen() && !e.target.closest('#board, #announce, .hud-btns, dialog, .site-info')) closePanels(); });
+// keep the phone pop-ups clear of the clock, however many lines its status wraps to
+new ResizeObserver(() => { const r = ui.hud.querySelector('.clockbox').getBoundingClientRect(); if (r.height) document.documentElement.style.setProperty('--hud-bottom', Math.round(r.bottom) + 'px'); }).observe(ui.hud.querySelector('.clockbox'));
 function announce(text, kind = 'announce') {
-  ui.banner.querySelector('p').textContent = text; ui.banner.dataset.kind = kind; ui.banner.hidden = false;
+  ui.banner.querySelector('p').textContent = text; ui.banner.dataset.kind = kind;
   bannerTimer = Math.max(6, text.length / 14);
   annBtn.hidden = false; annBtn.dataset.kind = kind;
+  if (annPop.checked) {
+    ui.banner.hidden = false;
+    // on a phone it pops up by itself unless the departure board is open
+    if (!ui.board.classList.contains('open') && !ui.banner.classList.contains('open')) { openPanel(ui.banner, annBtn, true); bannerAuto = true; }
+  }
   if (!ui.banner.classList.contains('open')) { annBtn.classList.add('new'); annBtn.setAttribute('aria-label', 'Announcement (new)'); }
   ui.live.textContent = text;
   sound.announce(text, kind, G.mode === 'ride' ? 'train' : 'station');
@@ -1275,7 +1292,7 @@ function updateBoard() {
     return `<li class="${x.s.cancelled ? 'cx' : x.s.delay ? 'late' : ''}"><span>${['1st', '2nd', '3rd'][n]}</span><span>${fmt(dep)}</span><span>${x.t.destination}</span><span>${exp}</span></li>`;
   }).join('');
   const first = list.find((x) => !x.s.cancelled);
-  ui.board.innerHTML = `<h2>${st(P.code).name}${P.station.platform ? ' · Platform ' + P.station.platform : ''}</h2><ol>${rows}</ol>` + (first ? `<p class="calling"><span>Calling at:</span> ${callingList(first.t, first.i)}</p>` : '');
+  $('board-body').innerHTML = `<h2>${st(P.code).name}${P.station.platform ? ' · Platform ' + P.station.platform : ''}</h2><ol>${rows}</ol>` + (first ? `<p class="calling"><span>Calling at:</span> ${callingList(first.t, first.i)}</p>` : '');
 }
 
 let last = performance.now();
@@ -1298,7 +1315,7 @@ function frame(now) {
     updateBubbles(dt, cam);
   }
   trainSounds(dt);
-  if (bannerTimer > 0) { bannerTimer -= dt; if (bannerTimer <= 0 && !ui.banner.classList.contains('open')) ui.banner.hidden = true; }
+  if (bannerTimer > 0) { bannerTimer -= dt; if (bannerTimer <= 0) { if (bannerAuto) openPanel(ui.banner, annBtn, false); if (!ui.banner.classList.contains('open')) ui.banner.hidden = true; } }
   updateHUD();
 }
 // The running sound of the train you're on, and of trains seen from the platform: the one that
@@ -1420,6 +1437,15 @@ ui.pause.addEventListener('click', () => setPaused(!G.paused));
 ui.skip.addEventListener('click', skip);
 $('autoslow').addEventListener('change', (e) => (G.autoSlow = e.target.checked));
 const soundBox = $('sound'); soundBox.checked = sound.on;
+// The control panel folds away to a single button (remembered between visits).
+const ctlToggle = $('ctl-toggle');
+function setControls(open, save = true) {
+  ui.controls.classList.toggle('collapsed', !open); ctlToggle.setAttribute('aria-expanded', String(open));
+  const label = open ? 'Hide controls' : 'Show controls'; ctlToggle.setAttribute('aria-label', label); ctlToggle.title = label + ' (C)';
+  if (save) store.set('commute-controls', open ? 'open' : 'closed');
+}
+setControls(store.get('commute-controls', 'open') !== 'closed', false);
+ctlToggle.addEventListener('click', () => setControls(ui.controls.classList.contains('collapsed')));
 soundBox.addEventListener('change', () => sound.setOn(soundBox.checked));
 form.addEventListener('submit', (e) => { e.preventDefault(); startGame(); });
 for (const id of ['from', 'to', 'start']) $(id).addEventListener('input', previewTrain);
@@ -1435,6 +1461,7 @@ addEventListener('keydown', (e) => {
   if (e.key === ' ' && !e.target.closest('button')) { e.preventDefault(); setPaused(!G.paused); }
   const n = '123456'.indexOf(e.key); if (n >= 0) setSpeed(SPEEDS[n]);
   if (e.key === 's' || e.key === 'S') skip();
+  if (e.key === 'c' || e.key === 'C') setControls(ui.controls.classList.contains('collapsed'));
   if (e.key === 'm' || e.key === 'M') { soundBox.checked = !soundBox.checked; sound.setOn(soundBox.checked); }
   if (e.key === '+' || e.key === '=') setSpeed(SPEEDS[Math.min(SPEEDS.length - 1, SPEEDS.indexOf(G.mult) + 1)]);
   if (e.key === '-') setSpeed(SPEEDS[Math.max(0, SPEEDS.indexOf(G.mult) - 1)]);
