@@ -88,9 +88,21 @@ const ui = {
   menu: $('menu'), summary: $('summary'), hud: $('hud'), controls: $('controls'), fade: $('fade'), bubbles: $('bubbles'), pause: $('pause'), skip: $('skip'),
 };
 let bannerTimer = 0;
+// On narrow screens the board and the announcement banner fold into icon buttons (CSS hides them until .open).
+const boardBtn = $('board-btn'), annBtn = $('ann-btn');
+function openPanel(el, btn, open) {
+  el.classList.toggle('open', open); btn.setAttribute('aria-expanded', String(open));
+  if (el === ui.banner) { if (open) { ui.banner.hidden = false; annBtn.classList.remove('new'); annBtn.setAttribute('aria-label', 'Announcement'); } else if (bannerTimer <= 0) ui.banner.hidden = true; }
+}
+function closePanels() { openPanel(ui.board, boardBtn, false); openPanel(ui.banner, annBtn, false); }
+boardBtn.addEventListener('click', () => { const o = !ui.board.classList.contains('open'); closePanels(); openPanel(ui.board, boardBtn, o); });
+annBtn.addEventListener('click', () => { const o = !ui.banner.classList.contains('open'); closePanels(); openPanel(ui.banner, annBtn, o); });
+addEventListener('keydown', (e) => { if (e.key === 'Escape' && (ui.board.classList.contains('open') || ui.banner.classList.contains('open'))) { const btn = ui.board.classList.contains('open') ? boardBtn : annBtn; closePanels(); btn.focus(); } });
 function announce(text, kind = 'announce') {
   ui.banner.querySelector('p').textContent = text; ui.banner.dataset.kind = kind; ui.banner.hidden = false;
   bannerTimer = Math.max(6, text.length / 14);
+  annBtn.hidden = false; annBtn.dataset.kind = kind;
+  if (!ui.banner.classList.contains('open')) { annBtn.classList.add('new'); annBtn.setAttribute('aria-label', 'Announcement (new)'); }
   ui.live.textContent = text;
   sound.announce(text, kind, G.mode === 'ride' ? 'train' : 'station');
   note(text, kind);
@@ -1254,7 +1266,7 @@ function buildStrip() {
 }
 let boardKey = '';
 function updateBoard() {
-  if (!P || P.phase !== 'wait' && P.phase !== 'approach' && P.phase !== 'doors') { ui.board.hidden = true; return; }
+  if (!P || P.phase !== 'wait' && P.phase !== 'approach' && P.phase !== 'doors') { ui.board.hidden = true; if (ui.board.classList.contains('open')) openPanel(ui.board, boardBtn, false); return; }
   const list = upcoming(3).slice(0, 3), key = list.map((x) => x.t.id + x.s.delay + x.s.cancelled).join() + Math.floor(G.clock / 30);
   ui.board.hidden = false;
   if (key === boardKey) return; boardKey = key;
@@ -1286,7 +1298,7 @@ function frame(now) {
     updateBubbles(dt, cam);
   }
   trainSounds(dt);
-  if (bannerTimer > 0) { bannerTimer -= dt; if (bannerTimer <= 0) ui.banner.hidden = true; }
+  if (bannerTimer > 0) { bannerTimer -= dt; if (bannerTimer <= 0 && !ui.banner.classList.contains('open')) ui.banner.hidden = true; }
   updateHUD();
 }
 // The running sound of the train you're on, and of trains seen from the platform: the one that
@@ -1399,7 +1411,7 @@ function showSummary() {
   const ev = S.events.filter((e) => e.kind !== 'info');
   if (ev.length > 7) ev.splice(3, ev.length - 6, { t: ev[3].t, text: `…and ${ev.length - 6} more things` });
   $('sum-events').innerHTML = ev.length ? ev.map((e) => `<li><time>${fmt(e.t)}</time> ${e.text.replace(/</g, '&lt;')}</li>`).join('') : '<li>Nothing happened. Suspicious.</li>';
-  ui.summary.hidden = false; ui.controls.hidden = true; ui.board.hidden = true; ui.banner.hidden = true; $('again').focus({ preventScroll: true }); ui.summary.querySelector('.card').scrollTop = 0;
+  ui.summary.hidden = false; ui.controls.hidden = true; ui.board.hidden = true; ui.banner.hidden = true; closePanels(); annBtn.hidden = true; $('again').focus({ preventScroll: true }); ui.summary.querySelector('.card').scrollTop = 0;
 }
 
 // ---------- wiring ----------
@@ -1431,7 +1443,7 @@ function showMenu() {
   clearBubbles();
   G.clock = toSec($('start').value || '08:00'); G.weather = 'sunny'; G.backlog = 0;
   enterPlatform($('from').value, { preview: true }); P.phase = 'preview';
-  ui.menu.hidden = false; ui.board.hidden = true; ui.banner.hidden = true; ui.log.innerHTML = ''; $('start-btn').focus();
+  ui.menu.hidden = false; ui.board.hidden = true; ui.banner.hidden = true; closePanels(); annBtn.hidden = true; annBtn.classList.remove('new'); ui.log.innerHTML = ''; $('start-btn').focus();
 }
 
 fillMenu();
