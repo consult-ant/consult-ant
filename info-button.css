@@ -43,7 +43,7 @@
   --site-info-fg: #f8fafc;
   --site-info-edge: #94a3b8;
   box-sizing: border-box;
-  width: min(92vw, 400px);
+  width: min(92vw, 480px);
   margin: auto;
   padding: 20px 22px 18px;
   border: 2px solid var(--site-info-edge);
@@ -64,7 +64,8 @@
 
 .site-info-dialog dl {
   display: grid;
-  grid-template-columns: auto 1fr;
+  /* labels get at most ~10em and wrap inside it, so long labels can't squeeze the answers */
+  grid-template-columns: fit-content(10em) 1fr;
   gap: 6px 16px;
   margin: 0 0 18px;
 }
