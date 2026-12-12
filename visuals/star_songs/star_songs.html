@@ -2,7 +2,7 @@
 <html lang="en" class="dark">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Star Songs Constellation</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <!-- Synchronous Three.js & OrbitControls via jsDelivr for reliable GitHub Pages hosting -->
@@ -237,7 +237,8 @@
       background: linear-gradient(to bottom, transparent, rgba(255, 215, 0, 0.35), transparent);
     }
 
-    .ethereal button:focus-visible { outline: 2px solid #ffd700; outline-offset: 2px; }
+    .ethereal button:focus-visible,
+    #inspector-dock button:focus-visible { outline: 2px solid #ffd700; outline-offset: 2px; }
 
     @media (prefers-reduced-motion: reduce) {
       .ethereal { animation: none; opacity: 0.8; transition: none; }
@@ -288,7 +289,7 @@
     <dl>
       <dt>Idea</dt><dd>Ant</dd>
       <dt>Build</dt><dd>Gemini and Claude</dd>
-      <dt>Data</dt><dd>Obtained by Gemini</dd>
+      <dt>Data</dt><dd>Obtained by Gemini and Claude</dd>
     </dl>
     <form method="dialog"><button type="submit" class="site-info-close">Close</button></form>
   </dialog>
@@ -326,14 +327,28 @@
       </div>
     </div>
 
-    <!-- Right: Reset Camera -->
+    <!-- Right: Browse Stars & Reset Camera -->
     <div class="flex items-center gap-2 pointer-events-auto">
       <button
+        type="button"
+        id="browse-stars-btn"
+        title="Browse the star systems one by one [← →]"
+        aria-label="Browse the star systems"
+        class="ethereal ethereal-mid rounded-[2rem] px-3 py-2.5 text-xs font-light tracking-wider text-amber-200 flex items-center gap-1.5"
+      >
+        <svg class="w-3.5 h-3.5 text-amber-300" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+          <path d="M12 1L14.6 9.4L23 12L14.6 14.6L12 23L9.4 14.6L1 12L9.4 9.4L12 1Z"/>
+        </svg>
+        <span class="hidden sm:inline">Browse</span>
+      </button>
+      <button
+        type="button"
         id="reset-camera-btn"
         title="Reset 3D Camera [Esc]"
+        aria-label="Reset camera to the full constellation"
         class="ethereal ethereal-late rounded-[2rem] px-3 py-2.5 text-xs font-light tracking-wider text-amber-200 flex items-center gap-1.5"
       >
-        <svg class="w-3.5 h-3.5 text-amber-300" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+        <svg class="w-3.5 h-3.5 text-amber-300" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
           <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/>
         </svg>
         <span class="hidden sm:inline">Reset</span>
@@ -342,7 +357,7 @@
   </header>
 
   <!-- Right-Side Star System Inspector Drawer -->
-  <aside id="inspector-dock" class="glass-panel closed">
+  <aside id="inspector-dock" class="glass-panel closed" aria-label="Star system details" inert>
     <div class="p-4 border-b border-amber-300/15 flex items-start justify-between gap-3 shrink-0">
       <div>
         <div class="flex items-center gap-2">
@@ -352,8 +367,8 @@
         <h2 id="insp-title" class="font-celestial italic font-medium text-xl sm:text-2xl text-amber-50 mt-1 leading-tight [text-shadow:0_0_14px_rgba(255,215,0,0.35)]">When You Wish Upon a Star</h2>
         <p id="insp-artist" class="text-xs text-slate-300 mt-0.5">Original by <span class="text-amber-300 font-semibold">Cliff Edwards</span></p>
       </div>
-      <button id="close-inspector-btn" class="p-1.5 rounded-xl bg-slate-900/80 hover:bg-amber-400/20 border border-amber-300/25 text-amber-200 transition" title="Return to Galaxy Overview">
-        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+      <button type="button" id="close-inspector-btn" class="p-1.5 rounded-xl bg-slate-900/80 hover:bg-amber-400/20 border border-amber-300/25 text-amber-200 transition" title="Return to Galaxy Overview" aria-label="Close and return to the full constellation">
+        <svg class="w-4 h-4" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
           <path d="M18 6L6 18M6 6l12 12"/>
         </svg>
       </button>
@@ -393,9 +408,9 @@
 
     <!-- Prev / Overview / Next Star Footer -->
     <div class="p-3 border-t border-amber-300/15 flex items-center justify-between gap-2 shrink-0">
-      <button id="prev-star-btn" class="flex-1 py-1.5 px-2.5 rounded-xl text-xs font-medium bg-slate-900/80 hover:bg-amber-400/15 border border-amber-300/20 text-amber-100 transition">← Prev</button>
-      <button id="overview-from-insp-btn" class="py-1.5 px-3 rounded-xl text-xs font-semibold bg-amber-400/20 hover:bg-amber-400/30 border border-amber-300/40 text-amber-200 transition">All Stars</button>
-      <button id="next-star-btn" class="flex-1 py-1.5 px-2.5 rounded-xl text-xs font-medium bg-slate-900/80 hover:bg-amber-400/15 border border-amber-300/20 text-amber-100 transition">Next →</button>
+      <button type="button" id="prev-star-btn" class="flex-1 py-1.5 px-2.5 rounded-xl text-xs font-medium bg-slate-900/80 hover:bg-amber-400/15 border border-amber-300/20 text-amber-100 transition">← Prev</button>
+      <button type="button" id="overview-from-insp-btn" class="py-1.5 px-3 rounded-xl text-xs font-semibold bg-amber-400/20 hover:bg-amber-400/30 border border-amber-300/40 text-amber-200 transition">All Stars</button>
+      <button type="button" id="next-star-btn" class="flex-1 py-1.5 px-2.5 rounded-xl text-xs font-medium bg-slate-900/80 hover:bg-amber-400/15 border border-amber-300/20 text-amber-100 transition">Next →</button>
     </div>
   </aside>
 
@@ -412,7 +427,7 @@
       </div>
       <span class="ethereal-rule hidden lg:block" aria-hidden="true"></span>
       <div class="hidden lg:block text-slate-400/70 font-mono-tech text-[10px] tracking-wider">
-        Left-drag: Orbit 3D • Right-drag: Pan • Scroll: Zoom • Click star/cover: Inspect
+        Left-drag: Orbit 3D • Right-drag: Pan • Scroll: Zoom • Click star/cover: Inspect • ← →: Browse
       </div>
     </div>
 
@@ -1240,11 +1255,21 @@
       cameraFly: null // { startPos, endPos, startTarget, endTarget, progress, duration }
     };
 
+    // Visitors who ask for reduced motion get still orbits, no pulsing and no camera flights
+    const reducedMotionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
+
     const raycaster = new THREE.Raycaster();
     const pointerNDC = new THREE.Vector2();
     let pointerDownPos = { x: 0, y: 0 };
 
     function flyCameraTo(targetVec, camPosVec, duration = 1.05) {
+      if (reducedMotionQuery.matches) {
+        // Jump straight to the new view instead of flying there
+        state.cameraFly = null;
+        camera.position.copy(camPosVec);
+        controls.target.copy(targetVec);
+        return;
+      }
       state.cameraFly = {
         startPos: camera.position.clone(),
         endPos: camPosVec.clone(),
@@ -1304,21 +1329,24 @@
       pointerDownPos = { x: e.clientX, y: e.clientY };
     });
 
-    renderer.domElement.addEventListener('pointermove', (e) => {
+    // Returns the star or cover under a screen point, or null
+    function pickAt(clientX, clientY) {
       const rect = renderer.domElement.getBoundingClientRect();
-      pointerNDC.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
-      pointerNDC.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
-
+      pointerNDC.x = ((clientX - rect.left) / rect.width) * 2 - 1;
+      pointerNDC.y = -((clientY - rect.top) / rect.height) * 2 + 1;
       raycaster.setFromCamera(pointerNDC, camera);
       const hits = raycaster.intersectObjects(interactiveMeshes, false);
+      return hits.length > 0 ? hits[0].object.userData : null;
+    }
 
-      if (hits.length > 0) {
-        const hitObj = hits[0].object;
-        state.hoveredItem = hitObj.userData;
+    renderer.domElement.addEventListener('pointermove', (e) => {
+      if (e.pointerType === 'touch') return; // No hover on touch screens
+      const picked = pickAt(e.clientX, e.clientY);
+      state.hoveredItem = picked;
+      if (picked) {
         container.style.cursor = 'pointer';
-        updateHoverTooltip(e.clientX, e.clientY, hitObj.userData);
+        updateHoverTooltip(e.clientX, e.clientY, picked);
       } else {
-        state.hoveredItem = null;
         container.style.cursor = 'grab';
         hideHoverTooltip();
       }
@@ -1328,8 +1356,10 @@
       const moveDist = Math.hypot(e.clientX - pointerDownPos.x, e.clientY - pointerDownPos.y);
       if (moveDist > 5) return; // Ignore orbit drag releases
 
-      if (state.hoveredItem) {
-        const { type, system, cover } = state.hoveredItem;
+      // Pick again here: a tap on a touch screen sends no pointermove first
+      const picked = pickAt(e.clientX, e.clientY);
+      if (picked) {
+        const { type, system, cover } = picked;
         focusStarSystem(system.id, type === 'cover' ? cover.id : null);
       }
     });
@@ -1395,11 +1425,17 @@
 
       inspectorDock.classList.remove('closed');
       inspectorDock.classList.add('open');
+      inspectorDock.inert = false;
     }
 
     function closeInspector() {
+      // Move focus out before the drawer becomes inert so it is not lost
+      if (inspectorDock.contains(document.activeElement)) {
+        document.getElementById('browse-stars-btn').focus();
+      }
       inspectorDock.classList.remove('open');
       inspectorDock.classList.add('closed');
+      inspectorDock.inert = true;
     }
 
     function renderInspectorCoverRows(sys) {
@@ -1473,24 +1509,32 @@
     document.getElementById('close-inspector-btn').addEventListener('click', resetGalaxyView);
     document.getElementById('overview-from-insp-btn').addEventListener('click', resetGalaxyView);
 
-    document.getElementById('prev-star-btn').addEventListener('click', () => {
-      if (!state.selectedSystemId) return;
-      const idx = systemMap.get(state.selectedSystemId).index;
-      const prev = STAR_SYSTEMS[(idx - 1 + STAR_SYSTEMS.length) % STAR_SYSTEMS.length];
-      focusStarSystem(prev.id);
+    // Step through the star systems; with none open, start at the first (or last)
+    function stepStarSystem(step) {
+      const n = STAR_SYSTEMS.length;
+      const idx = state.selectedSystemId
+        ? (systemMap.get(state.selectedSystemId).index + step + n) % n
+        : (step > 0 ? 0 : n - 1);
+      focusStarSystem(STAR_SYSTEMS[idx].id);
+    }
+
+    document.getElementById('prev-star-btn').addEventListener('click', () => stepStarSystem(-1));
+    document.getElementById('next-star-btn').addEventListener('click', () => stepStarSystem(1));
+    document.getElementById('browse-stars-btn').addEventListener('click', () => {
+      stepStarSystem(1);
+      document.getElementById('next-star-btn').focus();
     });
 
-    document.getElementById('next-star-btn').addEventListener('click', () => {
-      if (!state.selectedSystemId) return;
-      const idx = systemMap.get(state.selectedSystemId).index;
-      const next = STAR_SYSTEMS[(idx + 1) % STAR_SYSTEMS.length];
-      focusStarSystem(next.id);
-    });
-
-    // Keyboard Shortcut: Esc to return to the full constellation
+    // Keyboard: Esc returns to the full constellation, ← → browse the star systems.
+    // Left alone while the info dialog is open, which handles its own Esc.
     window.addEventListener('keydown', (e) => {
+      if (document.querySelector('dialog[open]')) return;
+      if (e.altKey || e.ctrlKey || e.metaKey) return;
       if (e.key === 'Escape' && state.selectedSystemId) {
         resetGalaxyView();
+      } else if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
+        e.preventDefault();
+        stepStarSystem(e.key === 'ArrowRight' ? 1 : -1);
       }
     });
 
@@ -1509,7 +1553,6 @@
 
     // Celestial ambience: twinkle, nebula drift and shooting stars, all paused
     // for visitors who ask for reduced motion
-    const reducedMotionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
 
     function updateCelestialAmbience(elapsed, dt) {
       if (reducedMotionQuery.matches) return;
@@ -1571,7 +1614,9 @@
       requestAnimationFrame(animate);
 
       const dt = Math.min(clock.getDelta(), 0.05);
-      const elapsed = clock.getElapsedTime();
+      // Animation time stands still under reduced motion
+      const elapsed = reducedMotionQuery.matches ? 0 : clock.getElapsedTime();
+      const motionDt = reducedMotionQuery.matches ? 0 : dt;
 
       // 1. Smooth Camera Flight Interpolation
       if (state.cameraFly) {
@@ -1637,7 +1682,7 @@
 
         // Update Orbiting Covers
         sys.covers.forEach((cov, cIdx) => {
-          cov.angle += cov.angularSpeed * state.orbitSpeed * dt;
+          cov.angle += cov.angularSpeed * state.orbitSpeed * motionDt;
 
           const px = Math.cos(cov.angle) * cov.orbitRadius;
           const pz = Math.sin(cov.angle) * cov.orbitRadius;
