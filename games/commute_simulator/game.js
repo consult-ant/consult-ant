@@ -387,7 +387,7 @@ function freeSpot(gen, others, posts = [], room = 2 * BODY_R + 0.1) {
   }
   return c || gen();
 }
-const platformWorld = { posts: [], bounds(a, p) { if (!walking(a)) { p.x = clamp(p.x, -17, 17); p.z = clamp(p.z, -0.35, 3.0); } } };
+const platformWorld = { posts: [], bounds(a, p) { if (!walking(a)) { p.x = clamp(p.x, -17, 17); p.z = clamp(p.z, a.edge ? -0.95 : -0.35, 3.0); } } };
 function addPlatformAnt(fromSide) {
   const a = crowdAnt();
   // keep the main ant's way to the door clear
@@ -467,6 +467,13 @@ function updatePlatform(dt, dts) {
     // a train that does not stop, sometimes
     if (P.expressAt === null) P.expressAt = !P.under && arr - G.clock > 200 && Math.random() < 0.55 ? rnd(G.clock + 30, arr - 120) : -1;
     if (P.expressAt > 0 && G.clock >= P.expressAt && !P.express) { P.expressAt = -1; startExpress(); }
+    // everyday moments while you wait
+    P.moments ??= rollPlatformMoments(arr);
+    for (const m of P.moments) {
+      if (m.done || G.clock < m.at) continue;
+      m.done = true;
+      if (arr - G.clock > P.approachT + 20) { platformMoment(m.k, x); break; } // not with the train pulling in
+    }
     // trickle of new passengers
     if (Math.random() < dts * (0.4 + crowd()) / 40 && P.ants.length < Math.min(28, 10 + crowd() * 10)) addPlatformAnt(true);
     if (G.clock >= arr - P.approachT - 25) G.key = true;
@@ -474,6 +481,7 @@ function updatePlatform(dt, dts) {
     else if (!P.called && G.clock >= arr - 120) { P.called = true; announce(`The next train at platform ${P.station.platform || '1'} is the ${fmt(x.t.calls[x.i].dep)} ${x.t.operator} service to ${x.t.destination}. Calling at ${callingList(x.t, x.i)}. This train has ${G.route.train.cars} coaches.`); }
   }
   if (P.express) updateExpress(dt);
+  if (P.extra) for (const f of [...P.extra]) f(dt);
   if (P.phase === 'approach') {
     G.key = true;
     const u = clamp((G.clock - (P.arr - P.approachT)) / P.approachT, 0, 1);
@@ -544,6 +552,147 @@ function updateExpress(dt) {
   for (const a of P.ants) { a.P.ant.forEach((s) => (s.rotation.z += near ? (Math.random() - 0.5) * 0.06 : 0)); }
   if (near && !e.gust && e.x > -150) { e.gust = true; const a = pick(P.ants); if (a) bubble(a, pick(['Whoa!', 'My antennae!', 'Hold on to your hat!'])); }
   if (e.x > 120) { P.scene.remove(e.tr.group); P.express = null; }
+}
+
+// ---------- platform moments ----------
+// One to three small happenings spread over the wait, none once the train is due in.
+function rollPlatformMoments(arr) {
+  const t0 = G.clock + 15, t1 = arr - P.approachT - 40, span = t1 - t0;
+  if (span < 30) return [];
+  const pool = ['change', 'bag', 'pigeon', 'runner', 'yellow', 'app', 'tourist', ...(G.weather === 'rain' && !P.under ? ['umbrella'] : [])];
+  const kinds = pool.sort(() => Math.random() - 0.5).slice(0, span > 600 ? 3 : span > 180 ? 2 : 1);
+  return kinds.map((k, n) => ({ k, at: t0 + span * (n + rnd(0.2, 0.8)) / kinds.length, done: false }));
+}
+function makePigeon() {
+  const pg = new THREE.Group();
+  pg.add(mesh('sphere', '#8a8f9c', 0.2, 0.17, 0.26, 0, 0.2, 0), mesh('sphere', '#6b7080', 0.11, 0.11, 0.11, 0, 0.38, 0.17), mesh('cone', '#e3a33a', 0.03, 0.08, 0.03, 0, 0.37, 0.29).rotateX(Math.PI / 2), mesh('sphere', '#5a8a70', 0.12, 0.05, 0.1, 0, 0.3, 0.1));
+  return pg;
+}
+// Someone standing about in view, not already caught up in something else.
+function idleOnPlatform() {
+  const s = P.ants.filter((a) => a.group.visible && !walking(a) && !a.busy && Math.abs(a.group.position.x) < 8 && a.group.position.z > -0.4);
+  return s.length ? pick(s) : null;
+}
+// The nearest other person standing on the platform (your ant if nobody is close).
+function nearOnPlatform(a) {
+  const p = a.group.position, d = (b) => Math.hypot(b.group.position.x - p.x, b.group.position.z - p.z);
+  const c = P.ants.filter((b) => b !== a && b.group.visible && !b.busy).sort((x, y) => d(x) - d(y));
+  return c.length && d(c[0]) < 4 ? c[0] : P.main;
+}
+// Someone new hurrying on from the end of the platform.
+function arrivingAnt(o, x, z) {
+  const a = crowdAnt(o); a.group.position.set(x, 0, z); P.scene.add(a.group); P.ants.push(a);
+  if (G.weather === 'rain' && !P.under) a.setUmbrella(true);
+  return a;
+}
+function platformMoment(k, x) {
+  const p = P, main = P.main, dep = fmt(x.t.calls[x.i].dep), plat = P.station.platform || '1';
+  const later = (s, fn) => setTimeout(() => P === p && P.phase === 'wait' && fn(), s * 1000);
+  if (k === 'change') {
+    // a platform alteration, half the platform sets off, and then it's changed back
+    const other = plat === '1' ? '2' : '1';
+    announce(`Platform alteration. The ${dep} ${x.t.operator} service to ${x.t.destination} will now depart from platform ${other}.`, 'warn');
+    note('Platform change! Half the platform picks up its bags.', 'fun');
+    const movers = P.ants.filter((a) => a.group.visible && !walking(a) && !a.busy).sort(() => Math.random() - 0.5).slice(0, 4);
+    movers.forEach((a, n) => {
+      const home = [a.group.position.x, a.group.position.z], dir = home[0] < 0 ? -1 : 1; a.busy = true;
+      setTimeout(() => { if (P !== p) return; walk(a, [[home[0] + dir * rnd(4, 7), clamp(home[1] + rnd(-0.5, 0.5), 0.2, 2.9)]]); if (n === 0) bubble(a, pick(['Here we go again.', 'Typical!', 'Come on, quick!']), 2.5); }, 400 + n * 500);
+      later(7 + n * 0.4, () => walk(a, [home], (b) => { b.busy = false; b.yaw = rnd(-1, 1); }));
+    });
+    later(6, () => { announce(`Correction: the ${dep} to ${x.t.destination} will depart from platform ${plat} as normal. Sorry for any confusion.`); note('No platform change after all. Everyone shuffles back.', 'fun'); });
+    later(8.5, () => movers.length && bubble(movers[0], pick(['You’re joking.', 'Make your mind up!', 'I give up.']), 2.5));
+    later(11, () => bubble(main, 'Glad I didn’t move.', 2.5));
+  }
+  if (k === 'bag') {
+    // a bag left on its own, an announcement, and its owner running back for it
+    const [bx, bz] = freeSpot(() => [pick([-1, 1]) * rnd(2, 5.5), rnd(0.3, 1.0)], [main, ...P.ants]);
+    const bag = new THREE.Group(); bag.add(mesh('box', pick(['#2f3e5c', '#5b3a24', '#3c6e47', '#6b2f3a']), 0.46, 0.32, 0.22, 0, 0.16, 0), mesh('torus', '#222', 0.1, 0.1, 0.1, 0, 0.36, 0));
+    bag.position.set(bx, 0, bz); bag.rotation.y = rnd(-0.5, 0.5); P.scene.add(bag);
+    note('A bag has been left on its own. Everyone is staring at it.', 'fun');
+    later(2, () => { const a = nearOnPlatform({ group: bag }); if (a) bubble(a, pick(['Whose bag is that?', 'Is that anyone’s?', 'Hello? Anyone?']), 3); });
+    later(4.5, () => announce('Please keep your personal belongings with you at all times. Unattended items may be removed or destroyed.', 'warn'));
+    later(9, () => {
+      const side = bx < 0 ? -18 : 18, a = arrivingAnt({ hold: 'coffee' }, side, bz), speed = a.speed; a.busy = true; a.speed *= 2.2;
+      bubble(a, 'Wait! That’s mine!', 2.5);
+      walk(a, [[bx + Math.sign(side) * 0.45, bz]], (b) => {
+        if (P !== p) return;
+        P.scene.remove(bag); b.setHold('case'); b.speed = speed; b.busy = false; b.yaw = 0;
+        bubble(b, pick(['Sorry! Sorry! Just popped to get a coffee.', 'Sorry, everyone!']), 3);
+        note('Its owner has come running back for it. Panic over.', 'fun');
+      });
+    });
+    later(40, () => P.scene.remove(bag)); // nobody came for it in the end: staff take it away
+  }
+  if (k === 'pigeon') {
+    // a pigeon working the platform for crumbs, shooed away, and off it flies
+    const pg = makePigeon(), r0 = [rnd(-5, 5), rnd(0.6, 2.6)]; pg.position.set(r0[0], 0, r0[1]); P.scene.add(pg);
+    let t = 0, to = r0, fly = 0, shooed = false;
+    const f = (dt) => {
+      t += dt;
+      if (fly) { fly += dt; pg.position.y += dt * 2.5; pg.position.x += dt * 4; if (fly > 4) { P.scene.remove(pg); P.extra = P.extra.filter((g) => g !== f); } return; }
+      const dx = to[0] - pg.position.x, dz = to[1] - pg.position.z, d = Math.hypot(dx, dz);
+      if (d < 0.05) { to = [clamp(pg.position.x + rnd(-2, 2), -8, 8), clamp(pg.position.z + rnd(-1, 1), 0.3, 2.9)]; }
+      else { const s = Math.min(d, dt * 0.9); pg.position.x += (dx / d) * s; pg.position.z += (dz / d) * s; pg.rotation.y = Math.atan2(dx, dz); }
+      pg.rotation.x = Math.sin(t * 7) > 0.6 ? 0.5 : 0; // pecking
+      pg.position.y = Math.abs(Math.sin(t * 9)) * 0.04;
+      if (!shooed && t > 6) { shooed = true; const a = nearOnPlatform({ group: pg }); a.hop = !reduceMotion.matches; bubble(a, pick(['Shoo!', 'Get away from my croissant!', 'Go on, shoo!']), 2.5); setTimeout(() => (a.hop = false), 900); }
+      if (t > 8.5) fly = 0.01;
+    };
+    (P.extra ||= []).push(f);
+    note('A pigeon is patrolling the platform for crumbs.', 'fun');
+  }
+  if (k === 'runner') {
+    // someone sprints on, sure they've missed it
+    const side = pick([-18, 18]), spot = freeSpot(() => [rnd(-5, 5), rnd(0.6, 2.6)], [main, ...P.ants]), a = arrivingAnt({ hold: pick(['coffee', 'case']) }, side, spot[1]), speed = a.speed;
+    a.busy = true; a.speed *= 2.4;
+    note('Someone has sprinted onto the platform, convinced they’re late.', 'fun');
+    walk(a, [spot], (b) => {
+      if (P !== p) return;
+      b.speed = speed; b.yaw = 0; bubble(b, `*pant* Have I missed the ${dep}?!`, 3);
+      const c = nearOnPlatform(b), late = x.s.delay > 0;
+      later(2.8, () => bubble(c, late ? 'Nope. It’s delayed.' : 'No, it’s not here yet.', 2.5));
+      later(5.4, () => { bubble(b, late ? 'Of course it is.' : 'Ran all that way for nothing.', 2.5); b.busy = false; });
+    });
+  }
+  if (k === 'yellow') {
+    // someone over the yellow line, peering down the track for the train
+    const a = idleOnPlatform(); if (!a) return;
+    const home = [a.group.position.x, a.group.position.z]; a.busy = true; a.edge = true;
+    walk(a, [[home[0], -0.9]], (b) => { b.yaw = Math.PI / 2; b.look = 0.4; });
+    note('Someone has wandered over the yellow line to look for the train.', 'fun');
+    later(3, () => announce('Please stand behind the yellow line.', 'warn'));
+    later(7, () => { bubble(a, 'Sorry!', 2); a.look = 0; walk(a, [home], (b) => { b.edge = false; b.busy = false; b.yaw = rnd(-1, 1); }); });
+  }
+  if (k === 'app') {
+    // the app against the departure board
+    const a = idleOnPlatform(); if (!a) return; const b = nearOnPlatform(a); a.busy = true; a.setHold('phone');
+    const late = x.s.delay > 0;
+    note('The train app and the departure board do not agree.', 'fun');
+    bubble(a, late ? 'The app says it’s on time.' : 'My app says it’s cancelled!', 3);
+    later(2.8, () => bubble(b, late ? `The board says ${mins(x.s.delay)} minutes late.` : 'The board says it’s on time...', 3));
+    later(5.6, () => { bubble(a, late ? 'Who do we believe?' : '*refreshes the app*', 2.5); a.busy = false; });
+  }
+  if (k === 'tourist') {
+    // someone with a suitcase checking with you that this is the right train
+    const codes = Object.keys(G.route.stations).filter((c) => c !== P.code), code = pick(codes), place = st(code).name;
+    const yes = x.t.calls.slice(x.i + 1).some((c) => c.code === code);
+    const spot = [rnd(0.9, 1.6) * pick([-1, 1]), rnd(1.4, 2.2)], a = arrivingAnt({ hold: 'case', hat: 'cap' }, spot[0] < 0 ? -18 : 18, spot[1]); a.busy = true;
+    note('Someone with a big suitcase is checking they’re on the right platform.', 'fun');
+    walk(a, [spot], (b) => {
+      if (P !== p) return;
+      lookAt(b, main); bubble(b, `Excuse me, does the next train stop at ${place}?`, 3);
+      later(2.8, () => { lookAt(main, b); bubble(main, yes ? 'Yes, this is the one!' : 'Not this one, I’m afraid.', 2.5); });
+      later(5.4, () => { bubble(b, yes ? 'Thank you!' : 'Oh no...', 2.5); b.busy = false; main.yaw = 0.35; });
+    });
+  }
+  if (k === 'umbrella') {
+    // a gust, and an umbrella turned inside out
+    const a = P.ants.filter((b) => b.group.visible && b.P.props.umbrella.visible && Math.abs(b.group.position.x) < 8).sort((p, q) => Math.abs(p.group.position.x) - Math.abs(q.group.position.x))[0]; if (!a) return;
+    const canopy = a.P.props.umbrella.children[1]; canopy.scale.y = -1; canopy.position.y = 1.0;
+    bubble(a, pick(['Oh, COME ON!', 'My umbrella!', 'Brilliant. Just brilliant.']), 2.5);
+    note('A gust of wind has turned someone’s umbrella inside out.', 'fun');
+    later(5, () => { canopy.scale.y = 1; canopy.position.y = 1.12; bubble(a, '*fixes umbrella*', 2, true); });
+  }
 }
 
 // Arriving at a platform off a train (destination or a failed train).
@@ -1335,7 +1484,7 @@ function moment(k) {
     });
   }
   if (k === 'pigeon') {
-    const pg = new THREE.Group(); pg.add(mesh('sphere', '#8a8f9c', 0.2, 0.17, 0.26, 0, 0.2, 0), mesh('sphere', '#6b7080', 0.11, 0.11, 0.11, 0, 0.38, 0.17), mesh('cone', '#e3a33a', 0.03, 0.08, 0.03, 0, 0.37, 0.29).rotateX(Math.PI / 2), mesh('sphere', '#5a8a70', 0.12, 0.05, 0.1, 0, 0.3, 0.1));
+    const pg = makePigeon();
     pg.position.set(DOOR_X, 0, -0.2); ride.scene.add(pg); R.props.push(pg);
     let t = 0; const f = (dt) => { t += dt; pg.position.x = DOOR_X + Math.sin(t * 0.6) * 5 + 4; pg.position.y = Math.abs(Math.sin(t * 6)) * 0.15 + (Math.sin(t * 0.9) > 0.85 ? 1.2 : 0); pg.rotation.y = Math.cos(t * 0.6) > 0 ? Math.PI / 2 : -Math.PI / 2; if (t > 25) { ride.scene.remove(pg); R.extra = R.extra.filter((x) => x !== f); } };
     (R.extra ||= []).push(f); note('A pigeon has boarded the train. It does not have a ticket.', 'fun');
