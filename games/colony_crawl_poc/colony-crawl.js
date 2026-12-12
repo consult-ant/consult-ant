@@ -312,7 +312,13 @@ const QUALITY = [
   { name: 'High', ratio: 2, bloom: 1, shadow: 2048, shadowEvery: 1, samples: 4, torches: 6, coat: true, normals: true },
 ];
 const GFX_KEY = 'colony-crawl-graphics';
-const gfx = { pref: 'auto', level: 1, heavy: -1, frame: 0, ceiling: 2, upAt: -Infinity, smooth: 0, times: [], ms: 0 };
+const gfx = {
+  pref: 'auto', level: 1, heavy: -1, frame: 0, ceiling: 2, upAt: -Infinity, smooth: 0, times: [], ms: 0,
+  quiet: 3000, // ms of play still to skip after a load or rebuild, while three.js builds shaders for what comes into view
+  probeFrom: -1, // the level a steady 30 fps was first seen at, while stepping down to see whether it is a cap
+  capped: false, // a steady 30 fps that no level changed: battery saver or a 30 Hz screen, not a slow device
+  pending: null, timer: 0, // a choice from the pause menu, applied once the player settles on it
+};
 function gpuName() {
   try {
     const gl = renderer.getContext(), ext = gl.getExtension('WEBGL_debug_renderer_info');
@@ -356,7 +362,8 @@ function applyLive() { // safe mid-play: no shader rebuilds
 const COAT = new Map(); // the clearcoat and iridescence each shiny finish had to begin with
 function applyHeavy() { // rebuilds shaders, so only behind a pause, a fade or a load
   const q = QUALITY[gfx.level], first = gfx.heavy < 0;
-  if (!first && gfx.heavy === gfx.level) { stripNormals(q.normals); return; } // a new dungeon still needs its materials set
+  gfx.quiet = 3000; gfx.times.length = 0; gfx.ms = 0;
+  if (!first && gfx.heavy === gfx.level) { stripNormals(q.normals); precompile(); return; } // a new dungeon still needs its materials set
   gfx.heavy = gfx.level;
   const samples = MSAA ? q.samples : 0;
   for (const rt of [composer.renderTarget1, composer.renderTarget2]) if (rt.samples !== samples) { rt.samples = samples; rt.dispose(); }
@@ -368,6 +375,10 @@ function applyHeavy() { // rebuilds shaders, so only behind a pause, a fade or a
     m.clearcoat = q.coat ? c : 0; m.iridescence = q.coat ? ir : 0;
   }
   stripNormals(q.normals);
+  precompile();
+}
+function precompile() { // build shaders now, behind the fade or the pause panel, rather than on the first frames of play
+  try { renderer.compile(scene, camera); } catch { /* they build on first use instead */ }
 }
 function stripNormals(on) { // bumpy walls and floors; the plain textures stay
   scene.traverse((n) => {
@@ -380,24 +391,44 @@ function stripNormals(on) { // bumpy walls and floors; the plain textures stay
   });
 }
 function setGfxLevel(level, now = false) {
-  gfx.level = level; gfx.times.length = 0; gfx.ms = gfx.smooth = 0;
+  gfx.level = level; gfx.times.length = 0; gfx.ms = gfx.smooth = 0; gfx.quiet = Math.max(gfx.quiet, 1000);
   applyLive();
   if (now) applyHeavy();
   writeGfx(); gfxLabel();
 }
-function setGfxPref(pref) { // from the pause menu, where a shader rebuild goes unseen
-  gfx.pref = pref; gfx.ceiling = 2;
-  const fixed = ['low', 'medium', 'high'].indexOf(pref);
+function setGfxPref(pref) { // the pause menu: wait until the player stops arrowing through the list
+  gfx.pending = pref; clearTimeout(gfx.timer); gfx.timer = setTimeout(flushGfx, 400);
+}
+function flushGfx() { // also runs as the pause menu closes, so the change lands before play resumes
+  clearTimeout(gfx.timer);
+  if (gfx.pending === null) return;
+  const pref = gfx.pending, fixed = ['low', 'medium', 'high'].indexOf(pref);
+  gfx.pending = null;
+  if (pref === gfx.pref && (fixed < 0 || fixed === gfx.level)) return;
+  gfx.pref = pref; gfx.ceiling = 2; gfx.probeFrom = -1; gfx.capped = false;
   setGfxLevel(fixed >= 0 ? fixed : gfx.level, true);
 }
 function watchFrames(ms, now) { // auto only: step down on slow frames, try a step up after a smooth spell
   if (gfx.pref !== 'auto') return;
   const m = state.mode;
   if (ms <= 0 || document.hidden || (m !== 'play' && m !== 'home' && m !== 'select')) return; // menus and pauses do not count
-  gfx.times.push(Math.min(ms, 1000)); gfx.ms += Math.min(ms, 1000);
+  ms = Math.min(ms, 1000);
+  if (gfx.quiet > 0) { gfx.quiet -= ms; return; }
+  gfx.times.push(ms); gfx.ms += ms;
   if (gfx.ms < 3000) return;
-  const fps = 1000 / gfx.times.sort((a, b) => a - b)[gfx.times.length >> 1]; // the median shrugs off a one-off hitch, such as a shader build
+  const t = gfx.times.sort((a, b) => a - b), at = (f) => t[Math.floor(t.length * f)];
+  const fps = 1000 / at(0.5); // the median shrugs off a one-off hitch
+  const steady30 = at(0.25) > 28 && at(0.75) < 40 && at(0.5) > 30 && at(0.5) < 37; // frames locked near 33 ms
   gfx.times.length = 0; gfx.ms = 0;
+  // A steady 30 fps may be a cap (battery saver, a 30 Hz screen) rather than a slow device. Step down to see:
+  // a slow device speeds up at a lower level, a capped one stays at 30 whatever the level, so it gets its level back.
+  if (steady30) {
+    if (gfx.capped) return;
+    if (gfx.level > 0) { if (gfx.probeFrom < 0) gfx.probeFrom = gfx.level; setGfxLevel(gfx.level - 1); return; }
+    if (gfx.probeFrom > 0) { gfx.capped = true; const back = gfx.probeFrom; gfx.probeFrom = -1; setGfxLevel(back); }
+    return;
+  }
+  gfx.capped = false; gfx.probeFrom = -1;
   if (fps < 45 && gfx.level > 0) {
     if (now - gfx.upAt < 30000) gfx.ceiling = gfx.level - 1; // a step up that did not hold: stay below it for this visit
     setGfxLevel(gfx.level - 1);
@@ -2736,6 +2767,7 @@ const MOVE_KEYS = { KeyW: [0, 1], ArrowUp: [0, 1], KeyS: [0, -1], ArrowDown: [0,
 const dialogOpen = () => !!document.querySelector('dialog[open]');
 addEventListener('keydown', (e) => {
   if (dialogOpen()) return;
+  if (e.target instanceof HTMLSelectElement && e.code !== 'Escape') return; // letters pick options there, not game shortcuts
   const m = state.mode, onButton = e.target instanceof HTMLButtonElement;
   if (m === 'play' || m === 'home') {
     if (MOVE_KEYS[e.code] || (e.code === 'Space' && !onButton)) e.preventDefault();
@@ -2898,6 +2930,7 @@ function setSelectView() { // fit the line-up into the gap between the title and
   view.goal.target.set(LINEUP.x, 0.85, LINEUP.z);
 }
 function showSelect() {
+  flushGfx();
   state.mode = 'select'; setWhere('home'); hideNear();
   HERO_KEYS.forEach((k, i) => {
     const R = heroes[k], p = lineupPos(i);
@@ -3060,6 +3093,7 @@ function endRun(how) { // bank what the run earned; a fall loses the gold carrie
 let fading = false;
 function fadeTo(fn, ms = 380) { // a short black fade between places
   if (fading) return;
+  flushGfx();
   fading = true; state.mode = 'busy'; keys.clear(); input.mouseFire = false; hideNear();
   ui.fade.classList.add('on');
   setTimeout(() => { fn(); applyHeavy(); ui.fade.classList.remove('on', 'sleep'); fading = false; }, REDUCED ? 0 : ms);
@@ -3074,6 +3108,7 @@ function pauseGame() {
 }
 function resumeGame() {
   if (state.mode !== 'paused') return;
+  flushGfx();
   state.mode = pauseFrom; ui.pause.hidden = true; homeUse = true; canvas.focus({ preventScroll: true });
 }
 function tally(el) {
