@@ -10,6 +10,8 @@
 
 # Adding a new page
 
+Claude Code: follow the `new-page` skill (`.claude/skills/new-page/SKILL.md`), which walks through these rules in order.
+
 Before building a new sub page (app, game, Looker detail or visualisation), ask the user clarifying questions and wait for answers. Do not invent credits or content. At minimum confirm:
 
 - **Section**: which section it belongs to (`educational/`, `games/`, `looker/`, `music/`, `visuals/`), its folder and file name, and its title.
