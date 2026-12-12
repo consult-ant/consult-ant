@@ -981,6 +981,9 @@ function abandonExchange() {
   }
 }
 function missedStop(a, line) {
+  if (a.rushSpeed) { a.speed = a.rushSpeed; a.rushSpeed = 0; }
+  // held doors for a late rusher that closed before they got there (lateRealise): off at the next stop
+  if (a.lateRush) { a.offNext = true; note('Too late: the doors closed in their face. Next stop, then back again.', 'fun'); }
   a.leaving = false; a.getOff = false; a.lateRush = false; R.exch.delete(a); release(a);
   const spot = standSpot(); a.spot = spot; if (!R.standing.includes(a)) R.standing.push(a);
   walk(a, route(a.group.position, spot), (b) => { b.yaw = rnd(-0.6, 0.6); });
@@ -1057,7 +1060,7 @@ function lateRealise() {
   if (!cand.length) return false;
   const sleepers = cand.filter((a) => a.sleep), a = pick(sleepers.length && Math.random() < 0.7 ? sleepers : cand), r = R;
   const here = shortName(R.train.calls[R.idx].code), dozed = a.sleep, made = Math.random() < 0.5;
-  a.speed *= 1.8;
+  a.rushSpeed = a.speed; a.speed *= 1.8;
   bubble(a, dozed ? pick(['Huh? Wha—? MY STOP!', `Is this ${here}?! IT IS!`]) : pick([`Wait, is this ${here}?!`, 'Oh! That’s my stop!', 'Sorry! Sorry! This is me!']), 2.5);
   note(dozed ? `Someone has just woken up and realised this is ${here}, their stop.` : `Someone has just looked up from their phone and realised this is ${here}, their stop.`, 'fun');
   if (made) {
@@ -1168,7 +1171,8 @@ function runMoments() {
     m.done = true; moment(m.k);
   }
 }
-function randomSeated() { const s = R.ants.filter((a) => a !== R.main && a.seated && !a.leaving && !a.getOff && Math.abs(a.group.position.x) < 6); return s.length ? pick(s) : null; }
+// Someone seated in view who is awake and isn't already busy with music or a phone call.
+function randomSeated() { const s = R.ants.filter((a) => a !== R.main && a.seated && !a.leaving && !a.getOff && !a.sleep && !a.groove && !a.onCall && Math.abs(a.group.position.x) < 6); return s.length ? pick(s) : null; }
 // People who turn up mid-journey come along the aisle from out of sight.
 function fromAisle(a, x, z = WALK_Z + 0.2) { addInside(a, x < 0 ? -9.5 : 9.5, z); return a; }
 // The nearest other passenger to `a` (your ant if nobody else is around), to answer back.
@@ -1204,8 +1208,9 @@ function moment(k) {
     const n = pick(ok), call = CALLS[n], arm = a.P.arms[1], z0 = arm.rotation.z; R.calls.add(n);
     a.setHold('phone'); if (!call.speaker) arm.rotation.z = -1;
     const o = neighbour(a), who = { c: a, m: main, o };
-    call.script(here, left).forEach(([w, l], i) => setTimeout(() => R === r && !a.leaving && who[w].group.parent && bubble(who[w], l, 2.8), i * 3000));
-    setTimeout(() => { arm.rotation.z = z0; }, call.script(here, left).length * 3000);
+    a.onCall = true;
+    call.script(here, left).forEach(([w, l], i) => setTimeout(() => R === r && R.ants.includes(a) && !a.leaving && R.ants.includes(who[w]) && bubble(who[w], l, 2.8), i * 3000));
+    setTimeout(() => { arm.rotation.z = z0; a.onCall = false; }, call.script(here, left).length * 3000);
     note(call.note, 'fun');
   }
   if (k === 'snack') {
@@ -1217,7 +1222,7 @@ function moment(k) {
   if (k === 'music') {
     // tinny music leaking from someone's headphones, or played out loud from a phone, and a polite request
     const speaker = Math.random() < 0.3;
-    const pool = R.ants.filter((a) => a !== main && a.seated && !a.leaving && !a.getOff && !a.sleep && Math.abs(a.group.position.x) < 6 && (speaker || a.hat === 'phones' || a.hat === 'none'));
+    const pool = R.ants.filter((a) => a !== main && a.seated && !a.leaving && !a.getOff && !a.sleep && !a.onCall && !a.groove && Math.abs(a.group.position.x) < 6 && (speaker || a.hat === 'phones' || a.hat === 'none'));
     const worn = pool.filter((a) => a.hat === 'phones'), a = pool.length ? pick(worn.length && !speaker ? worn : pool) : null; if (!a) return;
     if (speaker) a.setHold('phone'); else a.putOnPhones();
     a.groove = true;
@@ -1262,7 +1267,7 @@ function moment(k) {
   if (k === 'lurch') {
     // a sudden jolt, and somebody standing loses their footing
     const s = R.standing.filter((b) => !walking(b) && b.group.parent === ride.scene && Math.abs(b.group.position.x) < 7); if (!s.length) return;
-    const a = pick(s); a.hop = true; bubble(a, pick(['Whoa!', 'Sorry! Sorry!', 'Oof!']), 2);
+    const a = pick(s); a.hop = !reduceMotion.matches; bubble(a, pick(['Whoa!', 'Sorry! Sorry!', 'Oof!']), 2);
     setTimeout(() => (a.hop = false), 900);
     setTimeout(() => { if (R !== r) return; const b = neighbour(a); bubble(b, pick(['Mind my coffee!', 'That was my foot!', 'Hold on to something!']), 3); }, 1600);
     note('The train lurched. A standing passenger briefly became everyone else’s problem.', 'fun');

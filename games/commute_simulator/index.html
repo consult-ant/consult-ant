@@ -231,10 +231,11 @@ kbd{background:#fff;border:1px solid #c9cce0;border-bottom-width:2px;border-radi
 </div>
 <div id="fade" aria-hidden="true"></div>
 
-<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"}}</script>
+<script type="importmap">{"imports":{"./game.js":"./game.js?v=20261212c","./audio.js":"./audio.js?v=20261212c","./models.js":"./models.js?v=20261212c","./world.js":"./world.js?v=20261212c","./routes.js":"./routes.js?v=20261212c","three":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"}}</script>
 <script type="module">
-// bump ?v= on each release so browsers and the Pages cache fetch the new game, not a stale one
-try { await import('./game.js?v=20261212b'); }
+// bump ?v= in the import map above on each release, so browsers and the Pages cache fetch the
+// new game and every module it imports, not a stale copy of one of them
+try { await import('./game.js'); }
 catch (err) { document.getElementById('loading').textContent = 'Could not start the game. Check your connection and reload.'; console.error(err); }
 </script>
 <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "1360dffe57804f1eba78f4a3256f47e8"}'></script><!-- End Cloudflare Web Analytics -->

@@ -238,7 +238,7 @@ export function animateAnt(a, dt, calm) {
   if (a.wave) { armX[1] = -2.6 + Math.sin(t * 9) * 0.3; }
   if (a.hop) bob += Math.abs(Math.sin(t * 8)) * 0.12;
   // nodding along to music only they should be able to hear
-  P.head.rotation.x = a.groove ? Math.max(0, Math.sin(t * 8.4)) * 0.16 : 0;
+  P.head.rotation.x = a.groove && !calm ? Math.max(0, Math.sin(t * 8.4)) * 0.16 : 0;
   // limbs ease towards their pose instead of snapping
   const ease = Math.min(1, dt * (walking ? 30 : 12));
   for (let i = 0; i < 2; i++) { P.arms[i].rotation.x += (armX[i] - P.arms[i].rotation.x) * ease; P.legs[i].rotation.x += (legX[i] - P.legs[i].rotation.x) * ease; }
