@@ -174,7 +174,7 @@ export function makeAnt(o = {}) {
   if (hat === 'santa') { P.head.add(mesh('cone', '#c8102e', 0.27, 0.42, 0.27, 0, 0.35, -0.03).rotateZ(0.25)); P.head.add(mesh('torus', '#ffffff', 0.25, 0.25, 0.25, 0, 0.17, -0.01).rotateX(Math.PI / 2)); P.head.add(mesh('sphere', '#ffffff', 0.07, 0.07, 0.07, -0.13, 0.52, -0.03)); }
   if (hat === 'cap') { P.head.add(mesh('sphere', cloth, 0.3, 0.17, 0.3, 0, 0.17, 0)); P.head.add(mesh('box', cloth, 0.26, 0.02, 0.2, 0, 0.18, 0.28)); }
   if (hat === 'bowler') { P.head.add(mesh('cyl', '#1d1b22', 0.38, 0.02, 0.38, 0, 0.2, 0)); P.head.add(mesh('sphere', '#1d1b22', 0.22, 0.17, 0.22, 0, 0.21, 0)); }
-  if (hat === 'phones') { P.head.add(mesh('ring', '#1f1f28', 0.33, 0.33, 0.6, 0, 0.04, 0)); for (const s of [-1, 1]) P.head.add(mesh('cyl', cloth, 0.08, 0.06, 0.08, s * 0.33, -0.02, 0).rotateZ(Math.PI / 2)); }
+  if (hat === 'phones') addPhones(P.head, cloth);
   if (o.glasses || (o.glasses === undefined && r() < 0.2)) for (const s of [-1, 1]) P.head.add(mesh('ring', '#222', 0.1, 0.1, 0.1, s * 0.13, 0, 0.31));
   // held props: phone, coffee, newspaper, briefcase, umbrella
   P.props = {};
@@ -194,10 +194,18 @@ export function makeAnt(o = {}) {
     setHold(what) { this.hold = what; for (const k in P.props) P.props[k].visible = k === what; },
     setUmbrella(on) { P.props.umbrella.visible = on; },
     look: 0, // extra head turn
+    hat,
+    // Headphones on, for someone who wasn't wearing a hat; false if there's a hat in the way.
+    putOnPhones() { if (this.hat === 'phones') return true; if (this.hat !== 'none') return false; addPhones(P.head, cloth); this.hat = 'phones'; return true; },
   };
   g.userData.ant = ant;
   if (o.hold) ant.setHold(o.hold);
   return ant;
+}
+
+function addPhones(head, cloth) {
+  head.add(mesh('ring', '#1f1f28', 0.33, 0.33, 0.6, 0, 0.04, 0));
+  for (const s of [-1, 1]) head.add(mesh('cyl', cloth, 0.08, 0.06, 0.08, s * 0.33, -0.02, 0).rotateZ(Math.PI / 2));
 }
 
 // Sitting: the body rises so the ant rests on top of the cushion (whose top is SEAT_TOP), legs
@@ -229,6 +237,8 @@ export function animateAnt(a, dt, calm) {
   if (a.P.props.umbrella.visible) armX[1] = -0.5;
   if (a.wave) { armX[1] = -2.6 + Math.sin(t * 9) * 0.3; }
   if (a.hop) bob += Math.abs(Math.sin(t * 8)) * 0.12;
+  // nodding along to music only they should be able to hear
+  P.head.rotation.x = a.groove ? Math.max(0, Math.sin(t * 8.4)) * 0.16 : 0;
   // limbs ease towards their pose instead of snapping
   const ease = Math.min(1, dt * (walking ? 30 : 12));
   for (let i = 0; i < 2; i++) { P.arms[i].rotation.x += (armX[i] - P.arms[i].rotation.x) * ease; P.legs[i].rotation.x += (legX[i] - P.legs[i].rotation.x) * ease; }

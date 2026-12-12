@@ -602,7 +602,7 @@ function enterRide(train, idx, departAt) {
   clearRide();
   ride.outside.reset(); ride.outside.opts.snowy = G.weather === 'snow';
   const to = ci(train, G.journey.to);
-  R = { train, idx, startIdx: idx, doorDir: 1, to, phase: 'dwell', D: posM(train.calls[idx].code), V: 0, v: 0, dwellUntil: departAt, dwellT: 0, holdT: 0, doorK: 1, ants: [], standing: [], outside: [], plats: [], waits: [], exch: new Set(), boardQ: [], props: [], events: rollRideEvents(train, idx, to), flavour: [], t: 0 };
+  R = { train, idx, startIdx: idx, doorDir: 1, to, phase: 'dwell', D: posM(train.calls[idx].code), V: 0, v: 0, dwellUntil: departAt, dwellT: 0, holdT: 0, doorK: 1, ants: [], standing: [], outside: [], plats: [], waits: [], exch: new Set(), boardQ: [], props: [], music: [], calls: new Set(), events: rollRideEvents(train, idx, to), flavour: [], t: 0 };
   // main ant takes a backward-facing window seat in the middle of the view
   const seat = I.seats.reduce((b, s) => (s.win && s.face > 0 && Math.abs(s.x) < Math.abs(b.x) ? s : b), { x: 99 });
   const main = makeMain(); main.setHold(null); R.main = main; R.mainSeat = seat;
@@ -746,6 +746,7 @@ function clearRide() {
   if (!R) return;
   for (const a of R.ants) a.group.parent && a.group.parent.remove(a.group);
   for (const o of R.props) o.parent && o.parent.remove(o);
+  for (const m of R.music) m.level(0);
   R.waits.length = 0;
 }
 function rollRideEvents(train, from, to) {
@@ -760,10 +761,12 @@ function rollRideEvents(train, from, to) {
   const mids = []; for (let i = from + 1; i < to; i++) mids.push(i);
   if (!G.hadBreakdown && mids.length && Math.random() < 0.08 * L) ev.breakdownAt = pick(mids);
   if (mids.length && Math.random() < 0.05 * L) ev.illAt = pick(mids);
-  // everyday moments, spread over the trip
-  const c = crowd(), busy = c > 0.85 ? ['rucksack', 'armpit', 'suitcase'].sort(() => Math.random() - 0.5).slice(0, c > 1.2 ? 2 : 1) : c < 0.35 ? [pick(['feet', 'legroom'])] : [];
-  const kinds = [...busy, ...['phone', 'snack', 'inspector', 'pigeon', 'nap', 'seat', 'sunbeam', 'weather'].filter((k) => !(c > 1.1 && ['seat', 'inspector', 'pigeon'].includes(k))).sort(() => Math.random() - 0.5)]
-    .slice(0, 3 + (Math.random() < 0.5 ? 1 : 0)).sort(() => Math.random() - 0.5);
+  // somebody realising, as the doors close, that this is their stop
+  ev.lateAt = mids.length && Math.random() < 0.5 ? pick(mids) : -1;
+  // everyday moments, spread over the trip (a loud phone call can happen more than once)
+  const c = crowd(), busy = c > 0.85 ? ['rucksack', 'armpit', 'suitcase', 'lurch'].sort(() => Math.random() - 0.5).slice(0, c > 1.2 ? 2 : 1) : c < 0.35 ? [pick(['feet', 'legroom'])] : [];
+  const kinds = [...busy, ...['phone', 'phone', 'music', 'snack', 'inspector', 'pigeon', 'nap', 'seat', 'sunbeam', 'weather', 'snorer', 'seeit', 'heating'].filter((k) => !(c > 1.1 && ['seat', 'inspector', 'pigeon'].includes(k))).sort(() => Math.random() - 0.5)]
+    .slice(0, 3 + (Math.random() < 0.6 ? 1 : 0) + (Math.random() < 0.3 ? 1 : 0)).sort(() => Math.random() - 0.5);
   ev.moments = kinds.map((k, n) => ({ k, at: (n + rnd(0.2, 0.8)) / kinds.length, done: false }));
   return ev;
 }
@@ -889,6 +892,7 @@ const gettingOff = () => R.ants.some((b) => b.getOff && b.leaving && Math.abs(b.
 function stepOff(a) {
   if (!R) return;
   R.exch.delete(a); a.getOff = false; a.leaving = false; a.offAt = R.t;
+  if (a.lateRush) { a.lateRush = false; bubble(a, pick(['Made it!', 'Phew!']), 2.5); note('They made it off, just. Somebody held the doors.', 'fun'); }
   R.ants = R.ants.filter((b) => b !== a);
   if (!R.platGroup || !R.platGroup.parent) { a.group.parent && a.group.parent.remove(a.group); return; }
   R.platGroup.attach(a.group); R.outside.push(a);
@@ -910,13 +914,13 @@ function dwellExchange() {
   const r = R, code = R.train.calls[R.idx].code, inLondon = !!st(code).london, morning = G.clock % 86400 < 12 * 3600;
   const offP = inLondon ? (morning ? 0.45 : 0.2) : 0.12;
   // seated passengers getting off: aisle seats first; a window seat's neighbour may have to let them out
-  for (const a of R.ants.filter((a) => a !== R.main && a.seated && !a.leaving && !a.makingWay && Math.random() < offP)) {
+  for (const a of R.ants.filter((a) => a !== R.main && a.seated && !a.leaving && !a.makingWay && (a.offNext || Math.random() < offP))) {
     a.getOff = true; R.exch.add(a);
     setTimeout(() => { if (R === r && R.ants.includes(a) && a.getOff) leaveSeat(a, walkOut); }, rnd(0, 1800) + (a.seat.win ? 700 : 0));
   }
   const wasPacked = R.standing.length > 6;
   let excused = false;
-  for (const a of R.standing.filter(() => Math.random() < offP * 1.5)) {
+  for (const a of R.standing.filter((b) => b.offNext || Math.random() < offP * 1.5)) {
     walkOut(a);
     if (wasPacked && !excused) { excused = true; bubble(a, pick(['Excuse me, this is my stop!', 'Sorry! Sorry! Sorry!', 'Coming through!']), 2.5); }
   }
@@ -976,11 +980,11 @@ function abandonExchange() {
     if (a.leaving && walking(a) && !a.seat) missedStop(a);
   }
 }
-function missedStop(a) {
-  a.leaving = false; a.getOff = false; R.exch.delete(a); release(a);
+function missedStop(a, line) {
+  a.leaving = false; a.getOff = false; a.lateRush = false; R.exch.delete(a); release(a);
   const spot = standSpot(); a.spot = spot; if (!R.standing.includes(a)) R.standing.push(a);
   walk(a, route(a.group.position, spot), (b) => { b.yaw = rnd(-0.6, 0.6); });
-  bubble(a, pick(['Wait! That was my stop!', 'Oh no. Oh no no no.', 'Can you open the doors, please?!']), 3);
+  if (line !== '') bubble(a, line || pick(['Wait! That was my stop!', 'Oh no. Oh no no no.', 'Can you open the doors, please?!']), 3);
 }
 function boardInside(a) {
   if (!R) return;
@@ -1042,6 +1046,42 @@ function lastMinuteDash() {
   }, 'stand', 0.25);
   return true;
 }
+// The doors start to beep and somebody looks up from their phone (or wakes with a start): this is
+// their stop! About half make it, with the doors held while they squeeze out. The rest reach the
+// doors just as they shut, and get off at the next stop to come back again. Returns whether the
+// doors are being held.
+function lateRealise() {
+  if (!R || R.lateTried || R.events.lateAt !== R.idx) return false;
+  R.lateTried = true;
+  const cand = R.ants.filter((a) => a !== R.main && a.seated && !a.leaving && !a.getOff && !a.makingWay && !a.claim && Math.abs(a.group.position.x) < 7);
+  if (!cand.length) return false;
+  const sleepers = cand.filter((a) => a.sleep), a = pick(sleepers.length && Math.random() < 0.7 ? sleepers : cand), r = R;
+  const here = shortName(R.train.calls[R.idx].code), dozed = a.sleep, made = Math.random() < 0.5;
+  a.speed *= 1.8;
+  bubble(a, dozed ? pick(['Huh? Wha—? MY STOP!', `Is this ${here}?! IT IS!`]) : pick([`Wait, is this ${here}?!`, 'Oh! That’s my stop!', 'Sorry! Sorry! This is me!']), 2.5);
+  note(dozed ? `Someone has just woken up and realised this is ${here}, their stop.` : `Someone has just looked up from their phone and realised this is ${here}, their stop.`, 'fun');
+  if (made) {
+    a.getOff = true; a.lateRush = true; R.exch.add(a);
+    leaveSeat(a, walkOut);
+    return true;
+  }
+  // too late: the doors shut while they are still on their way, and the train pulls out
+  const idx = R.idx; let missed = false;
+  const miss = () => {
+    if (missed || R !== r) return; missed = true; a.offNext = true;
+    const line = pick(['Noooo! Open the doors!', '*presses the door button. Repeatedly.*', 'You have GOT to be kidding me.']);
+    if (!a.seated && !a.climb && !a.makingWay) missedStop(a, line); else bubble(a, line, 3); // still getting out of the seat: stands once out (below)
+    note('Too late: the doors closed in their face. Next stop, then back again.', 'fun');
+    setTimeout(() => R === r && R.ants.includes(a) && bubble(a, pick(['Right. I’ll just go back one, then.', 'Every. Single. Time.']), 3), 4500);
+  };
+  leaveSeat(a, () => {
+    if (R !== r) return;
+    if (missed) { missedStop(a, ''); return; }
+    walk(a, route(a.group.position, [DOOR_X + rnd(-0.1, 0.1), -0.95]), miss, 'stand', 0.3);
+  });
+  waitFor(() => R.idx !== idx || R.phase !== 'dwell', miss, 1e6);
+  return false;
+}
 function updateRide(dt, dts) {
   R.t += dt;
   const capMult = Math.min(G.paused ? 0 : effMult(), 3);
@@ -1058,6 +1098,7 @@ function updateRide(dt, dts) {
         // somebody makes a dash for it
         if (R.exch.size && R.holdT < 30) { R.holdT += dt; G.clock = R.dwellUntil; }
         else if (!R.exch.size && lastMinuteDash()) G.clock = R.dwellUntil;
+        else if (!R.exch.size && lateRealise()) G.clock = R.dwellUntil;
         else { abandonExchange(); R.doorDir = -1; sound.doors(false); }
       }
       if (R.doorDir === -1) {
@@ -1123,24 +1164,109 @@ function runMoments() {
   if (!R || R.leaving) return;
   const p = progress();
   for (const m of R.events.moments) {
-    if (m.done || p < m.at || R.phase === 'hold') continue;
+    if (m.done || p < m.at || R.phase === 'hold' || (m.k === 'lurch' && R.phase !== 'run')) continue;
     m.done = true; moment(m.k);
   }
 }
 function randomSeated() { const s = R.ants.filter((a) => a !== R.main && a.seated && !a.leaving && !a.getOff && Math.abs(a.group.position.x) < 6); return s.length ? pick(s) : null; }
 // People who turn up mid-journey come along the aisle from out of sight.
 function fromAisle(a, x, z = WALK_Z + 0.2) { addInside(a, x < 0 ? -9.5 : 9.5, z); return a; }
+// The nearest other passenger to `a` (your ant if nobody else is around), to answer back.
+function neighbour(a) {
+  const p = a.group.position, d = (b) => Math.hypot(b.group.position.x - p.x, b.group.position.z - p.z);
+  const c = R.ants.filter((b) => b !== a && b !== R.main && !b.leaving && !b.sleep && b.group.parent === ride.scene).sort((x, y) => d(x) - d(y));
+  return c.length && d(c[0]) < 5 ? c[0] : R.main;
+}
+// Loud phone calls, one side of the conversation for the whole carriage: c is the caller, m your
+// ant and o whoever is sitting nearest.
+const CALLS = [
+  { note: 'Someone is having a very loud phone call.', script: (here) => [['c', 'HELLO? I’M ON THE TRAIN!'], ['c', 'No, the TRAIN. T-R-A-I-N.'], ['c', `We’re just leaving ${here}...`], ['c', 'You’re breaking up!'], ['m', '...']] },
+  { note: 'A business call is happening. Loudly. The whole carriage is now in the meeting.', script: () => [['c', 'Yeah, let’s take that offline.'], ['c', 'Can we circle back on the Q3 numbers?'], ['o', '*tuts*'], ['c', 'Love that. I’ll action it when I land.'], ['m', 'When you LAND? This is a train!']] },
+  { note: 'Someone is on a video call. On speaker. The whole carriage has met their mum.', speaker: true, script: () => [['c', 'MUM? CAN YOU SEE ME?'], ['c', 'No, you’re upside down.'], ['c', 'Mum, you’re on mute.'], ['c', 'MUM. YOU’RE. ON. MUTE.'], ['m', 'Headphones exist...']] },
+  { note: 'Someone is chatting on the phone in the quiet coach.', script: () => [['c', 'Hiya! Yeah, I’m on the train!'], ['c', 'Nothing really, just bored.'], ['o', 'Excuse me, this is the quiet coach.'], ['c', 'Oh! I’ll be quick.'], ['c', 'ANYWAY, as I was saying...'], ['o', '*tuts*']] },
+  { note: 'Some top-quality gossip is being shared with the whole carriage.', script: () => [['c', 'And THEN she said...'], ['c', 'No, she did NOT!'], ['c', 'In front of everyone!'], ['c', 'Anyway, what are you having for tea?'], ['m', 'Wait, what did she SAY?!']] },
+  { note: 'Someone on the phone is promising to be somewhere very soon. They will not be.', ok: (left) => left > 9, script: (here, left) => [['c', 'Yeah, nearly there!'], ['c', 'Five minutes, tops.'], ['c', 'I’m literally round the corner.'], ['m', `We’re ${left} minutes away...`]] },
+  { note: 'Someone’s phone call keeps dropping out.', script: () => [['c', 'Hello? Hello?'], ['c', 'I said I’M ON THE—'], ['c', 'Can you hear me now?'], ['c', 'HELLO?'], ['o', 'We can all hear you.']] },
+];
+// Smelly or noisy food: what the eater says, what someone says back, and the note.
+const SNACKS = [
+  ['Mmm, egg sandwich', 'What is that smell?!', 'An egg sandwich has been opened. The whole carriage knows.'],
+  ['Burger and chips!', 'Now I’m starving.', 'Someone has opened a hot burger and chips. The smell has reached every seat.'],
+  ['*CRUNCH* *CRUNCH*', 'How loud are those crisps?!', 'Someone is eating the loudest packet of crisps ever made.'],
+  ['Cold tuna pasta, lovely.', 'Tuna. On a train. Why?', 'A tub of tuna pasta has been opened. Bold.'],
+];
 function moment(k) {
   const main = R.main, r = R, mx = seatX(R.mainSeat);
   if (k === 'phone') {
     const a = randomSeated(); if (!a) return;
-    const arm = a.P.arms[1], z0 = arm.rotation.z; a.setHold('phone'); arm.rotation.z = -1;
-    const lines = ['HELLO? I’M ON THE TRAIN!', 'No, the TRAIN. T-R-A-I-N.', 'We’re just leaving ' + st(R.train.calls[R.idx].code).name + '...', 'You’re breaking up!'];
-    lines.forEach((l, i) => setTimeout(() => R === r && a.group.parent && bubble(a, l, 3), i * 3200));
-    setTimeout(() => { arm.rotation.z = z0; if (R === r) bubble(main, '...', 2); }, 13000);
-    note('Someone is having a very loud phone call.', 'fun');
+    const left = mins(R.train.calls[R.to].arr - G.clock), here = st(R.train.calls[R.idx].code).name;
+    const ok = CALLS.map((c, i) => i).filter((i) => !R.calls.has(i) && (!CALLS[i].ok || CALLS[i].ok(left))); if (!ok.length) return;
+    const n = pick(ok), call = CALLS[n], arm = a.P.arms[1], z0 = arm.rotation.z; R.calls.add(n);
+    a.setHold('phone'); if (!call.speaker) arm.rotation.z = -1;
+    const o = neighbour(a), who = { c: a, m: main, o };
+    call.script(here, left).forEach(([w, l], i) => setTimeout(() => R === r && !a.leaving && who[w].group.parent && bubble(who[w], l, 2.8), i * 3000));
+    setTimeout(() => { arm.rotation.z = z0; }, call.script(here, left).length * 3000);
+    note(call.note, 'fun');
   }
-  if (k === 'snack') { const a = randomSeated(); if (!a) return; a.setHold('paper'); bubble(a, 'Mmm, egg sandwich', 3); setTimeout(() => { if (R !== r) return; bubble(main, 'What is that smell?!', 3); }, 2500); note('An egg sandwich has been opened. The whole carriage knows.', 'fun'); }
+  if (k === 'snack') {
+    const a = randomSeated(); if (!a) return;
+    const [say, reply, text] = pick(SNACKS); a.setHold('paper'); bubble(a, say, 3);
+    setTimeout(() => { if (R !== r) return; bubble(Math.random() < 0.6 ? main : neighbour(a), reply, 3); }, 2500);
+    note(text, 'fun');
+  }
+  if (k === 'music') {
+    // tinny music leaking from someone's headphones, or played out loud from a phone, and a polite request
+    const speaker = Math.random() < 0.3;
+    const pool = R.ants.filter((a) => a !== main && a.seated && !a.leaving && !a.getOff && !a.sleep && Math.abs(a.group.position.x) < 6 && (speaker || a.hat === 'phones' || a.hat === 'none'));
+    const worn = pool.filter((a) => a.hat === 'phones'), a = pool.length ? pick(worn.length && !speaker ? worn : pool) : null; if (!a) return;
+    if (speaker) a.setHold('phone'); else a.putOnPhones();
+    a.groove = true;
+    const tune = sound.leak(28, { pan: clamp(a.group.position.x / 12, -0.85, 0.85), level: speaker ? 0.8 : 0.45, speaker }); R.music.push(tune);
+    bubble(a, speaker ? '♪ BOOM tss BOOM tss ♪' : '♪ tss tss tss ♪', 3, true);
+    note(speaker ? 'Someone is playing music out loud from their phone. No headphones. Just vibes.' : 'Tinny music is leaking out of someone’s headphones. Tss tss tss.', 'fun');
+    const asker = Math.random() < 0.5 ? main : neighbour(a), how = pick(['sorry', 'sorry', 'what', 'up']);
+    const at = (s, fn) => setTimeout(() => R === r && R.ants.includes(a) && fn(), s * 1000);
+    const stop = (v = 0) => { tune.level(v); if (!v) a.groove = false; };
+    waitFor(() => !R.ants.includes(a), () => stop(), 1e6); // off at their stop, music and all
+    at(4.5, () => bubble(asker, speaker ? 'Could you use headphones, please?' : 'Excuse me, could you turn that down, please?', 3));
+    if (how === 'sorry') at(7.5, () => { bubble(a, pick(['Oh! Sorry!', 'Sorry, I didn’t realise!', 'Oops. Sorry!']), 2.5); stop(); note('The music has been turned off. Peace returns.', 'fun'); });
+    if (how === 'what') {
+      at(7.5, () => bubble(a, 'WHAT?', 2));
+      at(10, () => bubble(asker, speaker ? 'HEADPHONES. PLEASE.' : 'COULD. YOU. TURN. IT. DOWN?!', 3));
+      at(13, () => { bubble(a, 'Oh! Sorry!', 2.5); stop(0.2); note('After a second, louder request, the music has been turned down. A bit.', 'fun'); });
+    }
+    if (how === 'up') {
+      at(7.5, () => { bubble(a, '*turns it up*', 2.5, true); tune.level(1.6); });
+      at(10, () => bubble(asker, '*tuts*', 2.5));
+      at(10, () => note('Asked to turn the music down, they have turned it up.', 'fun'));
+      at(12.5, () => bubble(main, 'Unbelievable.', 2.5));
+    }
+    setTimeout(() => stop(), 28000);
+  }
+  if (k === 'snorer') {
+    const a = randomSeated(); if (!a) return;
+    a.sleep = true; a.setHold(null);
+    note('Someone has dozed off and is snoring. Loudly.', 'fun');
+    [0, 3, 6].forEach((d, i) => setTimeout(() => R === r && a.sleep && a.group.parent && bubble(a, i === 2 ? 'ZZZZZZ' : 'Zzz', 2.6), d * 1000));
+    setTimeout(() => R === r && bubble(Math.random() < 0.5 ? main : neighbour(a), pick(['Are they… snoring?', 'Someone give them a nudge!', 'Like a chainsaw...']), 3), 4500);
+    setTimeout(() => { if (R !== r || !a.sleep || a.leaving) return; a.sleep = false; a.P.head.rotation.z = 0; bubble(a, pick(['Snrk! I wasn’t asleep!', 'Huh? Where are we?']), 3); }, 10500);
+  }
+  if (k === 'seeit') {
+    announce('If you see something on this train that doesn’t look right, speak to staff or text the British Transport Police on 61016. We’ll sort it. See it. Say it. Sorted.');
+    setTimeout(() => { if (R !== r) return; bubble(main, 'See it. Say it. Sorted.', 3, true); note('Your ant knows every word of the announcement by now.', 'fun'); }, 6000);
+  }
+  if (k === 'heating') {
+    if (G.weather === 'snow' || Math.random() < 0.4) { note('The heating has given up. You can see your breath.', 'fun'); bubble(main, 'Brrr! Is the heating even on?', 3); }
+    else { note('The heating is stuck on full blast. Coats are coming off all over the carriage.', 'fun'); bubble(main, 'It’s like a sauna in here!', 3); }
+  }
+  if (k === 'lurch') {
+    // a sudden jolt, and somebody standing loses their footing
+    const s = R.standing.filter((b) => !walking(b) && b.group.parent === ride.scene && Math.abs(b.group.position.x) < 7); if (!s.length) return;
+    const a = pick(s); a.hop = true; bubble(a, pick(['Whoa!', 'Sorry! Sorry!', 'Oof!']), 2);
+    setTimeout(() => (a.hop = false), 900);
+    setTimeout(() => { if (R !== r) return; const b = neighbour(a); bubble(b, pick(['Mind my coffee!', 'That was my foot!', 'Hold on to something!']), 3); }, 1600);
+    note('The train lurched. A standing passenger briefly became everyone else’s problem.', 'fun');
+  }
   if (k === 'nap') { main.sleep = true; note('Your ant has dozed off...', 'fun'); bubble(main, 'Zzz', 4); setTimeout(() => { if (R !== r || !main.sleep) return; main.sleep = false; main.P.head.rotation.z = 0; bubble(main, 'Wha—? Where are we?!', 3); }, 9000); }
   if (k === 'sunbeam') { const { day } = daylight(G.clock); if (day > 0.5 && G.weather === 'sunny') note('Low winter sun streams through the windows.', 'fun'); else note('Someone has put their bag on the seat next to them. Bold.', 'fun'); }
   if (k === 'weather') changeWeather();
