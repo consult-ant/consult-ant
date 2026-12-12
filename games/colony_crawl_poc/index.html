@@ -29,6 +29,10 @@ h1,h2,.cinzel{font-family:'Cinzel',Georgia,serif}
 .panel h2{margin:0 0 .4rem;font-size:clamp(1.5rem,5vw,2.1rem);color:var(--gold);letter-spacing:.06em;text-shadow:0 2px 10px #000}
 .panel p{margin:.2rem 0 1rem;color:var(--muted)}
 .actions{display:flex;flex-wrap:wrap;gap:.6rem;justify-content:center;margin-top:.6rem}
+.gfx-row{display:flex;align-items:center;justify-content:center;gap:.7rem;margin-top:1rem;font:700 .9rem/1 'Cinzel',Georgia,serif;letter-spacing:.07em;color:var(--parch)}
+.gfx-row select{min-height:44px;padding:.4rem 2.2rem .4rem 1rem;border:2px solid var(--gold);border-radius:999px;background:#120d09 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%23f2c45a' stroke-width='2'/%3E%3C/svg%3E") no-repeat right .9rem center/12px 8px;color:var(--parch);font:700 .9rem/1.1 'Alegreya Sans',sans-serif;cursor:pointer;appearance:none}
+.gfx-row select:focus-visible{outline:3px solid #38bdf8;outline-offset:3px}
+.panel p.gfx-note{margin:.5rem 0 0;font-size:.85rem}
 .tally{display:grid;grid-template-columns:1fr auto;gap:.25rem 1.4rem;margin:.6rem auto 1rem;text-align:left;max-width:280px}
 .tally dt{color:var(--muted)}.tally dd{margin:0;font-weight:700;text-align:right;color:var(--parch)}
 /* loading */
@@ -491,6 +495,16 @@ body[data-where=home] .dungeon-only,body[data-where=dungeon] .home-only{display:
       <button type="button" class="btn home-only" data-act="heroes">Change hero</button>
       <button type="button" class="btn" id="pause-mute">Sound off</button>
     </div>
+    <div class="gfx-row">
+      <label for="gfx-select">Graphics</label>
+      <select id="gfx-select" aria-describedby="gfx-note">
+        <option value="auto">Auto</option>
+        <option value="low">Low</option>
+        <option value="medium">Medium</option>
+        <option value="high">High</option>
+      </select>
+    </div>
+    <p id="gfx-note" class="gfx-note">Auto picks a level to suit your device and adjusts it as you play.</p>
   </div>
 </section>
 

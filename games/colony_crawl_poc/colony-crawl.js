@@ -221,9 +221,9 @@ const LINEUP = { x: lineupTile[0] * T, z: lineupTile[1] * T };
 // ---------------------------------------------------------------- renderer
 const canvas = $('game');
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
-renderer.setPixelRatio(Math.min(devicePixelRatio, IS_TOUCH ? 1.5 : 2));
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFShadowMap;
+renderer.shadowMap.autoUpdate = false; // redrawn every frame or every other one, by quality level
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.05;
 const scene = new THREE.Scene();
@@ -261,7 +261,7 @@ function msaaWorks() {
   } catch { return false; }
 }
 const MSAA = msaaWorks();
-const composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: MSAA ? (IS_TOUCH ? 2 : 4) : 0 }));
+const composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: 0 })); // samples follow the quality level
 composer.addPass(new RenderPass(scene, camera));
 // tame specular fireflies before bloom: a half-float overflow would otherwise smear across the frame
 composer.addPass(new ShaderPass({
@@ -272,7 +272,7 @@ composer.addPass(new ShaderPass({
 const bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), 0.6, 0.45, 1.35);
 composer.addPass(bloom);
 composer.addPass(new OutputPass());
-if (!MSAA) composer.addPass(new FXAAPass());
+const fxaa = new FXAAPass(); composer.addPass(fxaa); // smooths edges when the level or the device has no MSAA
 const grade = new ShaderPass({
   uniforms: { tDiffuse: { value: null }, uVig: { value: 0.5 }, uFlash: { value: new THREE.Vector4(0, 0, 0, 0) } },
   vertexShader: 'varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
@@ -289,7 +289,7 @@ const hemi = new THREE.HemisphereLight(0x8b98c4, 0x3a2a1a, 1.45);
 scene.add(hemi);
 const moon = new THREE.DirectionalLight(0xc3cffb, 1.25);
 moon.castShadow = true;
-moon.shadow.mapSize.set(IS_TOUCH ? 1024 : 2048, IS_TOUCH ? 1024 : 2048);
+moon.shadow.mapSize.set(1024, 1024); // the quality level sets the size
 Object.assign(moon.shadow.camera, { left: -24, right: 24, top: 24, bottom: -24, near: 1, far: 90 });
 moon.shadow.bias = -0.0005; moon.shadow.normalBias = 0.035; moon.shadow.radius = 3;
 const MOON_OFF = V3(-11, 24, 7);
@@ -300,6 +300,118 @@ const heroLight = new THREE.PointLight(0xffe2b8, 11, 12, 1.6); scene.add(heroLig
 const exitLight = new THREE.PointLight(0x5cffc6, 26, 11, 1.7); scene.add(exitLight);
 const selLight = new THREE.PointLight(0xffd690, 0, 7, 1.4); scene.add(selLight);
 const blastLight = new THREE.PointLight(0x9fd8ff, 0, 26, 1.2); scene.add(blastLight);
+
+// ---------------------------------------------------------------- graphics quality
+// Three levels. Auto starts from a guess based on the device, then watches the frame rate and steps
+// down when frames run slow, or back up after a smooth spell. A level can also be picked in the pause menu.
+// Resolution, glow size and how often shadows redraw change at once. Changes that make three.js rebuild
+// shaders (lights, materials, edge smoothing) wait for a pause, a fade or a dungeon load, so play never freezes.
+const QUALITY = [
+  { name: 'Low', ratio: 1, bloom: 0.35, shadow: 1024, shadowEvery: 2, samples: 0, torches: 3, coat: false, normals: false },
+  { name: 'Medium', ratio: 1.5, bloom: 0.5, shadow: 1024, shadowEvery: 1, samples: 2, torches: 6, coat: true, normals: true },
+  { name: 'High', ratio: 2, bloom: 1, shadow: 2048, shadowEvery: 1, samples: 4, torches: 6, coat: true, normals: true },
+];
+const GFX_KEY = 'colony-crawl-graphics';
+const gfx = { pref: 'auto', level: 1, heavy: -1, frame: 0, ceiling: 2, upAt: -Infinity, smooth: 0, times: [], ms: 0 };
+function gpuName() {
+  try {
+    const gl = renderer.getContext(), ext = gl.getExtension('WEBGL_debug_renderer_info');
+    return String(gl.getParameter(ext ? ext.UNMASKED_RENDERER_WEBGL : gl.RENDERER) || '');
+  } catch { return ''; }
+}
+function guessLevel() { // a first guess only: the frame-rate watch below corrects it
+  const gpu = gpuName().toLowerCase(), mem = navigator.deviceMemory, cores = navigator.hardwareConcurrency || 4;
+  if (/swiftshader|llvmpipe|software|basic render/.test(gpu)) return 0;
+  if (!IS_TOUCH) return mem && mem <= 2 ? 1 : 2;
+  if ((mem && mem <= 2) || cores <= 4) return 0;
+  if (/adreno[^0-9]*(7[3-9]\d|8\d\d)\b|immortalis|xclipse 9\d\d|mali-g7[1-9]\d/.test(gpu)) return 2;
+  return 1;
+}
+function readGfx() {
+  let s = null;
+  try { s = JSON.parse(localStorage.getItem(GFX_KEY) || 'null'); } catch { /* storage blocked: use the guess */ }
+  gfx.pref = ['auto', 'low', 'medium', 'high'].includes(s?.pref) ? s.pref : 'auto';
+  const fixed = ['low', 'medium', 'high'].indexOf(gfx.pref);
+  gfx.level = fixed >= 0 ? fixed : Number.isInteger(s?.auto) ? clamp(s.auto, 0, 2) : guessLevel(); // auto resumes where it settled last time
+}
+function writeGfx() {
+  try { localStorage.setItem(GFX_KEY, JSON.stringify({ pref: gfx.pref, auto: gfx.pref === 'auto' ? gfx.level : undefined })); } catch { /* play on */ }
+}
+function sizeComposer() { // the composer sizes every pass to the screen; the glow then gets its own, smaller size
+  const q = QUALITY[gfx.level], pr = Math.min(devicePixelRatio, q.ratio);
+  renderer.setPixelRatio(pr);
+  composer.setPixelRatio(pr);
+  composer.setSize(innerWidth, innerHeight);
+  bloom.setSize(Math.max(1, Math.round(innerWidth * pr * q.bloom)), Math.max(1, Math.round(innerHeight * pr * q.bloom)));
+}
+function applyLive() { // safe mid-play: no shader rebuilds
+  const q = QUALITY[gfx.level];
+  sizeComposer();
+  if (moon.shadow.mapSize.x !== q.shadow) {
+    moon.shadow.mapSize.set(q.shadow, q.shadow);
+    if (moon.shadow.map) { moon.shadow.map.dispose(); moon.shadow.map = null; }
+  }
+  renderer.shadowMap.needsUpdate = true;
+}
+const COAT = new Map(); // the clearcoat and iridescence each shiny finish had to begin with
+function applyHeavy() { // rebuilds shaders, so only behind a pause, a fade or a load
+  const q = QUALITY[gfx.level], first = gfx.heavy < 0;
+  if (!first && gfx.heavy === gfx.level) { stripNormals(q.normals); return; } // a new dungeon still needs its materials set
+  gfx.heavy = gfx.level;
+  const samples = MSAA ? q.samples : 0;
+  for (const rt of [composer.renderTarget1, composer.renderTarget2]) if (rt.samples !== samples) { rt.samples = samples; rt.dispose(); }
+  fxaa.enabled = samples === 0;
+  torchLights.forEach((l, k) => { l.visible = k < q.torches; });
+  for (const m of [FIN.chitin, FIN.gloss, FIN.irid]) {
+    if (!COAT.has(m)) COAT.set(m, [m.clearcoat, m.iridescence]);
+    const [c, ir] = COAT.get(m);
+    m.clearcoat = q.coat ? c : 0; m.iridescence = q.coat ? ir : 0;
+  }
+  stripNormals(q.normals);
+}
+function stripNormals(on) { // bumpy walls and floors; the plain textures stay
+  scene.traverse((n) => {
+    if (!n.isMesh) return;
+    for (const m of [n.material].flat()) {
+      if (!m) continue;
+      if (!on && m.normalMap) { m.userData.nrm = m.normalMap; m.normalMap = null; m.needsUpdate = true; }
+      else if (on && !m.normalMap && m.userData.nrm) { m.normalMap = m.userData.nrm; m.userData.nrm = null; m.needsUpdate = true; }
+    }
+  });
+}
+function setGfxLevel(level, now = false) {
+  gfx.level = level; gfx.times.length = 0; gfx.ms = gfx.smooth = 0;
+  applyLive();
+  if (now) applyHeavy();
+  writeGfx(); gfxLabel();
+}
+function setGfxPref(pref) { // from the pause menu, where a shader rebuild goes unseen
+  gfx.pref = pref; gfx.ceiling = 2;
+  const fixed = ['low', 'medium', 'high'].indexOf(pref);
+  setGfxLevel(fixed >= 0 ? fixed : gfx.level, true);
+}
+function watchFrames(ms, now) { // auto only: step down on slow frames, try a step up after a smooth spell
+  if (gfx.pref !== 'auto') return;
+  const m = state.mode;
+  if (ms <= 0 || document.hidden || (m !== 'play' && m !== 'home' && m !== 'select')) return; // menus and pauses do not count
+  gfx.times.push(Math.min(ms, 1000)); gfx.ms += Math.min(ms, 1000);
+  if (gfx.ms < 3000) return;
+  const fps = 1000 / gfx.times.sort((a, b) => a - b)[gfx.times.length >> 1]; // the median shrugs off a one-off hitch, such as a shader build
+  gfx.times.length = 0; gfx.ms = 0;
+  if (fps < 45 && gfx.level > 0) {
+    if (now - gfx.upAt < 30000) gfx.ceiling = gfx.level - 1; // a step up that did not hold: stay below it for this visit
+    setGfxLevel(gfx.level - 1);
+  } else if (fps >= 57 && gfx.level < gfx.ceiling) {
+    if (++gfx.smooth >= 5) { gfx.upAt = now; setGfxLevel(gfx.level + 1); }
+  } else gfx.smooth = 0;
+}
+function gfxLabel() {
+  const sel = document.getElementById('gfx-select');
+  if (!sel) return;
+  sel.value = gfx.pref;
+  sel.querySelector('option[value=auto]').textContent = `Auto (now ${QUALITY[gfx.level].name})`;
+}
+readGfx();
 
 // ---------------------------------------------------------------- textures
 function makeNoise(period) {
@@ -708,7 +820,7 @@ function disposeTree(o) { // free what a rebuilt dungeon no longer needs; shared
   o.traverse((n) => {
     if (!n.isMesh && !n.isInstancedMesh) return;
     if (n.geometry && !n.geometry.userData.keep) n.geometry.dispose();
-    for (const mt of [n.material].flat()) if (mt?.userData.own) { mt.map?.dispose(); mt.normalMap?.dispose(); mt.dispose(); }
+    for (const mt of [n.material].flat()) if (mt?.userData.own) { mt.map?.dispose(); mt.normalMap?.dispose(); mt.userData.nrm?.dispose(); mt.dispose(); }
   });
 }
 
@@ -2750,7 +2862,7 @@ function updateCamera(dt, instant = false) {
 }
 function resize() {
   renderer.setSize(innerWidth, innerHeight, false);
-  composer.setSize(innerWidth, innerHeight);
+  sizeComposer();
   if (state.mode === 'select') setSelectView();
   applyFrustum();
 }
@@ -2950,12 +3062,13 @@ function fadeTo(fn, ms = 380) { // a short black fade between places
   if (fading) return;
   fading = true; state.mode = 'busy'; keys.clear(); input.mouseFire = false; hideNear();
   ui.fade.classList.add('on');
-  setTimeout(() => { fn(); ui.fade.classList.remove('on', 'sleep'); fading = false; }, REDUCED ? 0 : ms);
+  setTimeout(() => { fn(); applyHeavy(); ui.fade.classList.remove('on', 'sleep'); fading = false; }, REDUCED ? 0 : ms);
 }
 let pauseFrom = 'play';
 function pauseGame() {
   if (state.mode !== 'play' && state.mode !== 'home') return;
   pauseFrom = state.mode; state.mode = 'paused'; ui.pause.hidden = false; keys.clear(); input.mouseFire = false;
+  applyHeavy(); gfxLabel();
   $('pause-text').textContent = pauseFrom === 'play' ? 'Take a breather. The insects will wait.' : 'The colony is quiet. Nothing up here bites.';
   ui.pause.querySelector('[data-act=resume]').focus();
 }
@@ -3010,6 +3123,7 @@ abBtns.forEach((b, i) => b.hud.addEventListener('click', () => { // an empty slo
 }));
 $('mute-btn').addEventListener('click', () => { initAudio(); setMuted(!muted); });
 $('pause-mute').addEventListener('click', () => { initAudio(); setMuted(!muted); });
+$('gfx-select').addEventListener('change', (e) => setGfxPref(e.target.value));
 
 // ---------------------------------------------------------------- the anthill: walking about and using things
 let near = null;
@@ -5317,6 +5431,7 @@ function animateHeroes(dt, t) {
 let last = performance.now(), firstFrame = true;
 function frame(now) {
   requestAnimationFrame(frame);
+  watchFrames(now - last, now);
   const dt = clamp((now - last) / 1000, 0, 0.05); last = Math.max(last, now); // rAF can hand back a stamp from before a long main-thread task
   const t = now / 1000;
   if (state.mode === 'play') update(dt);
@@ -5330,6 +5445,7 @@ function frame(now) {
   animateWorld(dt, t);
   updateCamera(dt, firstFrame);
   updateHomeUI();
+  if (++gfx.frame % QUALITY[gfx.level].shadowEvery === 0) renderer.shadowMap.needsUpdate = true;
   composer.render();
   if (firstFrame) {
     firstFrame = false;
@@ -5344,4 +5460,5 @@ setWhere('home');
 state.mode = 'select';
 setSelectView();
 resize();
+applyLive(); applyHeavy(); gfxLabel();
 requestAnimationFrame(frame);
