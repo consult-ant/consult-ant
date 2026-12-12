@@ -1,0 +1,972 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Quest for the Sugar Cube</title>
+<meta name="description" content="A tabletop adventure where an ant Dungeon Master guides four ant heroes, rolling dice in search of the legendary sugar cube.">
+<link rel="stylesheet" href="../../back-button.css"><script src="../../back-button.js" defer></script>
+<link rel="stylesheet" href="../../info-button.css"><script src="../../info-button.js" defer></script>
+<style>
+:root{--wood:#2a1a0e;--parch:#f3e6c4;--ink:#2b1b0f;--gold:#f2c45a;--red:#b5321f}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{min-height:100vh;background:radial-gradient(ellipse at 50% 0%,#5a3820 0%,var(--wood) 55%,#140b05 100%) fixed;color:var(--parch);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.top{text-align:center;padding:calc(14px + env(safe-area-inset-top,0px)) 64px 0}
+h1{font-family:Georgia,"Times New Roman",serif;color:var(--gold);margin:0;font-size:clamp(22px,4vw,40px);letter-spacing:.5px;text-shadow:2px 2px 0 #000}
+.tag{margin:4px 0 0;color:#e6d3a3;font-size:clamp(13px,1.6vw,15px)}
+.game{display:grid;gap:16px;max-width:1500px;margin:0 auto;padding:8px 14px calc(24px + env(safe-area-inset-bottom,0px))}
+@media(min-width:1100px){.game{grid-template-columns:minmax(0,1.65fr) minmax(340px,1fr);align-items:start}.panel{position:sticky;top:12px}}
+.stage{position:relative;container-type:inline-size;width:100%;aspect-ratio:1000/760;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.stage svg{position:absolute;inset:0;width:100%;height:100%;display:block}
+/* ants */
+.bob{animation:bob 4.5s ease-in-out infinite;transform-box:fill-box;transform-origin:50% 100%}
+#seat-wizard .bob{animation-delay:-1.1s}#seat-dm .bob{animation-delay:-2.3s}#seat-rogue .bob{animation-delay:-3.1s}#seat-cleric .bob{animation-delay:-.6s}
+@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
+.eyes{animation:blink 5.5s infinite;transform-box:fill-box;transform-origin:center}
+#seat-rogue .eyes{animation-delay:-2s}#seat-dm .eyes{animation-delay:-3.7s}#seat-cleric .eyes{animation-delay:-1.2s}
+@keyframes blink{0%,95%,100%{transform:scaleY(1)}97%{transform:scaleY(.1)}}
+.mouth-open{opacity:0;transform-box:fill-box;transform-origin:center}
+.talking .mouth{opacity:0}
+.talking .mouth-open{opacity:1;animation:talk .22s ease-in-out infinite alternate}
+@keyframes talk{from{transform:scaleY(.35)}to{transform:scaleY(1.1)}}
+.seat{transition:filter .3s}
+.seat.active{filter:drop-shadow(0 0 10px #ffd86b) drop-shadow(0 0 3px #ffd86b)}
+.seat.ko{filter:grayscale(1) brightness(.7)}
+.seat .zzz{opacity:0}.seat.ko .zzz{opacity:1}
+#token{transition:transform .9s ease-in-out}
+/* bubble */
+.bubble{position:absolute;z-index:4;max-width:40%;min-width:16%;background:#fffdf4;color:#1d140b;border:3px solid var(--ink);border-radius:18px;padding:.45em .75em .55em;font-size:clamp(12px,1.75cqw,18px);line-height:1.35;transform:translate(-50%,-100%);box-shadow:3px 4px 0 #0006;pointer-events:none;opacity:0;transition:opacity .15s}
+.bubble.show{opacity:1}
+.bubble::after{content:"";position:absolute;left:var(--tail,50%);bottom:-15px;width:22px;height:15px;background:inherit;border:3px solid var(--ink);border-top:0;clip-path:polygon(0 0,100% 0,50% 100%);transform:translateX(-50%);border-radius:0}
+.bubble::before{content:"";position:absolute;left:var(--tail,50%);bottom:-2px;width:18px;height:4px;background:inherit;transform:translateX(-50%);z-index:1}
+.bubble.l{transform:translate(-18%,-100%);--tail:18%}.bubble.r{transform:translate(-82%,-100%);--tail:82%}
+.bubble .who{display:block;font-size:.72em;text-transform:uppercase;letter-spacing:.08em;color:var(--red);margin-bottom:.1em}
+.bubble.dm{background:#f6e7bf;font-family:Georgia,"Times New Roman",serif;font-style:italic}
+.bubble.dm .who{color:#6a3d8f;font-style:normal;font-family:system-ui,sans-serif}
+@container (max-width:560px){.bubble{max-width:52%}.sheet{font-size:8.5px;padding:.15em .4em .25em;min-width:0}.sheet .cls{display:none}}
+/* hero sheets on the table */
+.sheet{position:absolute;z-index:2;transform:translate(-50%,0);background:#f6ecd0;color:#1d140b;border:2px solid #6b4a24;border-radius:6px;padding:.25em .5em .35em;font-size:clamp(9px,1.25cqw,13px);line-height:1.2;min-width:12%;text-align:center;box-shadow:2px 3px 0 #0005;transition:outline-color .2s}
+.sheet b{display:block;white-space:nowrap}
+.sheet .bar{display:block;height:.45em;background:#d8c7a0;border-radius:4px;margin:.25em 0 .15em;overflow:hidden}
+.sheet .bar i{display:block;height:100%;background:#3e9b4f;transition:width .4s}
+.sheet.low .bar i{background:#d9822b}.sheet.ko{opacity:.7}.sheet.ko .bar i{background:#9a2a1f}
+.sheet.active{outline:3px solid var(--gold);outline-offset:2px}
+/* dice */
+.die{position:absolute;z-index:3;width:clamp(30px,6.4cqw,64px);aspect-ratio:1;transform:translate(-50%,-50%);pointer-events:none}
+.die svg{width:100%;height:100%;overflow:visible;filter:drop-shadow(2px 3px 0 #0007)}
+.die text{font:700 34px Georgia,serif;fill:#fff;text-anchor:middle;dominant-baseline:central}
+.die.rolling svg{animation:tumble .18s linear infinite}
+.die.landed svg{animation:land .35s ease-out}
+.die.nat20 svg{filter:drop-shadow(0 0 10px #ffe066) drop-shadow(2px 3px 0 #0007)}
+.die.nat1 text{fill:#ffb3a8}
+.die .cap{position:absolute;left:50%;top:100%;transform:translateX(-50%);white-space:nowrap;font-size:clamp(9px,1.3cqw,13px);font-weight:700;color:#fff;background:#000a;border-radius:8px;padding:0 .4em;margin-top:2px}
+@keyframes tumble{0%{transform:rotate(0) scale(1)}50%{transform:rotate(180deg) scale(.86)}100%{transform:rotate(360deg) scale(1)}}
+@keyframes land{0%{transform:scale(1.35)}60%{transform:scale(.92)}100%{transform:scale(1)}}
+/* panel */
+.panel{background:linear-gradient(#f6ead0,#ecdcb5);color:var(--ink);border:3px solid #6b4a24;border-radius:14px;box-shadow:0 8px 24px #0008;padding:14px;display:flex;flex-direction:column;gap:12px}
+.panel h2{margin:0;font:700 15px/1.2 Georgia,serif;letter-spacing:.04em;text-transform:uppercase;color:#6b4a24}
+.log{height:clamp(150px,30vh,380px);overflow-y:auto;background:#fffaf0;border:1px solid #c9b48a;border-radius:8px;padding:8px 10px;font:15px/1.45 Georgia,"Times New Roman",serif}
+@media(min-width:1100px){.log{height:clamp(220px,42vh,520px)}}
+@media(max-width:1099px){.prompt{order:1}.choices{order:2}.next{order:3}.panel h2{order:4}.log{order:5;height:clamp(140px,26vh,300px)}.foes{order:6}.opts{order:7}}
+.log p{margin:0 0 .45em}
+.log b{color:var(--red)}.log .dm b{color:#6a3d8f}.log .dm{font-style:italic}.log .dm b{font-style:normal}
+.log .roll{font-family:system-ui,sans-serif;font-size:13px;color:#4a3a22;background:#f1e4c3;border-radius:6px;padding:2px 6px}
+.log .roll.crit{background:#ffe9a3}.log .roll.fail{background:#f6c9c0}
+.log .sys{font-family:system-ui,sans-serif;font-size:13px;color:#6b4a24;text-align:center;border-top:1px dashed #c9b48a;padding-top:4px}
+.prompt{margin:0;font-weight:700;font-size:16px;min-height:1.2em}
+.choices{display:flex;flex-wrap:wrap;gap:8px}
+.btn{font:inherit;font-weight:700;font-size:15px;text-align:left;background:var(--gold);color:#1d140b;border:2px solid var(--ink);border-radius:10px;padding:9px 14px;cursor:pointer;box-shadow:0 3px 0 var(--ink);min-height:44px;flex:1 1 220px}
+.btn small{display:block;font-weight:500;font-size:12.5px;color:#4a3518;margin-top:2px}
+.btn:hover{background:#ffd774}
+.btn:active{transform:translateY(2px);box-shadow:0 1px 0 var(--ink)}
+.btn:focus-visible,.next:focus-visible,.toggle:focus-visible,.opts input:focus-visible,.stage:focus-visible{outline:3px solid #2266dd;outline-offset:2px}
+.btn.roll{background:var(--red);color:#fff;text-align:center;flex:1 1 100%;font-size:17px}
+.btn.roll:hover{background:#cf3c27}
+.btn.roll small{color:#ffe1d6}
+.btn:disabled{opacity:.5;cursor:default}
+.next{font:inherit;font-weight:700;background:#fffaf0;color:var(--ink);border:2px solid var(--ink);border-radius:10px;padding:8px 16px;cursor:pointer;min-height:44px;width:100%}
+.next[hidden]{display:none}
+.opts{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;font-size:14px;color:#4a3518;border-top:1px solid #c9b48a;padding-top:10px}
+.opts label{display:flex;gap:6px;align-items:center;cursor:pointer;min-height:32px}
+.opts input{width:18px;height:18px;accent-color:var(--red)}
+.toggle{font:inherit;font-size:14px;background:none;border:1px solid #6b4a24;color:var(--ink);border-radius:8px;padding:4px 10px;cursor:pointer;min-height:32px}
+.foes{margin:0;font-size:14px;color:#4a3518}
+.foes:empty{display:none}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+@media (prefers-reduced-motion:reduce){
+  .bob,.eyes,.talking .mouth-open,.die.rolling svg,.die.landed svg{animation:none}
+  #token,.sheet .bar i,.bubble{transition:none}
+}
+</style></head><body>
+<a class="site-back" href="../" aria-label="Back" style="--site-back-bg:#2a1a0ecc;--site-back-fg:#f2c45a"><span class="site-back__icon" aria-hidden="true">&larr;</span><span class="site-back__label" aria-hidden="true">Back</span></a>
+<button type="button" class="site-info" aria-label="How this page was built" aria-haspopup="dialog" aria-controls="site-info-dialog" aria-expanded="false" style="--site-info-bg:#2a1a0ecc;--site-info-fg:#f2c45a"><span aria-hidden="true">i</span></button>
+<dialog id="site-info-dialog" class="site-info-dialog" aria-labelledby="site-info-title" style="--site-info-panel:#2a1a0e;--site-info-fg:#f3e6c4;--site-info-edge:#f2c45a;--site-info-close-hover:#2a1a0e">
+  <h2 id="site-info-title">How this page was built</h2>
+  <dl>
+    <dt>Idea</dt><dd>Ant Pulley</dd>
+    <dt>Game design, art and code</dt><dd>Claude (Claude Code)</dd>
+    <dt>Dice sounds</dt><dd>Claude, synthesised with Web Audio</dd>
+  </dl>
+  <form method="dialog"><button type="submit" class="site-info-close">Close</button></form>
+</dialog>
+
+<header class="top">
+  <h1>Quest for the Sugar Cube</h1>
+  <p class="tag">A pocket-sized tabletop adventure: one Dungeon Master, four ant heroes, a lot of dice.</p>
+</header>
+
+<main class="game">
+  <div class="stage" id="stage" tabindex="-1" aria-describedby="stage-desc">
+    <p class="sr" id="stage-desc">An ant Dungeon Master sits behind a screen at a round table, with four ant players in costume: a knight, a wizard, a rogue and a cleric. A map on the table shows the party's progress. Everything said at the table also appears in the story log.</p>
+    <svg id="scene" viewBox="0 -100 1000 760" aria-hidden="true" focusable="false"></svg>
+    <div class="bubble" id="bubble" aria-hidden="true"></div>
+    <div id="sheets"></div>
+    <div id="dice"></div>
+  </div>
+
+  <section class="panel" aria-labelledby="panel-title">
+    <h2 id="panel-title">The story so far</h2>
+    <div class="log" id="log" role="log" aria-live="polite" tabindex="0" aria-label="Story log"></div>
+    <p class="foes" id="foes" aria-live="polite"></p>
+    <p class="prompt" id="prompt" aria-live="polite"></p>
+    <div class="choices" id="choices"></div>
+    <button type="button" class="next" id="next" hidden>Next &#9656; <span style="font-weight:400">(Space)</span></button>
+    <div class="opts">
+      <label><input type="checkbox" id="auto" checked> Auto-advance speech</label>
+      <button type="button" class="toggle" id="snd" aria-pressed="true">Dice sound: on</button>
+    </div>
+  </section>
+</main>
+<noscript><p style="text-align:center">This game needs JavaScript to roll its dice.</p></noscript>
+
+<script>
+(() => {
+'use strict';
+const $ = s => document.querySelector(s);
+const RM = matchMedia('(prefers-reduced-motion: reduce)');
+const rnd = n => 1 + Math.floor(Math.random() * n);
+const pick = a => a[Math.floor(Math.random() * a.length)];
+const wait = ms => new Promise(r => setTimeout(r, ms));
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const VB = {x:0, y:-100, w:1000, h:760};
+const pct = (x, y) => ({left: (x - VB.x) / VB.w * 100 + '%', top: (y - VB.y) / VB.h * 100 + '%'});
+
+/* ---------- table geometry ---------- */
+const TABLE = {cx:500, cy:525, rx:490, ry:145};
+const edgeY = x => TABLE.cy - TABLE.ry * Math.sqrt(Math.max(0, 1 - ((x - TABLE.cx) / TABLE.rx) ** 2));
+const SEAT_X = {fighter:110, wizard:290, dm:500, rogue:710, cleric:890};
+const HEAD_TOP = {fighter:212, wizard:262, dm:200, rogue:190, cleric:212};
+const SEAT = {};
+for (const k in SEAT_X) { const x = SEAT_X[k], e = edgeY(x); SEAT[k] = {x, edge:e, base:e + 35}; }
+const DICE_COL = {fighter:'#b5321f', wizard:'#3a4fb0', rogue:'#2f6b3f', cleric:'#c08a1e', dm:'#6a3d8f'};
+
+/* ---------- heroes ---------- */
+const STAT = {str:'Strength', dex:'Dexterity', int:'Intelligence', wis:'Wisdom', cha:'Charisma'};
+const HEROES = [
+  {id:'fighter', name:'Sir Crumbsworth', short:'Crumbsworth', cls:'Fighter', max:16, ac:15, atk:5, dmg:[1,8,3], wpn:'thorn sword',
+   mod:{str:3, dex:1, int:0, wis:0, cha:1}, sp:{name:'Second Wind', uses:1, hint:'Heal yourself 1d10+2'},
+   intro:'Sir Crumbsworth, Fighter! Shiny armour, shinier courage.',
+   atkL:['Have at thee, {f}!','For the Queen! *swings thorn sword*','Stand back, everyone. This is a job for armour.'],
+   ouch:['Oof! Good thing I polished this armour.','A mere flesh wound!','Is that all you’ve got?'],
+   dodged:['Ha! Clanged right off!','Missed me! The armour stays shiny.'],
+   dodgeL:'I raise my shield! ...I don’t have a shield. I raise my arm!',
+   ko:'Tell... the Queen... I was... very shiny...'},
+  {id:'wizard', name:'Mandiblia the Wise', short:'Mandiblia', cls:'Wizard', max:10, ac:12, atk:5, dmg:[1,10,0], wpn:'Fire Bolt',
+   mod:{str:-1, dex:2, int:4, wis:1, cha:0}, sp:{name:'Burning Hands', uses:1, hint:'3d6 fire to every foe (Dex save halves)'},
+   intro:'Mandiblia the Wise. I have read every book in the colony. Both of them.',
+   atkL:['Fire Bolt! *dramatic finger-point*','By the Seven Crumbs: Fire Bolt!','Behold, {f}: the arcane!'],
+   ouch:['My robes! These are dry-clean only!','Ow! I bruise like a raspberry.','I am squishier than I look!'],
+   dodged:['A displacement illusion. Totally on purpose.','Ha! Missed the real me.'],
+   dodgeL:'I shall stand behind the Fighter. Tactically.',
+   ko:'I should have... prepared Shield...'},
+  {id:'rogue', name:'Skitter Quickfoot', short:'Skitter', cls:'Rogue', max:12, ac:14, atk:5, dmg:[1,6,3], wpn:'pin-daggers',
+   mod:{str:0, dex:4, int:1, wis:1, cha:2}, sp:{name:'Sneak Attack', uses:1, hint:'Attack with advantage, +2d6 damage'},
+   intro:'Skitter Quickfoot. Rogue. Your purse is perfectly safe. Probably.',
+   atkL:['Stabby stabby.','You didn’t see me, {f}. You won’t see this either.','*twirls pin-dagger* Hi.'],
+   ouch:['Rude!','That’ll leave a mark. On my reputation.','Ow ow ow!'],
+   dodged:['Too slow!','Nope!'],
+   dodgeL:'I do a backflip. Do I get style points?',
+   ko:'Avenge me... and split my loot fairly... or not...'},
+  {id:'cleric', name:'Sister Honeydew', short:'Honeydew', cls:'Cleric', max:14, ac:16, atk:4, dmg:[1,6,2], wpn:'acorn mace',
+   mod:{str:2, dex:0, int:0, wis:3, cha:2}, sp:{name:'Cure Wounds', uses:2, hint:'Heal an ally 1d8+3, even if knocked out'},
+   intro:'Sister Honeydew, Cleric of the Great Queen. I’ll keep you all alive. Try to help.',
+   atkL:['The Queen’s blessing upon my acorn!','Bonk, in the name of the colony!','Repent, {f}! *bonk*'],
+   ouch:['I forgive you. Eventually.','Mercy! For me, please!','Ow. That was unholy.'],
+   dodged:['The Queen protects!','Blessed be my reflexes.'],
+   dodgeL:'I put my faith in the Queen. And behind this pebble.',
+   ko:'I’ll just... pray from down here...'},
+];
+const byId = Object.fromEntries(HEROES.map(h => [h.id, h]));
+
+/* ---------- foes ---------- */
+const FOES = {
+  spider:{name:'Garden Spider', kind:'spider', max:18, ac:12, atk:4, dmg:[1,8,1], dex:2, attacks:1,
+    verbs:['lunges at','snaps its fangs at','spits sticky silk at'],
+    death:'The Garden Spider curls up its legs and scuttles off in disgrace!'},
+  spiderling:{name:'Spiderling', kind:'spiderling', max:7, ac:11, atk:3, dmg:[1,4,1], dex:3, attacks:1,
+    verbs:['nips at','scrambles up and bites'],
+    death:'The Spiderling squeaks and flees into the grass!'},
+  wasp:{name:'Wasp Warden', kind:'wasp', max:34, ac:13, atk:5, dmg:[1,8,2], dex:1, attacks:2,
+    verbs:['dives at','jabs its stinger at','buzzes furiously at'],
+    death:'The Wasp Warden spirals down, crashes into the sugar bowl and buzzes off home, sulking.'},
+};
+
+/* ---------- state ---------- */
+const S = {scene:0, honey:false, foes:[], stats:{rolls:0, n20:0, n1:0, ko:0, tpk:0}};
+function resetHeroes(){ HEROES.forEach(h => { h.hp = h.max; h.spLeft = h.sp.uses; h.dodge = false; }); }
+resetHeroes();
+
+/* ---------- SVG art ---------- */
+function shade(hex, amt){
+  const n = parseInt(hex.slice(1), 16);
+  const c = v => Math.max(0, Math.min(255, v + amt));
+  return '#' + [c(n >> 16), c((n >> 8) & 255), c(n & 255)].map(v => v.toString(16).padStart(2, '0')).join('');
+}
+function antennae(b, y = -150, sx = 14, tipx = 46, tipy = -198){
+  return `<g fill="none" stroke="${b}" stroke-width="5" stroke-linecap="round">
+    <path d="M${-sx},${y} Q${-sx-8},${y-34} ${-tipx},${tipy}"/><path d="M${sx},${y} Q${sx+8},${y-34} ${tipx},${tipy}"/></g>
+    <circle cx="${-tipx}" cy="${tipy}" r="6.5" fill="${b}"/><circle cx="${tipx}" cy="${tipy}" r="6.5" fill="${b}"/>`;
+}
+function head(b){
+  return `<rect x="-11" y="-84" width="22" height="16" fill="${shade(b,-30)}"/>
+  <circle cx="0" cy="-115" r="42" fill="${b}"/>
+  <ellipse cx="-15" cy="-140" rx="13" ry="7" fill="#fff" opacity=".18"/>`;
+}
+function face(b, {beard = false} = {}){
+  return `<g class="eyes"><ellipse cx="-15" cy="-118" rx="11.5" ry="13.5" fill="#fff"/><ellipse cx="15" cy="-118" rx="11.5" ry="13.5" fill="#fff"/>
+    <circle cx="-13" cy="-115" r="6" fill="#111"/><circle cx="17" cy="-115" r="6" fill="#111"/>
+    <circle cx="-11" cy="-118" r="2.2" fill="#fff"/><circle cx="19" cy="-118" r="2.2" fill="#fff"/></g>
+  <ellipse cx="-24" cy="-98" rx="6" ry="3.5" fill="#ff8f8f" opacity=".45"/><ellipse cx="24" cy="-98" rx="6" ry="3.5" fill="#ff8f8f" opacity=".45"/>
+  ${beard ? '' : `<path d="M-9,-79 q-6,7 1,11 M9,-79 q6,7 -1,11" stroke="${shade(b,-45)}" stroke-width="4" fill="none" stroke-linecap="round"/>` + MOUTH}`;
+}
+const MOUTH = `<path class="mouth" d="M-10,-93 Q0,-85 10,-93" stroke="#1a0d05" stroke-width="3.2" fill="none" stroke-linecap="round"/>
+  <ellipse class="mouth-open" cx="0" cy="-91" rx="7.5" ry="6" fill="#4a1010" stroke="#1a0d05" stroke-width="2"/>`;
+function thorax(b){ return `<ellipse cx="0" cy="-35" rx="42" ry="52" fill="${b}"/>`; }
+function arms(b, prop = '', handY = -78){
+  return `<path d="M-34,-62 Q-56,-50 -52,-28" stroke="${b}" stroke-width="10" fill="none" stroke-linecap="round"/>
+    ${prop}
+    <path d="M34,-60 Q62,-52 58,${handY}" stroke="${b}" stroke-width="10" fill="none" stroke-linecap="round"/>
+    <circle cx="58" cy="${handY}" r="8" fill="${b}"/>`;
+}
+const zzz = `<g class="zzz" fill="#fff" font-family="Georgia" font-weight="700"><text x="40" y="-170" font-size="26">z</text><text x="58" y="-192" font-size="20">z</text><text x="72" y="-210" font-size="15">z</text></g>`;
+
+const ART = {
+  fighter(){
+    const b = '#6b3a1f';
+    return antennae(b, -156, 12, 40, -202) + thorax(b) + `
+      <path d="M-40,-72 Q0,-90 40,-72 L36,-8 Q0,6 -36,-8 Z" fill="#aab4bd" stroke="#5f6870" stroke-width="3"/>
+      <path d="M0,-84 L0,-4" stroke="#7d8790" stroke-width="3"/><path d="M-26,-60 Q0,-70 26,-60" stroke="#fff" stroke-width="3" opacity=".5" fill="none"/>
+      <circle cx="-38" cy="-68" r="15" fill="#8e99a3" stroke="#5f6870" stroke-width="3"/><circle cx="38" cy="-68" r="15" fill="#8e99a3" stroke="#5f6870" stroke-width="3"/>
+      <path d="M-6,-50 L6,-50 L6,-34 L0,-28 L-6,-34Z" fill="#b5321f"/>` + head(b) + face(b) + `
+      <path d="M-46,-128 A47,47 0 0 1 46,-128 Z" fill="#aab4bd" stroke="#5f6870" stroke-width="3"/>
+      <rect x="-49" y="-134" width="98" height="9" rx="4" fill="#8e99a3" stroke="#5f6870" stroke-width="2.5"/>
+      <rect x="-4" y="-133" width="8" height="20" rx="2" fill="#8e99a3" stroke="#5f6870" stroke-width="2"/>
+      <path d="M-4,-160 Q26,-214 68,-178 Q40,-182 12,-150 Z" fill="#c8372a" stroke="#7a1d14" stroke-width="2.5"/>` +
+      arms(b, `<rect x="53" y="-196" width="10" height="112" rx="2" fill="#dfe4e8" stroke="#6b737a" stroke-width="2.5"/>
+        <path d="M53,-196 L58,-212 L63,-196Z" fill="#dfe4e8" stroke="#6b737a" stroke-width="2.5"/>
+        <rect x="40" y="-90" width="36" height="8" rx="3" fill="#d4a63a" stroke="#7a5a14" stroke-width="2"/>
+        <rect x="54" y="-82" width="8" height="18" fill="#5a3518"/>`, -76) + zzz;
+  },
+  wizard(){
+    const b = '#8c3a22';
+    return thorax(b) + `
+      <path d="M-42,-74 Q0,-92 42,-74 L48,0 L-48,0Z" fill="#3a4fb0" stroke="#24317a" stroke-width="3"/>
+      <path d="M-18,-84 L0,-50 L18,-84" fill="none" stroke="#f2c45a" stroke-width="3"/>
+      <path d="M-26,-30 l3,7 7,1 -5,5 1,7 -6,-3 -6,3 1,-7 -5,-5 7,-1Z" fill="#f2c45a"/><circle cx="24" cy="-18" r="3" fill="#f2c45a"/>` +
+      head(b) + face(b, {beard:true}) + `
+      <path d="M-26,-98 Q-18,-40 0,-30 Q18,-40 26,-98 Q12,-86 0,-88 Q-12,-86 -26,-98Z" fill="#f4f1ea" stroke="#c9c3b5" stroke-width="2"/>
+      ${MOUTH}
+      <path d="M-38,-146 Q-58,-160 -70,-182" stroke="${b}" stroke-width="5" fill="none" stroke-linecap="round"/><circle cx="-70" cy="-182" r="6.5" fill="${b}"/>
+      <path d="M38,-146 Q58,-160 70,-182" stroke="${b}" stroke-width="5" fill="none" stroke-linecap="round"/><circle cx="70" cy="-182" r="6.5" fill="${b}"/>
+      <path d="M-40,-143 Q-8,-196 16,-268 Q28,-262 26,-250 Q34,-200 40,-143Z" fill="#3a4fb0" stroke="#24317a" stroke-width="3"/>
+      <ellipse cx="0" cy="-142" rx="64" ry="13" fill="#2c3c8f" stroke="#1d2866" stroke-width="3"/>
+      <path d="M-38,-156 Q0,-166 38,-156" stroke="#f2c45a" stroke-width="6" fill="none"/>
+      <path d="M6,-200 l2,5 5,1 -4,3 1,5 -4,-2 -4,2 1,-5 -4,-3 5,-1Z" fill="#f2c45a"/><circle cx="-14" cy="-182" r="2.5" fill="#f2c45a"/><circle cx="20" cy="-226" r="2.5" fill="#f2c45a"/>` +
+      arms(b, `<path d="M60,-236 L58,-30" stroke="#6b4423" stroke-width="8" stroke-linecap="round"/>
+        <circle cx="60" cy="-244" r="20" fill="#8fd3ff" opacity=".35"/><circle cx="60" cy="-244" r="11" fill="#bfe8ff" stroke="#3a8fc0" stroke-width="2.5"/>`, -80) + zzz;
+  },
+  rogue(){
+    const b = '#3a2c24';
+    return `<path d="M-52,-90 Q-60,10 -56,10 L56,10 Q60,10 52,-90Z" fill="#1d3b25"/>` + thorax(b) + `
+      <path d="M-44,-76 Q0,-94 44,-76 L50,0 L-50,0Z" fill="#2a5636" stroke="#183320" stroke-width="3"/>
+      <path d="M-40,-30 L40,-34" stroke="#5a3518" stroke-width="8"/><rect x="-8" y="-38" width="16" height="12" rx="2" fill="#d4a63a"/>
+      <circle cx="0" cy="-76" r="6" fill="#d4a63a"/>` + head(b) + `
+      <path d="M-14,-160 Q-24,-190 -44,-200 M14,-160 Q24,-190 44,-200" stroke="${b}" stroke-width="5" fill="none" stroke-linecap="round"/>
+      <circle cx="-44" cy="-200" r="6.5" fill="${b}"/><circle cx="44" cy="-200" r="6.5" fill="${b}"/>
+      <path d="M-52,-98 Q-58,-172 0,-170 Q58,-172 52,-98 Q50,-70 34,-72 Q44,-130 0,-134 Q-44,-130 -34,-72 Q-50,-70 -52,-98Z" fill="#2f6b3f" stroke="#183320" stroke-width="3"/>
+      <path d="M-14,-170 l0,-6 M14,-170 l0,-6" stroke="#183320" stroke-width="4"/>
+      <rect x="-38" y="-130" width="76" height="22" rx="11" fill="#151515"/>` + face(b) +
+      arms(b, `<path d="M58,-140 L64,-92 L52,-92Z" fill="#dfe4e8" stroke="#6b737a" stroke-width="2.5"/>
+        <rect x="48" y="-92" width="20" height="6" rx="2" fill="#5a3518"/>`, -80) + zzz;
+  },
+  cleric(){
+    const b = '#a0521f';
+    return `<ellipse cx="0" cy="-168" rx="40" ry="10" fill="none" stroke="#ffd86b" stroke-width="5" opacity=".85"/>` +
+      antennae(b) + thorax(b) + `
+      <path d="M-40,-74 Q0,-90 40,-74 L38,0 L-38,0Z" fill="#f4f1e6" stroke="#c9a33a" stroke-width="3"/>
+      <path d="M-40,-74 Q0,-90 40,-74" stroke="#c9a33a" stroke-width="7" fill="none"/>
+      <g transform="translate(0,-38)" stroke="#d4a63a" stroke-width="3" stroke-linecap="round"><circle r="9" fill="#f2c45a"/>
+        <path d="M0,-14 v-6 M0,14 v6 M-14,0 h-6 M14,0 h6 M-10,-10 l-4,-4 M10,10 l4,4 M10,-10 l4,-4 M-10,10 l-4,4"/></g>` +
+      head(b) + face(b) + `
+      <path d="M-40,-136 Q0,-150 40,-136" stroke="#d4a63a" stroke-width="6" fill="none" stroke-linecap="round"/>
+      <circle cx="0" cy="-145" r="6" fill="#5fb3e8" stroke="#d4a63a" stroke-width="2.5"/>` +
+      arms(b, `<path d="M58,-136 L58,-60" stroke="#6b4423" stroke-width="7" stroke-linecap="round"/>
+        <ellipse cx="58" cy="-150" rx="15" ry="18" fill="#c98a3c" stroke="#7a4f1c" stroke-width="2.5"/>
+        <path d="M41,-158 Q58,-178 75,-158 Q58,-152 41,-158Z" fill="#6b4423" stroke="#3f2611" stroke-width="2"/>`, -82) + zzz;
+  },
+  dm(){
+    const b = '#7a4a26';
+    return antennae(b) + thorax(b) + `
+      <path d="M-44,-74 Q0,-92 44,-74 L50,0 L-50,0Z" fill="#6a3d8f" stroke="#43245e" stroke-width="3"/>
+      <path d="M-30,-80 Q0,-60 30,-80" stroke="#43245e" stroke-width="5" fill="none"/>
+      <path d="M-10,-70 v26 M10,-70 v26" stroke="#e6d3f5" stroke-width="3"/>` + head(b) + face(b) + `
+      <g fill="none" stroke="#1a1a1a" stroke-width="4"><circle cx="-15" cy="-118" r="16"/><circle cx="15" cy="-118" r="16"/><path d="M-1,-120 h2 M-31,-122 l-11,-4 M31,-122 l11,-4"/></g>
+      <circle cx="-15" cy="-118" r="14" fill="#bfe8ff" opacity=".22"/><circle cx="15" cy="-118" r="14" fill="#bfe8ff" opacity=".22"/>`;
+  },
+};
+
+function foeArt(kind){
+  if (kind === 'wasp') return `<g>
+    <ellipse cx="-14" cy="-40" rx="22" ry="12" fill="#e8f4ff" opacity=".75" stroke="#9cb8cc" stroke-width="2" transform="rotate(-25 -14 -40)"/>
+    <ellipse cx="14" cy="-40" rx="22" ry="12" fill="#e8f4ff" opacity=".75" stroke="#9cb8cc" stroke-width="2" transform="rotate(25 14 -40)"/>
+    <ellipse cx="0" cy="-8" rx="17" ry="26" fill="#f4c20d" stroke="#1a1a1a" stroke-width="3"/>
+    <path d="M-16,-14 h32 M-15,0 h30 M-11,12 h22" stroke="#1a1a1a" stroke-width="6"/>
+    <path d="M-4,17 L0,30 L4,17Z" fill="#1a1a1a"/>
+    <circle cx="0" cy="-38" r="13" fill="#f4c20d" stroke="#1a1a1a" stroke-width="3"/>
+    <circle cx="-5" cy="-40" r="4" fill="#c0151a"/><circle cx="5" cy="-40" r="4" fill="#c0151a"/>
+    <path d="M-5,-50 q-6,-12 -14,-14 M5,-50 q6,-12 14,-14" stroke="#1a1a1a" stroke-width="2.5" fill="none"/></g>`;
+  const s = kind === 'spiderling' ? .65 : 1;
+  return `<g transform="scale(${s})"><g stroke="#2a1d33" stroke-width="4" fill="none" stroke-linecap="round">
+    <path d="M-12,-10 Q-34,-34 -44,-8 M-12,-4 Q-38,-14 -46,10 M-12,2 Q-34,6 -40,26 M-10,6 Q-24,20 -26,34"/>
+    <path d="M12,-10 Q34,-34 44,-8 M12,-4 Q38,-14 46,10 M12,2 Q34,6 40,26 M10,6 Q24,20 26,34"/></g>
+    <ellipse cx="0" cy="6" rx="20" ry="22" fill="#4a3460" stroke="#2a1d33" stroke-width="3"/>
+    <path d="M-6,2 h12 M-4,10 h8" stroke="#c7a9e0" stroke-width="3"/>
+    <circle cx="0" cy="-18" r="12" fill="#4a3460" stroke="#2a1d33" stroke-width="3"/>
+    <circle cx="-5" cy="-20" r="3" fill="#ff4a4a"/><circle cx="5" cy="-20" r="3" fill="#ff4a4a"/><circle cx="-2" cy="-25" r="2" fill="#ff4a4a"/><circle cx="2" cy="-25" r="2" fill="#ff4a4a"/></g>`;
+}
+
+const NODES = [
+  {x:404, y:590, l:'Tavern'}, {x:452, y:556, l:'Puddle'}, {x:510, y:580, l:'Web'},
+  {x:566, y:556, l:'Rest'}, {x:526, y:514, l:'Door'}, {x:584, y:490, l:'Counter'}];
+
+function drawScene(){
+  const seat = id => `<g id="seat-${id}" class="seat" transform="translate(${SEAT[id].x},${SEAT[id].base})${id === 'fighter' || id === 'cleric' ? ' scale(1.04)' : ''}"><g class="bob">${ART[id]()}</g></g>`;
+  const path = NODES.map((n, i) => (i ? 'L' : 'M') + n.x + ',' + n.y).join(' ');
+  $('#scene').innerHTML = `
+  <defs>
+    <radialGradient id="lamp" cx="50%" cy="25%" r="50%"><stop offset="0" stop-color="#ffcf7a" stop-opacity=".35"/><stop offset="1" stop-color="#ffcf7a" stop-opacity="0"/></radialGradient>
+    <linearGradient id="wood" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8a5a2e"/><stop offset="1" stop-color="#5e3a1b"/></linearGradient>
+    <radialGradient id="felt" cx="50%" cy="40%" r="70%"><stop offset="0" stop-color="#3f7a4d"/><stop offset="1" stop-color="#244a2e"/></radialGradient>
+  </defs>
+  <ellipse cx="500" cy="160" rx="470" ry="250" fill="url(#lamp)"/>
+  <g opacity=".5"><rect x="60" y="20" width="200" height="12" rx="3" fill="#3a2412"/><rect x="740" y="40" width="200" height="12" rx="3" fill="#3a2412"/>
+    <rect x="78" y="-8" width="20" height="28" rx="4" fill="#7a2f1f"/><rect x="104" y="-2" width="16" height="22" rx="4" fill="#2f5d7a"/><circle cx="140" cy="8" r="12" fill="#c08a1e"/>
+    <rect x="770" y="14" width="22" height="26" rx="4" fill="#4a7a2f"/><path d="M820,40 l14,-30 14,30z" fill="#6a3d8f"/><rect x="866" y="18" width="40" height="22" rx="3" fill="#8a5a2e"/></g>
+  <path d="M500,-100 L500,-30" stroke="#2a1a0e" stroke-width="4"/><path d="M466,-30 L534,-30 L522,-6 L478,-6Z" fill="#3a2412"/><ellipse cx="500" cy="-4" rx="20" ry="8" fill="#ffd98a"/>
+  ${seat('fighter')}${seat('wizard')}${seat('dm')}${seat('rogue')}${seat('cleric')}
+  <ellipse cx="500" cy="548" rx="490" ry="145" fill="#3e2511"/>
+  <ellipse cx="${TABLE.cx}" cy="${TABLE.cy}" rx="${TABLE.rx}" ry="${TABLE.ry}" fill="url(#wood)" stroke="#3a210f" stroke-width="4"/>
+  <ellipse cx="500" cy="532" rx="440" ry="116" fill="url(#felt)" stroke="#1d3a24" stroke-width="3"/>
+  <g id="dmscreen">
+    <path d="M402,362 L468,352 L468,436 L402,430Z" fill="#7a2f1f" stroke="#3a1208" stroke-width="3"/>
+    <path d="M468,352 L532,352 L532,436 L468,436Z" fill="#8f3a26" stroke="#3a1208" stroke-width="3"/>
+    <path d="M532,352 L598,362 L598,430 L532,436Z" fill="#7a2f1f" stroke="#3a1208" stroke-width="3"/>
+    <path d="M482,410 Q486,376 500,372 Q514,376 518,410 Q510,396 500,402 Q490,396 482,410Z M488,382 l-14,-12 10,16 M512,382 l14,-12 -10,16" fill="#f2c45a"/>
+    <text x="435" y="400" font-family="Georgia" font-size="22" font-weight="700" fill="#f2c45a" text-anchor="middle">D</text>
+    <text x="565" y="400" font-family="Georgia" font-size="22" font-weight="700" fill="#f2c45a" text-anchor="middle">M</text>
+  </g>
+  <g id="map">
+    <path d="M388,470 L612,470 L652,606 L348,606Z" fill="#efdcae" stroke="#8a6a3a" stroke-width="3"/>
+    <path d="M400,478 L600,478 L636,598 L364,598Z" fill="none" stroke="#c9a96a" stroke-width="1.5" stroke-dasharray="4 4"/>
+    <path d="M440,540 q12,-10 30,-2 q10,10 -6,18 q-22,4 -24,-16Z" fill="#8fc3d9" opacity=".8"/>
+    <path d="M560,480 h44 v18 h-44Z" fill="#d9cfc0" stroke="#8a6a3a" stroke-width="1.5"/><rect x="578" y="483" width="11" height="11" fill="#fff" stroke="#999"/>
+    <path d="${path}" fill="none" stroke="#8a3a22" stroke-width="3" stroke-dasharray="6 5"/>
+    ${NODES.map(n => `<circle cx="${n.x}" cy="${n.y}" r="6" fill="#8a3a22"/><text x="${n.x}" y="${n.y + 17}" font-size="12" font-family="Georgia" fill="#5a3a1a" text-anchor="middle">${n.l}</text>`).join('')}
+    <g id="token" style="transform:translate(${NODES[0].x}px,${NODES[0].y}px)"><ellipse cx="0" cy="0" rx="10" ry="4" fill="#0004"/>
+      <path d="M-8,0 Q-9,-14 -4,-16 A7,7 0 1 1 4,-16 Q9,-14 8,0Z" fill="#c8372a" stroke="#5a120a" stroke-width="2"/></g>
+    <g id="foe-minis"></g>
+  </g>
+  <g opacity=".9"><ellipse cx="800" cy="600" rx="34" ry="12" fill="#5e3a1b"/><circle cx="790" cy="594" r="6" fill="#e8c27a"/><circle cx="803" cy="592" r="5" fill="#d6a85a"/><circle cx="812" cy="597" r="5" fill="#e8c27a"/></g>
+  <g transform="translate(200,606) rotate(-8)"><rect x="-6" y="-2" width="60" height="7" rx="2" fill="#f2c45a"/><path d="M54,-2 l10,5.5 -10,5.5Z" fill="#e8c9a0"/></g>`;
+}
+
+function drawSheets(){
+  $('#sheets').innerHTML = HEROES.map(h => {
+    const p = pct(SEAT[h.id].x, SEAT[h.id].edge + 26);
+    return `<div class="sheet" id="sheet-${h.id}" style="left:${p.left};top:${p.top}">
+      <b>${h.short}</b><span class="cls">${h.cls} · AC ${h.ac}</span><span class="bar"><i></i></span><span class="hp"></span></div>`;
+  }).join('');
+  updateSheets();
+}
+function updateSheets(){
+  HEROES.forEach(h => {
+    const el = $('#sheet-' + h.id), ko = h.hp <= 0;
+    el.querySelector('.bar i').style.width = Math.max(0, h.hp / h.max * 100) + '%';
+    el.querySelector('.hp').textContent = ko ? 'Knocked out' : `HP ${h.hp}/${h.max}${h.dodge ? ' · Dodging' : ''}`;
+    el.classList.toggle('ko', ko);
+    el.classList.toggle('low', !ko && h.hp <= h.max / 3);
+    $('#seat-' + h.id).classList.toggle('ko', ko);
+  });
+}
+function setActive(id){
+  document.querySelectorAll('.seat.active,.sheet.active').forEach(e => e.classList.remove('active'));
+  if (!id) return;
+  $('#seat-' + id)?.classList.add('active');
+  $('#sheet-' + id)?.classList.add('active');
+}
+function moveToken(i){ const n = NODES[i]; $('#token').style.transform = `translate(${n.x}px,${n.y}px)`; }
+function drawFoes(){
+  const live = S.foes;
+  const xs = live.length === 1 ? [500] : [462, 548];
+  $('#foe-minis').innerHTML = live.map((f, i) => {
+    const x = xs[i], y = 540, w = 64, r = Math.max(0, f.hp / f.max);
+    return `<g transform="translate(${x},${y})" opacity="${f.hp > 0 ? 1 : .25}">
+      <ellipse cx="0" cy="34" rx="30" ry="8" fill="#0003"/>${foeArt(f.kind)}
+      <rect x="${-w/2}" y="40" width="${w}" height="8" rx="3" fill="#5a3a1a"/><rect x="${-w/2 + 1}" y="41" width="${(w - 2) * r}" height="6" rx="2" fill="#c8372a"/>
+      <text x="0" y="62" font-size="12" font-family="system-ui" font-weight="700" fill="#2b1b0f" text-anchor="middle">${f.name}</text></g>`;
+  }).join('');
+  $('#foes').textContent = live.length ? 'Foes: ' + live.map(f => `${f.name} ${f.hp > 0 ? `${f.hp}/${f.max} HP, AC ${f.ac}` : '(defeated)'}`).join('; ') : '';
+}
+
+/* ---------- log, bubbles, pacing ---------- */
+const logEl = $('#log');
+function log(html, cls = ''){
+  const p = document.createElement('p');
+  if (cls) p.className = cls;
+  p.innerHTML = html;
+  logEl.appendChild(p);
+  while (logEl.children.length > 250) logEl.firstChild.remove();
+  logEl.scrollTop = logEl.scrollHeight;
+}
+let talker = null;
+function bubble(who, text){
+  const el = $('#bubble');
+  if (talker) $('#seat-' + talker)?.classList.remove('talking');
+  if (!who){ el.classList.remove('show'); talker = null; return; }
+  const name = who === 'dm' ? 'Dungeon Master' : byId[who].name;
+  el.className = 'bubble' + (who === 'dm' ? ' dm' : '') + (who === 'fighter' ? ' l' : who === 'cleric' ? ' r' : '');
+  el.innerHTML = `<span class="who">${esc(name)}</span><span>${esc(text)}</span>`;
+  const p = pct(SEAT[who].x, SEAT[who].base - HEAD_TOP[who]);
+  el.style.left = p.left; el.style.top = p.top;
+  void el.offsetWidth; el.classList.add('show');
+  talker = who;
+  $('#seat-' + who).classList.add('talking');
+  clearTimeout(bubble.t);
+  bubble.t = setTimeout(() => $('#seat-' + who)?.classList.remove('talking'), Math.min(3500, 600 + text.length * 30));
+}
+let advance = null;
+const nextBtn = $('#next');
+function pause(ms){
+  return new Promise(res => {
+    let t = null;
+    const fin = () => { if (advance !== fin) return; advance = null; clearTimeout(t); nextBtn.hidden = true; res(); };
+    advance = fin;
+    nextBtn.hidden = false;
+    if ($('#auto').checked) t = setTimeout(fin, ms);
+  });
+}
+const readTime = t => Math.min(9000, 1500 + t.length * 48);
+async function say(who, text){
+  bubble(who, text);
+  const name = who === 'dm' ? 'DM' : byId[who].short;
+  log(`<b>${esc(name)}:</b> ${esc(text)}`, who === 'dm' ? 'dm' : '');
+  await pause(readTime(text));
+}
+const D = t => say('dm', t);
+const P = (id, t) => say(id, t);
+function sys(t){ log(esc(t), 'sys'); }
+
+function choose(prompt, opts){
+  const box = $('#choices');
+  $('#prompt').textContent = prompt;
+  box.innerHTML = '';
+  return new Promise(res => {
+    opts.forEach((o, i) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'btn' + (o.roll ? ' roll' : '');
+      b.innerHTML = esc(o.label) + (o.sub ? `<small>${esc(o.sub)}</small>` : '');
+      b.addEventListener('click', () => { box.innerHTML = ''; $('#prompt').textContent = ''; res(o.value); });
+      box.appendChild(b);
+      if (i === 0) setTimeout(() => b.focus({preventScroll:true}), 30);
+    });
+  });
+}
+
+/* ---------- dice ---------- */
+const SHAPES = {
+  20:'<polygon points="50,3 93,27 93,73 50,97 7,73 7,27"/><polygon points="50,20 82,70 18,70" fill="none" stroke-opacity=".45"/>',
+  4:'<polygon points="50,5 96,90 4,90"/>',
+  6:'<rect x="9" y="9" width="82" height="82" rx="14"/>',
+  8:'<polygon points="50,3 95,50 50,97 5,50"/><path d="M5,50 H95" stroke-opacity=".4"/>',
+  10:'<polygon points="50,3 94,42 50,97 6,42"/><path d="M6,42 L50,56 L94,42" fill="none" stroke-opacity=".4"/>',
+};
+const TY = {20:54, 4:62, 6:50, 8:50, 10:52};
+let slots = {};
+function clearDice(){ $('#dice').innerHTML = ''; slots = {}; }
+function diePos(who){
+  const k = slots[who] = (slots[who] || 0) + 1;
+  if (who === 'dm') return {x: 470 + (k - 1) * 60, y: 452};
+  const s = SEAT[who];
+  const dir = who === 'cleric' || who === 'rogue' ? -1 : 1;
+  return {x: s.x + dir * (k - 1) * 62, y: s.edge + 132};
+}
+async function animateDie(who, sides, value, cap){
+  const pos = diePos(who), p = pct(pos.x, pos.y);
+  const el = document.createElement('div');
+  el.className = 'die';
+  el.style.left = p.left; el.style.top = p.top;
+  el.innerHTML = `<svg viewBox="0 0 100 100"><g fill="${DICE_COL[who]}" stroke="#fff" stroke-width="4" stroke-linejoin="round">${SHAPES[sides]}</g><text x="50" y="${TY[sides]}"></text></svg>${cap ? `<span class="cap">${esc(cap)}</span>` : ''}`;
+  $('#dice').appendChild(el);
+  const txt = el.querySelector('text');
+  if (!RM.matches){
+    el.classList.add('rolling');
+    const end = performance.now() + 650 + Math.random() * 250;
+    while (performance.now() < end){ txt.textContent = rnd(sides); await wait(55); }
+    el.classList.remove('rolling');
+  }
+  txt.textContent = value;
+  el.classList.add('landed');
+  if (sides === 20 && value === 20) el.classList.add('nat20');
+  if (sides === 20 && value === 1) el.classList.add('nat1');
+}
+// Roll `count` dice of `sides`, add mod. Shows dice in front of `who`.
+async function roll(sides, {who, count = 1, mod = 0, label = '', keep = false, adv = false} = {}){
+  if (!keep) clearDice();
+  if (adv) count = 2;
+  const dice = Array.from({length:count}, () => rnd(sides));
+  clatter();
+  await Promise.all(dice.map(v => animateDie(who, sides, v)));
+  const nat = adv ? Math.max(...dice) : dice.reduce((a, b) => a + b, 0);
+  const total = nat + mod;
+  S.stats.rolls += count;
+  if (sides === 20){ if (nat === 20) S.stats.n20++; if (nat === 1) S.stats.n1++; }
+  const name = who === 'dm' ? 'DM' : byId[who].short;
+  const expr = adv ? `2d20, advantage (${dice.join(', ')} → ${nat})` : `${count > 1 ? count : ''}d${sides}${count > 1 ? ` (${dice.join(' + ')})` : ` (${nat})`}`;
+  const modTxt = mod ? ` ${mod > 0 ? '+' : '−'} ${Math.abs(mod)} = <strong>${total}</strong>` : ` = <strong>${total}</strong>`;
+  const flag = sides === 20 && nat === 20 ? ' crit' : sides === 20 && nat === 1 ? ' fail' : '';
+  log(`&#127922; ${esc(name)}${label ? ' · ' + esc(label) : ''}: ${expr}${modTxt}${flag === ' crit' ? ' · NATURAL 20!' : flag === ' fail' ? ' · natural 1' : ''}`, 'roll' + flag);
+  return {nat, total, dice};
+}
+const sgn = n => (n >= 0 ? '+' : '−') + Math.abs(n);
+async function userRoll(h, label, sides, mod, extra = {}){
+  setActive(h.id);
+  await choose(`${h.name}: ${label}`, [{label:`🎲 Roll ${extra.count > 1 ? extra.count : extra.adv ? '2' : ''}d${sides}${mod ? ' ' + sgn(mod) : ''}`, sub: extra.sub || label, roll:true, value:1}]);
+  return roll(sides, {who:h.id, mod, label, ...extra});
+}
+async function check(h, stat, dc, what){
+  const r = await userRoll(h, `${STAT[stat]} check, DC ${dc}`, 20, h.mod[stat], {sub: `${what}: roll ${STAT[stat]} (${sgn(h.mod[stat])}), need ${dc} or more`});
+  await wait(RM.matches ? 150 : 450);
+  return r.total >= dc;
+}
+
+/* ---------- sound ---------- */
+let ac = null, sound = true;
+function clatter(){
+  if (!sound) return;
+  try {
+    ac = ac || new (window.AudioContext || window.webkitAudioContext)();
+    if (ac.state === 'suspended') ac.resume();
+    const t0 = ac.currentTime;
+    for (let i = 0; i < 6; i++){
+      const len = 0.03, buf = ac.createBuffer(1, ac.sampleRate * len, ac.sampleRate), d = buf.getChannelData(0);
+      for (let j = 0; j < d.length; j++) d[j] = (Math.random() * 2 - 1) * (1 - j / d.length) ** 3;
+      const src = ac.createBufferSource(); src.buffer = buf;
+      const bp = ac.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 1800 + Math.random() * 2500; bp.Q.value = 3;
+      const g = ac.createGain(); g.gain.value = .5 * (1 - i / 7);
+      src.connect(bp).connect(g).connect(ac.destination);
+      src.start(t0 + i * 0.075 + Math.random() * 0.04);
+    }
+  } catch (e) { /* audio unavailable */ }
+}
+
+/* ---------- helpers ---------- */
+const alive = () => HEROES.filter(h => h.hp > 0);
+const liveFoes = () => S.foes.filter(f => f.hp > 0);
+function hurt(h, n, {canKO = true} = {}){
+  h.hp = Math.max(canKO ? 0 : 1, h.hp - n);
+  updateSheets();
+}
+function heal(h, n){
+  const was = h.hp;
+  h.hp = Math.min(h.max, Math.max(0, h.hp) + n);
+  updateSheets();
+  return h.hp - was;
+}
+
+/* ---------- combat ---------- */
+const DM_HIT = ['{h}’s blow lands squarely on {f}!','A solid hit! {f} staggers.','Thwack! That one landed on {f}.'];
+const DM_MISS = ['It goes just wide.','{f} skitters out of the way.','Close, but no crumb.'];
+const FUMBLE = ['A natural 1! {h} trips over a crumb and faceplants.','Natural 1... {h}’s swing flies off and lands in the DM’s snack bowl.','Natural 1! {h} attacks with great enthusiasm and zero accuracy.'];
+const fill = (s, h, f) => s.replace(/\{h\}/g, h ? h.short : '').replace(/\{f\}/g, f ? f.name : '');
+
+async function attack(h, f, {adv = false, sneak = false} = {}){
+  await P(h.id, fill(pick(h.atkL), h, f));
+  const r = await userRoll(h, `attack ${f.name}`, 20, h.atk, {adv, sub: `Attack roll${adv ? ' with advantage' : ''}: d20 ${sgn(h.atk)} vs AC ${f.ac}`});
+  if (r.nat === 1){ await D(fill(pick(FUMBLE), h, f)); return; }
+  const crit = r.nat === 20;
+  if (!crit && r.total < f.ac){ await D(`${r.total} against AC ${f.ac}: a miss. ` + fill(pick(DM_MISS), h, f)); return; }
+  if (crit) await D('Natural 20! A critical hit: double the damage dice!');
+  const [n, s, m] = h.dmg;
+  const d = await roll(s, {who:h.id, count: n * (crit ? 2 : 1), mod:m, label:`${h.wpn} damage`, keep:true});
+  let dmg = d.total;
+  if (sneak){ const x = await roll(6, {who:h.id, count: crit ? 4 : 2, label:'Sneak Attack', keep:true}); dmg += x.total; }
+  f.hp = Math.max(0, f.hp - dmg);
+  drawFoes();
+  await D(fill(pick(DM_HIT), h, f) + ` ${dmg} damage.`);
+  if (f.hp <= 0) await D(f.death);
+}
+
+async function heroTurn(h){
+  h.dodge = false; updateSheets();
+  setActive(h.id);
+  const foes = liveFoes();
+  const opts = foes.map(f => ({label:`⚔ ${h.id === 'wizard' ? 'Fire Bolt' : 'Attack'}: ${f.name}`, sub:`d20 ${sgn(h.atk)} vs AC ${f.ac}, ${h.dmg[0]}d${h.dmg[2] ? h.dmg[1] + '+' + h.dmg[2] : h.dmg[1]} damage`, value:{t:'atk', f}}));
+  if (h.spLeft > 0){
+    if (h.id === 'rogue') foes.forEach(f => opts.push({label:`✨ Sneak Attack: ${f.name}`, sub:`${h.sp.hint} (once per fight)`, value:{t:'sneak', f}}));
+    else if (h.id !== 'cleric' || HEROES.some(x => x.hp < x.max)) opts.push({label:`✨ ${h.sp.name}`, sub:`${h.sp.hint} (${h.spLeft} left this fight)`, value:{t:'sp'}});
+  }
+  if (S.honey && h.hp < h.max) opts.push({label:'🍯 Sip the honey drop', sub:'Heal 2d4+2 (only one drop!)', value:{t:'honey'}});
+  opts.push({label:'🛡 Dodge', sub:'+4 AC until your next turn', value:{t:'dodge'}});
+  const a = await choose(`${h.name}’s turn (${h.cls}, ${h.hp}/${h.max} HP). What do you do?`, opts);
+
+  if (a.t === 'atk') return attack(h, a.f);
+  if (a.t === 'sneak'){ h.spLeft--; return attack(h, a.f, {adv:true, sneak:true}); }
+  if (a.t === 'dodge'){ h.dodge = true; updateSheets(); await P(h.id, h.dodgeL); return; }
+  if (a.t === 'honey'){
+    S.honey = false;
+    await P(h.id, 'Just a little sip... mmm, sticky.');
+    const r = await userRoll(h, 'honey drop healing', 4, 2, {count:2, sub:'Heal 2d4+2'});
+    const got = heal(h, r.total);
+    return D(`The honey restores ${got} HP to ${h.short}.`);
+  }
+  // specials
+  h.spLeft--;
+  if (h.id === 'fighter'){
+    await P('fighter', 'Not today! *deep breath* Second Wind!');
+    const r = await userRoll(h, 'Second Wind', 10, 2, {sub:'Heal 1d10+2'});
+    return D(`Sir Crumbsworth catches his breath and regains ${heal(h, r.total)} HP.`);
+  }
+  if (h.id === 'wizard'){
+    await P('wizard', 'Everyone duck! BURNING HANDS!');
+    const r = await userRoll(h, 'Burning Hands damage', 6, 0, {count:3, sub:'3d6 fire to every foe'});
+    for (const f of liveFoes()){
+      const sv = await roll(20, {who:'dm', mod:f.dex, label:`${f.name} Dex save vs DC 13`, keep:true});
+      const dmg = sv.total >= 13 ? Math.floor(r.total / 2) : r.total;
+      f.hp = Math.max(0, f.hp - dmg); drawFoes();
+      await D(sv.total >= 13 ? `${f.name} dives aside and only takes ${dmg} fire damage.` : `${f.name} is scorched for ${dmg} fire damage!`);
+      if (f.hp <= 0) await D(f.death);
+    }
+    return;
+  }
+  if (h.id === 'cleric'){
+    const hurtOnes = HEROES.filter(x => x.hp < x.max).sort((x, y) => x.hp - y.hp);
+    const t = await choose('Who does Sister Honeydew heal?', hurtOnes.map(x => ({label:`💛 ${x.name}`, sub: x.hp <= 0 ? 'Knocked out' : `${x.hp}/${x.max} HP`, value:x})));
+    const wasKO = t.hp <= 0;
+    await P('cleric', t === h ? 'Physician, heal thyself. Cure Wounds!' : `Hold still, ${t.short}. Cure Wounds!`);
+    const r = await userRoll(h, 'Cure Wounds', 8, 3, {sub:'Heal 1d8+3'});
+    const got = heal(t, r.total);
+    await D(`Golden light washes over ${t.short}: +${got} HP.`);
+    if (wasKO) await P(t.id, pick(['I’m back! Did I miss anything?','Who turned the lights off?','Ugh. I saw a tunnel. It had snacks in it.']));
+  }
+}
+
+async function foeTurn(f){
+  for (let i = 0; i < f.attacks; i++){
+    const targets = alive();
+    if (!targets.length || f.hp <= 0) return;
+    const t = pick(targets);
+    setActive(null);
+    await D(`The ${f.name} ${pick(f.verbs)} ${t.short}!`);
+    const ac = t.ac + (t.dodge ? 4 : 0);
+    const r = await roll(20, {who:'dm', mod:f.atk, label:`${f.name} attacks (vs AC ${ac})`});
+    await wait(RM.matches ? 100 : 350);
+    if (r.nat !== 20 && (r.nat === 1 || r.total < ac)){ await P(t.id, pick(t.dodged)); continue; }
+    const [n, s, m] = f.dmg;
+    const d = await roll(s, {who:'dm', count: n * (r.nat === 20 ? 2 : 1), mod:m, label:'damage', keep:true});
+    hurt(t, d.total);
+    if (r.nat === 20) await D('The DM rolled a natural 20. Ouch!');
+    if (t.hp <= 0){
+      S.stats.ko++;
+      await P(t.id, t.ko);
+      await D(`${t.short} takes ${d.total} damage and is knocked out!`);
+    } else {
+      await P(t.id, pick(t.ouch) + ` (−${d.total} HP)`);
+    }
+  }
+}
+
+async function combat(keys, {surprise = null} = {}){
+  S.foes = keys.map(k => ({...FOES[k], hp:FOES[k].max}));
+  HEROES.forEach(h => { h.spLeft = h.sp.uses; h.dodge = false; });
+  drawFoes(); updateSheets();
+  const over = () => !liveFoes().length || !alive().length;
+  if (surprise === 'party'){
+    await D('Surprise round! Each conscious hero gets a free action before the foes can react.');
+    for (const h of alive()){ if (over()) break; await heroTurn(h); }
+  } else if (surprise === 'foes'){
+    await D('Ambush! The foes strike before you can act.');
+    for (const f of S.foes){ if (over()) break; await foeTurn(f); }
+  }
+  if (!over()){
+    await D('Roll for initiative!');
+    await choose('Everyone rolls initiative: d20 + Dexterity.', [{label:'🎲 Roll initiative for the party', sub:'Each hero rolls d20 + Dex; the DM rolls for the foes', roll:true, value:1}]);
+    clearDice();
+    const order = [];
+    const rolls = HEROES.map(h => roll(20, {who:h.id, mod:h.mod.dex, label:'initiative', keep:true}).then(r => order.push({c:h, hero:true, v:r.total})));
+    S.foes.forEach(f => rolls.push(roll(20, {who:'dm', mod:f.dex, label:`${f.name} initiative`, keep:true}).then(r => order.push({c:f, hero:false, v:r.total}))));
+    await Promise.all(rolls);
+    order.sort((a, b) => b.v - a.v || (b.hero - a.hero));
+    await D('Turn order: ' + order.map(o => `${o.hero ? o.c.short : o.c.name} (${o.v})`).join(', ') + '.');
+    let round = 1;
+    while (!over()){
+      sys(`Round ${round}`);
+      for (const o of order){
+        if (over()) break;
+        if (o.hero){ if (o.c.hp > 0) await heroTurn(o.c); }
+        else if (o.c.hp > 0) await foeTurn(o.c);
+      }
+      round++;
+    }
+  }
+  setActive(null); clearDice();
+  const won = !liveFoes().length;
+  S.foes = []; drawFoes();
+  HEROES.forEach(h => h.dodge = false); updateSheets();
+  if (!won) return 'tpk';
+  // knocked-out heroes come round after the fight at 1 HP
+  for (const h of HEROES) if (h.hp <= 0){ h.hp = 1; updateSheets(); await P(h.id, 'Ow. Did we win? We won? I helped.'); }
+  return 'win';
+}
+
+/* ---------- scenes ---------- */
+const SCENES = [
+  async function tavern(){
+    moveToken(0);
+    sys('Scene 1 · The Crumb & Tankard');
+    await D('Welcome, adventurers! Tonight’s quest: the Quest for the Sugar Cube!');
+    await D('Our tale begins in the Crumb & Tankard, the finest tavern under the third paving slab. Introduce yourselves!');
+    for (const h of HEROES) await P(h.id, h.intro);
+    await D('A royal messenger ant bursts through the door. “The Queen’s larder is empty! Atop the great Kitchen Counter sits a legendary Sugar Cube. Bring it home and the colony feasts for a year!”');
+    await D('“The way runs past the Great Puddle, through the Web Hollow and under the Kitchen Door.” What do you do?');
+    let asked = false, pinched = false;
+    while (true){
+      const opts = [{label:'✅ Accept the quest!', sub:'Off we go', value:'go'}];
+      if (!asked) opts.push({label:'💰 Ask about the reward', sub:'Skitter wants to know what’s in it for them', value:'reward'});
+      if (!pinched) opts.push({label:'🤏 Skitter tries to pickpocket the messenger', sub:'Dexterity check, DC 14', value:'pinch'});
+      const c = await choose('The messenger waits, antennae twitching.', opts);
+      if (c === 'go') break;
+      if (c === 'reward'){
+        asked = true;
+        await P('rogue', 'Quick question: what’s in it for us?');
+        await D('“Your names sung in every tunnel, forever. And the first lick of the cube.”');
+        await P('rogue', '...Deal.');
+      } else {
+        pinched = true;
+        await P('rogue', 'While everyone’s distracted, I “accidentally” bump into the messenger.');
+        await D('Oh, are you now? Roll for it.');
+        if (await check(byId.rogue, 'dex', 14, 'Pickpocket')){
+          S.honey = true;
+          await D('Success! You lift a tiny jar from the messenger’s satchel: a honey drop. Any hero can sip it in a fight to heal 2d4+2.');
+          await P('cleric', 'Skitter! We are going to have words. ...Later. Keep the honey.');
+        } else {
+          await D('The messenger slaps your hand away. “How rude!”');
+          await P('cleric', 'I’m so sorry. They were raised in a drain.');
+        }
+      }
+    }
+    await P('fighter', 'For the Queen!');
+    await P('wizard', 'For science!');
+    await P('rogue', 'For the first lick.');
+  },
+
+  async function puddle(){
+    moveToken(1);
+    sys('Scene 2 · The Great Puddle');
+    await D('You march across the garden until the path ends at the Great Puddle: a shimmering lake, at least four ant-lengths across.');
+    await P('wizard', 'Fascinating. A body of water with no visible bridge.');
+    await D('How will you get the party across?');
+    const opts = [
+      {h:'fighter', stat:'str', dc:12, label:'Sir Crumbsworth carries everyone across', act:'I’ll wade across with you all on my back. Armour is basically a boat. Probably.'},
+      {h:'wizard', stat:'int', dc:13, label:'Mandiblia conjures a leaf raft', act:'Stand back. A simple flotation enchantment on this leaf should do.'},
+      {h:'rogue', stat:'dex', dc:13, label:'Skitter leaps across the pebbles with a rope', act:'Pebble, pebble, pebble, rope. Easy.'}];
+    const o = await choose('Choose an approach.', opts.map(o => ({label:o.label, sub:`${STAT[o.stat]} ${sgn(byId[o.h].mod[o.stat])}, DC ${o.dc}`, value:o})));
+    const h = byId[o.h];
+    await P(h.id, o.act);
+    if (await check(h, o.stat, o.dc, o.label)){
+      await D(pick(['It works perfectly. Everyone reaches the far bank with dry feet!','A triumph! The party crosses without a single wet antenna.']));
+      await P('cleric', 'Praise be. I just had my feet blessed.');
+    } else {
+      await D('It almost works... A ripple tips things over at the last moment. Everyone scrambles ashore, but ' + h.short + ' takes the worst of it.');
+      const r = await roll(4, {who:'dm', label:`${h.short} takes damage`});
+      hurt(h, r.total, {canKO:false});
+      await P(h.id, pick(['Blub. I’m fine. Blub.','I meant to do that. Refreshing!']) + ` (−${r.total} HP)`);
+    }
+  },
+
+  async function webHollow(){
+    moveToken(2);
+    sys('Scene 3 · The Web Hollow');
+    await D('The grass grows tall and dark. Silvery threads glitter between the stems. Something is watching you.');
+    await P('rogue', 'I hate it here already.');
+    await D('Who keeps watch as you creep through? They’ll make a Wisdom (Perception) check.');
+    const w = await choose('Choose a lookout. DC 13.', HEROES.map(h => ({label:`👀 ${h.name}`, sub:`Wisdom ${sgn(h.mod.wis)}`, value:h})));
+    await P(w.id, 'Eyes peeled. All of them.');
+    const ok = await check(w, 'wis', 13, 'Perception');
+    if (ok){
+      await D(`${w.short} spots eight glittering eyes in the shadows above: a Garden Spider and her Spiderling, waiting to pounce! You strike first.`);
+    } else {
+      await D('You notice nothing. Until a Garden Spider and her Spiderling drop from the stems right on top of you!');
+      await P('wizard', 'AAAAH! I mean... an interesting specimen!');
+    }
+    const res = await combat(['spider', 'spiderling'], {surprise: ok ? 'party' : 'foes'});
+    if (res === 'tpk') return 'tpk';
+    await D('The Web Hollow falls silent. The path to the house lies open!');
+  },
+
+  async function rest(){
+    moveToken(3);
+    sys('Scene 4 · A short rest');
+    await D('You find shade beneath a dandelion and take a short rest. Everyone may roll to recover: 1d6+1 HP each.');
+    await P('wizard', 'I shall study my spellbook.');
+    await P('rogue', 'I shall study these crumbs I found.');
+    await choose('Short rest.', [{label:'🎲 Roll 1d6+1 for each hero', sub:'Recover hit points', roll:true, value:1}]);
+    clearDice();
+    const rs = await Promise.all(HEROES.map(h => roll(6, {who:h.id, mod:1, label:'short rest', keep:true})));
+    HEROES.forEach((h, i) => heal(h, rs[i].total));
+    await D('Feeling better. Special abilities are recharged too. Onward, to the house!');
+    await P('fighter', 'Onward! ...Which way is onward?');
+  },
+
+  async function door(){
+    moveToken(4);
+    sys('Scene 5 · The Kitchen Door');
+    await D('A crack under the Kitchen Door glows with warm light. Blocking it stands Bartholomew, a stag beetle the size of a teapot.');
+    await D('“Halt! Nobody gets into the Kitchen without the password,” rumbles Bartholomew.');
+    await P('rogue', 'Is the password “password”?');
+    await D('“No.”');
+    let opts = [
+      {h:'cleric', stat:'cha', dc:13, label:'Sister Honeydew persuades him', act:'Good sir, we serve the Queen. Surely a beetle of your fine character can see we mean well?', fail:'“Flattery? Pfft. I’m immune.”', dmg:false},
+      {h:'wizard', stat:'int', dc:13, label:'Mandiblia challenges him to a riddle', act:'A riddle! What has six legs, a doorway and no idea he’s already lost?', fail:'“Me? No wait. Hmm. No. You lose.”', dmg:false},
+      {h:'rogue', stat:'dex', dc:14, label:'Skitter sneaks past his back legs', act:'You keep him talking. I’ll be... elsewhere.', fail:'Bartholomew’s leg swats Skitter like a fly!', dmg:true},
+      {h:'fighter', stat:'str', dc:14, label:'Sir Crumbsworth intimidates him', act:'STAND ASIDE, BEETLE, OR FACE MY THORN!', fail:'Bartholomew head-butts Sir Crumbsworth across the floor.', dmg:true}];
+    while (opts.length){
+      const o = await choose('How do you get past Bartholomew?', opts.map(o => ({label:o.label, sub:`${STAT[o.stat]} ${sgn(byId[o.h].mod[o.stat])}, DC ${o.dc}`, value:o})));
+      const h = byId[o.h];
+      await P(h.id, o.act);
+      if (await check(h, o.stat, o.dc, o.label)){
+        await D(pick(['Bartholomew blinks slowly, then steps aside. “Very well. Wipe your feet.”','“...Fair enough,” says Bartholomew, shuffling out of the way.']));
+        return;
+      }
+      await D(o.fail);
+      if (o.dmg){
+        const r = await roll(4, {who:'dm', label:`${h.short} takes damage`});
+        hurt(h, r.total, {canKO:false});
+        await P(h.id, pick(h.ouch) + ` (−${r.total} HP)`);
+      }
+      opts = opts.filter(x => x !== o);
+      if (opts.length) await D('Bartholomew folds his arms. Anyone else want to try?');
+    }
+    await D('Bartholomew sighs enormously. “Oh, fine. You’ve worn me out. In you go.”');
+  },
+
+  async function climb(){
+    moveToken(5);
+    sys('Scene 6 · The Counter Climb');
+    await D('Inside, the Kitchen Counter towers above you like a cliff. A dangling tea towel is the only way up.');
+    await D('Group check! Everyone rolls Strength (Athletics), DC 10. Anyone who fails slips and takes 1d4 damage.');
+    await choose('The climb.', [{label:'🎲 Everyone rolls Strength', sub:'d20 + Strength each, DC 10', roll:true, value:1}]);
+    clearDice();
+    const rs = await Promise.all(HEROES.map(h => roll(20, {who:h.id, mod:h.mod.str, label:'climb', keep:true})));
+    const fails = HEROES.filter((h, i) => rs[i].total < 10);
+    if (!fails.length) await D('Up you all go like seasoned mountaineers!');
+    for (const h of fails){
+      const r = await roll(4, {who:'dm', label:`${h.short} slips`, keep:true});
+      hurt(h, r.total, {canKO:false});
+      await P(h.id, pick(['Whoaaa! I’m okay!','Who greased this towel?!','The floor came up to meet me.']) + ` (−${r.total} HP)`);
+    }
+  },
+
+  async function boss(){
+    moveToken(5);
+    sys('Scene 7 · The Sugar Cube');
+    await D('At the top, the Sugar Cube gleams like a crystal palace. You can almost taste it.');
+    await D('Then a shadow falls. Circling the cube on droning wings is its guardian: the Wasp Warden!');
+    await D('“BZZZ. Ssssugar is MINE. Leave or be ssstung!”');
+    await P('fighter', 'Never! The colony is hungry!');
+    await P('rogue', 'I’d like to point out it’s a lot bigger than the spider.');
+    await P('cleric', 'Courage, everyone. I have bandages.');
+    const res = await combat(['wasp']);
+    if (res === 'tpk') return 'tpk';
+  },
+
+  async function victory(){
+    sys('Epilogue · Home again');
+    await D('With a mighty heave, the four heroes roll the Sugar Cube off the counter, onto the tea towel and all the way home.');
+    await D('The Queen herself greets you at the nest. The colony feasts for a year, and your names are sung in every tunnel.');
+    await P('rogue', 'First lick. As promised.');
+    await P('wizard', 'Sweetness: confirmed. For science.');
+    await P('cleric', 'Blessings on all of us. Even Skitter.');
+    await P('fighter', 'Same time next week?');
+    const st = S.stats;
+    await D(`And that’s the session! You rolled ${st.rolls} dice, with ${st.n20} natural 20${st.n20 === 1 ? '' : 's'} and ${st.n1} natural 1${st.n1 === 1 ? '' : 's'}${st.ko ? `, and ${st.ko} knock-out${st.ko === 1 ? '' : 's'}` : ' and nobody knocked out'}. Thanks for playing!`);
+    sys('The End');
+  },
+];
+
+async function run(){
+  for (S.scene = 0; S.scene < SCENES.length;){
+    const snap = {hp: HEROES.map(h => h.hp), honey: S.honey};
+    const r = await SCENES[S.scene]();
+    if (r === 'tpk'){
+      S.stats.tpk++;
+      setActive(null);
+      await D('Total party knock-out! Darkness... Then a passing ladybird scoops you up and flies you back to the start of the scene.');
+      await P('rogue', 'Can we pretend that didn’t happen?');
+      await choose('The DM offers a do-over.', [{label:'🔄 Try the scene again', sub:'Hit points go back to where they were', value:1}]);
+      HEROES.forEach((h, i) => h.hp = snap.hp[i]); S.honey = snap.honey;
+      updateSheets(); clearDice();
+      continue;
+    }
+    S.scene++;
+  }
+  bubble(null);
+  await choose('Thanks for playing!', [{label:'🎲 Play again', sub:'Start a new session from the tavern', value:1}]);
+  newGame();
+}
+
+function newGame(){
+  resetHeroes();
+  S.honey = false; S.foes = []; S.stats = {rolls:0, n20:0, n1:0, ko:0, tpk:0};
+  logEl.innerHTML = '';
+  clearDice(); drawFoes(); updateSheets(); setActive(null); moveToken(0);
+  run();
+}
+
+/* ---------- wiring ---------- */
+drawScene(); drawSheets(); drawFoes();
+nextBtn.addEventListener('click', () => advance && advance());
+$('#stage').addEventListener('click', () => advance && advance());
+document.addEventListener('keydown', e => {
+  if (!advance || e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey) return;
+  const t = e.target;
+  if (t.closest && t.closest('button,input,a,dialog,select,textarea')) return;
+  if (e.key === ' ' || e.key === 'Enter'){ e.preventDefault(); advance(); }
+});
+$('#auto').addEventListener('change', e => { if (e.target.checked && advance) advance(); });
+$('#snd').addEventListener('click', e => {
+  sound = !sound;
+  e.currentTarget.setAttribute('aria-pressed', String(sound));
+  e.currentTarget.textContent = 'Dice sound: ' + (sound ? 'on' : 'off');
+});
+
+(async () => {
+  bubble('dm', 'Welcome, adventurers! Pull up a toadstool and grab your dice.');
+  log('<b>DM:</b> Welcome, adventurers! Pull up a toadstool and grab your dice.', 'dm');
+  log('How to play: choose actions with the buttons, then roll the dice. The DM rolls for the monsters. Speech moves on by itself; press Next, Space or tap the table to skip ahead.', 'sys');
+  await choose('Ready to play?', [{label:'🐜 Start the session', sub:'Four heroes, one Sugar Cube, many dice', value:1}]);
+  run();
+})();
+})();
+</script>
+<!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "1360dffe57804f1eba78f4a3256f47e8"}'></script><!-- End Cloudflare Web Analytics -->
+</body></html>
