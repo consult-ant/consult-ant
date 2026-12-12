@@ -133,6 +133,25 @@ function announce(text, kind = 'announce', where = 'station') {
   speaking = bus;
 }
 
+// ---------- music leaking from someone's headphones ----------
+// A tinny loop, all hi-hats and treble with the bass gone, from where they sit (`pan`). Returns a
+// control: level(v) turns it up or down (0 stops it).
+const QUIET = { level() {} };
+function leak(secs, { pan = 0, level = 0.5, speaker = false } = {}) {
+  if (!live()) return QUIET;
+  const t0 = ctx.currentTime + 0.05, end = t0 + secs, fade = gain(1, panTo(pan)), bus = gain(level, fade), hp = filter('highpass', speaker ? 700 : 1900);
+  hp.connect(bus);
+  const step = 60 / rnd(116, 134) / 2, root = pick([392, 440, 466.16, 523.25]), riff = pick([[0, 0, 7, 0, 5, 0, 3, 5], [0, 3, 0, 3, 7, 5, 3, 0], [0, 7, 5, 7, 0, 10, 7, 5]]);
+  for (let i = 0, t = t0; t < end; i++, t += step) {
+    burst(t, 0.025, { type: 'highpass', f: 7000, level: i % 2 ? 0.14 : 0.24, to: hp }); // hats
+    if (i % 4 === 2) burst(t, 0.07, { type: 'bandpass', f: 2600, Q: 1.2, level: 0.32, to: hp }); // snare
+    if (i % 4 === 0) tone(t, 160, 0.09, { level: speaker ? 0.5 : 0.25, to: hp }); // what's left of the kick
+    tone(t, root * 2 ** (riff[i % 8] / 12), step * 0.7, { type: 'square', level: 0.05, to: hp });
+  }
+  fade.gain.setValueAtTime(1, end - 0.4); fade.gain.linearRampToValueAtTime(0, end);
+  return { level(v) { bus.gain.setTargetAtTime(v * level, ctx.currentTime, 0.08); } };
+}
+
 // ---------- doors and horn ----------
 // Opening: three slow beeps, a hiss of air and the slide. Closing: quick beeps over the slide and
 // a thump as they shut. `far`: heard from the platform rather than from inside.
@@ -215,7 +234,7 @@ export const sound = {
     try { localStorage.setItem(KEY, on ? 'on' : 'off'); } catch { /* not remembered */ }
     if (on) unlock(); else sync();
   },
-  announce, say, doors, horn,
+  announce, say, doors, horn, leak,
   // A train's running sound, every frame: 'ride' for the one you're on, any other key for one
   // seen from the platform. null fades it out.
   train(key, state, dt) {
