@@ -201,6 +201,7 @@
     }
     .btn:hover { border-color: var(--match-hi); }
     .btn:active { transform: translateY(1px); }
+    a.btn { text-decoration: none; }
     .btn--primary {
       border-color: transparent;
       background: linear-gradient(90deg, var(--fwd), var(--match) 50%, var(--back));
@@ -462,6 +463,7 @@
     <p class="lede">Words, numbers, dates and times that read the same forwards and backwards, plotted <strong>both ways</strong>. Teal reads forwards, coral reads backwards, and gold is where they meet. Wow.</p>
     <div class="hero-actions">
       <button type="button" class="btn btn--primary" id="reverse-btn" aria-pressed="false"><span aria-hidden="true">&#8644;</span> Reverse this page</button>
+      <a class="btn" href="palindromes-restyled.html">Restyle</a>
     </div>
     <p class="reverse-note" id="reverse-note" role="status" aria-live="polite"></p>
     <nav aria-label="Sections">
@@ -957,7 +959,7 @@
        ===================================================================== */
     const reverseBtn = document.getElementById('reverse-btn');
     const reverseNote = document.getElementById('reverse-note');
-    const SKIP = 'svg, script, style, noscript, input, textarea, select, button, table, [aria-live], .sr-only';
+    const SKIP = 'svg, script, style, noscript, input, textarea, select, button, a.btn, table, [aria-live], .sr-only';
     let reversedNodes = null;
     function textNodes() {
       const nodes = [];

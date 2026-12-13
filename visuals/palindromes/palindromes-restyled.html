@@ -1,0 +1,1700 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Never Odd or Even</title>
+  <meta name="description" content="Palindromes plotted forwards and backwards: race numbers to symmetry, find the dates that read both ways and test your own phrases.">
+  <link rel="icon" type="image/svg+xml" href="../../ap-negative-space-stamp-light-bg.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,600;1,6..72,400&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <!-- Shared site Back and info buttons -->
+  <link rel="stylesheet" href="../../back-button.css">
+  <script src="../../back-button.js" defer></script>
+  <link rel="stylesheet" href="../../info-button.css">
+  <script src="../../info-button.js" defer></script>
+  <style>
+    /* Editorial palette: paper, ink, one accent. Contrast on paper: ink 16.8:1, muted 6.4:1, accent 4.9:1. */
+    :root {
+      --paper: #f6f4ef;
+      --ink: #141414;
+      --muted: #5b5852;
+      --rule: #d4d0c7;
+      --tint: #ebe8e1;
+      --accent: #c8321b;
+      /* Shared names used by the chart helpers and tables */
+      --text: var(--ink);
+      --faint: var(--muted);
+      --line: var(--rule);
+      --grid: var(--rule);
+      --surface: var(--paper);
+      --serif: "Newsreader", "Iowan Old Style", Georgia, "Times New Roman", serif;
+      --sans: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+      --mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: var(--paper);
+      color: var(--ink);
+      font: 400 18px/1.55 var(--serif);
+      overflow-x: hidden;
+    }
+
+    a { color: var(--ink); text-decoration-color: var(--accent); text-underline-offset: 3px; }
+    a:hover { color: var(--accent); }
+    :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+
+    .sr-only {
+      position: absolute !important;
+      width: 1px; height: 1px;
+      padding: 0; margin: -1px;
+      overflow: hidden; clip: rect(0 0 0 0);
+      white-space: nowrap; border: 0;
+    }
+
+    /* Small mono labels: kickers, field labels, format tags */
+    .eyebrow, .ed-kicker, .ed-label, .ed-fig-title, .ed-step-fmt, .ed-formats dt, .field label, .reading .tag {
+      margin: 0;
+      font: 500 12px/1.4 var(--mono);
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+    }
+    .eyebrow, .ed-kicker, .field label, .reading .tag, .ed-step-fmt, .ed-formats dt { color: var(--muted); }
+    .ed-mono, var { font-family: var(--mono); font-style: normal; }
+    var { font-weight: 500; }
+
+    /* ---------- Hero ---------- */
+    .hero {
+      width: min(1120px, 100% - 32px);
+      margin: 0 auto;
+      padding: 88px 0 48px;
+      text-align: center;
+    }
+    .title-wrap { position: relative; width: 100%; margin-top: 10px; text-align: center; }
+    .title-arcs { position: absolute; inset: 0 0 auto 0; width: 100%; overflow: visible; pointer-events: none; }
+    .title-arcs path { fill: none; stroke: var(--ink); stroke-width: 1; }
+    .title-arcs path.miss { stroke: var(--accent); stroke-dasharray: 4 4; }
+    .title-arcs .end-f { fill: var(--ink); }
+    .title-arcs .end-b { fill: var(--paper); stroke: var(--ink); stroke-width: 1; }
+    .title-arcs.draw path { stroke-dasharray: 1; stroke-dashoffset: 1; animation: draw 0.9s ease-out forwards; }
+    .title-arcs.draw path.miss { stroke-dasharray: none; stroke-dashoffset: 0; animation: none; }
+    @keyframes draw { to { stroke-dashoffset: 0; } }
+    h1 {
+      display: inline-block;
+      margin: 0;
+      white-space: nowrap;
+      font: 600 clamp(40px, 8vw, 96px)/1 var(--serif);
+      letter-spacing: -0.02em;
+    }
+    .lede { max-width: 38rem; margin: 22px auto 26px; font: 400 clamp(19px, 2.2vw, 23px)/1.45 var(--serif); }
+    .hero-actions { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; }
+    .reverse-note { min-height: 3.2em; max-width: 36rem; margin: 14px auto 0; color: var(--muted); font: 400 15px/1.5 var(--sans); }
+    .jump {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 6px 22px;
+      margin: 8px 0 0;
+      padding: 0;
+      list-style: none;
+    }
+    .jump a { font: 500 12px/2 var(--mono); letter-spacing: 0.12em; text-transform: uppercase; text-decoration: none; }
+    .jump a:hover, .jump a:focus-visible { color: var(--accent); }
+
+    /* ---------- Buttons and inputs ---------- */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      min-height: 44px;
+      padding: 10px 18px;
+      border: 1px solid var(--ink);
+      border-radius: 0;
+      background: transparent;
+      color: var(--ink);
+      font: 500 15px/1.2 var(--sans);
+      cursor: pointer;
+      transition: background-color 0.15s, color 0.15s, border-color 0.15s;
+    }
+    .btn:hover { background: var(--ink); color: var(--paper); }
+    .btn--primary { background: var(--ink); color: var(--paper); }
+    .btn--primary:hover { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .btn[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: #fff; }
+    a.btn { text-decoration: none; }
+    .btn[disabled] { opacity: 0.45; cursor: not-allowed; }
+    .btn[disabled]:hover { background: transparent; color: var(--ink); }
+    .chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0 0; padding: 0; list-style: none; }
+    .chip {
+      min-height: 36px;
+      padding: 6px 12px;
+      border: 1px solid var(--rule);
+      border-radius: 0;
+      background: transparent;
+      color: var(--ink);
+      font: 400 14px/1.2 var(--sans);
+      cursor: pointer;
+    }
+    .chip:hover { border-color: var(--ink); }
+    .field label { display: block; margin-bottom: 4px; }
+    .field input {
+      width: 100%;
+      min-height: 48px;
+      padding: 8px 0;
+      border: 0;
+      border-bottom: 1px solid var(--ink);
+      border-radius: 0;
+      background: transparent;
+      color: var(--ink);
+      font: 400 21px/1.3 var(--mono);
+    }
+    .field input:focus-visible { outline-offset: 2px; }
+
+    /* ---------- Sections: no boxes, a rule between each ---------- */
+    main { width: min(1120px, 100% - 32px); margin: 0 auto; }
+    .panel { margin: 0; padding: clamp(40px, 6vw, 72px) 0; border-top: 1px solid var(--ink); scroll-margin-top: 0; }
+    .ed-head { max-width: 44rem; margin-bottom: 28px; }
+    h2 {
+      margin: 6px 0 12px;
+      font: 600 clamp(44px, 7vw, 76px)/0.95 var(--serif);
+      letter-spacing: -0.02em;
+    }
+    .ed-dek { margin: 0; font: 400 clamp(19px, 2.2vw, 23px)/1.42 var(--serif); }
+    .ed-dek strong, .intro strong { font-weight: 600; }
+    .intro { max-width: 44rem; margin: 0 0 20px; }
+    .note { max-width: 44rem; color: var(--muted); font: 400 15px/1.5 var(--sans); }
+    h3.ed-sub { margin: 0 0 8px; font: 600 26px/1.2 var(--serif); }
+
+    /* Keys */
+    .legend { display: flex; flex-wrap: wrap; gap: 4px 18px; margin: 0 0 10px; padding: 0; list-style: none; color: var(--muted); font: 400 13px/1.5 var(--sans); }
+    .legend li { display: inline-flex; align-items: center; gap: 7px; }
+    .sw { display: inline-block; width: 10px; height: 10px; background: var(--ink); }
+    .sw--dot { border-radius: 50%; }
+    .sw--ring { border-radius: 50%; background: transparent; border: 1.5px solid var(--ink); }
+    .sw--grey { background: #8f8a80; }
+    .sw--accent { background: var(--accent); }
+    .sw--line, .sw--dash { width: 20px; height: 0; background: none; border-top: 1.5px solid var(--ink); }
+    .sw--dash { border-top-style: dashed; }
+    .sw--line.sw--accent, .sw--dash.sw--accent { border-top-color: var(--accent); }
+
+    /* Charts */
+    .chart { position: relative; width: 100%; }
+    .chart svg { display: block; margin: 0 auto; overflow: visible; }
+    .chart svg:focus-visible { outline: 2px solid var(--accent); outline-offset: 6px; }
+    .chart text { font-family: var(--sans); }
+    .chart text:not([fill]) { fill: var(--ink); }
+    .chart .t-muted:not([fill]) { fill: var(--muted); }
+    .chart .t-mono { font-family: var(--mono); }
+    .chart .grid { stroke: var(--rule); fill: none; }
+    .chart .halo { paint-order: stroke; stroke: var(--paper); stroke-width: 5px; stroke-linejoin: round; }
+    .chart .hit { fill: transparent; stroke: none; pointer-events: all; cursor: crosshair; }
+    .chart .mk .hl { opacity: 0; transition: opacity 0.12s; }
+    .chart .mk.is-active .hl { opacity: 1; }
+    .chart-hint { margin: 8px 0 0; color: var(--muted); font: 400 12px/1.5 var(--sans); }
+
+    /* Asymmetric chart + side column */
+    .grid-2 { display: grid; gap: 28px 48px; grid-template-columns: minmax(0, 1fr); align-items: start; }
+    @media (min-width: 860px) { .grid-2 { grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); } }
+    @media (min-width: 860px) { .grid-2 > .callouts { padding-left: 32px; border-left: 1px solid var(--rule); } }
+
+    /* Callouts: ruled notes, not cards */
+    .callouts { display: grid; gap: 0 32px; grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr)); margin-top: 32px; }
+    .grid-2 > .callouts { grid-template-columns: minmax(0, 1fr); margin-top: 0; }
+    .callout {
+      margin: 0;
+      padding: 12px 0 16px;
+      border-top: 1px solid var(--rule);
+      color: var(--muted);
+      font: 400 15px/1.5 var(--sans);
+    }
+    .callouts > .callout:first-child, .callouts:not(.grid-2 > .callouts) > .callout { border-top-color: var(--ink); }
+    .callout .big { display: block; margin-bottom: 4px; color: var(--ink); font: 600 26px/1.15 var(--serif); }
+    .callout .word { font: 400 22px/1.25 var(--mono); letter-spacing: 0; overflow-wrap: anywhere; }
+    .callout strong { color: var(--ink); font-weight: 600; }
+
+    details.numbers { margin-top: 28px; border-top: 1px solid var(--ink); padding-top: 12px; }
+    details.numbers summary { width: max-content; max-width: 100%; cursor: pointer; font: 500 15px/1.4 var(--sans); text-decoration: underline 1px var(--accent); text-underline-offset: 4px; }
+    .table-wrap { overflow-x: auto; margin-top: 10px; }
+    table { width: 100%; border-collapse: collapse; font: 400 13px/1.45 var(--mono); }
+    th, td { padding: 6px 10px 6px 0; border-bottom: 1px solid var(--rule); text-align: left; vertical-align: top; }
+    th { color: var(--muted); font: 500 11px/1.4 var(--mono); letter-spacing: 0.08em; text-transform: uppercase; border-bottom-color: var(--ink); }
+    td:first-child { font-family: var(--sans); }
+    td.num, th.num { text-align: right; }
+
+    /* ---------- Stats: a lead figure and four supporting ones ---------- */
+    .tiles { display: grid; gap: 0 32px; grid-template-columns: minmax(0, 1fr); margin: 0; padding: 0; list-style: none; }
+    @media (min-width: 700px) { .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    @media (min-width: 960px) {
+      .tiles { grid-template-columns: minmax(0, 1.5fr) repeat(2, minmax(0, 1fr)); }
+      .tile:first-child { grid-row: span 2; }
+    }
+    .tile { padding: 14px 0 22px; border-top: 1px solid var(--ink); }
+    .tile .value { display: block; font: 600 clamp(44px, 5vw, 60px)/1 var(--serif); font-variant-numeric: lining-nums tabular-nums; }
+    .tile:first-child .value { font-size: clamp(72px, 11vw, 132px); letter-spacing: -0.03em; }
+    .tile .label { display: block; max-width: 22rem; margin-top: 8px; color: var(--muted); font: 400 15px/1.45 var(--sans); }
+    .tile:first-child .label { font: 400 19px/1.45 var(--serif); color: var(--ink); }
+
+    /* ---------- Rotator ---------- */
+    .rotator-controls { max-width: 760px; }
+    .verdict { max-width: 46rem; min-height: 3.2em; margin: 22px 0 6px; font: 400 20px/1.45 var(--serif); }
+    .verdict strong { font-weight: 600; }
+    .verdict.no strong { color: var(--accent); }
+    .readings { max-width: 860px; margin: 10px 0 0; border-top: 1px solid var(--rule); }
+    .reading { display: grid; grid-template-columns: 8rem minmax(0, 1fr); gap: 10px; align-items: baseline; padding: 8px 0; border-bottom: 1px solid var(--rule); }
+    .reading .str { font: 400 18px/1.5 var(--mono); letter-spacing: 0.12em; overflow-wrap: anywhere; }
+    .reading mark { background: none; color: var(--accent); text-decoration: underline 1px; text-underline-offset: 4px; }
+
+    /* ---------- Racecar ---------- */
+    .race-controls { display: flex; flex-wrap: wrap; gap: 18px 32px; align-items: flex-end; margin-bottom: 18px; }
+    .race-buttons, .race-add { display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end; }
+    .race-controls .field { width: 13rem; }
+    .race-controls .field input { font-size: 18px; min-height: 44px; }
+    .race-msg { min-height: 1.6em; margin: 0 0 10px; color: var(--accent); font: 400 14px/1.5 var(--sans); }
+    .lanes { margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--ink); }
+    .lane, .lane-axis {
+      display: grid;
+      grid-template-columns: 5.5rem minmax(0, 1fr) minmax(12rem, 17rem);
+      gap: 6px 14px;
+      align-items: center;
+    }
+    .lane { padding: 6px 0; border-bottom: 1px solid var(--rule); }
+    .lane-start { font: 400 16px/1.2 var(--mono); text-align: right; }
+    .lane-start small { display: block; color: var(--muted); font-size: 11px; }
+    .track {
+      position: relative;
+      height: 30px;
+      background:
+        repeating-linear-gradient(90deg, transparent 0 calc(20% - 1px), var(--rule) calc(20% - 1px) 20%),
+        linear-gradient(180deg, transparent calc(50% - 0.5px), var(--rule) calc(50% - 0.5px) calc(50% + 0.5px), transparent calc(50% + 0.5px));
+    }
+    .car {
+      position: absolute;
+      top: 50%;
+      left: 0;
+      width: 38px;
+      height: 18px;
+      margin-top: -9px;
+      color: var(--ink);
+      transition: left 0.22s linear, color 0.2s;
+    }
+    .car svg { display: block; width: 38px; height: 18px; }
+    .lane.is-dnf .car { color: var(--accent); }
+    .lane-status { color: var(--muted); font: 400 14px/1.4 var(--mono); overflow-wrap: anywhere; }
+    .lane.is-done .lane-status { color: var(--ink); }
+    .lane-status b { color: var(--ink); font-weight: 500; }
+    .lane.is-dnf .lane-status b { color: var(--accent); }
+    .lane-axis { padding-bottom: 4px; color: var(--muted); font: 400 12px/1 var(--mono); }
+    .lane-axis .ticks { position: relative; height: 14px; }
+    .lane-axis .ticks span { position: absolute; transform: translateX(-50%); }
+    @media (max-width: 640px) {
+      .lane, .lane-axis { grid-template-columns: 3.6rem minmax(0, 1fr); }
+      .lane-status { grid-column: 2; }
+      .lane-axis > :last-child { display: none; }
+    }
+
+    /* ---------- Tenet ---------- */
+    .ed .ed-head { padding-bottom: 20px; margin-bottom: 0; border-bottom: 1px solid var(--ink); }
+    .ed-lead {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: 20px 40px;
+      align-items: end;
+      padding: 32px 0;
+      border-bottom: 1px solid var(--rule);
+    }
+    @media (min-width: 860px) { .ed-lead { grid-template-columns: minmax(0, 1fr) 15rem; } }
+    .ed-label { color: var(--accent); }
+    .ed-stat {
+      margin: 6px 0 4px;
+      font: 400 clamp(44px, 11vw, 124px)/1 var(--mono);
+      letter-spacing: -0.04em;
+      white-space: nowrap;
+      font-variant-numeric: tabular-nums;
+    }
+    .ed-sep { color: #8f8a80; } /* 3.1:1 on paper: large text */
+    .ed-date { margin: 0; color: var(--muted); font: italic 400 19px/1.4 var(--serif); }
+    .ed-formats { margin: 0; border-top: 1px solid var(--ink); }
+    .ed-formats div { display: grid; grid-template-columns: 3rem 1fr; gap: 8px; padding: 9px 0; border-bottom: 1px solid var(--rule); }
+    .ed-formats dt { padding-top: 3px; }
+    .ed-formats dd { margin: 0; }
+    .ed-formats .ed-mono { display: block; font-size: 18px; }
+    .ed-fmt { display: block; color: var(--muted); font: 400 12px/1.4 var(--mono); }
+    .ed-figure { margin: 0; padding: 28px 0 8px; border-bottom: 1px solid var(--rule); }
+    .ed-figure figcaption { display: flex; flex-wrap: wrap; gap: 8px 28px; align-items: baseline; justify-content: space-between; margin-bottom: 8px; }
+    .ed-key { display: flex; flex-wrap: wrap; gap: 4px 18px; margin: 0; padding: 0; list-style: none; color: var(--muted); font: 400 13px/1.5 var(--sans); }
+    .ed-key li { display: inline-flex; align-items: center; gap: 7px; }
+    .ed-sw { display: inline-block; width: 9px; height: 9px; border-radius: 50%; }
+    .ed-sw--uk { background: var(--ink); }
+    .ed-sw--us { border: 1.5px solid var(--ink); }
+    .ed-sw--all { width: 11px; height: 11px; background: var(--accent); }
+    .ed-sw--link { width: 18px; height: 0; border-radius: 0; border-top: 1px solid #a19c91; }
+    .ed-body { display: grid; grid-template-columns: minmax(0, 1fr); gap: 28px 48px; padding: 32px 0 8px; }
+    @media (min-width: 860px) { .ed-body { grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr); } }
+    .ed-why h3 { margin: 0 0 10px; font: 600 26px/1.2 var(--serif); }
+    .ed-why p { margin: 0 0 14px; }
+    .ed-why var, .ed-why .ed-mono { font-size: 0.86em; line-height: 1; }
+    .ed-steps { margin: 0 0 16px; padding: 0; list-style: none; border-top: 1px solid var(--rule); }
+    .ed-steps li { padding: 12px 0; border-bottom: 1px solid var(--rule); }
+    .ed-step-fmt { display: block; margin-bottom: 2px; }
+    .ed-figures { margin: 0; align-self: start; }
+    @media (min-width: 860px) { .ed-figures { padding-left: 32px; border-left: 1px solid var(--rule); } }
+    .ed-figures div { padding: 12px 0 14px; border-bottom: 1px solid var(--rule); }
+    .ed-figures div:first-child { border-top: 1px solid var(--ink); }
+    .ed-figures dt { margin: 0; }
+    .ed-figures dd { margin: 2px 0 0; color: var(--muted); font: 400 15px/1.45 var(--sans); }
+    .ed-big { font: 600 44px/1 var(--serif); font-variant-numeric: lining-nums; }
+    .ed-mid { font-size: 22px; }
+
+    /* ---------- Refer and footer ---------- */
+    .refer-list { max-width: 46rem; margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--ink); }
+    .refer-list li { padding: 12px 0 14px; border-bottom: 1px solid var(--rule); }
+    .refer-list strong { font-weight: 600; }
+    .page-foot { width: min(1120px, 100% - 32px); margin: 0 auto; padding: 18px 0 64px; border-top: 1px solid var(--ink); color: var(--muted); font: 400 13px/1.6 var(--mono); }
+    .page-foot p { margin: 0; }
+
+    /* ---------- Tooltip ---------- */
+    .tip {
+      position: fixed;
+      z-index: 1000;
+      max-width: 300px;
+      padding: 10px 12px;
+      border: 1px solid var(--ink);
+      background: #fff;
+      box-shadow: 0 6px 18px rgba(20, 20, 20, 0.08);
+      color: var(--ink);
+      font: 400 14px/1.45 var(--sans);
+      pointer-events: none;
+    }
+    .tip[hidden] { display: none; }
+    .tip strong { display: block; margin-bottom: 2px; font-weight: 600; }
+    .tip span { display: block; color: var(--muted); }
+
+    @media (max-width: 560px) {
+      body { font-size: 17px; }
+      .hero { padding-top: 72px; }
+      .reading { grid-template-columns: minmax(0, 1fr); gap: 0; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      html { scroll-behavior: auto; }
+      .title-arcs.draw path { animation: none; stroke-dashoffset: 0; stroke-dasharray: none; }
+      .car { transition: none; }
+      .btn, .chart .mk .hl { transition: none; }
+    }
+  </style>
+</head>
+<body>
+  <a class="site-back" href="../" aria-label="Back" style="--site-back-bg:#f6f4ef;--site-back-fg:#141414"><span class="site-back__icon" aria-hidden="true">&larr;</span><span class="site-back__label" aria-hidden="true">Back</span></a>
+  <button type="button" class="site-info" aria-label="How this page was built" aria-haspopup="dialog" aria-controls="site-info-dialog" aria-expanded="false" style="--site-info-bg:#f6f4ef;--site-info-fg:#141414"><span aria-hidden="true">i</span></button>
+  <dialog id="site-info-dialog" class="site-info-dialog" aria-labelledby="site-info-title" style="--site-info-panel:#f6f4ef;--site-info-fg:#141414;--site-info-edge:#c8321b;--site-info-close-hover:#f6f4ef">
+    <h2 id="site-info-title">How this page was built</h2>
+    <dl>
+      <dt>Idea</dt><dd>Ant</dd>
+      <dt>Visual Design and Build</dt><dd>Claude</dd>
+      <dt>Data</dt><dd>Computed by Claude from the open-source word-list package (MIT), the calendar and number maths</dd>
+    </dl>
+    <form method="dialog"><button type="submit" class="site-info-close">Close</button></form>
+  </dialog>
+
+  <header class="hero" data-reversible>
+    <p class="eyebrow">A data visualisation of palindromes</p>
+    <div class="title-wrap">
+      <svg class="title-arcs" aria-hidden="true" focusable="false"></svg>
+      <h1 id="title">Never Odd or Even</h1>
+    </div>
+    <p class="lede">Words, numbers, clock times and dates that read the same forwards and backwards: how many there are, where they cluster, and why. Every section title is itself a palindrome.</p>
+    <div class="hero-actions">
+      <button type="button" class="btn btn--primary" id="reverse-btn" aria-pressed="false"><span aria-hidden="true">&#8644;</span> Reverse this page</button>
+      <a class="btn" href="palindromes.html">Original</a>
+    </div>
+    <p class="reverse-note" id="reverse-note" role="status" aria-live="polite"></p>
+    <nav aria-label="Sections">
+      <ul class="jump">
+        <li><a href="#stats">Stats</a></li>
+        <li><a href="#rotator">Rotator</a></li>
+        <li><a href="#radar">Radar</a></li>
+        <li><a href="#level">Level</a></li>
+        <li><a href="#racecar">Racecar</a></li>
+        <li><a href="#noon">Noon</a></li>
+        <li><a href="#tenet">Tenet</a></li>
+        <li><a href="#refer">Refer</a></li>
+      </ul>
+    </nav>
+  </header>
+
+  <main data-reversible>
+    <noscript><p class="panel">The charts on this page are drawn with JavaScript. Turn it on to see them.</p></noscript>
+
+    <!-- STATS -->
+    <section class="panel" id="stats" aria-labelledby="stats-title">
+      <header class="ed-head">
+        <p class="ed-kicker">Key figures</p>
+        <h2 id="stats-title">Stats</h2>
+        <p class="ed-dek">Five counts that frame the rest of the page.</p>
+      </header>
+      <ul class="tiles" id="tiles"></ul>
+    </section>
+
+    <!-- ROTATOR -->
+    <section class="panel" id="rotator" aria-labelledby="rotator-title">
+      <header class="ed-head">
+        <p class="ed-kicker">Test a phrase</p>
+        <h2 id="rotator-title">Rotator</h2>
+        <p class="ed-dek">A phrase is a palindrome when its letters and digits read the same in both directions, ignoring spaces, punctuation and capitals. Each arc joins a character to its mirror partner: first with last, second with second-last. A mismatched pair breaks its arc.</p>
+      </header>
+      <div class="rotator-controls">
+        <div class="field">
+          <label for="rotator-input">Your phrase</label>
+          <input id="rotator-input" type="text" maxlength="120" autocomplete="off" spellcheck="false" value="A man, a plan, a canal: Panama">
+        </div>
+        <ul class="chips" aria-label="Examples">
+          <li><button type="button" class="chip">Step on no pets</button></li>
+          <li><button type="button" class="chip">Was it a car or a cat I saw?</button></li>
+          <li><button type="button" class="chip">Never odd or even</button></li>
+          <li><button type="button" class="chip">Do geese see God?</button></li>
+          <li><button type="button" class="chip">Taco cat</button></li>
+          <li><button type="button" class="chip">stressed</button></li>
+          <li><button type="button" class="chip">palindrome</button></li>
+        </ul>
+      </div>
+      <p class="verdict" id="verdict" aria-live="polite"></p>
+      <ul class="legend" aria-label="Key">
+        <li><span class="sw sw--line"></span>Matching pair</li>
+        <li><span class="sw sw--dash sw--accent"></span>Mismatched pair</li>
+        <li><span class="sw sw--dot"></span>First half</li>
+        <li><span class="sw sw--ring"></span>Second half</li>
+      </ul>
+      <div class="chart" id="rotator-chart"></div>
+      <div class="readings" id="readings"></div>
+    </section>
+
+    <!-- RADAR -->
+    <section class="panel" id="radar" aria-labelledby="radar-title">
+      <header class="ed-head">
+        <p class="ed-kicker">Letter frequency</p>
+        <h2 id="radar-title">Radar</h2>
+        <p class="ed-dek" id="radar-intro">Each letter's share of all letters, A to Z, in the <strong>146 palindromic words</strong> of a 274,137-word English list and in the list as a whole. Where the red outline extends past the grey shape, palindromes use that letter more often.</p>
+      </header>
+      <div class="grid-2">
+        <div>
+          <ul class="legend" aria-label="Key">
+            <li><span class="sw sw--line sw--accent"></span>Palindromic words</li>
+            <li><span class="sw sw--grey"></span>All words</li>
+          </ul>
+          <div class="chart" id="radar-chart"></div>
+          <p class="chart-hint">Hover a letter, or focus the chart and use the arrow keys.</p>
+        </div>
+        <div class="callouts" id="radar-callouts"></div>
+      </div>
+      <details class="numbers"><summary>Show the numbers</summary><div class="table-wrap" id="radar-table"></div></details>
+    </section>
+
+    <!-- LEVEL -->
+    <section class="panel" id="level" aria-labelledby="level-title">
+      <header class="ed-head">
+        <p class="ed-kicker">Word length</p>
+        <h2 id="level-title">Level</h2>
+        <p class="ed-dek">Palindromic words by number of letters. The bars are mirrored, so the chart reads the same from either side. Three-letter words such as <em>dad</em>, <em>pop</em> and <em>wow</em> account for 67 of the 146.</p>
+      </header>
+      <div class="chart" id="level-chart"></div>
+      <p class="chart-hint">Hover a row, or focus the chart and use the arrow keys, to see the words.</p>
+      <div class="callouts" id="level-facts"></div>
+      <details class="numbers"><summary>Show the numbers</summary><div class="table-wrap" id="level-table"></div></details>
+    </section>
+
+    <!-- RACECAR -->
+    <section class="panel" id="racecar" aria-labelledby="racecar-title">
+      <header class="ed-head">
+        <p class="ed-kicker">Reverse and add</p>
+        <h2 id="racecar-title">Racecar</h2>
+        <p class="ed-dek">Add a number to its reverse and repeat until the total is a palindrome. Each step is a lap: 59 + 95 = 154, 154 + 451 = 605, 605 + 506 = 1,111. Most numbers finish within a few laps. <strong>196</strong> has never been shown to finish.</p>
+      </header>
+      <div class="race-controls">
+        <div class="race-buttons">
+          <button type="button" class="btn btn--primary" id="race-go">Start race</button>
+          <button type="button" class="btn" id="race-step">Step one lap</button>
+          <button type="button" class="btn" id="race-reset">Reset</button>
+        </div>
+        <form class="race-add" id="race-add" novalidate>
+          <div class="field">
+            <label for="race-number">Add a number</label>
+            <input id="race-number" type="text" inputmode="numeric" autocomplete="off" placeholder="e.g. 1,234">
+          </div>
+          <button type="submit" class="btn">Add</button>
+        </form>
+      </div>
+      <p class="race-msg" id="race-msg" aria-live="polite"></p>
+      <div class="lane-axis" aria-hidden="true"><span></span><div class="ticks" id="lane-ticks"></div><span>Status</span></div>
+      <ol class="lanes" id="lanes" aria-label="Racers"></ol>
+
+      <div class="ed-head" style="margin:48px 0 20px">
+        <h3 class="ed-sub">Laps needed, 1 to 999</h3>
+        <p class="intro" style="margin:0">Every number from 1 to 999 by the laps it needs to reach a palindrome. Numbers that are already palindromes need 0. DNF: no palindrome within 1,000 laps.</p>
+      </div>
+      <ul class="legend" aria-label="Key">
+        <li><span class="sw sw--grey"></span>Already a palindrome (0 laps)</li>
+        <li><span class="sw"></span>Finished</li>
+        <li><span class="sw sw--accent"></span>Did not finish</li>
+      </ul>
+      <div class="chart" id="race-chart"></div>
+      <p class="chart-hint">Hover a bar, or focus the chart and use the arrow keys.</p>
+      <div class="callouts" id="race-callouts"></div>
+      <details class="numbers"><summary>Show the numbers</summary><div class="table-wrap" id="race-table"></div></details>
+    </section>
+
+    <!-- NOON -->
+    <section class="panel" id="noon" aria-labelledby="noon-title">
+      <header class="ed-head">
+        <p class="ed-kicker">Clock times</p>
+        <h2 id="noon-title">Noon</h2>
+        <p class="ed-dek">A 24-hour clock, running clockwise from midnight at the top. Each dot is a minute whose HH:MM digits read the same backwards, such as 01:10, 12:21 and 23:32.</p>
+      </header>
+      <div class="grid-2">
+        <div>
+          <ul class="legend" aria-label="Key">
+            <li><span class="sw sw--dot"></span>Palindromic minute</li>
+            <li><span class="sw sw--dash sw--accent"></span>Longest wait</li>
+            <li><span class="sw sw--line" style="border-top-color:#8f8a80"></span>Current time</li>
+          </ul>
+          <div class="chart" id="noon-chart"></div>
+          <p class="chart-hint">Hover a dot, or focus the clock and use the arrow keys.</p>
+        </div>
+        <div class="callouts" id="noon-callouts"></div>
+      </div>
+      <details class="numbers"><summary>Show the numbers</summary><div class="table-wrap" id="noon-table"></div></details>
+    </section>
+
+    <!-- TENET -->
+    <section class="panel ed" id="tenet" aria-labelledby="tenet-title">
+      <header class="ed-head">
+        <p class="ed-kicker">Palindromic dates, 1900–2100</p>
+        <h2 id="tenet-title">Tenet</h2>
+        <p class="ed-dek">Of the 73,414 days from 1 January 1900 to 31 December 2100, 40 read the same backwards in at least one common date format. One reads the same backwards in all three.</p>
+      </header>
+
+      <div class="ed-lead">
+        <div class="ed-hero">
+          <p class="ed-label">The only date that is a palindrome in every format</p>
+          <p class="ed-stat"><span class="ed-num">02</span><span class="ed-sep">/</span><span class="ed-num">02</span><span class="ed-sep">/</span><span class="ed-num">2020</span></p>
+          <p class="ed-date">Sunday 2 February 2020</p>
+        </div>
+        <dl class="ed-formats" aria-label="02/02/2020 in each format">
+          <div><dt>UK</dt><dd><span class="ed-mono">02/02/2020</span><span class="ed-fmt">DD/MM/YYYY</span></dd></div>
+          <div><dt>US</dt><dd><span class="ed-mono">02/02/2020</span><span class="ed-fmt">MM/DD/YYYY</span></dd></div>
+          <div><dt>ISO</dt><dd><span class="ed-mono">20200202</span><span class="ed-fmt">YYYYMMDD</span></dd></div>
+        </dl>
+      </div>
+
+      <figure class="ed-figure">
+        <figcaption>
+          <span class="ed-fig-title">Every palindromic date, 2000–2100</span>
+          <ul class="ed-key" aria-label="Key">
+            <li><span class="ed-sw ed-sw--uk"></span>UK, DD/MM/YYYY</li>
+            <li><span class="ed-sw ed-sw--us"></span>US and ISO</li>
+            <li><span class="ed-sw ed-sw--all"></span>All three</li>
+            <li><span class="ed-sw ed-sw--link"></span>Same digits, different day</li>
+          </ul>
+        </figcaption>
+        <div class="chart" id="tenet-chart"></div>
+        <p class="chart-hint">Hover a date, or focus the timeline and use the arrow keys.</p>
+      </figure>
+
+      <div class="ed-body">
+        <div class="ed-why">
+          <h3>Why the formats disagree</h3>
+          <p>An eight-digit date is a palindrome when its first four digits are its year reversed. For a year from 2000 to 2099, written 20<var>AB</var>, the reversal is <span class="ed-mono"><var>BA</var>02</span>.</p>
+          <ol class="ed-steps">
+            <li><span class="ed-step-fmt">DD/MM/YYYY</span> The first four digits are DDMM, so the day is <var>BA</var> and the month is 02. Every UK palindromic date is in February. It exists only when <var>BA</var> is a day of February: 01 to 28, or 29 in a leap year. That gives 29 dates.</li>
+            <li><span class="ed-step-fmt">MM/DD/YYYY</span> The first four digits are MMDD, so the month is <var>BA</var> and the day is 02. Every US palindromic date is on the 2nd. It exists only when <var>BA</var> is 01 to 12. That gives 12 dates.</li>
+            <li><span class="ed-step-fmt">YYYYMMDD</span> A palindrome when MMDD is the year reversed: the same condition as the US format, so ISO and US agree on every date.</li>
+            <li><span class="ed-step-fmt">All three</span> One date passes the UK and US tests only if day <var>BA</var> of month 02 is also day 02 of month <var>BA</var>. That forces <var>BA</var> = 02, so the year is 2020.</li>
+          </ol>
+          <p>The 1900s have none: 19<var>AB</var> reverses to <span class="ed-mono"><var>BA</var>91</span>, which needs month 91 (UK) or day 91 (US). 2100 reverses to 0012, which needs day 00 or month 00.</p>
+        </div>
+        <dl class="ed-figures" id="tenet-figures">
+          <div><dt><span class="ed-big">29</span></dt><dd>UK palindromic dates, all in February</dd></div>
+          <div><dt><span class="ed-big">12</span></dt><dd>US and ISO palindromic dates, all on the 2nd of the month</dd></div>
+          <div><dt><span class="ed-big">0</span></dt><dd>in any format from 1900 to 1999</dd></div>
+          <div id="tenet-next" hidden><dt><span class="ed-mono ed-mid"></span></dt><dd></dd></div>
+          <div><dt><span class="ed-mono ed-mid">29/02/2092</span></dt><dd>The last UK palindromic date before 2100. It exists only because 2092 is a leap year.</dd></div>
+        </dl>
+      </div>
+
+      <details class="numbers"><summary>Show all 40 dates</summary><div class="table-wrap" id="tenet-table"></div></details>
+    </section>
+
+    <!-- REFER -->
+    <section class="panel" id="refer" aria-labelledby="refer-title">
+      <header class="ed-head">
+        <p class="ed-kicker">Method and sources</p>
+        <h2 id="refer-title">Refer</h2>
+      </header>
+      <ul class="refer-list">
+        <li><strong>Words.</strong> The open-source <a href="https://github.com/sindresorhus/word-list">word-list</a> package (version 4.1.0, MIT licence): 274,137 English words. The 274,013 with three or more letters were kept, and those that read the same reversed were counted. Letter shares count every letter in every word.</li>
+        <li><strong>Semordnilaps.</strong> Pairs of different words, four or more letters long, that are each other's reverse, such as <em>stressed</em> and <em>desserts</em>. (<em>Semordnilap</em> is <em>palindromes</em> spelled backwards.)</li>
+        <li><strong>Reverse-and-add.</strong> One lap adds a number to its digits reversed. A number that is already a palindrome needs 0 laps. DNF means no palindrome within 1,000 laps. These are "Lychrel candidates": no one has proved they never reach a palindrome, and no one has found one that does.</li>
+        <li><strong>Times.</strong> Every minute of a 24-hour HH:MM clock, and of a 12-hour H:MM clock.</li>
+        <li><strong>Dates.</strong> Every day from 1 January 1900 to 31 December 2100, written as DDMMYYYY, MMDDYYYY and YYYYMMDD with the punctuation removed.</li>
+        <li><strong>Live values.</strong> Everything except the word list is calculated in your browser, so the next palindromic time and date use your own clock.</li>
+      </ul>
+    </section>
+  </main>
+
+  <footer class="page-foot" data-reversible>
+    <p>Never Odd or Even. Data: word-list 4.1.0 (MIT), the Gregorian calendar and the 24-hour clock.</p>
+  </footer>
+
+  <div class="tip" id="tip" hidden></div>
+  <p class="sr-only" id="sr-live" aria-live="polite"></p>
+
+  <script type="application/json" id="word-data">{"source":"word-list 4.1.0 (MIT)","totalWords":274137,"eligibleWords":274013,"palindromeCount":146,"lengths":[{"len":3,"count":67,"words":["aba","aga","aha","aia","aka","ala","ama","ana","aua","ava","awa","bib","bob","bub","dad","did","dod","dud","eke","eme","ene","ere","eve","ewe","eye","gag","gig","hah","heh","hoh","huh","iwi","kak","mam","mem","mim","mom","mum","nan","non","nun","obo","oho","ono","oxo","pap","pep","pip","pop","pup","sis","sos","sus","tat","tet","tot","tut","ulu","umu","utu","vav","waw","wow","yay","ziz","zuz","zzz"]},{"len":4,"count":16,"words":["abba","acca","anna","deed","ecce","esse","goog","keek","kook","naan","noon","oppo","otto","peep","sees","toot"]},{"len":5,"count":36,"words":["alula","anana","civic","deked","deled","dered","dewed","kaiak","kayak","lemel","level","madam","malam","minim","radar","refer","rotor","sagas","samas","sedes","seles","semes","senes","seres","sexes","shahs","simis","siris","solos","stats","stets","stots","sulus","susus","tenet","torot"]},{"len":6,"count":17,"words":["araara","ataata","degged","denned","hajjah","hallah","mallam","marram","pullup","redder","selles","serres","sesses","succus","tallat","terret","tirrit"]},{"len":7,"count":9,"words":["deified","hadedah","halalah","reifier","repaper","reviver","rotator","seities","sememes"]},{"len":9,"count":1,"words":["rotavator"]}],"letters":["a","b","c","d","e","f","g","h","i","j","k","l","m","n","o","p","q","r","s","t","u","v","w","x","y","z"],"shareAll":[7.72,1.83,4.04,3.31,11.28,1.17,2.75,2.49,9.1,0.16,0.89,5.24,2.9,6.75,6.67,3.01,0.17,6.97,9.64,6.58,3.29,0.93,0.73,0.28,1.63,0.48],"sharePal":[14.38,1.62,1.29,5.01,14.05,0.48,1.62,3.23,4.52,0.32,2.1,4.04,4.68,3.55,6.46,2.91,0,5.33,9.53,5.98,4.04,1.45,1.29,0.32,0.65,1.13],"semordnilapPairs":557,"pairs":[["desserts","stressed"],["redrawer","rewarder"],["deifier","reified"],["deliver","reviled"],["dennets","stenned"],["dessert","tressed"],["gateman","nametag"],["oillets","stellio"],["reknits","stinker"],["reknots","stonker"],["reliver","reviler"],["sagenes","senegas"],["sallets","stellas"],["agenes","senega"],["animal","lamina"],["animes","semina"],["braced","decarb"],["deffer","reffed"],["degami","imaged"],["demits","stimed"],["denier","reined"],["denies","seined"],["depart","traped"],["deport","troped"],["depots","stoped"],["derats","stared"],["derris","sirred"],["devils","slived"],["devots","stoved"],["dewans","snawed"],["dialer","relaid"],["diaper","repaid"],["dormin","nimrod"],["dorter","retrod"],["drawer","reward"],["elides","sedile"],["elutes","setule"],["emmets","stemme"],["espial","laipse"],["eviler","relive"],["gelder","redleg"],["hallan","nallah"],["langer","regnal"],["levins","snivel"],["looter","retool"],["marrum","murram"],["nappas","sappan"],["pupils","slipup"],["raggas","saggar"],["recaps","spacer"],["reccos","soccer"],["redips","spider"],["redraw","warder"],["reflet","telfer"],["reflow","wolfer"],["reknit","tinker"],["reknot","tonker"],["remeet","teemer"],["renies","seiner"],["rennet","tenner"],["repins","sniper"],["repots","stoper"],["retros","sorter"],["rewets","stewer"],["rosies","seisor"],["salles","sellas"],["scares","seracs"],["secret","terces"],["selahs","shales"],["sennet","tennes"],["serons","snores"],["shakos","sokahs"],["sinnet","tennis"],["skeets","steeks"],["skrans","snarks"],["sleeps","speels"],["sleets","steels"],["sloops","spools"],["sloots","stools"],["snoops","spoons"],["sonnet","tennos"],["sparts","straps"],["spirts","strips"],["spoots","stoops"],["sports","strops"],["sprits","stirps"],["struts","sturts"],["aider","redia"],["airts","stria"],["amahs","shama"],["amene","enema"],["amman","namma"],["anger","regna"],["annat","tanna"],["arbas","sabra"],["arret","terra"],["arris","sirra"],["arval","lavra"],["assam","massa"],["ayahs","shaya"],["blits","stilb"],["bobac","cabob"],["bobak","kabob"],["boord","droob"],["camus","sumac"],["cares","serac"],["cires","seric"],["daraf","farad"],["darts","strad"],["debut","tubed"],["decaf","faced"],["decal","laced"],["dedal","laded"],["deens","sneed"],["deeps","speed"],["deets","steed"],["defer","refed"],["deffo","offed"],["delis","siled"],["delos","soled"],["deman","named"],["demit","timed"],["denim","mined"],["denis","sined"],["depot","toped"],["derat","tared"],["deres","sered"],["deros","sored"],["devas","saved"],["devil","lived"],["dexes","sexed"],["dials","slaid"],["dinar","ranid"],["diols","sloid"],["diram","marid"],["diyas","sayid"],["dorps","sprod"],["doser","resod"],["drail","liard"],["draps","spard"],["draws","sward"],["drier","reird"],["drool","loord"],["drows","sword"],["edile","elide"],["emits","stime"],["emong","gnome"],["ervil","livre"],["esnes","sense"],["etats","state"],["evils","slive"],["fires","serif"],["gater","retag"],["girts","strig"],["gnats","stang"],["gnaws","swang"],["golps","splog"],["gorps","sprog"],["habus","subah"],["hales","selah"],["halos","solah"],["haram","marah"],["henry","yrneh"],["karts","strak"],["keels","sleek"],["keets","steek"],["kirks","skrik"],["kiths","shtik"],["knaps","spank"],["knits","stink"],["knots","stonk"],["knuts","stunk"],["korat","tarok"],["krans","snark"],["kukus","sukuk"],["lacer","recal"],["lager","regal"],["lares","seral"],["larum","mural"],["leben","nebel"],["leeps","speel"],["leets","steel"],["leper","repel"],["lever","revel"],["liart","trail"],["loges","segol"],["looks","skool"],["loons","snool"],["loops","spool"],["loots","stool"],["lotos","sotol"],["marcs","scram"],["meets","steem"],["meter","retem"],["milks","sklim"],["mools","sloom"],["moops","spoom"],["mures","serum"],["muton","notum"],["namer","reman"],["napas","sapan"],["naras","saran"],["narcs","scran"],["narks","skran"],["nelis","silen"],["nemas","samen"],["neves","seven"],["nolos","solon"],["nonet","tenon"],["noops","spoon"],["notes","seton"],["offer","reffo"],["pacer","recap"],["parts","strap"],["peels","sleep"],["pelas","salep"],["peons","snoep"],["perts","strep"],["pools","sloop"],["poons","snoop"],["poort","troop"],["poots","stoop"],["ports","strop"],["puris","sirup"],["rager","regar"],["rages","segar"],["ragus","sugar"],["ramis","simar"],["reaps","spaer"],["rebus","suber"],["rebut","tuber"],["redes","seder"],["reeks","skeer"],["reels","sleer"],["reens","sneer"],["regos","soger"],["reiks","skier"],["relit","tiler"],["remit","timer"],["repot","toper"],["resat","taser"],["rexes","sexer"],["ribas","sabir"],["rones","senor"],["rooms","smoor"],["roops","spoor"],["roots","stoor"],["sadis","sidas"],["sados","sodas"],["sakis","sikas"],["sanes","senas"],["saros","soras"],["sarus","suras"],["seals","slaes"],["seeks","skees"],["seems","smees"],["sekos","sokes"],["sesey","yeses"],["sinus","sunis"],["skeps","speks"],["skips","spiks"],["sleet","teels"],["sloot","tools"],["smart","trams"],["smits","stims"],["smoot","tooms"],["smuts","stums"],["snaps","spans"],["snaws","swans"],["snips","spins"],["snirt","trins"],["snoot","toons"],["snort","trons"],["spart","traps"],["spats","staps"],["spaws","swaps"],["spets","steps"],["spirt","trips"],["spots","stops"],["sprat","tarps"],["start","trats"],["staws","swats"],["stows","swots"],["straw","warts"],["strow","worts"],["abac","caba"],["abos","soba"],["abut","tuba"],["ados","soda"],["agar","raga"],["agas","saga"],["ajar","raja"],["alan","nala"],["alif","fila"],["alma","amla"],["amas","sama"],["amen","nema"],["amir","rima"],["amis","sima"],["anan","nana"],["anes","sena"],["anew","wena"],["anon","nona"],["ante","etna"],["apod","dopa"],["arak","kara"],["ares","sera"],["aril","lira"],["arum","mura"],["aryl","lyra"],["ates","seta"],["auks","skua"],["aval","lava"],["avel","leva"],["avid","diva"],["bacs","scab"],["bals","slab"],["bans","snab"],["bard","drab"],["barf","frab"],["bark","krab"],["bats","stab"],["beef","feeb"],["bels","sleb"],["bens","sneb"],["bins","snib"],["bird","drib"],["blub","bulb"],["boon","noob"],["bots","stob"],["bows","swob"],["brad","darb"],["brag","garb"],["braw","warb"],["brod","dorb"],["bros","sorb"],["bunk","knub"],["buns","snub"],["burd","drub"],["burg","grub"],["buts","stub"],["card","drac"],["ceps","spec"],["cire","eric"],["cite","etic"],["cito","otic"],["clat","talc"],["cram","marc"],["cran","narc"],["crem","merc"],["dace","ecad"],["dahs","shad"],["darg","grad"],["dart","trad"],["daud","duad"],["daws","swad"],["deem","meed"],["deen","need"],["deep","peed"],["deer","reed"],["dees","seed"],["deet","teed"],["deid","died"],["deil","lied"],["deke","eked"],["delf","fled"],["dels","sled"],["dens","sned"],["dere","ered"],["deus","sued"],["deys","syed"],["dial","laid"],["diol","loid"],["dohs","shod"],["dons","snod"],["doom","mood"],["door","rood"],["dops","spod"],["dorp","prod"],["dort","trod"],["dram","mard"],["drap","pard"],["draw","ward"],["dray","yard"],["drey","yerd"],["drow","word"],["dual","laud"],["duel","leud"],["dups","spud"],["edit","tide"],["eels","slee"],["emes","seme"],["emir","rime"],["emit","time"],["emos","some"],["enes","sene"],["enol","lone"],["eres","sere"],["ergo","ogre"],["eros","sore"],["eses","sese"],["etas","sate"],["etat","tate"],["eten","nete"],["even","neve"],["evil","live"],["exul","luxe"],["feer","reef"],["fier","reif"],["flog","golf"],["flor","rolf"],["flow","wolf"],["fool","loof"],["fret","terf"],["gaks","skag"],["gals","slag"],["gans","snag"],["gaps","spag"],["gats","stag"],["gaws","swag"],["gins","snig"],["girt","trig"],["gnar","rang"],["gnat","tang"],["gnus","sung"],["gons","snog"],["gorp","prog"],["gram","marg"],["gulp","plug"],["guls","slug"],["gums","smug"],["guns","snug"],["gups","spug"],["hahs","shah"],["hawm","mwah"],["hoop","pooh"],["ikat","taki"],["iris","siri"],["iron","nori"],["itas","sati"],["keel","leek"],["keep","peek"],["keet","teek"],["keps","spek"],["kier","reik"],["kips","spik"],["knar","rank"],["knit","tink"],["knop","ponk"],["knot","tonk"],["know","wonk"],["laer","real"],["lair","rial"],["leat","tael"],["leep","peel"],["leer","reel"],["lees","seel"],["leet","teel"],["leir","riel"],["levo","ovel"],["liar","rail"],["lias","sail"],["lies","seil"],["lion","noil"],["lobo","obol"],["loom","mool"],["loop","pool"],["loos","sool"],["loot","tool"],["macs","scam"],["maes","seam"],["mals","slam"],["maps","spam"],["mart","tram"],["maws","swam"],["mees","seem"],["meet","teem"],["mets","stem"],["mils","slim"],["mips","spim"],["moor","room"],["moos","soom"],["moot","toom"],["muts","stum"],["naps","span"],["neep","peen"],["neks","sken"],["nets","sten"],["nips","spin"],["nuts","stun"],["obey","yebo"],["odas","sado"],["oiks","skio"],["oohs","shoo"],["palp","plap"],["pals","slap"],["pans","snap"],["part","trap"],["pats","stap"],["paws","swap"],["pees","seep"],["perp","prep"],["pets","step"],["pins","snip"],["pols","slop"],["poor","roop"],["poos","soop"],["port","trop"],["pots","stop"],["pows","swop"],["prat","tarp"],["rait","tiar"],["raps","spar"],["rast","tsar"],["rats","star"],["rees","seer"],["rias","sair"],["rims","smir"],["rits","stir"],["rucs","scur"],["rums","smur"],["saps","spas"],["scot","tocs"],["seat","taes"],["seis","sies"],["seys","syes"],["shay","yahs"],["sirs","sris"],["skat","taks"],["skit","tiks"],["slew","wels"],["slit","tils"],["smew","wems"],["snaw","wans"],["snit","tins"],["snot","tons"],["snow","wons"],["spat","taps"],["spaw","waps"],["spay","yaps"],["spit","tips"],["spot","tops"],["stat","tats"],["staw","wats"],["stet","tets"],["stew","wets"],["stot","tots"],["stow","wots"],["sulu","ulus"],["swat","taws"],["sway","yaws"],["swey","yews"],["swot","tows"],["tart","trat"],["tort","trot"],["trew","wert"],["trow","wort"]]}</script>
+  <script>
+  (() => {
+    'use strict';
+
+    /* LOGIC START */
+    const Pal = (() => {
+      const rev = s => Array.from(s).reverse().join('');
+      const isPal = s => s === rev(s);
+      const normalise = s => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]/g, '');
+
+      // Reverse-and-add until a palindrome, giving up after `limit` laps
+      function race(start, limit = 1000) {
+        let n = BigInt(start);
+        let s = n.toString();
+        let laps = 0;
+        while (!isPal(s)) {
+          if (laps >= limit) return { laps, dnf: true, value: n, digits: s.length };
+          n += BigInt(rev(s));
+          s = n.toString();
+          laps++;
+        }
+        return { laps, dnf: false, value: n, digits: s.length };
+      }
+      const lap = n => n + BigInt(rev(n.toString()));
+
+      // Palindromic minutes on a 24-hour HH:MM clock
+      function palTimes24() {
+        const out = [];
+        for (let m = 0; m < 1440; m++) {
+          const hh = String(Math.floor(m / 60)).padStart(2, '0');
+          const mm = String(m % 60).padStart(2, '0');
+          if (isPal(hh + mm)) out.push({ minute: m, label: `${hh}:${mm}` });
+        }
+        return out;
+      }
+      // Palindromic times on a 12-hour H:MM clock, per 12 hours
+      function palTimes12() {
+        const out = [];
+        for (let h = 1; h <= 12; h++) {
+          for (let m = 0; m < 60; m++) {
+            const mm = String(m).padStart(2, '0');
+            if (isPal(String(h) + mm)) out.push(`${h}:${mm}`);
+          }
+        }
+        return out;
+      }
+      // Waits between consecutive palindromic minutes, wrapping past midnight
+      function gaps(times) {
+        return times.map((a, i) => {
+          const b = times[(i + 1) % times.length];
+          return { from: a, to: b, minutes: ((b.minute - a.minute + 1440) % 1440) || 1440 };
+        });
+      }
+      // Palindromic dates between two years inclusive, in UK, US and ISO formats
+      function palDates(y0 = 1900, y1 = 2100) {
+        const out = [];
+        const d = new Date(Date.UTC(y0, 0, 1));
+        const end = Date.UTC(y1, 11, 31);
+        while (d.getTime() <= end) {
+          const Y = String(d.getUTCFullYear());
+          const M = String(d.getUTCMonth() + 1).padStart(2, '0');
+          const D = String(d.getUTCDate()).padStart(2, '0');
+          const uk = isPal(D + M + Y), us = isPal(M + D + Y), iso = isPal(Y + M + D);
+          if (uk || us || iso) {
+            out.push({ t: d.getTime(), y: +Y, m: +M, d: +D, uk, us, iso,
+              ukStr: `${D}/${M}/${Y}`, usStr: `${M}/${D}/${Y}`, isoStr: `${Y}${M}${D}` });
+          }
+          d.setUTCDate(d.getUTCDate() + 1);
+        }
+        return out;
+      }
+      return { rev, isPal, normalise, race, lap, palTimes24, palTimes12, gaps, palDates };
+    })();
+    /* LOGIC END */
+
+    const WORDS = JSON.parse(document.getElementById('word-data').textContent);
+    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const SVGNS = 'http://www.w3.org/2000/svg';
+    // Editorial palette: ink, greys and one accent on paper (see the CSS tokens)
+    const COLORS = { ink: '#141414', muted: '#5b5852', grey: '#8f8a80', rule: '#d4d0c7', link: '#a19c91', tint: '#ebe8e1', accent: '#c8321b', paper: '#f6f4ef' };
+
+    const fmt = n => Number(n).toLocaleString('en-GB');
+    const fmtBig = b => b.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+    const plural = (n, one, many) => `${fmt(n)} ${n === 1 ? one : (many || one + 's')}`;
+
+    function s(tag, attrs = {}, parent) {
+      const node = document.createElementNS(SVGNS, tag);
+      for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, v);
+      if (parent) parent.appendChild(node);
+      return node;
+    }
+    function sText(parent, x, y, text, attrs = {}) {
+      const t = s('text', { x, y, ...attrs }, parent);
+      t.textContent = text;
+      return t;
+    }
+    function h(tag, attrs = {}, text) {
+      const node = document.createElement(tag);
+      for (const [k, v] of Object.entries(attrs)) {
+        if (k === 'class') node.className = v; else node.setAttribute(k, v);
+      }
+      if (text != null) node.textContent = text;
+      return node;
+    }
+    function table(container, head, rows, numCols = []) {
+      const t = h('table');
+      const thead = h('thead');
+      const tr = h('tr');
+      head.forEach((c, i) => tr.appendChild(h('th', { scope: 'col', class: numCols.includes(i) ? 'num' : '' }, c)));
+      thead.appendChild(tr);
+      const tbody = h('tbody');
+      rows.forEach(r => {
+        const row = h('tr');
+        r.forEach((c, i) => row.appendChild(h('td', { class: numCols.includes(i) ? 'num' : '' }, c)));
+        tbody.appendChild(row);
+      });
+      t.append(thead, tbody);
+      container.replaceChildren(t);
+    }
+    function callout(container, kind, big, text) {
+      const p = h('p', { class: `callout${kind ? ' callout--' + kind : ''}` });
+      if (big) p.appendChild(h('span', { class: 'big' }, big));
+      p.appendChild(document.createTextNode(text));
+      container.appendChild(p);
+      return p;
+    }
+
+    /* ---------- Tooltip and keyboard exploring ---------- */
+    const tipEl = document.getElementById('tip');
+    const srEl = document.getElementById('sr-live');
+    function renderTip(d) {
+      tipEl.replaceChildren(h('strong', {}, d.title), ...(d.lines || []).map(l => h('span', {}, l)));
+    }
+    function placeTip(x, y) {
+      tipEl.hidden = false;
+      const r = tipEl.getBoundingClientRect();
+      let left = x + 14, top = y + 14;
+      if (left + r.width > window.innerWidth - 8) left = x - r.width - 14;
+      if (top + r.height > window.innerHeight - 8) top = y - r.height - 14;
+      tipEl.style.left = Math.max(8, left) + 'px';
+      tipEl.style.top = Math.max(8, top) + 'px';
+    }
+    function hideTip() { tipEl.hidden = true; }
+    // marks: <g class="mk"> elements; describe(i) -> { title, lines }
+    function bindMarks(svg, marks, describe) {
+      let cur = -1;
+      const setActive = i => marks.forEach((m, k) => m.classList.toggle('is-active', k === i));
+      const show = i => {
+        cur = i;
+        setActive(i);
+        const d = describe(i);
+        renderTip(d);
+        const r = marks[i].getBoundingClientRect();
+        placeTip(r.left + r.width / 2, r.top + r.height / 2);
+        srEl.textContent = [d.title, ...(d.lines || [])].join('. ');
+      };
+      marks.forEach((m, i) => {
+        m.addEventListener('pointerenter', e => { setActive(i); renderTip(describe(i)); placeTip(e.clientX, e.clientY); });
+        m.addEventListener('pointermove', e => placeTip(e.clientX, e.clientY));
+        m.addEventListener('pointerleave', () => { setActive(cur); hideTip(); });
+      });
+      svg.setAttribute('tabindex', '0');
+      svg.addEventListener('keydown', e => {
+        const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
+        if (step) {
+          e.preventDefault();
+          show(cur < 0 ? (step > 0 ? 0 : marks.length - 1) : (cur + step + marks.length) % marks.length);
+        } else if (e.key === 'Home') { e.preventDefault(); show(0); }
+        else if (e.key === 'End') { e.preventDefault(); show(marks.length - 1); }
+        else if (e.key === 'Escape') { cur = -1; setActive(-1); hideTip(); }
+      });
+      svg.addEventListener('blur', () => { cur = -1; setActive(-1); hideTip(); });
+    }
+    window.addEventListener('scroll', hideTip, { passive: true });
+
+    /* ---------- Responsive charts: redraw when a container's width changes ---------- */
+    const charts = new Map();
+    const ro = new ResizeObserver(entries => {
+      requestAnimationFrame(() => {
+        for (const en of entries) {
+          const c = charts.get(en.target);
+          const w = Math.round(en.target.clientWidth);
+          if (c && w > 0 && w !== c.w) { c.w = w; c.render(w); }
+        }
+      });
+    });
+    function chart(id, render) {
+      const container = document.getElementById(id);
+      const c = { container, render, w: 0, redraw() { if (this.w) this.render(this.w); } };
+      charts.set(container, c);
+      ro.observe(container);
+      return c;
+    }
+    function freshSvg(container, w, hgt, label) {
+      const svg = s('svg', { width: w, height: hgt, viewBox: `0 0 ${w} ${hgt}`, role: 'img', 'aria-label': label });
+      container.replaceChildren(svg);
+      return svg;
+    }
+
+    /* =====================================================================
+       Data
+       ===================================================================== */
+    const palWords = WORDS.lengths.flatMap(l => l.words);
+    const pairMap = new Map();
+    WORDS.pairs.forEach(([a, b]) => { pairMap.set(a, b); pairMap.set(b, a); });
+
+    const times24 = Pal.palTimes24();
+    const times12 = Pal.palTimes12();
+    const timeGaps = Pal.gaps(times24);
+    const longestGap = Math.max(...timeGaps.map(g => g.minutes));
+
+    const dates = Pal.palDates(1900, 2100);
+    const ukDates = dates.filter(d => d.uk);
+    const usDates = dates.filter(d => d.us || d.iso); // US and ISO always agree (see the Tenet explanation)
+    const everyFormat = dates.filter(d => d.uk && d.us && d.iso);
+    const dates1900s = dates.filter(d => d.y < 2000).length;
+
+    const LINEUP = [10, 19, 59, 69, 79, 89, 187, 196];
+    const fieldResults = [];
+    for (let n = 1; n <= 999; n++) fieldResults.push({ n, ...Pal.race(n) });
+
+    /* =====================================================================
+       Hero title: arcs link each letter to its mirror partner
+       ===================================================================== */
+    const titleWrap = document.querySelector('.title-wrap');
+    const titleEl = document.getElementById('title');
+    const arcSvg = document.querySelector('.title-arcs');
+    let titleFirstDraw = true;
+    function layoutTitle() {
+      titleEl.style.fontSize = '';
+      titleEl.style.transform = '';
+      const avail = titleWrap.clientWidth - 12;
+      let fs = parseFloat(getComputedStyle(titleEl).fontSize);
+      if (titleEl.offsetWidth > avail) {
+        fs = Math.max(16, fs * avail / titleEl.offsetWidth);
+        titleEl.style.fontSize = fs + 'px';
+      }
+      const archH = Math.round(fs * 1.1);
+      titleWrap.style.paddingTop = archH + 10 + 'px';
+
+      const node = titleEl.firstChild;
+      if (!node || node.nodeType !== 3) return;
+      const text = node.data;
+      const range = document.createRange();
+      const wrapRect = titleWrap.getBoundingClientRect();
+      const pts = [];
+      for (let i = 0; i < text.length; i++) {
+        if (!/[a-z0-9]/i.test(text[i])) continue;
+        range.setStart(node, i);
+        range.setEnd(node, i + 1);
+        const r = range.getBoundingClientRect();
+        pts.push({ x: r.left - wrapRect.left + r.width / 2, top: r.top - wrapRect.top, h: r.height, ch: text[i].toLowerCase() });
+      }
+      const n = pts.length;
+      if (n < 2) { arcSvg.replaceChildren(); return; }
+      // Slide the title so its pivot sits exactly on the centre line
+      const dx = wrapRect.width / 2 - (pts[0].x + pts[n - 1].x) / 2;
+      titleEl.style.transform = `translateX(${dx}px)`;
+
+      const y0 = pts[0].top + pts[0].h * 0.04;
+      const halfMax = (pts[n - 1].x - pts[0].x) / 2;
+      arcSvg.setAttribute('height', Math.ceil(y0 + 4));
+      arcSvg.replaceChildren();
+      arcSvg.classList.toggle('draw', titleFirstDraw && !reduceMotion.matches);
+      for (let i = 0; i < Math.floor(n / 2); i++) {
+        const a = pts[i], b = pts[n - 1 - i];
+        const rx = (b.x - a.x) / 2;
+        const ry = Math.max(6, archH * rx / halfMax);
+        const p = s('path', {
+          d: `M${a.x + dx} ${y0} A${rx} ${ry} 0 0 1 ${b.x + dx} ${y0}`,
+          pathLength: 1,
+          class: a.ch === b.ch ? '' : 'miss',
+          style: `animation-delay:${(i * 0.08).toFixed(2)}s`
+        }, arcSvg);
+        p.dataset.i = i;
+        s('circle', { cx: a.x + dx, cy: y0, r: 2.5, class: 'end-f' }, arcSvg);
+        s('circle', { cx: b.x + dx, cy: y0, r: 2.5, class: 'end-b' }, arcSvg);
+      }
+      titleFirstDraw = false;
+    }
+    new ResizeObserver(() => requestAnimationFrame(layoutTitle)).observe(titleWrap);
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(layoutTitle);
+
+    /* =====================================================================
+       Reverse this page
+       ===================================================================== */
+    const reverseBtn = document.getElementById('reverse-btn');
+    const reverseNote = document.getElementById('reverse-note');
+    const SKIP = 'svg, script, style, noscript, input, textarea, select, button, a.btn, table, [aria-live], .sr-only';
+    let reversedNodes = null;
+    function textNodes() {
+      const nodes = [];
+      document.querySelectorAll('[data-reversible]').forEach(root => {
+        const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
+          acceptNode: n => (!n.data.trim() || n.parentElement.closest(SKIP)) ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT
+        });
+        while (walker.nextNode()) nodes.push(walker.currentNode);
+      });
+      return nodes;
+    }
+    reverseBtn.addEventListener('click', () => {
+      if (!reversedNodes) {
+        reversedNodes = textNodes().map(n => {
+          const orig = n.data;
+          n.data = Pal.rev(orig);
+          return { n, orig, set: n.data };
+        });
+        reverseBtn.setAttribute('aria-pressed', 'true');
+        const headings = [...document.querySelectorAll('main h2')];
+        const survivors = headings.filter(h2 => Pal.isPal(h2.textContent.toLowerCase())).length;
+        reverseNote.textContent = `Page reversed. All ${survivors} section headings are unchanged because each is a palindrome. The title changes only in its spacing, which phrase palindromes ignore. Press again to restore.`;
+      } else {
+        // Restore, unless a live update has already rewritten the text
+        reversedNodes.forEach(({ n, orig, set }) => { if (n.data === set) n.data = orig; });
+        reversedNodes = null;
+        reverseBtn.setAttribute('aria-pressed', 'false');
+        reverseNote.textContent = 'Page restored.';
+      }
+      layoutTitle();
+    });
+
+    /* =====================================================================
+       STATS
+       ===================================================================== */
+    (function stats() {
+      const tiles = document.getElementById('tiles');
+      const per = Math.round(WORDS.eligibleWords / WORDS.palindromeCount);
+      const add = (value, label) => {
+        const li = h('li', { class: 'tile' });
+        li.append(h('span', { class: 'value' }, value), h('span', { class: 'label' }, label));
+        tiles.appendChild(li);
+      };
+      add(fmt(WORDS.palindromeCount), `palindromic words of three or more letters in a ${fmt(WORDS.totalWords)}-word English list: about 1 in ${fmt(per)}.`);
+      add(fmt(times24.length), `palindromic minutes a day on a 24-hour clock; ${fmt(times12.length * 2)} on a 12-hour clock.`);
+      const r89 = fieldResults[88];
+      add(fmt(r89.laps), `reverse-and-add laps before 89 becomes a palindrome, ${fmtBig(r89.value)}.`);
+      add(fmt(dates1900s), `palindromic dates from 1900 to 1999 in UK, US or ISO format.`);
+      add(fmt(WORDS.semordnilapPairs), `semordnilap pairs: different words that are each other's reverse, such as stressed and desserts.`);
+    })();
+
+    /* =====================================================================
+       ROTATOR
+       ===================================================================== */
+    const rotInput = document.getElementById('rotator-input');
+    const verdictEl = document.getElementById('verdict');
+    const readingsEl = document.getElementById('readings');
+    let verdictTimer = 0;
+    function rotatorVerdict(raw, t) {
+      const n = t.length;
+      const pairs = Math.floor(n / 2);
+      let bad = 0;
+      for (let i = 0; i < pairs; i++) if (t[i] !== t[n - 1 - i]) bad++;
+      const parts = [];
+      let cls = '';
+      if (!n) {
+        parts.push(['', 'Type a phrase containing letters or digits.']);
+      } else if (n === 1) {
+        cls = 'yes';
+        parts.push(['Palindrome.', ' A single character reads the same both ways.']);
+      } else if (!bad) {
+        cls = 'yes';
+        parts.push(['Palindrome.', ` All ${plural(pairs, 'pair')} match.`]);
+      } else {
+        cls = 'no';
+        const back = Pal.rev(t);
+        parts.push(['Not a palindrome.', ` ${fmt(bad)} of ${plural(pairs, 'pair')} ${bad === 1 ? 'does' : 'do'} not match. Reversed: "${back.length > 40 ? back.slice(0, 40) + '…' : back}".`]);
+        if (pairMap.has(t)) parts.push(['', ` The reversal is also a word: ${t} and ${pairMap.get(t)} are a semordnilap pair.`]);
+      }
+      return { cls, parts, bad, pairs, n };
+    }
+    function renderRotator(w) {
+      const raw = rotInput.value;
+      const t = Pal.normalise(raw);
+      const n = t.length;
+      const container = document.getElementById('rotator-chart');
+      const pad = 14;
+      const spacing = n ? Math.min(46, (w - pad * 2) / n) : 46;
+      const fontSize = Math.max(9, Math.min(26, spacing * 0.62));
+      const showLetters = spacing >= 9;
+      const total = spacing * n;
+      const x0 = (w - total) / 2 + spacing / 2;
+      const halfMax = n > 1 ? (spacing * (n - 1)) / 2 : 1;
+      const archMax = Math.min(210, Math.max(40, halfMax * 0.9));
+      const baseline = archMax + 24 + fontSize;
+      const hgt = baseline + 42;
+      const v = rotatorVerdict(raw, t);
+      const label = n < 2 ? 'Arc diagram: nothing to compare yet.'
+        : `Arc diagram of ${n} letters: ${v.pairs - v.bad} matching pairs and ${v.bad} mismatched.`;
+      const svg = freshSvg(container, w, hgt, label);
+      const yArc = baseline - fontSize - 8;
+      const X = i => x0 + i * spacing;
+      const marks = [];
+      const info = [];
+      // arcs, outermost first
+      for (let i = 0; i < Math.floor(n / 2); i++) {
+        const j = n - 1 - i;
+        const rx = (X(j) - X(i)) / 2;
+        const ry = Math.max(8, archMax * rx / halfMax);
+        const cx = (X(i) + X(j)) / 2;
+        const ok = t[i] === t[j];
+        const g = s('g', { class: 'mk' }, svg);
+        if (ok) {
+          s('path', { d: `M${X(i)} ${yArc} A${rx} ${ry} 0 0 1 ${X(j)} ${yArc}`, fill: 'none', stroke: COLORS.ink, 'stroke-width': 1.25, class: 'arc' }, g);
+        } else {
+          // a broken arc: two halves that stop short of the top
+          const pt = th => [cx + rx * Math.cos(th), yArc - ry * Math.sin(th)];
+          const [lx, ly] = pt(Math.PI / 2 + 0.28);
+          const [rx2, ry2] = pt(Math.PI / 2 - 0.28);
+          const style = { fill: 'none', stroke: COLORS.accent, 'stroke-width': 1.5, 'stroke-dasharray': '4 3' };
+          s('path', { d: `M${X(i)} ${yArc} A${rx} ${ry} 0 0 1 ${lx} ${ly}`, ...style }, g);
+          s('path', { d: `M${rx2} ${ry2} A${rx} ${ry} 0 0 1 ${X(j)} ${yArc}`, ...style }, g);
+        }
+        // highlight + generous hit area along the arc
+        s('path', { d: `M${X(i)} ${yArc} A${rx} ${ry} 0 0 1 ${X(j)} ${yArc}`, fill: 'none', stroke: COLORS.ink, 'stroke-width': 2.5, class: 'hl' }, g);
+        s('path', { d: `M${X(i)} ${yArc} A${rx} ${ry} 0 0 1 ${X(j)} ${yArc}`, fill: 'none', stroke: 'transparent', 'stroke-width': 22, 'pointer-events': 'stroke' }, g);
+        marks.push(g);
+        info.push({ i, j, ok });
+      }
+      // letters and their forward/backward end dots
+      for (let i = 0; i < n; i++) {
+        const j = n - 1 - i;
+        const side = i < j ? 'f' : i > j ? 'b' : 'p';
+        if (side !== 'p') s('circle', { cx: X(i), cy: yArc, r: 2.75, fill: side === 'f' ? COLORS.ink : COLORS.paper, stroke: COLORS.ink, 'stroke-width': 1.25 }, svg);
+        if (showLetters) sText(svg, X(i), baseline, t[i].toUpperCase(), { 'text-anchor': 'middle', 'font-size': fontSize, class: 't-mono', 'font-weight': 400 });
+        else s('circle', { cx: X(i), cy: baseline - 4, r: 2, fill: COLORS.ink }, svg);
+      }
+      // the pivot: a mirror tick at the centre
+      if (n > 1) {
+        const midX = (X(0) + X(n - 1)) / 2;
+        if (n % 2) {
+          s('path', { d: `M${midX} ${baseline + 8} l5 5 l-5 5 l-5 -5 z`, fill: COLORS.ink }, svg);
+          sText(svg, midX, baseline + 32, 'pivot', { 'text-anchor': 'middle', 'font-size': 11, class: 't-muted' });
+        } else {
+          s('line', { x1: midX, x2: midX, y1: baseline - fontSize - 2, y2: baseline + 10, stroke: COLORS.ink, 'stroke-width': 1, 'stroke-dasharray': '2 3' }, svg);
+          sText(svg, midX, baseline + 26, 'mirror', { 'text-anchor': 'middle', 'font-size': 11, class: 't-muted' });
+        }
+      }
+      if (marks.length) {
+        bindMarks(svg, marks, k => {
+          const d = info[k];
+          return {
+            title: `Pair ${k + 1}: letters ${d.i + 1} and ${d.j + 1}`,
+            lines: [d.ok ? `"${t[d.i]}" and "${t[d.j]}" match.` : `"${t[d.i]}" and "${t[d.j]}" do not match.`]
+          };
+        });
+      }
+      // verdict (live region updates are debounced so typing isn't read out letter by letter)
+      clearTimeout(verdictTimer);
+      verdictTimer = setTimeout(() => {
+        verdictEl.className = `verdict ${v.cls}`;
+        verdictEl.replaceChildren(...v.parts.flatMap(([b, rest]) => [b ? h('strong', {}, b) : '', rest]).filter(Boolean));
+      }, verdictEl.textContent ? 250 : 0);
+      // forwards and backwards readings
+      readingsEl.replaceChildren();
+      if (n) {
+        const back = Pal.rev(t);
+        const row = (tagText, cls, str) => {
+          const r = h('div', { class: 'reading' });
+          const sp = h('span', { class: 'str' });
+          Array.from(str).forEach((ch, k) => sp.appendChild(ch !== (str === t ? back : t)[k] ? h('mark', {}, ch) : document.createTextNode(ch)));
+          r.append(h('span', { class: `tag ${cls}` }, tagText), sp);
+          readingsEl.appendChild(r);
+        };
+        row('Forwards', 'tag--f', t);
+        row('Reversed', 'tag--b', back);
+      }
+    }
+    const rotChart = chart('rotator-chart', renderRotator);
+    rotInput.addEventListener('input', () => rotChart.redraw());
+    document.querySelectorAll('#rotator .chip').forEach(b => b.addEventListener('click', () => {
+      rotInput.value = b.textContent;
+      rotChart.redraw();
+    }));
+
+    /* =====================================================================
+       RADAR
+       ===================================================================== */
+    (function radar() {
+      const L = WORDS.letters;
+      const all = WORDS.shareAll, pal = WORDS.sharePal;
+      const diffs = L.map((l, i) => ({ l, i, d: pal[i] - all[i] }));
+      const over = [...diffs].sort((a, b) => b.d - a.d).slice(0, 3);
+      const under = [...diffs].sort((a, b) => a.d - b.d).slice(0, 2);
+      const zero = L.filter((l, i) => pal[i] === 0);
+      const max = Math.ceil(Math.max(...all, ...pal) / 5) * 5;
+
+      chart('radar-chart', w => {
+        const size = Math.min(w, 540);
+        const cx = size / 2, cy = size / 2, R = size / 2 - 30;
+        const svg = freshSvg(document.getElementById('radar-chart'), size, size,
+          `Radar chart of letter shares. Palindromes use more ${over.map(o => o.l.toUpperCase()).join(', ')} than English words overall.`);
+        const ang = i => (-90 + i * 360 / L.length) * Math.PI / 180;
+        const P = (i, v) => [cx + Math.cos(ang(i)) * R * v / max, cy + Math.sin(ang(i)) * R * v / max];
+        for (let ring = 5; ring <= max; ring += 5) {
+          s('polygon', { points: L.map((_, i) => P(i, ring).join(',')).join(' '), class: 'grid' }, svg);
+          sText(svg, cx + 4, cy - R * ring / max - 3, `${ring}%`, { 'font-size': 10, class: 't-muted' });
+        }
+        L.forEach((_, i) => { const [x, y] = P(i, max); s('line', { x1: cx, y1: cy, x2: x, y2: y, class: 'grid' }, svg); });
+        const pts = vals => vals.map((v, i) => P(i, v).join(',')).join(' ');
+        s('polygon', { points: pts(all), fill: COLORS.rule, 'fill-opacity': 0.75, stroke: COLORS.grey, 'stroke-width': 1, 'stroke-linejoin': 'round' }, svg);
+        s('polygon', { points: pts(pal), fill: 'none', stroke: COLORS.accent, 'stroke-width': 1.75, 'stroke-linejoin': 'round' }, svg);
+        const marks = L.map((l, i) => {
+          const g = s('g', { class: 'mk' }, svg);
+          const a0 = ang(i - 0.5), a1 = ang(i + 0.5), RR = R + 24;
+          s('path', { d: `M${cx} ${cy} L${cx + Math.cos(a0) * RR} ${cy + Math.sin(a0) * RR} A${RR} ${RR} 0 0 1 ${cx + Math.cos(a1) * RR} ${cy + Math.sin(a1) * RR} Z`, class: 'hit' }, g);
+          const [ex, ey] = P(i, max);
+          s('line', { x1: cx, y1: cy, x2: ex, y2: ey, stroke: COLORS.ink, class: 'hl' }, g);
+          const [ax, ay] = P(i, all[i]);
+          const [px, py] = P(i, pal[i]);
+          s('circle', { cx: ax, cy: ay, r: 2.5, fill: COLORS.grey, class: 'dot' }, g);
+          s('circle', { cx: px, cy: py, r: 3, fill: COLORS.accent, stroke: COLORS.paper, 'stroke-width': 1, class: 'dot' }, g);
+          const [lx, ly] = P(i, max * (R + 15) / R);
+          sText(g, lx, ly + 4, l.toUpperCase(), { 'text-anchor': 'middle', 'font-size': 12, class: 't-mono' });
+          return g;
+        });
+        // direct labels on the two shapes, at the letters where each one leads by most
+        // (on small screens the legend above does this job, as the labels would collide with the letters)
+        if (size >= 440) {
+          const lead = over[0], trail = under[0];
+          const [plx, ply] = P(lead.i, pal[lead.i]);
+          sText(svg, plx + 10, ply + 18, 'Palindromes', { 'font-size': 12, 'font-weight': 600, fill: COLORS.accent, class: 'halo' });
+          const [alx, aly] = P(trail.i, all[trail.i]);
+          const right = Math.cos(ang(trail.i)) >= 0;
+          sText(svg, alx + (right ? 10 : -10), aly - 8, 'All words', { 'font-size': 12, 'font-weight': 600, 'text-anchor': right ? 'start' : 'end', class: 'halo' });
+        }
+        bindMarks(svg, marks, i => ({
+          title: `Letter ${L[i].toUpperCase()}`,
+          lines: [`Palindromic words: ${pal[i].toFixed(1)}% of letters`, `All words: ${all[i].toFixed(1)}% of letters`]
+        }));
+      });
+
+      const co = document.getElementById('radar-callouts');
+      callout(co, '', over.map(o => o.l.toUpperCase()).join(' · '),
+        `The letters palindromes over-use most: ${over.map(o => `${o.l.toUpperCase()} (${pal[o.i].toFixed(1)}% of letters, against ${all[o.i].toFixed(1)}% in all words)`).join(', ')}. Short forms such as aha, eke, madam and mum are common.`);
+      callout(co, 'b', under.map(o => o.l.toUpperCase()).join(' · '),
+        `The most under-used: ${under.map(o => `${o.l.toUpperCase()} (${pal[o.i].toFixed(1)}% against ${all[o.i].toFixed(1)}%)`).join(' and ')}. A likely factor: endings such as -ing and -ion are common in English, and a palindrome would need gni- or noi- at the start.`);
+      if (zero.length) {
+        callout(co, 'f', zero.map(z => z.toUpperCase()).join(' · '),
+          `None of the ${fmt(WORDS.palindromeCount)} palindromic words contains ${zero.map(z => 'a ' + z.toUpperCase()).join(' or ')}.`);
+      }
+      table(document.getElementById('radar-table'), ['Letter', 'All words (%)', 'Palindromic words (%)'],
+        L.map((l, i) => [l.toUpperCase(), all[i].toFixed(2), pal[i].toFixed(2)]), [1, 2]);
+    })();
+
+    /* =====================================================================
+       LEVEL
+       ===================================================================== */
+    (function level() {
+      const FAMILIAR = ['dad', 'mum', 'mom', 'pop', 'wow', 'eye', 'did', 'nun', 'eve', 'bob', 'gig', 'pup', 'tot', 'sis', 'ewe', 'huh', 'noon', 'deed', 'peep', 'toot', 'sees', 'abba', 'civic', 'kayak', 'level', 'madam', 'radar', 'refer', 'rotor', 'stats', 'tenet', 'solos', 'sagas', 'minim', 'redder', 'pullup', 'deified', 'reviver', 'rotator', 'repaper', 'rotavator'];
+      const byLen = new Map(WORDS.lengths.map(l => [l.len, l.words]));
+      const lens = WORDS.lengths.map(l => l.len);
+      const rows = [];
+      for (let len = Math.min(...lens); len <= Math.max(...lens); len++) {
+        const words = byLen.get(len) || [];
+        const sorted = [...words].sort((a, b) => {
+          const fa = FAMILIAR.indexOf(a), fb = FAMILIAR.indexOf(b);
+          return (fa < 0 ? 999 : fa) - (fb < 0 ? 999 : fb) || a.localeCompare(b);
+        });
+        rows.push({ len, count: words.length, words: sorted });
+      }
+      const max = Math.max(...rows.map(r => r.count));
+      const longest = rows.filter(r => r.count).at(-1);
+      const empties = rows.filter(r => !r.count).map(r => r.len);
+
+      chart('level-chart', w => {
+        const rowH = 34, top = 30, centre = Math.min(120, w * 0.26), countW = 34;
+        const side = (w - centre) / 2 - countW - 4;
+        const hgt = top + rows.length * rowH + 6;
+        const svg = freshSvg(document.getElementById('level-chart'), w, hgt,
+          `Mirrored histogram of palindromic words by length. ${rows.map(r => `${r.len} letters: ${r.count}`).join('; ')}.`);
+        const cx = w / 2;
+        sText(svg, cx - centre / 2 - 4, 16, '← Read forwards', { 'text-anchor': 'end', 'font-size': 12, class: 't-muted' });
+        sText(svg, cx + centre / 2 + 4, 16, 'Read backwards →', { 'font-size': 12, class: 't-muted' });
+        const marks = rows.map((r, k) => {
+          const y = top + k * rowH;
+          const g = s('g', { class: 'mk' }, svg);
+          s('rect', { x: 0, y, width: w, height: rowH - 2, class: 'hit' }, g);
+          s('rect', { x: 0, y: y + 1, width: w, height: rowH - 4, fill: COLORS.tint, class: 'hl' }, g);
+          const bw = Math.max(r.count ? 2 : 0, side * r.count / max);
+          const bh = 12, by = y + (rowH - 2 - bh) / 2;
+          // bars anchored at the centre, mirrored left and right
+          if (bw) {
+            s('rect', { x: cx - centre / 2 - bw, y: by, width: bw, height: bh, fill: COLORS.ink, class: 'bar' }, g);
+            s('rect', { x: cx + centre / 2, y: by, width: bw, height: bh, fill: COLORS.ink, class: 'bar' }, g);
+          }
+          sText(g, cx, by + bh / 2 + 5, `${r.len} letters`, { 'text-anchor': 'middle', 'font-size': 13 });
+          sText(g, cx - centre / 2 - bw - 6, by + bh / 2 + 5, fmt(r.count), { 'text-anchor': 'end', 'font-size': 13, class: 't-mono' });
+          sText(g, cx + centre / 2 + bw + 6, by + bh / 2 + 5, fmt(r.count), { 'font-size': 13, class: 't-mono' });
+          return g;
+        });
+        bindMarks(svg, marks, k => {
+          const r = rows[k];
+          if (!r.count) return { title: `${r.len}-letter palindromes: none`, lines: ['None in the list.'] };
+          const shown = r.words.slice(0, 14);
+          return {
+            title: `${r.len}-letter palindromes: ${fmt(r.count)}`,
+            lines: [shown.join(', ') + (r.words.length > shown.length ? `, and ${fmt(r.words.length - shown.length)} more` : '')]
+          };
+        });
+      });
+
+      const facts = document.getElementById('level-facts');
+      const p1 = callout(facts, '', null, '');
+      p1.replaceChildren(h('span', { class: 'big word' }, longest.words.join(', ')),
+        document.createTextNode(`The longest palindrome in the list, at ${longest.len} letters.` +
+          (longest.words[0] === 'rotavator' ? ' A rotavator is a powered rotary cultivator.' : '')));
+      if (empties.length) {
+        callout(facts, 'b', `${empties.join(', ')} letters: 0`, `The list has no palindromes of ${empties.join(' or ')} letters, though it has longer ones.`);
+      }
+      const p3 = callout(facts, 'f', null, '');
+      p3.replaceChildren(h('span', { class: 'big word' }, 'tattarrattat'),
+        document.createTextNode('Not in the list. James Joyce coined this 12-letter word for a knock at the door in Ulysses (1922).'));
+      const p4 = callout(facts, 'f', null, '');
+      p4.replaceChildren(h('span', { class: 'big word' }, 'saippuakivikauppias'),
+        document.createTextNode('Finnish for a soapstone vendor: 19 letters, often cited as the longest palindromic word in everyday use.'));
+      table(document.getElementById('level-table'), ['Length', 'Count', 'Words'],
+        rows.map(r => [`${r.len} letters`, fmt(r.count), r.words.length ? [...r.words].sort().join(', ') : 'none']), [1]);
+    })();
+
+    /* =====================================================================
+       RACECAR
+       ===================================================================== */
+    (function racecar() {
+      const CAR = '<svg viewBox="0 0 36 18" aria-hidden="true" focusable="false"><path d="M3 13 V10 Q3 8.5 5 8.5 H10 L12.5 4.5 H23.5 L26 8.5 H31 Q33 8.5 33 10 V13 Z" fill="currentColor"/><circle cx="9" cy="13.5" r="3" fill="#f6f4ef" stroke="currentColor" stroke-width="1.6"/><circle cx="27" cy="13.5" r="3" fill="#f6f4ef" stroke="currentColor" stroke-width="1.6"/></svg>';
+      const lanesEl = document.getElementById('lanes');
+      const ticksEl = document.getElementById('lane-ticks');
+      const goBtn = document.getElementById('race-go');
+      const stepBtn = document.getElementById('race-step');
+      const msgEl = document.getElementById('race-msg');
+      const LIMIT = 1000;
+      let custom = [];
+      let racers = [];
+      let scale = 25;
+      let timer = 0;
+
+      function build() {
+        stop();
+        const starts = [...LINEUP, ...custom];
+        racers = starts.map(start => {
+          const final = Pal.race(start, LIMIT);
+          return { start: BigInt(start), value: BigInt(start), laps: 0, final, done: Pal.isPal(String(start)), dnf: false, li: null };
+        });
+        const finiteLaps = racers.filter(r => !r.final.dnf).map(r => r.final.laps);
+        scale = Math.min(60, Math.max(10, ...finiteLaps));
+        lanesEl.replaceChildren();
+        racers.forEach(r => {
+          const li = h('li', { class: 'lane' });
+          const start = h('div', { class: 'lane-start' }, fmtBig(r.start));
+          if (custom.includes(r.start.toString())) start.appendChild(h('small', {}, 'added'));
+          const track = h('div', { class: 'track' });
+          const car = h('span', { class: 'car' });
+          car.innerHTML = CAR;
+          track.appendChild(car);
+          li.append(start, track, h('div', { class: 'lane-status' }));
+          lanesEl.appendChild(li);
+          r.li = li; r.car = car; r.status = li.lastChild;
+          paint(r);
+        });
+        ticksEl.replaceChildren();
+        const stepT = scale <= 30 ? 5 : 10;
+        for (let t = 0; t <= scale; t += stepT) {
+          const sp = h('span', {}, t === 0 ? 'Lap 0' : String(t));
+          sp.style.left = `calc(19px + (100% - 38px) * ${t / scale})`;
+          ticksEl.appendChild(sp);
+        }
+        goBtn.textContent = reduceMotion.matches ? 'Show results' : 'Start race';
+        stepBtn.disabled = false;
+        goBtn.disabled = false;
+      }
+      function paint(r) {
+        const f = Math.min(r.laps, scale) / scale;
+        r.car.style.left = `calc((100% - 38px) * ${f})`;
+        r.li.classList.toggle('is-done', r.done && !r.dnf);
+        r.li.classList.toggle('is-dnf', r.dnf);
+        const val = r.value.toString().length > 16 ? `a ${fmt(r.value.toString().length)}-digit number` : fmtBig(r.value);
+        r.status.replaceChildren();
+        if (r.done && r.laps === 0) {
+          r.status.append(h('b', {}, '0 laps: '), 'already a palindrome');
+        } else if (r.done) {
+          r.status.append(h('b', {}, `Finished in ${plural(r.laps, 'lap')}: `), val);
+        } else if (r.dnf) {
+          r.status.append(h('b', {}, `DNF after ${fmt(r.laps)} laps: `), `${val}, not a palindrome`);
+        } else if (r.laps === 0) {
+          r.status.append('Lap 0');
+        } else {
+          r.status.append(`Lap ${fmt(r.laps)} · ${val}`);
+        }
+      }
+      function stepRacer(r, laps = 1) {
+        for (let k = 0; k < laps && !r.done && !r.dnf; k++) {
+          r.value = Pal.lap(r.value);
+          r.laps++;
+          if (Pal.isPal(r.value.toString())) r.done = true;
+          else if (r.laps >= LIMIT) r.dnf = true;
+        }
+      }
+      function tick() {
+        const live = racers.filter(r => !r.done && !r.dnf);
+        if (!live.length) return finish();
+        // once only the never-finishers are left, fast-forward them
+        const onlyStragglers = live.every(r => r.final.dnf || r.laps >= scale);
+        live.forEach(r => { stepRacer(r, onlyStragglers ? 25 : 1); paint(r); });
+        if (!racers.some(r => !r.done && !r.dnf)) finish();
+      }
+      function finish() {
+        stop();
+        goBtn.textContent = 'Race over';
+        goBtn.disabled = true;
+        stepBtn.disabled = true;
+        const winners = racers.filter(r => r.done && r.laps > 0).sort((a, b) => b.laps - a.laps);
+        const dnfs = racers.filter(r => r.dnf);
+        let text = 'Race over.';
+        if (winners.length) text += ` Longest finish: ${fmtBig(winners[0].start)}, ${plural(winners[0].laps, 'lap')}.`;
+        if (dnfs.length) text += ` ${dnfs.map(r => fmtBig(r.start)).join(' and ')} did not finish within ${fmt(LIMIT)} laps.`;
+        srEl.textContent = text;
+      }
+      function stop() {
+        clearInterval(timer);
+        timer = 0;
+        if (goBtn.textContent === 'Pause') goBtn.textContent = 'Resume';
+      }
+      goBtn.addEventListener('click', () => {
+        if (reduceMotion.matches) {
+          racers.forEach(r => { while (!r.done && !r.dnf) stepRacer(r, 50); paint(r); });
+          finish();
+          return;
+        }
+        if (timer) { stop(); return; }
+        goBtn.textContent = 'Pause';
+        timer = setInterval(tick, 240);
+      });
+      stepBtn.addEventListener('click', () => { stop(); tick(); });
+      document.getElementById('race-reset').addEventListener('click', () => { msgEl.textContent = ''; build(); });
+      document.getElementById('race-add').addEventListener('submit', e => {
+        e.preventDefault();
+        const input = document.getElementById('race-number');
+        const raw = input.value.replace(/[\s,_]/g, '');
+        if (!/^\d{1,30}$/.test(raw) || BigInt(raw) < 1n) {
+          msgEl.textContent = 'Enter a whole number from 1, up to 30 digits long.';
+          return;
+        }
+        const norm = BigInt(raw).toString();
+        if (LINEUP.map(String).includes(norm) || custom.includes(norm)) {
+          msgEl.textContent = `${fmtBig(norm)} is already in the race.`;
+          return;
+        }
+        custom = [norm, ...custom].slice(0, 3);
+        const res = Pal.race(norm, LIMIT);
+        msgEl.textContent = '';
+        srEl.textContent = `${fmtBig(norm)} added. ${res.dnf ? `No palindrome within ${fmt(LIMIT)} laps.` : `It needs ${plural(res.laps, 'lap')}.`}`;
+        input.value = '';
+        build();
+      });
+      reduceMotion.addEventListener?.('change', build);
+      build();
+
+      // The whole field, 1 to 999
+      const bins = new Map();
+      fieldResults.forEach(r => {
+        const key = r.dnf ? 'DNF' : r.laps;
+        if (!bins.has(key)) bins.set(key, []);
+        bins.get(key).push(r.n);
+      });
+      const maxLap = Math.max(...fieldResults.filter(r => !r.dnf).map(r => r.laps));
+      const cats = [];
+      for (let k = 0; k <= maxLap; k++) cats.push({ key: k, nums: bins.get(k) || [] });
+      cats.push({ key: 'DNF', nums: bins.get('DNF') || [] });
+      const maxCount = Math.max(...cats.map(c => c.nums.length));
+      const peak = cats.reduce((a, b) => (b.nums.length > a.nums.length ? b : a));
+      const slowest = cats[maxLap];
+
+      chart('race-chart', w => {
+        const m = { t: 26, r: 8, b: 44, l: 44 };
+        const hgt = 300;
+        const svg = freshSvg(document.getElementById('race-chart'), w, hgt,
+          `Column chart of laps needed for numbers 1 to 999. Most need 1 to 3 laps; ${slowest.nums.join(' and ')} need ${maxLap}; ${cats.at(-1).nums.length} never finish.`);
+        const pw = w - m.l - m.r, ph = hgt - m.t - m.b;
+        const slots = cats.length + 1; // a spacer before DNF
+        const band = pw / slots;
+        const xOf = k => m.l + (k === cats.length - 1 ? k + 1 : k) * band;
+        const yMax = Math.ceil(maxCount / 100) * 100;
+        const Y = v => m.t + ph - ph * v / yMax;
+        for (let v = 0; v <= yMax; v += 100) {
+          s('line', { x1: m.l, x2: w - m.r, y1: Y(v), y2: Y(v), class: 'grid' }, svg);
+          sText(svg, m.l - 8, Y(v) + 4, fmt(v), { 'text-anchor': 'end', 'font-size': 11, class: 't-muted t-mono' });
+        }
+        const marks = cats.map((c, k) => {
+          const g = s('g', { class: 'mk' }, svg);
+          const x = xOf(k) + 1, bw = Math.max(2, band - 2);
+          s('rect', { x: x - 1, y: m.t, width: band, height: ph, class: 'hit' }, g);
+          s('rect', { x: x - 1, y: m.t, width: band, height: ph, fill: COLORS.tint, class: 'hl' }, g);
+          const v = c.nums.length;
+          if (v) {
+            const y = Y(v);
+            const color = c.key === 0 ? COLORS.grey : c.key === 'DNF' ? COLORS.accent : COLORS.ink;
+            s('rect', { x, y, width: bw, height: m.t + ph - y, fill: color, class: 'bar' }, g);
+          }
+          return g;
+        });
+        // selective direct labels
+        const label = (k, text) => {
+          const v = cats[k].nums.length;
+          sText(svg, xOf(k) + band / 2, Y(v) - 7, text, { 'text-anchor': 'middle', 'font-size': 11, class: 't-mono', fill: cats[k].key === 'DNF' ? COLORS.accent : COLORS.ink });
+        };
+        label(0, fmt(cats[0].nums.length));
+        label(cats.indexOf(peak), fmt(peak.nums.length));
+        label(maxLap, w > 520 ? slowest.nums.join(' & ') : fmt(slowest.nums.length));
+        label(cats.length - 1, fmt(cats.at(-1).nums.length));
+        // x axis
+        const every = w > 640 ? 2 : 4;
+        cats.forEach((c, k) => {
+          if (c.key === 'DNF' || c.key % every === 0 || c.key === maxLap) {
+            sText(svg, xOf(k) + band / 2, m.t + ph + 16, String(c.key), { 'text-anchor': 'middle', 'font-size': 11, class: 't-muted t-mono' });
+          }
+        });
+        sText(svg, m.l + pw / 2, hgt - 6, 'Laps needed to reach a palindrome', { 'text-anchor': 'middle', 'font-size': 12, class: 't-muted' });
+        sText(svg, 0, 12, 'Numbers', { 'font-size': 12, class: 't-muted' });
+        bindMarks(svg, marks, k => {
+          const c = cats[k];
+          const ex = c.nums.slice(0, 12).join(', ') + (c.nums.length > 12 ? '…' : '');
+          if (c.key === 'DNF') return { title: `Did not finish: ${plural(c.nums.length, 'number')}`, lines: ['No palindrome within 1,000 laps.', ex] };
+          if (c.key === 0) return { title: `0 laps: ${plural(c.nums.length, 'number')}`, lines: ['Already palindromes.', ex] };
+          if (!c.nums.length) return { title: `${plural(c.key, 'lap')}: nobody`, lines: ['No number from 1 to 999 finishes on exactly this lap.'] };
+          return { title: `${plural(c.key, 'lap')}: ${plural(c.nums.length, 'number')}`, lines: [ex] };
+        });
+      });
+
+      const co = document.getElementById('race-callouts');
+      const r89 = fieldResults[88], r187 = fieldResults[186];
+      if (r89.value === r187.value) {
+        callout(co, '', '89 and 187', `Both reach the same palindrome, ${fmtBig(r89.value)}, after ${r89.laps} and ${r187.laps} laps. 89 and 98 need ${slowest.key} laps, the most of any number below 1,000 that finishes.`);
+      }
+      const r196 = fieldResults[195];
+      callout(co, 'b', `196: ${fmt(r196.digits)} digits`, `After ${fmt(LIMIT)} laps, 196 has grown to ${fmt(r196.digits)} digits without reaching a palindrome. It is the smallest of the ${cats.at(-1).nums.length} numbers here that do not finish: ${cats.at(-1).nums.join(', ')}.`);
+      callout(co, 'f', `${fmt(peak.nums.length)} finish on lap ${peak.key}`, `Lap ${peak.key} is the most common result. ${plural(cats[0].nums.length, 'number')} need no laps at all.`);
+      table(document.getElementById('race-table'), ['Laps', 'How many numbers', 'Which numbers'],
+        cats.filter(c => c.nums.length).map(c => [String(c.key), fmt(c.nums.length), c.nums.length > 40 ? c.nums.slice(0, 40).join(', ') + ` … and ${c.nums.length - 40} more` : c.nums.join(', ')]), [1]);
+    })();
+
+    /* =====================================================================
+       NOON
+       ===================================================================== */
+    (function noon() {
+      const fmtGap = mins => `${Math.floor(mins / 60)} h ${mins % 60} m`;
+      const bigGaps = timeGaps.filter(g => g.minutes === longestGap);
+      const nowInfo = () => {
+        const d = new Date();
+        const m = d.getHours() * 60 + d.getMinutes();
+        const next = times24.find(t => t.minute > m) || times24[0];
+        const wait = ((next.minute - m + 1440) % 1440) || 1440;
+        const isNow = times24.some(t => t.minute === m);
+        return { m, next, wait, isNow, label: `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}` };
+      };
+      const clock = chart('noon-chart', w => {
+        const size = Math.min(w, 480);
+        const cx = size / 2, cy = size / 2;
+        const R = size / 2 - (size < 380 ? 40 : 52);
+        const now = nowInfo();
+        const svg = freshSvg(document.getElementById('noon-chart'), size, size,
+          `24-hour clock with ${times24.length} palindromic minutes: ${times24.map(t => t.label).join(', ')}. The longest waits are ${fmtGap(longestGap)}.`);
+        const ang = min => (-90 + min / 1440 * 360) * Math.PI / 180;
+        const P = (min, r) => [cx + Math.cos(ang(min)) * r, cy + Math.sin(ang(min)) * r];
+        s('circle', { cx, cy, r: R, fill: 'none', stroke: COLORS.ink, 'stroke-width': 1 }, svg);
+        for (let hr = 0; hr < 24; hr++) {
+          const major = hr % 6 === 0;
+          const [x1, y1] = P(hr * 60, R);
+          const [x2, y2] = P(hr * 60, R - (major ? 12 : 6));
+          s('line', { x1, y1, x2, y2, stroke: major ? COLORS.ink : COLORS.grey, 'stroke-width': 1 }, svg);
+          if (hr % 3 === 0) {
+            const [tx, ty] = P(hr * 60, R - 26);
+            sText(svg, tx, ty + 4, String(hr).padStart(2, '0'), { 'text-anchor': 'middle', 'font-size': 11, class: 't-muted t-mono' });
+          }
+        }
+        // the long droughts
+        bigGaps.forEach(g => {
+          const r = R - 46;
+          const a = g.from.minute + 8, b = g.to.minute - 8;
+          const [x1, y1] = P(a, r), [x2, y2] = P(b, r);
+          s('path', { d: `M${x1} ${y1} A${r} ${r} 0 0 1 ${x2} ${y2}`, fill: 'none', stroke: COLORS.accent, 'stroke-width': 1.5, 'stroke-dasharray': '4 4' }, svg);
+          const [lx, ly] = P((g.from.minute + g.to.minute) / 2, r - 30);
+          sText(svg, lx, ly + 4, fmtGap(g.minutes), { 'text-anchor': 'middle', 'font-size': 11, fill: COLORS.accent, class: 'halo' });
+        });
+        // now hand
+        const [hx, hy] = P(now.m, R - 6);
+        s('line', { x1: cx, y1: cy, x2: hx, y2: hy, stroke: COLORS.grey, 'stroke-width': 1.5 }, svg);
+        s('circle', { cx, cy, r: 3, fill: COLORS.grey }, svg);
+        // centre read-out
+        sText(svg, cx, cy - 30, now.isNow ? 'Right now' : 'Next', { 'text-anchor': 'middle', 'font-size': 12, class: 't-muted halo' });
+        sText(svg, cx, cy + 2, now.isNow ? now.label : now.next.label, { 'text-anchor': 'middle', 'font-size': size < 380 ? 24 : 30, 'font-weight': 400, class: 't-mono halo' });
+        sText(svg, cx, cy + 22, now.isNow ? 'is a palindrome' : `in ${now.wait >= 60 ? fmtGap(now.wait) : plural(now.wait, 'minute')}`, { 'text-anchor': 'middle', 'font-size': 12, class: 't-muted halo' });
+        // palindromic minutes
+        const labelAll = R >= 150;
+        const clusterEnds = new Set();
+        times24.forEach((t, i) => {
+          const prev = times24[(i - 1 + times24.length) % times24.length];
+          const next = times24[(i + 1) % times24.length];
+          if (((t.minute - prev.minute + 1440) % 1440) > 120 || ((next.minute - t.minute + 1440) % 1440) > 120) clusterEnds.add(i);
+        });
+        const marks = times24.map((t, i) => {
+          const g = s('g', { class: 'mk' }, svg);
+          const [x, y] = P(t.minute, R);
+          s('circle', { cx: x, cy: y, r: 13, class: 'hit' }, g);
+          s('circle', { cx: x, cy: y, r: 8, fill: 'none', stroke: COLORS.ink, 'stroke-width': 1, class: 'hl' }, g);
+          s('circle', { cx: x, cy: y, r: 4, fill: COLORS.ink, stroke: COLORS.paper, 'stroke-width': 1.5, class: 'dot' }, g);
+          if (labelAll || clusterEnds.has(i)) {
+            const [lx, ly] = P(t.minute, R + (size < 380 ? 18 : 24));
+            // labels lean away from the dial; near 00:00 and 12:00 they split left and right so neighbours don't collide
+            const c = Math.cos(ang(t.minute));
+            const anchor = c > 0.3 ? 'start' : c < -0.3 ? 'end' : (t.minute < 720 ? 'start' : 'end');
+            sText(g, lx + (Math.abs(c) <= 0.3 ? (anchor === 'start' ? -4 : 4) : 0), ly + 4, t.label, { 'text-anchor': anchor, 'font-size': size < 380 ? 10 : 11.5, class: 't-mono' });
+          }
+          return g;
+        });
+        bindMarks(svg, marks, i => {
+          const t = times24[i];
+          const g = timeGaps[i];
+          return { title: `${t.label} reads ${Pal.rev(t.label.replace(':', ''))} backwards`, lines: [`The next palindromic minute is ${g.to.label}, ${g.minutes >= 60 ? fmtGap(g.minutes) : plural(g.minutes, 'minute')} later.`] };
+        });
+        // live callout
+        const live = document.getElementById('noon-live');
+        if (live) {
+          live.textContent = now.isNow
+            ? `Your clock reads ${now.label}, a palindromic minute.`
+            : `Your clock reads ${now.label}. The next palindromic minute is ${now.next.label}, in ${now.wait >= 60 ? fmtGap(now.wait) : plural(now.wait, 'minute')}.`;
+        }
+      });
+
+      const co = document.getElementById('noon-callouts');
+      const liveP = callout(co, 'f', null, '');
+      liveP.id = 'noon-live';
+      const clusters = [];
+      times24.forEach((t, i) => {
+        if (!i || t.minute - times24[i - 1].minute > 120) clusters.push([]);
+        clusters.at(-1).push(t);
+      });
+      callout(co, '', `${times24.length} a day`,
+        `They fall in clusters: ${clusters.map(c => `${c.length} from ${c[0].label} to ${c.at(-1).label}`).join(', ')}. 12:00 is not one: reversed, 1200 is 0021.`);
+      callout(co, 'b', `${fmtGap(longestGap)} waits`,
+        `The longest gaps run from ${bigGaps.map(g => `${g.from.label} to ${g.to.label}`).join(' and from ')}, when the reversed hour would need a minute above 59.`);
+      callout(co, '', `${times12.length * 2} on a 12-hour clock`,
+        `Without the leading zero (H:MM), there are ${times12.length} every 12 hours, from ${times12[0]} to ${times12.at(-1)}.`);
+      table(document.getElementById('noon-table'), ['Palindromic minute (24-hour)', 'Wait until the next one'],
+        timeGaps.map(g => [g.from.label, g.minutes >= 60 ? fmtGap(g.minutes) : plural(g.minutes, 'minute')]));
+      // keep the clock and read-out current
+      setInterval(() => { if (!document.hidden) clock.redraw(); }, 20000);
+      document.addEventListener('visibilitychange', () => { if (!document.hidden) clock.redraw(); });
+    })();
+
+    /* =====================================================================
+       TENET
+       ===================================================================== */
+    (function tenet() {
+      const ED = COLORS;
+      const long = t => new Date(t).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
+      const dayMonth = t => new Date(t).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
+      const today = new Date();
+      const todayT = Date.UTC(today.getFullYear(), today.getMonth(), today.getDate());
+      const ukByStr = new Map(ukDates.map(d => [d.ukStr, d]));
+      const links = usDates.filter(d => ukByStr.has(d.usStr)).map(d => ({ us: d, uk: ukByStr.get(d.usStr) }));
+      const isEvery = d => d.uk && d.us && d.iso;
+
+      chart('tenet-chart', w => {
+        const t0 = Date.UTC(2000, 0, 1), t1 = Date.UTC(2101, 0, 1);
+        const m = { l: 0, r: 4 };
+        const X = t => m.l + (w - m.l - m.r) * (t - t0) / (t1 - t0);
+        const narrow = w < 600;
+        const yUK = 46, yUS = 128, hgt = 186;
+        const mono = { 'font-family': 'IBM Plex Mono, monospace' };
+        const svg = freshSvg(document.getElementById('tenet-chart'), w, hgt,
+          `Timeline from 2000 to 2100: ${ukDates.length} UK palindromic dates and ${usDates.length} US and ISO ones. Only ${everyFormat.map(d => d.ukStr).join(', ')} is a palindrome in every format.`);
+        // decade gridlines and axis
+        const stepY = w > 700 ? 10 : 25;
+        for (let y = 2000; y <= 2100; y += stepY) {
+          const x = X(Date.UTC(y, 0, 1));
+          s('line', { x1: x, x2: x, y1: yUK - 20, y2: yUS + 10, stroke: ED.rule, 'stroke-width': 1 }, svg);
+          sText(svg, x, hgt - 4, String(y), { 'text-anchor': y === 2000 ? 'start' : y === 2100 ? 'end' : 'middle', 'font-size': 11, fill: ED.muted, ...mono });
+        }
+        [yUK, yUS].forEach(y => s('line', { x1: m.l, x2: w - m.r, y1: y, y2: y, stroke: ED.ink, 'stroke-width': 1 }, svg));
+        sText(svg, m.l, yUK - 26, 'UK  DD/MM/YYYY', { 'font-size': 11, fill: ED.ink, 'xml:space': 'preserve', ...mono });
+        sText(svg, m.l, yUS + 26, 'US  MM/DD/YYYY · ISO  YYYYMMDD', { 'font-size': 11, fill: ED.ink, 'xml:space': 'preserve', ...mono });
+        // today
+        if (todayT > t0 && todayT < t1) {
+          const x = X(todayT);
+          s('line', { x1: x, x2: x, y1: yUK - 16, y2: yUS + 8, stroke: ED.ink, 'stroke-width': 1, 'stroke-dasharray': '2 3' }, svg);
+          sText(svg, x + 4, yUK - 10, 'Today', { 'font-size': 11, 'font-style': 'italic', fill: ED.muted });
+        }
+        // same digits, different day
+        links.forEach(({ us, uk }) => {
+          const every = isEvery(us);
+          s('line', { x1: X(uk.t), y1: yUK, x2: X(us.t), y2: yUS, stroke: every ? ED.accent : ED.link, 'stroke-width': every ? 1.5 : 1 }, svg);
+        });
+        const items = [
+          ...ukDates.map(d => ({ d, row: 'uk' })),
+          ...usDates.map(d => ({ d, row: 'us' }))
+        ].sort((a, b) => a.d.t - b.d.t || (a.row === 'uk' ? -1 : 1));
+        const r = narrow ? 3.5 : 4.5;
+        const marks = items.map(({ d, row }) => {
+          const g = s('g', { class: 'mk' }, svg);
+          const x = X(d.t), y = row === 'uk' ? yUK : yUS;
+          s('circle', { cx: x, cy: y, r: 12, class: 'hit' }, g);
+          s('circle', { cx: x, cy: y, r: 9, fill: 'none', stroke: ED.ink, 'stroke-width': 1, class: 'hl' }, g);
+          if (isEvery(d)) s('circle', { cx: x, cy: y, r: r + 2, fill: ED.accent, stroke: ED.paper, 'stroke-width': 1.5, class: 'dot' }, g);
+          else if (row === 'uk') s('circle', { cx: x, cy: y, r, fill: ED.ink, stroke: ED.paper, 'stroke-width': 1, class: 'dot' }, g);
+          else s('circle', { cx: x, cy: y, r, fill: ED.paper, stroke: ED.ink, 'stroke-width': 1.5, class: 'dot' }, g);
+          return g;
+        });
+        // direct labels: the centrepiece and the last UK date
+        everyFormat.forEach(d => {
+          sText(svg, X(d.t), (yUK + yUS) / 2 + 4, ` ${d.ukStr}`, { 'font-size': 12, 'font-weight': 500, fill: ED.accent, class: 'halo', 'xml:space': 'preserve', ...mono });
+        });
+        const finalUK = ukDates.at(-1);
+        if (finalUK && !narrow) sText(svg, X(finalUK.t) - 8, yUK - 10, finalUK.ukStr, { 'text-anchor': 'end', 'font-size': 11, fill: ED.muted, ...mono });
+        bindMarks(svg, marks, k => {
+          const { d, row } = items[k];
+          if (row === 'uk') {
+            const usMeaning = d.d <= 12
+              ? `Read as MM/DD/YYYY, the same digits are ${long(Date.UTC(d.y, d.d - 1, d.m))}.`
+              : `Read as MM/DD/YYYY, the same digits are not a date: there is no month ${d.d}.`;
+            const lines = [long(d.t), isEvery(d) ? 'A palindrome in UK, US and ISO formats.' : usMeaning];
+            return { title: `${d.ukStr} (UK)`, lines };
+          }
+          return {
+            title: `${d.usStr} (US) · ${d.isoStr} (ISO)`,
+            lines: [long(d.t), isEvery(d) ? 'A palindrome in UK, US and ISO formats.' : `Read as DD/MM/YYYY, the same digits are ${long(Date.UTC(d.y, d.d - 1, d.m))}, a UK palindromic date.`]
+          };
+        });
+      });
+
+      // Figures that depend on today's date or the data
+      const nextUK = ukDates.find(d => d.t > todayT);
+      const nextUS = usDates.find(d => d.t > todayT);
+      const nextEl = document.getElementById('tenet-next');
+      if (nextUK) {
+        nextEl.querySelector('.ed-mono').textContent = nextUK.ukStr;
+        nextEl.querySelector('dd').textContent = nextUS && nextUS.usStr === nextUK.ukStr
+          ? `Next: ${dayMonth(nextUK.t)} in the UK. In the US the same digits mean ${dayMonth(nextUS.t)}, also a palindrome there.`
+          : `Next UK palindromic date: ${dayMonth(nextUK.t)}.${nextUS ? ` Next US and ISO: ${dayMonth(nextUS.t)}.` : ''}`;
+        nextEl.hidden = false;
+      }
+      table(document.getElementById('tenet-table'), ['Date', 'UK (DD/MM/YYYY)', 'US (MM/DD/YYYY)', 'ISO (YYYYMMDD)'],
+        dates.map(d => [long(d.t), d.uk ? d.ukStr : '–', d.us ? d.usStr : '–', d.iso ? d.isoStr : '–']));
+    })();
+  })();
+  </script>
+<!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "1360dffe57804f1eba78f4a3256f47e8"}'></script><!-- End Cloudflare Web Analytics -->
+</body>
+</html>
