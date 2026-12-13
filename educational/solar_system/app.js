@@ -1994,6 +1994,29 @@ function frame(now) {
   requestAnimationFrame(frame);
 }
 
+// ---------------- Time bar: fold on phones, and keep the sheets just above it ----------------
+{
+  const bar = document.querySelector('.timebar');
+  const btn = $('btn-controls');
+  const setFolded = (folded) => {
+    bar.classList.toggle('is-collapsed', folded);
+    btn.setAttribute('aria-expanded', String(!folded));
+    btn.setAttribute('aria-label', folded ? 'More controls' : 'Fewer controls');
+  };
+  let folded = true;
+  try { folded = localStorage.getItem('ssx-bar-open') !== '1'; } catch { /* storage may be blocked */ }
+  setFolded(folded);
+  btn.addEventListener('click', () => {
+    const now = !bar.classList.contains('is-collapsed');
+    setFolded(now);
+    try { localStorage.setItem('ssx-bar-open', now ? '0' : '1'); } catch { /* ignore */ }
+  });
+  const barObserver = new ResizeObserver(() => {
+    document.documentElement.style.setProperty('--bar-h', `${Math.ceil(bar.getBoundingClientRect().height)}px`);
+  });
+  barObserver.observe(bar);
+}
+
 // ---------------- Start ----------------
 buildList();
 setPlaying(state.playing);

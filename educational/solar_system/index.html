@@ -90,8 +90,11 @@
       <output id="date-out" class="date-out" for="date-in" aria-live="off"></output>
     </div>
     <button type="button" id="btn-now" class="tb-text">Now</button>
+    <button type="button" id="btn-controls" class="tb-btn tb-more" aria-expanded="true" aria-controls="view-controls" aria-label="Fewer controls" title="Show or hide the date and view controls">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 15l6-6 6 6" /></svg>
+    </button>
   </div>
-  <div class="vgroup">
+  <div class="vgroup" id="view-controls">
     <button type="button" id="btn-overview" class="tb-text">Overview</button>
     <button type="button" id="btn-labels" class="tb-toggle" aria-pressed="true">Labels</button>
     <button type="button" id="btn-orbits" class="tb-toggle" aria-pressed="true">Orbits</button>

@@ -275,7 +275,7 @@ kbd {
 
 /* ---------- Time bar ---------- */
 .timebar {
-  position: fixed; z-index: 11; left: 12px; right: 12px; bottom: 12px; min-height: var(--bar-h);
+  position: fixed; z-index: 11; left: 12px; right: 12px; bottom: 12px; min-height: 64px; /* --bar-h follows its real height (set from app.js) */
   display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
   padding: 10px 12px; border: 1px solid var(--edge); border-radius: var(--radius);
   backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); box-shadow: 0 12px 40px rgba(0, 0, 0, .55);
@@ -286,6 +286,9 @@ kbd {
   border: 1px solid var(--edge-2); border-radius: var(--radius); background: transparent;
 }
 .tb-btn svg { width: 18px; height: 18px; fill: currentColor; }
+.tb-more { display: none; }
+.tb-more svg { fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: square; transition: transform .2s; }
+.timebar.is-collapsed .tb-more svg { transform: rotate(180deg); }
 .tb-btn:hover { border-color: var(--gold); }
 .tb-btn[aria-pressed="true"] { background: rgba(255, 122, 61, .16); border-color: var(--gold); color: var(--gold); }
 .tb-play { background: var(--gold); border-color: var(--gold); color: var(--gold-ink); }
@@ -376,6 +379,9 @@ kbd {
   @keyframes rise { from { transform: translateY(16px); opacity: 0; } to { transform: none; opacity: 1; } }
   .timebar { left: 8px; right: 8px; bottom: 8px; padding: 8px; gap: 6px; justify-content: center; }
   .tgroup, .vgroup { gap: 6px; justify-content: center; }
+  /* on phones the bar folds down to one row: reverse, play, speed and the fold button */
+  .tb-more { display: inline-flex; }
+  .timebar.is-collapsed .date-wrap, .timebar.is-collapsed #btn-now, .timebar.is-collapsed .vgroup { display: none; }
   .tb-text, .tb-toggle { min-height: 38px; padding: 0 10px; font-size: 11.5px; }
   .tb-btn { width: 38px; height: 38px; }
   .tb-select, .date-wrap input[type="date"] { min-height: 38px; font-size: 13px; }
@@ -384,8 +390,14 @@ kbd {
 }
 @media (max-width: 480px) {
   .topbar { padding: 0 60px; }
-  .title-block h1 { font-size: .95rem; letter-spacing: .05em; }
+  .title-block h1 { font-size: .9rem; letter-spacing: .03em; }
   #btn-axes { display: none; }
+}
+
+@media (max-width: 400px) {
+  .topbar { padding: 0 56px 0 58px; gap: 8px; }
+  .title-block h1 { font-size: .8rem; letter-spacing: .02em; }
+  .pill { padding: 0 10px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
