@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Solar System Explorer</title>
+<meta name="description" content="Fly around the Sun, planets, moons and dwarf planets in 3D, with facts linked to the school science curriculum.">
+<link rel="icon" type="image/svg+xml" href="../../ap-negative-space-stamp-light-bg.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=Barlow:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../back-button.css"><script src="../../back-button.js" defer></script>
+<link rel="stylesheet" href="../../info-button.css"><script src="../../info-button.js" defer></script>
+<link rel="stylesheet" href="solar-system.css">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"}}</script>
+<script type="module" src="app.js"></script>
+</head>
+<body>
+<a class="site-back" href="../" aria-label="Back" style="--site-back-bg:#080a0dd9;--site-back-fg:#ff7a3d"><span class="site-back__icon" aria-hidden="true">&larr;</span><span class="site-back__label" aria-hidden="true">Back</span></a>
+<button type="button" class="site-info" aria-label="How this page was built" aria-haspopup="dialog" aria-controls="site-info-dialog" aria-expanded="false" style="--site-info-bg:#080a0dd9;--site-info-fg:#ff7a3d"><span aria-hidden="true">i</span></button>
+<dialog id="site-info-dialog" class="site-info-dialog" aria-labelledby="site-info-title" style="--site-info-panel:#0a0c0f;--site-info-fg:#eef1f4;--site-info-edge:#ff7a3d">
+  <h2 id="site-info-title">How this page was built</h2>
+  <dl>
+    <dt>Idea</dt><dd>Ant Pulley</dd>
+    <dt>Visual design, 3D models and code</dt><dd>Claude (Claude Code) with three.js. Earth’s coastlines and country outlines come from Natural Earth (public domain); every other surface is generated in code.</dd>
+    <dt>Facts and figures</dt><dd>NASA and ESA data, matched to the UK National Curriculum for science (KS2 Year 5 “Earth and space”, KS3 “Space physics”)</dd>
+  </dl>
+  <form method="dialog"><button type="submit" class="site-info-close">Close</button></form>
+</dialog>
+
+<canvas id="scene" tabindex="0" inert aria-label="3D model of the Solar System. Drag to rotate, scroll to zoom, or choose a body from the Explore list." role="img"></canvas>
+<div id="labels" class="labels" aria-hidden="true"></div>
+<div id="select-ring" class="select-ring" hidden></div>
+
+<header class="topbar" inert>
+  <div class="title-block">
+    <h1>Solar System Explorer</h1>
+    <p class="title-date">Showing <span id="top-date">today</span></p>
+  </div>
+  <div class="top-actions">
+    <button type="button" id="btn-menu" class="pill pill--menu" aria-expanded="false" aria-controls="sidebar">Explore</button>
+    <button type="button" id="btn-help" class="pill" aria-haspopup="dialog" aria-controls="help-dialog" aria-label="How to use"><span class="pill-long" aria-hidden="true">How to use</span><span class="pill-short" aria-hidden="true">?</span></button>
+  </div>
+</header>
+
+<aside id="sidebar" class="sidebar" inert aria-label="Explore, lessons and quiz">
+  <div class="tabs" role="tablist" aria-label="Sidebar sections">
+    <button type="button" role="tab" id="tab-explore" aria-selected="true" aria-controls="panel-explore">Explore</button>
+    <button type="button" role="tab" id="tab-lessons" aria-selected="false" aria-controls="panel-lessons" tabindex="-1">Lessons</button>
+    <button type="button" role="tab" id="tab-quiz" aria-selected="false" aria-controls="panel-quiz" tabindex="-1">Quiz</button>
+  </div>
+  <div class="tab-panel" role="tabpanel" id="panel-explore" aria-labelledby="tab-explore">
+    <div class="search">
+      <label for="search" class="sr-only">Search the Solar System</label>
+      <input type="search" id="search" placeholder="Search planets, moons…" autocomplete="off">
+    </div>
+    <div class="place-pick">
+      <label for="place">Highlight a country on Earth</label>
+      <select id="place" class="tb-select" aria-describedby="place-note"><option>United Kingdom</option></select>
+      <p id="place-note" class="place-note" hidden></p>
+    </div>
+    <nav id="body-list" class="body-list" aria-label="Bodies in the Solar System"></nav>
+  </div>
+  <div class="tab-panel" role="tabpanel" id="panel-lessons" aria-labelledby="tab-lessons" hidden></div>
+  <div class="tab-panel" role="tabpanel" id="panel-quiz" aria-labelledby="tab-quiz" hidden></div>
+</aside>
+
+<section id="info" class="info-panel" inert aria-labelledby="info-title" hidden>
+  <div class="info-head">
+    <div>
+      <p class="info-kicker" id="info-kicker"></p>
+      <h2 id="info-title" tabindex="-1"></h2>
+    </div>
+    <button type="button" class="icon-btn" id="info-close" aria-label="Close facts panel">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
+    </button>
+  </div>
+  <div class="info-body" id="info-body"></div>
+</section>
+
+<div class="timebar" inert role="toolbar" aria-label="Time and view controls">
+  <div class="tgroup">
+    <button type="button" id="btn-reverse" class="tb-btn" aria-pressed="false" aria-label="Run time backwards" title="Run time backwards">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 6l-7 6 7 6zM20 6l-7 6 7 6z" /></svg>
+    </button>
+    <button type="button" id="btn-play" class="tb-btn tb-play" aria-label="Pause time" title="Pause or play (space)">
+      <svg class="i-pause" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5h4v14H7zM13 5h4v14h-4z" /></svg>
+      <svg class="i-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5l12 7-12 7z" /></svg>
+    </button>
+    <label for="speed" class="sr-only">Time speed</label>
+    <select id="speed" class="tb-select"></select>
+    <div class="date-wrap">
+      <label for="date-in" class="sr-only">Jump to date</label>
+      <input type="date" id="date-in" min="1600-01-01" max="2400-12-31">
+      <output id="date-out" class="date-out" for="date-in" aria-live="off"></output>
+    </div>
+    <button type="button" id="btn-now" class="tb-text">Now</button>
+    <button type="button" id="btn-controls" class="tb-btn tb-more" aria-expanded="true" aria-controls="view-controls" aria-label="Fewer controls" title="Show or hide the date and view controls">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 15l6-6 6 6" /></svg>
+    </button>
+  </div>
+  <div class="vgroup" id="view-controls">
+    <button type="button" id="btn-overview" class="tb-text">Overview</button>
+    <button type="button" id="btn-labels" class="tb-toggle" aria-pressed="true">Labels</button>
+    <button type="button" id="btn-orbits" class="tb-toggle" aria-pressed="true">Orbits</button>
+    <button type="button" id="btn-axes" class="tb-toggle" aria-pressed="false">Spin axes</button>
+    <button type="button" id="btn-scale" class="tb-toggle" aria-pressed="false" title="Switch between enlarged planets and true sizes and distances">True scale</button>
+  </div>
+</div>
+
+<div id="tip" class="tip" role="status" hidden>
+  <p><strong>Drag</strong> to turn · <strong>scroll or pinch</strong> to zoom · <strong>right-drag or two fingers</strong> to pan · <strong>click</strong> anything to learn about it</p>
+  <button type="button" class="icon-btn" id="tip-close" aria-label="Dismiss tip"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg></button>
+</div>
+
+<dialog id="help-dialog" class="help-dialog" aria-labelledby="help-title">
+  <h2 id="help-title" tabindex="-1" autofocus>How to use the Solar System Explorer</h2>
+  <div class="help-grid">
+    <section>
+      <h3>Moving around</h3>
+      <ul>
+        <li><strong>Turn:</strong> drag with the mouse or one finger.</li>
+        <li><strong>Zoom:</strong> scroll the mouse wheel, pinch, or press <kbd>+</kbd> and <kbd>−</kbd>.</li>
+        <li><strong>Pan:</strong> right-drag, shift-drag or use two fingers. The arrow keys pan too when the 3D view has focus.</li>
+        <li><strong>Learn:</strong> click or tap a planet, moon or label, or pick one from the Explore list. The camera flies there and follows it.</li>
+        <li><strong>Overview</strong> takes you back out to the whole Solar System.</li>
+      </ul>
+    </section>
+    <section>
+      <h3>Time</h3>
+      <ul>
+        <li>Everything starts at today’s positions. Use <kbd>Space</kbd> to pause or play, and <kbd>,</kbd> and <kbd>.</kbd> to slow down or speed up.</li>
+        <li>Pick a date to see where the planets were or will be: try 2061 for Halley’s Comet.</li>
+        <li>The backwards button runs time in reverse.</li>
+      </ul>
+    </section>
+    <section>
+      <h3>Keyboard shortcuts</h3>
+      <ul>
+        <li><kbd>O</kbd> overview · <kbd>L</kbd> labels · <kbd>B</kbd> orbits · <kbd>T</kbd> true scale · <kbd>Esc</kbd> close the facts panel</li>
+      </ul>
+    </section>
+    <section>
+      <h3>About this model</h3>
+      <p>To fit on a screen, the planets are drawn much bigger than they really are and the distances are squashed. Press <strong>True scale</strong> to see real sizes and distances.</p>
+      <p>Planet positions are worked out for the date shown from NASA JPL orbital data, which is most accurate between 1800 and 2050. Moons, dwarf planets, comets, asteroids and spacecraft use simpler orbits, so their exact positions are only illustrative. Day and night on Earth match the real time in UTC.</p>
+      <p>Facts are rounded from NASA and ESA. Curriculum links quote the national curriculum in England (DfE, 2013) and the AQA GCSE Physics specification (8463).</p>
+    </section>
+  </div>
+  <form method="dialog"><button type="submit" class="pill pill--gold">Close</button></form>
+</dialog>
+
+<div id="loading" class="loading" role="status">
+  <div class="loading-box">
+    <div class="loading-orbit" aria-hidden="true"><span></span></div>
+    <p class="loading-title">Building the Solar System</p>
+    <p class="loading-msg" id="loading-msg">Loading 3D engine…</p>
+  </div>
+</div>
+<noscript><p class="noscript">The Solar System Explorer needs JavaScript and WebGL to draw the 3D model.</p></noscript>
+
+<!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "1360dffe57804f1eba78f4a3256f47e8"}'></script><!-- End Cloudflare Web Analytics -->
+</body>
+</html>
