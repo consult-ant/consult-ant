@@ -28,11 +28,11 @@
   <form method="dialog"><button type="submit" class="site-info-close">Close</button></form>
 </dialog>
 
-<canvas id="scene" tabindex="0" aria-label="3D model of the Solar System. Drag to rotate, scroll to zoom, or choose a body from the Explore list." role="img"></canvas>
+<canvas id="scene" tabindex="0" inert aria-label="3D model of the Solar System. Drag to rotate, scroll to zoom, or choose a body from the Explore list." role="img"></canvas>
 <div id="labels" class="labels" aria-hidden="true"></div>
 <div id="select-ring" class="select-ring" hidden></div>
 
-<header class="topbar">
+<header class="topbar" inert>
   <div class="title-block">
     <h1>Solar System Explorer</h1>
     <p class="title-date">Showing <span id="top-date">today</span></p>
@@ -43,7 +43,7 @@
   </div>
 </header>
 
-<aside id="sidebar" class="sidebar" aria-label="Explore, lessons and quiz">
+<aside id="sidebar" class="sidebar" inert aria-label="Explore, lessons and quiz">
   <div class="tabs" role="tablist" aria-label="Sidebar sections">
     <button type="button" role="tab" id="tab-explore" aria-selected="true" aria-controls="panel-explore">Explore</button>
     <button type="button" role="tab" id="tab-lessons" aria-selected="false" aria-controls="panel-lessons" tabindex="-1">Lessons</button>
@@ -65,7 +65,7 @@
   <div class="tab-panel" role="tabpanel" id="panel-quiz" aria-labelledby="tab-quiz" hidden></div>
 </aside>
 
-<section id="info" class="info-panel" aria-labelledby="info-title" hidden>
+<section id="info" class="info-panel" inert aria-labelledby="info-title" hidden>
   <div class="info-head">
     <div>
       <p class="info-kicker" id="info-kicker"></p>
@@ -78,7 +78,7 @@
   <div class="info-body" id="info-body"></div>
 </section>
 
-<div class="timebar" role="toolbar" aria-label="Time and view controls">
+<div class="timebar" inert role="toolbar" aria-label="Time and view controls">
   <div class="tgroup">
     <button type="button" id="btn-reverse" class="tb-btn" aria-pressed="false" aria-label="Run time backwards" title="Run time backwards">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 6l-7 6 7 6zM20 6l-7 6 7 6z" /></svg>

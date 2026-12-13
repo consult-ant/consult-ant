@@ -358,15 +358,25 @@ const atmosphereShader = {
 };
 
 // ---------------- The highlighted country ----------------
-// Outlines load in the background; until then the UK is marked with a dot only.
+// Outlines load in the background. A saved choice keeps its position too, so its dot is right straight away;
+// otherwise nothing is marked until the outlines (and the guess from the time zone) are in.
 let COUNTRIES = null;
-const place = { name: 'United Kingdom', lat: 53.91, lon: -2.5 };
+const place = { name: 'United Kingdom', lat: 53.91, lon: -2.5, known: false };
 let placeSaved = false; // true once the visitor has picked a country themselves
-try { const saved = localStorage.getItem('ssx-country'); if (saved !== null) { place.name = saved; placeSaved = true; } } catch { /* storage may be blocked */ }
+try {
+  const saved = localStorage.getItem('ssx-country');
+  if (saved !== null) {
+    place.name = saved; placeSaved = true;
+    const at = (localStorage.getItem('ssx-country-at') || '').split(',').map(Number);
+    if (!saved) place.known = true; // "None"
+    else if (at.length === 2 && at.every(Number.isFinite)) { [place.lat, place.lon] = at; place.known = true; }
+  }
+} catch { /* storage may be blocked */ }
+const placeShown = () => !!place.name && place.known;
 // "the United Kingdom", "the Philippines", but "France"
 function placeName(capital = false) {
   const n = place.name;
-  const the = /^(United |Democratic |Central African|Dominican|Czech Republic|Isle of)|(Islands|Republic|Territory|Territories|Lands)$|^(Netherlands|Philippines|Bahamas|Gambia|Maldives|Comoros|Seychelles)$/.test(n);
+  const the = /^(United |Democratic |Central African|Dominican)|(Islands|Republic|Territory|Territories|Lands)$|^(Netherlands|Philippines|Bahamas|Gambia|Maldives|Comoros|Seychelles)$/.test(n);
   return the ? `${capital ? 'The' : 'the'} ${n}` : n;
 }
 
@@ -955,7 +965,7 @@ function updateLabels() {
   // the UK marker, when Earth is close and the UK faces us
   const earth = byId.earth;
   let ukShow = false;
-  if (state.labels && place.name && earth.screen.on && earth.screen.r > 40) {
+  if (state.labels && placeShown() && earth.screen.on && earth.screen.r > 40) {
     earth.ukMarker.getWorldPosition(tmpV);
     const facing = tmpV2.copy(tmpV).sub(earth.scene).normalize().dot(tmpV.clone().sub(camera.position).normalize()) < -0.15;
     if (facing) {
@@ -964,7 +974,7 @@ function updateLabels() {
       ukShow = true;
     }
   }
-  earth.ukMarker.visible = !!place.name && earth.screen.r > 40;
+  earth.ukMarker.visible = placeShown() && earth.screen.r > 40;
   ukLabel.style.visibility = ukShow ? 'visible' : 'hidden';
 
   const sel = state.selected;
@@ -1323,12 +1333,12 @@ function fmtKm(km) {
 }
 function fmtDuration(sec) {
   if (sec < 60) return `${trim(sec.toFixed(sec < 10 ? 2 : 1))} seconds`;
-  if (sec < 3600) { const m = Math.floor(sec / 60), s = Math.round(sec % 60); return `${m} min ${s} s`; }
-  if (sec < 86400 * 2) { const h = Math.floor(sec / 3600), m = Math.round((sec % 3600) / 60); return `${h} h ${m} min`; }
+  if (sec < 3600) { const t = Math.round(sec); if (t < 3600) return `${Math.floor(t / 60)} min ${t % 60} s`; }
+  if (sec < 86400 * 2) { const t = Math.round(sec / 60); return `${Math.floor(t / 60)} h ${t % 60} min`; }
   return `${trim((sec / 86400).toFixed(1))} days`;
 }
 function fmtPeriod(days) {
-  if (days < 1) { const h = Math.floor(days * 24), m = Math.round((days * 24 - h) * 60); return `${h} h ${m} min`; }
+  if (days < 1) { const t = Math.round(days * 1440); return `${Math.floor(t / 60)} h ${t % 60} min`; }
   if (days < 100) return `${trim(days.toFixed(days < 10 ? 2 : 1))} Earth days`;
   if (days < 1000) return `${nf(0).format(days)} Earth days (${trim((days / 365.25).toFixed(1))} Earth years)`;
   const y = days / 365.25;
@@ -1545,9 +1555,9 @@ function updateLive(force = false) {
     if (b.id !== 'voyager1' || b.inRange) lines.push(`<p>Distance from Earth: ${fmtKm(km)}. Light takes ${fmtDuration(km / C_KM_S)} to travel between them.</p>`);
   }
   if (b.id === 'earth') {
-    const s = earthSeason(place.name ? place.lat : 51.5);
+    const s = earthSeason(placeShown() ? place.lat : 51.5);
     lines.push(`<p>It is ${s.north} in the northern hemisphere and ${s.south} in the southern hemisphere.</p>`);
-    if (place.name) {
+    if (placeShown()) {
       const where = esc(placeName());
       if (Math.abs(place.lat) < 10) lines.push(`<p>${esc(placeName(true))} is close to the equator, so its days stay close to 12 hours long all year. Today daylight in the middle of ${where} lasts ${s.day}.</p>`);
       else lines.push(`<p>So it is ${place.lat > 0 ? s.north : s.south} in ${where}. Today daylight in the middle of ${where} lasts ${s.day}.</p>`);
@@ -2027,7 +2037,7 @@ function drawPlace() {
   g.clearRect(0, 0, W, H);
   const entry = COUNTRIES && COUNTRIES.find((x) => x.n === place.name);
   if (entry) {
-    place.lat = entry.c[0]; place.lon = entry.c[1];
+    place.lat = entry.c[0]; place.lon = entry.c[1]; place.known = true;
     g.fillStyle = 'rgba(255, 122, 61, 0.6)';
     g.strokeStyle = '#ffc2a3';
     g.lineWidth = 2.5;
@@ -2050,7 +2060,7 @@ function drawPlace() {
     }
   }
   earth.placeTex.needsUpdate = true;
-  earth.placeMesh.visible = !!place.name;
+  earth.placeMesh.visible = placeShown();
   const d = dirFromLatLon(place.lat, place.lon);
   earth.ukMarker.position.set(d[0], d[1], d[2]).multiplyScalar(1.02);
   ukLabel.textContent = place.name;
@@ -2067,10 +2077,13 @@ function fillPlaces() {
 }
 $('place').addEventListener('change', (e) => {
   place.name = e.target.value;
-  try { localStorage.setItem('ssx-country', place.name); } catch { /* ignore */ }
+  drawPlace(); // fills in the position from the outlines
+  try {
+    localStorage.setItem('ssx-country', place.name);
+    localStorage.setItem('ssx-country-at', place.name ? `${place.lat},${place.lon}` : '');
+  } catch { /* ignore */ }
   placeSaved = true;
   $('place-note').hidden = true;
-  drawPlace();
   updateLive(true);
   if (!place.name) return;
   // turn to face the chosen country
@@ -2112,7 +2125,13 @@ Promise.all([import('./countries.js'), placeSaved ? null : import('./timezones.j
   fillPlaces();
   drawPlace();
   updateLive(true);
-}).catch(() => { /* the dot still marks the place */ });
+}).catch(() => {
+  // no outlines: keep a saved position if there is one, or else mark the UK with a dot only
+  if (!place.known) Object.assign(place, { name: 'United Kingdom', lat: 53.91, lon: -2.5, known: true });
+  fillPlaces();
+  drawPlace();
+  updateLive(true);
+});
 
 // ---------------- Time bar: fold on phones, and keep the sheets just above it ----------------
 {
@@ -2159,6 +2178,7 @@ function reveal() {
   if (revealed) return;
   revealed = true;
   setDays((Date.now() - J2000) / DAY_MS);
+  for (const el of document.querySelectorAll('[inert]')) el.inert = false; // the controls wait for the scene
   loadingEl.classList.add('is-done');
   setTimeout(() => { loadingEl.hidden = true; }, 700);
   let seen = false;
