@@ -164,6 +164,9 @@ kbd {
 }
 .body-btn .kind { margin-left: auto; color: #7d8691; font: 500 11px/1 var(--display); letter-spacing: .08em; text-transform: uppercase; }
 .body-list ul ul .body-btn { min-height: 32px; font-size: 13.5px; }
+.place-pick { display: grid; gap: 6px; margin: 12px 0 2px; }
+.place-pick label { color: var(--gold); font: 600 11px/1.3 var(--display); letter-spacing: .18em; text-transform: uppercase; margin: 0 4px; }
+.place-pick select { width: 100%; font: 500 14.5px/1 var(--font); letter-spacing: 0; }
 .empty-note { margin: 16px 6px; color: var(--muted); }
 
 /* ---------- Lessons and quiz ---------- */

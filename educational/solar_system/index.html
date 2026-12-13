@@ -22,7 +22,7 @@
   <h2 id="site-info-title">How this page was built</h2>
   <dl>
     <dt>Idea</dt><dd>Ant Pulley</dd>
-    <dt>Visual design, 3D models and code</dt><dd>Claude (Claude Code) with three.js. Earth’s coastlines come from Natural Earth (public domain); every other surface is generated in code.</dd>
+    <dt>Visual design, 3D models and code</dt><dd>Claude (Claude Code) with three.js. Earth’s coastlines and country outlines come from Natural Earth (public domain); every other surface is generated in code.</dd>
     <dt>Facts and figures</dt><dd>NASA and ESA data, matched to the UK National Curriculum for science (KS2 Year 5 “Earth and space”, KS3 “Space physics”)</dd>
   </dl>
   <form method="dialog"><button type="submit" class="site-info-close">Close</button></form>
@@ -53,6 +53,10 @@
     <div class="search">
       <label for="search" class="sr-only">Search the Solar System</label>
       <input type="search" id="search" placeholder="Search planets, moons…" autocomplete="off">
+    </div>
+    <div class="place-pick">
+      <label for="place">Highlight a country on Earth</label>
+      <select id="place" class="tb-select"><option>United Kingdom</option></select>
     </div>
     <nav id="body-list" class="body-list" aria-label="Bodies in the Solar System"></nav>
   </div>

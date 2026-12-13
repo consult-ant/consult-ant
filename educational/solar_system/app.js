@@ -357,6 +357,18 @@ const atmosphereShader = {
     }`
 };
 
+// ---------------- The highlighted country ----------------
+// Outlines load in the background; until then the UK is marked with a dot only.
+let COUNTRIES = null;
+const place = { name: 'United Kingdom', lat: 53.91, lon: -2.5 };
+try { const saved = localStorage.getItem('ssx-country'); if (saved !== null) place.name = saved; } catch { /* storage may be blocked */ }
+// "the United Kingdom", "the Philippines", but "France"
+function placeName(capital = false) {
+  const n = place.name;
+  const the = /^(United |Democratic |Central African|Dominican|Czech Republic|Isle of)|(Islands|Republic|Territory|Territories|Lands)$|^(Netherlands|Philippines|Bahamas|Gambia|Maldives|Comoros|Seychelles)$/.test(n);
+  return the ? `${capital ? 'The' : 'the'} ${n}` : n;
+}
+
 // Shadows between a planet and its rings, worked out per pixel in view space.
 const ringedBodies = [];
 const SHADOW_UNIFORMS = `
@@ -535,9 +547,16 @@ function buildBody(b) {
     b.clouds.scale.setScalar(1.012);
     b.clouds.visible = false;
     b.spinner.add(b.clouds);
-    const ukDir = dirFromLatLon(51.5, -0.13);
+    // the highlighted country: its shape painted on a transparent shell, plus a dot in its middle
+    b.placeCanvas = document.createElement('canvas');
+    b.placeCanvas.width = 2048; b.placeCanvas.height = 1024;
+    b.placeTex = srgbTexture(b.placeCanvas);
+    b.placeMesh = new THREE.Mesh(unitSphere, new THREE.MeshBasicMaterial({ map: b.placeTex, transparent: true, depthWrite: false }));
+    b.placeMesh.scale.setScalar(1.014);
+    b.spinner.add(b.placeMesh);
+    const dir = dirFromLatLon(place.lat, place.lon);
     b.ukMarker = new THREE.Mesh(new THREE.SphereGeometry(0.022, 12, 8), new THREE.MeshBasicMaterial({ color: 0xff7a3d }));
-    b.ukMarker.position.set(ukDir[0], ukDir[1], ukDir[2]).multiplyScalar(1.016);
+    b.ukMarker.position.set(dir[0], dir[1], dir[2]).multiplyScalar(1.02);
     b.spinner.add(b.ukMarker);
   }
   if (b.extra === 'comet') {
@@ -821,7 +840,7 @@ for (const b of bodies) {
 }
 const ukLabel = document.createElement('span');
 ukLabel.className = 'lbl lbl--marker';
-ukLabel.textContent = 'UK';
+ukLabel.textContent = place.name;
 labelLayer.appendChild(ukLabel);
 function measureLabels() { for (const b of bodies) b.labelW = b.labelEl.offsetWidth || 60; }
 document.fonts?.ready.then(measureLabels);
@@ -935,7 +954,7 @@ function updateLabels() {
   // the UK marker, when Earth is close and the UK faces us
   const earth = byId.earth;
   let ukShow = false;
-  if (state.labels && earth.screen.on && earth.screen.r > 40) {
+  if (state.labels && place.name && earth.screen.on && earth.screen.r > 40) {
     earth.ukMarker.getWorldPosition(tmpV);
     const facing = tmpV2.copy(tmpV).sub(earth.scene).normalize().dot(tmpV.clone().sub(camera.position).normalize()) < -0.15;
     if (facing) {
@@ -944,7 +963,7 @@ function updateLabels() {
       ukShow = true;
     }
   }
-  earth.ukMarker.visible = earth.screen.r > 40;
+  earth.ukMarker.visible = !!place.name && earth.screen.r > 40;
   ukLabel.style.visibility = ukShow ? 'visible' : 'hidden';
 
   const sel = state.selected;
@@ -1200,7 +1219,8 @@ function flyTo(b, opts = {}) {
   if (!angle && b.id === 'voyager1') angle = 'out';
   if (!angle && b.id === 'iss') angle = 'out-earth';
   let dir;
-  if (angle === 'out-earth') dir = b.scene.clone().sub(byId.earth.scene).normalize().addScaledVector(Y_AXIS, 0.4).normalize();
+  if (opts.dir) dir = opts.dir.clone();
+  else if (angle === 'out-earth') dir = b.scene.clone().sub(byId.earth.scene).normalize().addScaledVector(Y_AXIS, 0.4).normalize();
   else dir = viewDirection(b, angle);
   startFlight({ body: b, dir, dist: viewDistance(b, opts) });
 }
@@ -1488,18 +1508,19 @@ function moonPhase() {
   return { name, lit };
 }
 
-function earthSeason() {
+function earthSeason(latDeg = 51.5) {
   const e = byId.earth.real;
   const lamSun = (Math.atan2(e.z, -e.x) * 180) / Math.PI; // the Sun's ecliptic longitude seen from Earth
   const L = (lamSun + 360) % 360;
   const north = ['spring', 'summer', 'autumn', 'winter'][Math.floor(L / 90)];
   const south = ['autumn', 'winter', 'spring', 'summer'][Math.floor(L / 90)];
   const dec = Math.asin(Math.sin(OBLIQUITY) * Math.sin(L * DEG));
-  const phi = 51.5 * DEG;
+  const phi = latDeg * DEG;
   const cosH = (Math.sin(-0.833 * DEG) - Math.sin(phi) * Math.sin(dec)) / (Math.cos(phi) * Math.cos(dec));
   const hours = (2 * Math.acos(clamp(cosH, -1, 1)) / DEG) / 15;
   const h = Math.floor(hours), m = Math.round((hours - h) * 60);
-  return { north, south, day: `${h} h ${m} min` };
+  const day = hours <= 0.01 ? 'no time at all: the Sun does not rise (polar night)' : hours >= 23.99 ? 'all 24 hours: the Sun does not set (midnight Sun)' : `about ${h} h ${m} min`;
+  return { north, south, day };
 }
 
 let lastLive = 0;
@@ -1523,8 +1544,13 @@ function updateLive(force = false) {
     if (b.id !== 'voyager1' || b.inRange) lines.push(`<p>Distance from Earth: ${fmtKm(km)}. Light takes ${fmtDuration(km / C_KM_S)} to travel between them.</p>`);
   }
   if (b.id === 'earth') {
-    const s = earthSeason();
-    lines.push(`<p>It is ${s.north} in the northern hemisphere (UK) and ${s.south} in the southern hemisphere (Australia). Daylight in London lasts about ${s.day}.</p>`);
+    const s = earthSeason(place.name ? place.lat : 51.5);
+    lines.push(`<p>It is ${s.north} in the northern hemisphere and ${s.south} in the southern hemisphere.</p>`);
+    if (place.name) {
+      const where = esc(placeName());
+      if (Math.abs(place.lat) < 10) lines.push(`<p>${esc(placeName(true))} is close to the equator, so its days stay close to 12 hours long all year. Today daylight in the middle of ${where} lasts ${s.day}.</p>`);
+      else lines.push(`<p>So it is ${place.lat > 0 ? s.north : s.south} in ${where}. Today daylight in the middle of ${where} lasts ${s.day}.</p>`);
+    }
   }
   if (b.id === 'moon') {
     const p = moonPhase();
@@ -1993,6 +2019,71 @@ function frame(now) {
   updateLive();
   requestAnimationFrame(frame);
 }
+
+// ---------------- Country picker ----------------
+function drawPlace() {
+  const earth = byId.earth, c = earth.placeCanvas, g = c.getContext('2d'), W = c.width, H = c.height;
+  g.clearRect(0, 0, W, H);
+  const entry = COUNTRIES && COUNTRIES.find((x) => x.n === place.name);
+  if (entry) {
+    place.lat = entry.c[0]; place.lon = entry.c[1];
+    g.fillStyle = 'rgba(255, 122, 61, 0.6)';
+    g.strokeStyle = '#ffc2a3';
+    g.lineWidth = 2.5;
+    g.lineJoin = 'round';
+    for (const off of [-W, 0, W]) { // copies either side, for shapes that cross the date line
+      g.beginPath();
+      for (const poly of entry.p) {
+        for (const r of poly) {
+          let x = r[0], y = r[1];
+          for (let i = 0; i < r.length; i += 2) {
+            if (i) { x += r[i]; y += r[i + 1]; }
+            const px = ((x / 20 + 180) / 360) * W + off, py = ((90 - y / 20) / 180) * H;
+            if (i) g.lineTo(px, py); else g.moveTo(px, py);
+          }
+          g.closePath();
+        }
+      }
+      g.fill('evenodd');
+      g.stroke();
+    }
+  }
+  earth.placeTex.needsUpdate = true;
+  earth.placeMesh.visible = !!place.name;
+  const d = dirFromLatLon(place.lat, place.lon);
+  earth.ukMarker.position.set(d[0], d[1], d[2]).multiplyScalar(1.02);
+  ukLabel.textContent = place.name;
+  const sel = $('place');
+  if (sel.value !== place.name) sel.value = place.name;
+}
+function fillPlaces() {
+  const sel = $('place');
+  const names = COUNTRIES ? COUNTRIES.map((x) => x.n) : ['United Kingdom'];
+  sel.innerHTML = `<option value="">None</option>${names.map((n) => `<option>${esc(n)}</option>`).join('')}`;
+  if (!names.includes(place.name)) place.name = place.name ? 'United Kingdom' : '';
+  sel.value = place.name;
+}
+$('place').addEventListener('change', (e) => {
+  place.name = e.target.value;
+  try { localStorage.setItem('ssx-country', place.name); } catch { /* ignore */ }
+  drawPlace();
+  updateLive(true);
+  if (!place.name) return;
+  // turn to face the chosen country
+  const earth = byId.earth;
+  earth.spinner.updateWorldMatrix(true, false);
+  const dir = earth.ukMarker.getWorldPosition(new THREE.Vector3()).sub(earth.anchor.getWorldPosition(new THREE.Vector3())).normalize();
+  select('earth', { fly: false });
+  flyTo(earth, { dir: dir.addScaledVector(Y_AXIS, 0.15).normalize() });
+});
+fillPlaces();
+drawPlace();
+import('./countries.js').then((m) => {
+  COUNTRIES = m.default;
+  fillPlaces();
+  drawPlace();
+  updateLive(true);
+}).catch(() => { /* the dot still marks the place */ });
 
 // ---------------- Time bar: fold on phones, and keep the sheets just above it ----------------
 {

@@ -920,7 +920,7 @@ export const LESSONS = [
     curriculum: ['ks2DayNight', 'ks2Spheres'],
     steps: [
       { text: 'Earth spins on its axis once every 24 hours. Time is running at one hour per second. The half of Earth facing the Sun has day; the half facing away has night.', action: { focus: 'earth', angle: 'half', speed: 2, axes: true } },
-      { text: 'The yellow dot marks the UK. Watch it turn out of the darkness: that is sunrise. About 12 hours later it turns away from the Sun again: sunset.', action: { focus: 'earth', angle: 'half', speed: 2, axes: true } },
+      { text: 'The orange dot marks the country picked in the Explore tab (the UK to start with). Watch it turn out of the darkness: that is sunrise. About 12 hours later it turns away from the Sun again: sunset.', action: { focus: 'earth', angle: 'half', speed: 2, axes: true } },
       { text: 'From the ground, the Sun seems to rise in the east, cross the sky and set in the west. In fact the Sun is not moving across the sky: the Earth is turning from west to east.', action: { focus: 'earth', angle: 'half', speed: 2, axes: true } },
       { text: 'The Sun, Earth and Moon are all roughly spherical. Earth bulges a tiny bit at the equator because of its spin, but you could not see the bulge from space.', action: { focus: 'earth', angle: 'lit', speed: 2, axes: false } }
     ]
