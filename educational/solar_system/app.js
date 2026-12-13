@@ -80,12 +80,18 @@ function frameFromPole(ra, dec) {
   return new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(Q, P, Z));
 }
 
+// Kepler's equation M = E - e sin E, for M in [-pi, pi]. Danby's starting guess and a
+// bracketed Newton step keep it stable for very stretched orbits such as Halley's.
 function solveKepler(M, e) {
-  let E = e < 0.8 ? M : Math.PI;
-  for (let k = 0; k < 40; k++) {
-    const dE = (E - e * Math.sin(E) - M) / (1 - e * Math.cos(E));
-    E -= dE;
-    if (Math.abs(dE) < 1e-11) break;
+  let lo = -Math.PI, hi = Math.PI;
+  let E = M + 0.85 * e * Math.sign(Math.sin(M));
+  for (let k = 0; k < 60; k++) {
+    const f = E - e * Math.sin(E) - M;
+    if (f > 0) hi = E; else lo = E;
+    let next = E - f / (1 - e * Math.cos(E));
+    if (!(next > lo && next < hi)) next = (lo + hi) / 2; // stay inside the bracket
+    if (Math.abs(next - E) < 1e-12) return next;
+    E = next;
   }
   return E;
 }
@@ -1312,7 +1318,7 @@ function fmtRatio(x) {
   if (x >= 10) return trim(x.toFixed(1));
   if (x >= 0.1) return trim(x.toFixed(2));
   if (x >= 0.001) return trim(x.toFixed(4));
-  return x.toExponential(1);
+  return trim(x.toFixed(1 - Math.floor(Math.log10(x)))); // two significant figures, never 5.8e-4
 }
 function fmtDate(days, withTime = true) {
   const dt = new Date(J2000 + days * DAY_MS);
@@ -1346,7 +1352,7 @@ function statsRows(b) {
   const s = b.stats || {};
   if (b.radiusKm && b.kind !== 'craft') {
     const ratio = b.radiusKm / EARTH_RADIUS_KM;
-    rows.push(['Diameter', `${nf(0).format(Math.round(b.radiusKm * 2))} km${b.shape ? ' on average' : ''}${b.id === 'earth' ? '' : ` (${fmtRatio(ratio)} × Earth)`}`]);
+    rows.push(['Diameter', `${nf(0).format(Math.round(b.radiusKm * 2))} km${b.shape ? ' on average' : ''}${b.id === 'earth' ? '' : ratio < 0.01 ? ` (Earth is about ${nf(0).format(Number((1 / ratio).toPrecision(2)))} times wider)` : ` (${fmtRatio(ratio)} × Earth)`}`]);
   }
   if (s.size) rows.push(['Size', s.size]);
   if (b.massEarth) rows.push(['Mass', b.id === 'earth' ? '5.97 × 10²⁴ kg' : `${fmtRatio(b.massEarth)} × Earth`]);
