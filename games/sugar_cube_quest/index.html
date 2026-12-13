@@ -211,14 +211,27 @@ const FOES = {
   spiderling:{name:'Spiderling', kind:'spiderling', max:7, ac:11, atk:3, dmg:[1,4,1], dex:3, attacks:1,
     verbs:['nips at','scrambles up and bites'],
     death:'The Spiderling squeaks and flees into the grass!'},
+  antlion:{name:'Antlion', kind:'antlion', max:24, ac:13, atk:4, dmg:[1,8,2], dex:0, attacks:1,
+    verbs:['snaps its huge jaws at','flings sand at','lunges out of the sand at'],
+    death:'The Antlion burrows back down into the sand and refuses to come out.'},
+  earwigA:{name:'Pinch', kind:'earwig', max:11, ac:12, atk:3, dmg:[1,6,1], dex:2, attacks:1,
+    verbs:['pinches','scuttles round and nips'],
+    death:'Pinch yelps, drops his toll bag and runs off down the hose!'},
+  earwigB:{name:'Snip', kind:'earwig', max:11, ac:12, atk:3, dmg:[1,6,1], dex:2, attacks:1,
+    verbs:['snips at','clacks his pincers at'],
+    death:'Snip dives into the ditch with a splash. \u201cThis job doesn\u2019t pay enough!\u201d'},
+  drone:{name:'Wasp Drone', kind:'drone', max:9, ac:12, atk:3, dmg:[1,4,1], dex:3, attacks:1,
+    verbs:['zips at','stings'],
+    death:'The Wasp Drone loses its nerve and zooms out of the window.'},
   wasp:{name:'Wasp Warden', kind:'wasp', max:34, ac:13, atk:5, dmg:[1,8,2], dex:1, attacks:2,
     verbs:['dives at','jabs its stinger at','buzzes furiously at'],
     death:'The Wasp Warden spirals down, crashes into the sugar bowl and buzzes off home, sulking.'},
 };
 
 /* ---------- state ---------- */
-const S = {scene:0, honey:false, foes:[], stats:{rolls:0, n20:0, n1:0, ko:0, tpk:0}};
-function resetHeroes(){ HEROES.forEach(h => { h.hp = h.max; h.spLeft = h.sp.uses; h.dodge = false; }); }
+const S = {scene:0, honey:0, foes:[], stats:{rolls:0, n20:0, n1:0, ko:0, tpk:0}};
+HEROES.forEach(h => h.baseMax = h.max);
+function resetHeroes(){ HEROES.forEach(h => { h.max = h.baseMax; h.hp = h.max; h.spLeft = h.sp.uses; h.dodge = false; }); }
 resetHeroes();
 
 /* ---------- SVG art ---------- */
@@ -331,6 +344,20 @@ const ART = {
 };
 
 function foeArt(kind){
+  if (kind === 'drone') return `<g transform="scale(.68)">${foeArt('wasp')}</g>`;
+  if (kind === 'antlion') return `<g><g stroke="#4a3518" stroke-width="4" fill="none" stroke-linecap="round">
+    <path d="M-16,0 Q-36,-8 -42,8 M-18,10 Q-38,12 -40,28 M-14,18 Q-28,30 -26,38 M16,0 Q36,-8 42,8 M18,10 Q38,12 40,28 M14,18 Q28,30 26,38"/></g>
+    <ellipse cx="0" cy="14" rx="24" ry="22" fill="#9c7a44" stroke="#4a3518" stroke-width="3"/><path d="M-18,8 Q0,2 18,8 M-20,20 Q0,14 20,20" stroke="#6b5230" stroke-width="2.5" fill="none"/>
+    <circle cx="0" cy="-14" r="14" fill="#8a6a3a" stroke="#4a3518" stroke-width="3"/>
+    <path d="M-8,-24 Q-30,-40 -12,-56 Q-18,-42 -2,-28Z M8,-24 Q30,-40 12,-56 Q18,-42 2,-28Z" fill="#5a3a1a" stroke="#2a1a0a" stroke-width="2"/>
+    <circle cx="-6" cy="-16" r="3" fill="#111"/><circle cx="6" cy="-16" r="3" fill="#111"/></g>`;
+  if (kind === 'earwig') return `<g><g stroke="#3a1d0c" stroke-width="3" fill="none" stroke-linecap="round">
+    <path d="M-8,-12 l-16,-8 M-9,0 l-18,0 M-8,12 l-16,8 M8,-12 l16,-8 M9,0 l18,0 M8,12 l16,8"/>
+    <path d="M-4,-38 q-8,-14 -18,-16 M4,-38 q8,-14 18,-16"/></g>
+    <ellipse cx="0" cy="2" rx="11" ry="28" fill="#8a4a24" stroke="#3a1d0c" stroke-width="3"/>
+    <path d="M-10,-8 h20 M-11,4 h22 M-10,16 h20" stroke="#5a2e14" stroke-width="2"/>
+    <circle cx="0" cy="-30" r="9" fill="#6b3a1c" stroke="#3a1d0c" stroke-width="3"/><circle cx="-3" cy="-31" r="2" fill="#fff"/><circle cx="3" cy="-31" r="2" fill="#fff"/>
+    <path d="M-5,28 Q-16,44 -3,50 M5,28 Q16,44 3,50" stroke="#3a1d0c" stroke-width="5" fill="none" stroke-linecap="round"/></g>`;
   if (kind === 'wasp') return `<g>
     <ellipse cx="-14" cy="-40" rx="22" ry="12" fill="#e8f4ff" opacity=".75" stroke="#9cb8cc" stroke-width="2" transform="rotate(-25 -14 -40)"/>
     <ellipse cx="14" cy="-40" rx="22" ry="12" fill="#e8f4ff" opacity=".75" stroke="#9cb8cc" stroke-width="2" transform="rotate(25 14 -40)"/>
@@ -351,8 +378,9 @@ function foeArt(kind){
 }
 
 const NODES = [
-  {x:404, y:590, l:'Tavern'}, {x:452, y:556, l:'Puddle'}, {x:510, y:580, l:'Web'},
-  {x:566, y:556, l:'Rest'}, {x:526, y:514, l:'Door'}, {x:584, y:490, l:'Counter'}];
+  {x:378, y:582, l:'Tavern'}, {x:430, y:582, l:'Puddle'}, {x:484, y:582, l:'Web'}, {x:538, y:582, l:'Snail'}, {x:594, y:580, l:'Rest'},
+  {x:598, y:540, l:'Sandpit'}, {x:536, y:540, l:'Hose'}, {x:470, y:540, l:'Cat flap'},
+  {x:428, y:498, l:'Door'}, {x:498, y:498, l:'Pantry'}, {x:572, y:494, l:'Counter'}];
 
 function drawScene(){
   const seat = id => `<g id="seat-${id}" class="seat" transform="translate(${SEAT[id].x},${SEAT[id].base})${id === 'fighter' || id === 'cleric' ? ' scale(1.04)' : ''}"><g class="bob">${ART[id]()}</g></g>`;
@@ -383,10 +411,14 @@ function drawScene(){
   <g id="map">
     <path d="M388,470 L612,470 L652,606 L348,606Z" fill="#efdcae" stroke="#8a6a3a" stroke-width="3"/>
     <path d="M400,478 L600,478 L636,598 L364,598Z" fill="none" stroke="#c9a96a" stroke-width="1.5" stroke-dasharray="4 4"/>
-    <path d="M440,540 q12,-10 30,-2 q10,10 -6,18 q-22,4 -24,-16Z" fill="#8fc3d9" opacity=".8"/>
-    <path d="M560,480 h44 v18 h-44Z" fill="#d9cfc0" stroke="#8a6a3a" stroke-width="1.5"/><rect x="578" y="483" width="11" height="11" fill="#fff" stroke="#999"/>
+    <path d="M404,478 L604,478 L608,520 L400,520Z" fill="#e3d1ad" stroke="#8a6a3a" stroke-width="1.5"/>
+    <path d="M550,484 h44 v14 h-44Z" fill="#d9cfc0" stroke="#8a6a3a" stroke-width="1.2"/><rect x="566" y="478" width="11" height="11" fill="#fff" stroke="#999"/>
+    <path d="M412,562 q12,-8 26,-2 q8,8 -6,13 q-18,3 -20,-11Z" fill="#8fc3d9" opacity=".8"/>
+    <path d="M540,572 q6,-8 14,0 q4,6 -2,8 h-10 q-6,-2 -2,-8Z" fill="#c7a36a"/>
+    <ellipse cx="598" cy="530" rx="15" ry="5" fill="#e0c07a"/>
+    <path d="M512,528 q12,-6 24,0 t24,0" stroke="#4a9a4a" stroke-width="4" fill="none" stroke-linecap="round"/>
     <path d="${path}" fill="none" stroke="#8a3a22" stroke-width="3" stroke-dasharray="6 5"/>
-    ${NODES.map(n => `<circle cx="${n.x}" cy="${n.y}" r="6" fill="#8a3a22"/><text class="lbl" x="${n.x}" y="${n.y + 17}" font-size="12" font-family="Georgia" fill="#5a3a1a" text-anchor="middle">${n.l}</text>`).join('')}
+    ${NODES.map(n => `<circle cx="${n.x}" cy="${n.y}" r="6" fill="#8a3a22"/><text class="lbl" x="${n.x}" y="${n.y + 15}" font-size="11" font-family="Georgia" fill="#5a3a1a" text-anchor="middle">${n.l}</text>`).join('')}
     <g id="token" style="transform:translate(${NODES[0].x}px,${NODES[0].y}px)"><ellipse cx="0" cy="0" rx="10" ry="4" fill="#0004"/>
       <path d="M-8,0 Q-9,-14 -4,-16 A7,7 0 1 1 4,-16 Q9,-14 8,0Z" fill="#c8372a" stroke="#5a120a" stroke-width="2"/></g>
     <g id="foe-minis"></g>
@@ -666,7 +698,7 @@ async function heroTurn(h){
     if (h.id === 'rogue') foes.forEach(f => opts.push({label:`✨ Sneak Attack: ${f.name}`, sub:`${h.sp.hint} (once per fight)`, value:{t:'sneak', f}}));
     else if (h.id !== 'cleric' || HEROES.some(x => x.hp < x.max)) opts.push({label:`✨ ${h.sp.name}`, sub:`${h.sp.hint} (${h.spLeft} left this fight)`, value:{t:'sp'}});
   }
-  if (S.honey && h.hp < h.max) opts.push({label:'🍯 Sip the honey drop', sub:'Heal 2d4+2 (only one drop!)', value:{t:'honey'}});
+  if (S.honey > 0 && h.hp < h.max) opts.push({label:'🍯 Sip a honey drop', sub:`Heal 2d4+2 (${S.honey} left)`, value:{t:'honey'}});
   opts.push({label:'🛡 Dodge', sub:'+4 AC until your next turn', value:{t:'dodge'}});
   const a = await choose(`${h.name}’s turn (${h.cls}, ${h.hp}/${h.max} HP). What do you do?`, opts);
 
@@ -674,7 +706,7 @@ async function heroTurn(h){
   if (a.t === 'sneak'){ h.spLeft--; return attack(h, a.f, {adv:true, sneak:true}); }
   if (a.t === 'dodge'){ h.dodge = true; updateSheets(); await P(h.id, h.dodgeL); return; }
   if (a.t === 'honey'){
-    S.honey = false;
+    S.honey--;
     await P(h.id, 'Just a little sip... mmm, sticky.');
     const r = await userRoll(h, 'honey drop healing', 4, 2, {count:2, sub:'Heal 2d4+2'});
     const got = heal(h, r.total);
@@ -791,7 +823,7 @@ const SCENES = [
     await D('Our tale begins in the Crumb & Tankard, the finest tavern under the third paving slab. Introduce yourselves!');
     for (const h of HEROES) await P(h.id, h.intro);
     await D('A royal messenger ant bursts through the door. “The Queen’s larder is empty! Atop the great Kitchen Counter sits a legendary Sugar Cube. Bring it home and the colony feasts for a year!”');
-    await D('“The way runs past the Great Puddle, through the Web Hollow and under the Kitchen Door.” What do you do?');
+    await D('“The way is long: past the Great Puddle, through the Web Hollow, over the Sandpit and the Hose Bridge, and into the House itself.” What do you do?');
     let asked = false, pinched = false;
     while (true){
       const opts = [{label:'✅ Accept the quest!', sub:'Off we go', value:'go'}];
@@ -809,8 +841,8 @@ const SCENES = [
         await P('rogue', 'While everyone’s distracted, I “accidentally” bump into the messenger.');
         await D('Oh, are you now? Roll for it.');
         if (await check(byId.rogue, 'dex', 14, 'Pickpocket')){
-          S.honey = true;
-          await D('Success! You lift a tiny jar from the messenger’s satchel: a honey drop. Any hero can sip it in a fight to heal 2d4+2.');
+          S.honey++;
+          await D('Success! You lift a tiny jar from the messenger’s satchel: a honey drop. Any hero can sip one in a fight to heal 2d4+2.');
           await P('cleric', 'Skitter! We are going to have words. ...Later. Keep the honey.');
         } else {
           await D('The messenger slaps your hand away. “How rude!”');
@@ -864,12 +896,56 @@ const SCENES = [
     }
     const res = await combat(['spider', 'spiderling'], {surprise: ok ? 'party' : 'foes'});
     if (res === 'tpk') return 'tpk';
-    await D('The Web Hollow falls silent. The path to the house lies open!');
+    await D('The Web Hollow falls silent. The path ahead lies open!');
+  },
+
+  async function snail(){
+    await travel(3);
+    sys('Scene 4 · The Toadstool Ring');
+    await D('The path leads into a ring of spotted toadstools. In the middle, very slowly, an ancient snail turns to face you.');
+    await D('“Greetings, small ones. I am Shelly, keeper of the Ring. Answer my riddle and I shall grant you a gift.”');
+    await P('fighter', 'A riddle? Can I hit it instead?');
+    await P('cleric', 'No.');
+    await D('“I have cities, but no houses. Forests, but no trees. Rivers, but no fish. What am I?”');
+    const answers = [{label:'A dream', right:false}, {label:'A map', right:true}, {label:'A painting', right:false}];
+    let hinted = false, ans;
+    while (true){
+      const opts = answers.map(a => ({label:`💬 “${a.label}!”`, sub:'Give this answer', value:a}));
+      if (!hinted) opts.push({label:'🧠 Mandiblia thinks hard first', sub:`Intelligence ${sgn(byId.wizard.mod.int)}, DC 12, for a hint`, value:'hint'});
+      ans = await choose('What is your answer?', opts);
+      if (ans !== 'hint') break;
+      hinted = true;
+      await P('wizard', 'Hmm. Hmm hmm hmm. Give me a moment.');
+      if (await check(byId.wizard, 'int', 12, 'Think')){
+        await P('wizard', 'I’ve got it! Look down, everyone. The answer is right here on the table in front of us.');
+        await P('rogue', '...Are we allowed to say that?');
+        await D('I’ll allow it.');
+      } else {
+        await P('wizard', 'It’s... a... cheese? No. I have nothing.');
+      }
+    }
+    if (ans.right){
+      await D('“A map! Correct.” Shelly smiles a slow, slimy smile. “Choose your gift.”');
+      const g = await choose('Shelly’s gift.', [
+        {label:'🍯 A honey drop', sub:'Any hero can sip it in a fight to heal 2d4+2', value:'honey'},
+        {label:'🐚 The Shell Blessing', sub:'Every hero gains +2 maximum HP for the rest of the quest', value:'shell'}]);
+      if (g === 'honey'){ S.honey++; await D('Shelly produces a honey drop from somewhere. You decide not to ask where.'); }
+      else {
+        HEROES.forEach(h => { h.max += 2; h.hp = Math.max(0, h.hp) + 2; });
+        updateSheets();
+        await D('A warm glow settles over the party. Everyone feels tougher: +2 maximum HP!');
+        await P('fighter', 'I feel... sturdier. Like a well-built shed.');
+      }
+    } else {
+      await D(`“${ans.label}? No, no.” Shelly sighs. “It was a map. You may pass, but no gift for you.”`);
+      await P('rogue', 'I was going to say map.');
+      await P('wizard', 'You were not.');
+    }
   },
 
   async function rest(){
-    await travel(3);
-    sys('Scene 4 · A short rest');
+    await travel(4);
+    sys('Scene 5 · A short rest');
     await D('You find shade beneath a dandelion and take a short rest. Everyone may roll to recover: 1d6+1 HP each.');
     await P('wizard', 'I shall study my spellbook.');
     await P('rogue', 'I shall study these crumbs I found.');
@@ -877,13 +953,104 @@ const SCENES = [
     clearDice();
     const rs = await Promise.all(HEROES.map(h => roll(6, {who:h.id, mod:1, label:'short rest', keep:true})));
     HEROES.forEach((h, i) => heal(h, rs[i].total));
-    await D('Feeling better. Special abilities are recharged too. Onward, to the house!');
+    await D('Feeling better. Onward, towards the Sandpit!');
     await P('fighter', 'Onward! ...Which way is onward?');
   },
 
+  async function sandpit(){
+    await travel(5);
+    sys('Scene 6 · The Sandpit');
+    await D('The ground turns soft and golden. The Sandpit stretches ahead, dotted with suspicious little craters.');
+    await P('cleric', 'Everyone step carefully. Those holes look... deliberate.');
+    await D('Too late! The sand shifts beneath you. Everyone make a Dexterity saving throw, DC 12, or slide down a crater.');
+    await choose('The sand gives way!', [{label:'🎲 Everyone rolls Dexterity', sub:'d20 + Dexterity each, DC 12', roll:true, value:1}]);
+    clearDice();
+    const rs = await Promise.all(HEROES.map(h => roll(20, {who:h.id, mod:h.mod.dex, label:'Dex save', keep:true})));
+    const fails = HEROES.filter((h, i) => rs[i].total < 12);
+    if (!fails.length) await D('Everyone leaps clear of the sliding sand. Very nimble!');
+    for (const h of fails){
+      const r = await roll(4, {who:'dm', label:`${h.short} slides`, keep:true});
+      hurt(h, r.total, {canKO:false});
+      await P(h.id, pick(['Wheeee! I mean, ow!','Sand! In my everything!','I’m slidiiiing!']) + ` (−${r.total} HP)`);
+    }
+    await D('At the bottom of the biggest crater, two great curved jaws burst from the sand. It’s an Antlion!');
+    await P('rogue', 'Oh good. A thing that literally eats ants.');
+    const res = await combat(['antlion']);
+    if (res === 'tpk') return 'tpk';
+    await D('You scramble out of the Sandpit, shaking sand from your antennae.');
+  },
+
+  async function hose(){
+    await travel(6);
+    sys('Scene 7 · The Hose Bridge');
+    await D('A long green garden hose spans a muddy ditch. Lounging on it are two earwig bandits, Pinch and Snip.');
+    await D('“Oi! This is a toll bridge,” says Pinch. “One honey drop, or you’re not crossing,” adds Snip, clacking his pincers.');
+    const opts = [
+      {label:'🙏 Sister Honeydew asks them nicely', sub:`Charisma ${sgn(byId.cleric.mod.cha)}, DC 14`, value:'cleric'},
+      {label:'🎭 Skitter claims to be the Toll Inspector', sub:`Charisma ${sgn(byId.rogue.mod.cha)}, DC 13`, value:'rogue'},
+      {label:'⚔ Sir Crumbsworth draws his sword', sub:'Fight the earwigs', value:'fight'}];
+    if (S.honey > 0) opts.push({label:'🍯 Pay the toll', sub:`Hand over a honey drop (you have ${S.honey})`, value:'pay'});
+    const c = await choose('How do you cross the Hose Bridge?', opts);
+    let fight = false;
+    if (c === 'pay'){
+      S.honey--;
+      await P('cleric', 'Here. Take it, and may it give you a conscience.');
+      await D('Pinch and Snip bow sarcastically and wave you across.');
+    } else if (c === 'fight'){
+      await P('fighter', 'The only toll here is JUSTICE!');
+      fight = true;
+    } else if (c === 'cleric'){
+      await P('cleric', 'Friends, we travel on the Queen’s business. Surely you’d not stand in the way of a hungry colony?');
+      if (await check(byId.cleric, 'cha', 14, 'Persuade')){
+        await D('Pinch sniffles. “My mum was in a colony once.” Snip pats him on the back and waves you across.');
+      } else { await D('“Nice try, sister.” Pinch and Snip raise their pincers.'); fight = true; }
+    } else {
+      await P('rogue', 'Ahem. Toll Inspector. Random audit. I’ll need to see your bridge licence.');
+      if (await check(byId.rogue, 'cha', 13, 'Deceive')){
+        S.honey++;
+        await D('The earwigs panic. “We’ve, er, been meaning to renew it!” They pay YOU a honey drop to keep quiet and scuttle off.');
+        await P('rogue', 'Pleasure doing business.');
+      } else { await D('“Toll Inspector? You’re an ant in a hood.” Pinch and Snip attack!'); fight = true; }
+    }
+    if (fight){
+      const res = await combat(['earwigA', 'earwigB']);
+      if (res === 'tpk') return 'tpk';
+      await D('The bridge is clear. You stroll across the hose like it’s a royal parade.');
+    }
+  },
+
+  async function catflap(){
+    await travel(7);
+    sys('Scene 8 · The Cat Flap');
+    await D('At last: the House! The way in is the cat flap. And curled up right beside it is the cat, Lord Whiskerton, fast asleep.');
+    await P('wizard', 'That is the largest creature I have ever seen. I’d like to go home now.');
+    await D('Group Stealth check! Everyone rolls Dexterity, DC 11. If at least three of you succeed, you slip past unseen.');
+    await P('fighter', '*clank* *clank* *clank*');
+    await P('rogue', 'Please take the armour off.');
+    await choose('Sneak past the cat.', [{label:'🎲 Everyone rolls Dexterity (Stealth)', sub:'d20 + Dexterity each, DC 11', roll:true, value:1}]);
+    clearDice();
+    const rs = await Promise.all(HEROES.map(h => roll(20, {who:h.id, mod:h.mod.dex, label:'Stealth', keep:true})));
+    const passed = rs.filter(r => r.total >= 11).length;
+    if (passed >= 3){
+      await D(`${passed} of you pass. Lord Whiskerton snores on, and you tiptoe through the flap into the House.`);
+      return;
+    }
+    const worst = HEROES[rs.reduce((m, r, i) => (r.total < rs[m].total ? i : m), 0)];
+    await D(`Only ${passed} of you pass. Lord Whiskerton opens one enormous eye... and it’s looking straight at ${worst.short}!`);
+    await D(`A giant paw swipes! ${worst.short}, make a Dexterity saving throw, DC 13.`);
+    if (await check(worst, 'dex', 13, 'Dodge the paw')){
+      await D(`${worst.short} dives through the cat flap just in time. Lord Whiskerton yawns and goes back to sleep.`);
+    } else {
+      const r = await roll(4, {who:'dm', count:2, label:`${worst.short} is batted about`});
+      hurt(worst, r.total, {canKO:false});
+      await D(`The paw bats ${worst.short} around like a toy before you all drag them through the flap.`);
+      await P(worst.id, pick(worst.ouch) + ` (−${r.total} HP)`);
+    }
+  },
+
   async function door(){
-    await travel(4);
-    sys('Scene 5 · The Kitchen Door');
+    await travel(8);
+    sys('Scene 9 · The Kitchen Door');
     await D('A crack under the Kitchen Door glows with warm light. Blocking it stands Bartholomew, a stag beetle the size of a teapot.');
     await D('“Halt! Nobody gets into the Kitchen without the password,” rumbles Bartholomew.');
     await P('rogue', 'Is the password “password”?');
@@ -913,10 +1080,32 @@ const SCENES = [
     await D('Bartholomew sighs enormously. “Oh, fine. You’ve worn me out. In you go.”');
   },
 
+  async function pantry(){
+    await travel(9);
+    sys('Scene 10 · The Pantry');
+    await D('Inside the Kitchen you duck into the Pantry: towering jars, mountains of rice and the smell of biscuits. A perfect place for one last rest.');
+    await P('rogue', 'I think I’ve died and gone to heaven.');
+    await P('cleric', 'Not yet you haven’t. Sit down.');
+    await choose('Short rest.', [{label:'🎲 Roll 1d6+1 for each hero', sub:'Recover hit points', roll:true, value:1}]);
+    clearDice();
+    const rs = await Promise.all(HEROES.map(h => roll(6, {who:h.id, mod:1, label:'short rest', keep:true})));
+    HEROES.forEach((h, i) => heal(h, rs[i].total));
+    await D('Before you move on, someone could search the shelves for supplies. Wisdom check, DC 12.');
+    const w = await choose('Who searches the Pantry?', HEROES.map(h => ({label:`🔎 ${h.name}`, sub:`Wisdom ${sgn(h.mod.wis)}`, value:h})));
+    await P(w.id, 'Leave it to me. Ooh, what’s behind the porridge oats?');
+    if (await check(w, 'wis', 12, 'Search')){
+      S.honey++;
+      await D('Behind the oats, a dribble of golden syrup has set into a perfect honey drop. Into the bag it goes!');
+    } else {
+      await D('You find a raisin. It is extremely old. You put it back.');
+    }
+    await D('Above you looms the Kitchen Counter. The Sugar Cube waits at the top.');
+  },
+
   async function climb(){
-    await travel(5);
-    sys('Scene 6 · The Counter Climb');
-    await D('Inside, the Kitchen Counter towers above you like a cliff. A dangling tea towel is the only way up.');
+    await travel(10);
+    sys('Scene 11 · The Counter Climb');
+    await D('The Kitchen Counter towers above you like a cliff. A dangling tea towel is the only way up.');
     await D('Group check! Everyone rolls Strength (Athletics), DC 10. Anyone who fails slips and takes 1d4 damage.');
     await choose('The climb.', [{label:'🎲 Everyone rolls Strength', sub:'d20 + Strength each, DC 10', roll:true, value:1}]);
     clearDice();
@@ -931,33 +1120,56 @@ const SCENES = [
   },
 
   async function boss(){
-    sys('Scene 7 · The Sugar Cube');
+    sys('Scene 12 · The Sugar Cube');
     await D('At the top, the Sugar Cube gleams like a crystal palace. You can almost taste it.');
-    await D('Then a shadow falls. Circling the cube on droning wings is its guardian: the Wasp Warden!');
+    await D('Then a shadow falls. Circling the cube on droning wings is its guardian, the Wasp Warden, with a Wasp Drone at her side!');
     await D('“BZZZ. Ssssugar is MINE. Leave or be ssstung!”');
     await P('fighter', 'Never! The colony is hungry!');
     await P('rogue', 'I’d like to point out it’s a lot bigger than the spider.');
     await P('cleric', 'Courage, everyone. I have bandages.');
-    const res = await combat(['wasp']);
+    const res = await combat(['wasp', 'drone']);
     if (res === 'tpk') return 'tpk';
   },
 
   async function victory(){
     sys('Epilogue · Home again');
-    await D('With a mighty heave, the four heroes roll the Sugar Cube off the counter, onto the tea towel and all the way home.');
+    await D('With a mighty heave, the four heroes roll the Sugar Cube off the counter, onto the tea towel, past the snoring cat and all the way home.');
     await D('The Queen herself greets you at the nest. The colony feasts for a year, and your names are sung in every tunnel.');
     await P('rogue', 'First lick. As promised.');
     await P('wizard', 'Sweetness: confirmed. For science.');
     await P('cleric', 'Blessings on all of us. Even Skitter.');
     await P('fighter', 'Same time next week?');
     const st = S.stats;
-    await D(`And that’s the session! You rolled ${st.rolls} dice, with ${st.n20} natural 20${st.n20 === 1 ? '' : 's'} and ${st.n1} natural 1${st.n1 === 1 ? '' : 's'}${st.ko ? `, and ${st.ko} knock-out${st.ko === 1 ? '' : 's'}` : ' and nobody knocked out'}. Thanks for playing!`);
+    await D(`And that’s the campaign! You rolled ${st.rolls} dice, with ${st.n20} natural 20${st.n20 === 1 ? '' : 's'} and ${st.n1} natural 1${st.n1 === 1 ? '' : 's'}${st.ko ? `, and ${st.ko} knock-out${st.ko === 1 ? '' : 's'}` : ' and nobody knocked out'}. Thanks for playing!`);
     sys('The End');
   },
 ];
+const SCENE_NAMES = ['The Crumb & Tankard','The Great Puddle','The Web Hollow','The Toadstool Ring','A short rest','The Sandpit','The Hose Bridge','The Cat Flap','The Kitchen Door','The Pantry','The Counter Climb','The Sugar Cube','Epilogue'];
 
-async function run(){
-  for (S.scene = 0; S.scene < SCENES.length;){
+/* ---------- save / resume (this browser only) ---------- */
+const SAVE_KEY = 'sugarCubeQuest.save.v1';
+function saveGame(){
+  try { localStorage.setItem(SAVE_KEY, JSON.stringify({scene:S.scene, hp:HEROES.map(h => h.hp), max:HEROES.map(h => h.max), honey:S.honey, stats:S.stats})); } catch (e) {}
+}
+function loadSave(){
+  try {
+    const d = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null');
+    if (d && Number.isInteger(d.scene) && d.scene > 0 && d.scene < SCENES.length && Array.isArray(d.hp) && d.hp.length === HEROES.length) return d;
+  } catch (e) {}
+  return null;
+}
+function clearSave(){ try { localStorage.removeItem(SAVE_KEY); } catch (e) {} }
+function applySave(d){
+  HEROES.forEach((h, i) => { h.max = Number(d.max?.[i]) || h.baseMax; h.hp = Math.max(1, Math.min(h.max, Number(d.hp[i]) || 1)); });
+  S.honey = Math.max(0, Number(d.honey) || 0);
+  if (d.stats) Object.assign(S.stats, d.stats);
+  moveToken(Math.min(d.scene - 1, NODES.length - 1));
+  updateSheets();
+}
+
+async function run(start = 0){
+  for (S.scene = start; S.scene < SCENES.length;){
+    if (S.scene > 0 && S.scene < SCENES.length - 1) saveGame();
     const snap = {hp: HEROES.map(h => h.hp), honey: S.honey};
     const r = await SCENES[S.scene]();
     if (r === 'tpk'){
@@ -972,14 +1184,15 @@ async function run(){
     }
     S.scene++;
   }
+  clearSave();
   bubble(null);
-  await choose('Thanks for playing!', [{label:'🎲 Play again', sub:'Start a new session from the tavern', value:1}]);
+  await choose('Thanks for playing!', [{label:'🎲 Play again', sub:'Start a new campaign from the tavern', value:1}]);
   newGame();
 }
 
 function newGame(){
   resetHeroes();
-  S.honey = false; S.foes = []; S.stats = {rolls:0, n20:0, n1:0, ko:0, tpk:0};
+  S.honey = 0; S.foes = []; S.stats = {rolls:0, n20:0, n1:0, ko:0, tpk:0};
   logEl.innerHTML = '';
   zoomed = false; setVB({...WIDE}); $('#stage').classList.remove('zoomed');
   clearDice(); drawFoes(); updateSheets(); setActive(null); moveToken(0);
@@ -1007,8 +1220,12 @@ $('#snd').addEventListener('click', e => {
   bubble('dm', 'Welcome, adventurers! Pull up a toadstool and grab your dice.');
   log('<b>DM:</b> Welcome, adventurers! Pull up a toadstool and grab your dice.', 'dm');
   log('How to play: choose actions with the buttons, then roll the dice. The DM rolls for the monsters. Speech moves on by itself; press Next, Space or tap the table to skip ahead.', 'sys');
-  await choose('Ready to play?', [{label:'🐜 Start the session', sub:'Four heroes, one Sugar Cube, many dice', value:1}]);
-  run();
+  const save = loadSave();
+  const opts = [{label:'🐜 Start a new campaign', sub:'Twelve scenes, four heroes, one Sugar Cube', value:'new'}];
+  if (save) opts.unshift({label:`▶ Continue: Scene ${save.scene + 1}, ${SCENE_NAMES[save.scene]}`, sub:'Pick up where you left off', value:'continue'});
+  const c = await choose('Ready to play?', opts);
+  if (c === 'continue'){ applySave(save); sys('Welcome back! Picking up where you left off.'); run(save.scene); }
+  else { clearSave(); run(); }
 })();
 })();
 </script>
