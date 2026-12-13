@@ -523,7 +523,7 @@ function buildBody(b) {
   }
   if (['planet', 'dwarf', 'star'].includes(b.kind) || b.id === 'moon') {
     const axis = new THREE.Group();
-    const north = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0, 0, 0), new THREE.Vector3(0, 1.7, 0)]), new THREE.LineBasicMaterial({ color: 0xffc857 }));
+    const north = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0, 0, 0), new THREE.Vector3(0, 1.7, 0)]), new THREE.LineBasicMaterial({ color: 0xff7a3d }));
     const south = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0, 0, 0), new THREE.Vector3(0, -1.7, 0)]), new THREE.LineBasicMaterial({ color: 0x8090b8 }));
     axis.add(north, south);
     axis.visible = false;
@@ -536,7 +536,7 @@ function buildBody(b) {
     b.clouds.visible = false;
     b.spinner.add(b.clouds);
     const ukDir = dirFromLatLon(51.5, -0.13);
-    b.ukMarker = new THREE.Mesh(new THREE.SphereGeometry(0.022, 12, 8), new THREE.MeshBasicMaterial({ color: 0xffc857 }));
+    b.ukMarker = new THREE.Mesh(new THREE.SphereGeometry(0.022, 12, 8), new THREE.MeshBasicMaterial({ color: 0xff7a3d }));
     b.ukMarker.position.set(ukDir[0], ukDir[1], ukDir[2]).multiplyScalar(1.016);
     b.spinner.add(b.ukMarker);
   }
