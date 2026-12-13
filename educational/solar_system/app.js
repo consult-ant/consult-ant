@@ -361,7 +361,8 @@ const atmosphereShader = {
 // Outlines load in the background; until then the UK is marked with a dot only.
 let COUNTRIES = null;
 const place = { name: 'United Kingdom', lat: 53.91, lon: -2.5 };
-try { const saved = localStorage.getItem('ssx-country'); if (saved !== null) place.name = saved; } catch { /* storage may be blocked */ }
+let placeSaved = false; // true once the visitor has picked a country themselves
+try { const saved = localStorage.getItem('ssx-country'); if (saved !== null) { place.name = saved; placeSaved = true; } } catch { /* storage may be blocked */ }
 // "the United Kingdom", "the Philippines", but "France"
 function placeName(capital = false) {
   const n = place.name;
@@ -2058,14 +2059,17 @@ function drawPlace() {
 }
 function fillPlaces() {
   const sel = $('place');
-  const names = COUNTRIES ? COUNTRIES.map((x) => x.n) : ['United Kingdom'];
+  // until the outlines load, list just the current choice so a saved country is not lost
+  const names = COUNTRIES ? COUNTRIES.map((x) => x.n) : [place.name || 'United Kingdom'];
   sel.innerHTML = `<option value="">None</option>${names.map((n) => `<option>${esc(n)}</option>`).join('')}`;
-  if (!names.includes(place.name)) place.name = place.name ? 'United Kingdom' : '';
+  if (place.name && !names.includes(place.name)) place.name = 'United Kingdom';
   sel.value = place.name;
 }
 $('place').addEventListener('change', (e) => {
   place.name = e.target.value;
   try { localStorage.setItem('ssx-country', place.name); } catch { /* ignore */ }
+  placeSaved = true;
+  $('place-note').hidden = true;
   drawPlace();
   updateLive(true);
   if (!place.name) return;
@@ -2078,8 +2082,33 @@ $('place').addEventListener('change', (e) => {
 });
 fillPlaces();
 drawPlace();
-import('./countries.js').then((m) => {
+// With no saved choice, start from the country the device's time zone is in, then its language setting
+// (e.g. en-GB). This runs only in the browser: nothing is looked up online.
+function guessPlace(zones) {
+  const byCode = (k) => k && COUNTRIES.find((x) => x.k === k);
+  let tz = '';
+  try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch { /* ignore */ }
+  const fromZone = byCode(zones && zones[tz]);
+  if (fromZone) return { name: fromZone.n, how: 'time zone' };
+  for (const lang of navigator.languages || [navigator.language]) {
+    let region = '';
+    try { region = new Intl.Locale(lang).region || ''; } catch { /* ignore */ }
+    const fromLang = byCode(region.toUpperCase());
+    if (fromLang) return { name: fromLang.n, how: 'language setting' };
+  }
+  return null;
+}
+Promise.all([import('./countries.js'), placeSaved ? null : import('./timezones.js').catch(() => null)]).then(([m, tzm]) => {
   COUNTRIES = m.default;
+  if (!placeSaved) {
+    const guess = guessPlace(tzm && tzm.default);
+    if (guess) {
+      place.name = guess.name;
+      const note = $('place-note');
+      note.textContent = `Picked from your device’s ${guess.how}. Choose another country any time.`;
+      note.hidden = false;
+    }
+  }
   fillPlaces();
   drawPlace();
   updateLive(true);
