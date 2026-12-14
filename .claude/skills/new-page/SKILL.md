@@ -15,10 +15,13 @@ Before writing any code, ask the user these questions and wait for answers. Do n
 2. **Info button ("i")**: yes or no. If yes, exactly which rows the "How this page was built" dialog lists (for example Idea, Visual Design and Build, Data source, Images/assets) and who or what produced each.
 3. **Theme**: colours for the Back button (`--site-back-bg`, `--site-back-fg`) and, if there is one, the info button and dialog (`--site-info-bg`, `--site-info-fg`, `--site-info-panel`, `--site-info-edge`), or "take them from the page's own palette".
 4. **Section index card**: the kicker (e.g. `Interactive visualisation · 2026`), the one-sentence description, and the thumbnail image (file name and where it comes from).
+5. **Viz mode** (for any page whose main content is a data visualisation, in any section): editorial (serious, analytical, journalistic) or playful (lighthearted, whimsical, game-like).
 
 Ask them together in one message. If the user has already answered some in the conversation, only ask the rest.
 
 ## 2. Build the page
+
+For a data visualisation, load the skill for the agreed viz mode first (`editorial-viz` or `playful-viz`) and follow it, along with the "Visual & Copy Craft Standards" in `AGENTS.md`.
 
 Create `<section>/<folder>/<file>.html`. Paths to shared files go up two levels (`../../`).
 
