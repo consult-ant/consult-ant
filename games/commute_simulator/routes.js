@@ -7,10 +7,11 @@
 //
 // A route module has: id, operator, name (shown in the Route menu), timetableLabel,
 // defaultFrom and defaultTo (station codes), train { name, label (on the bodywork), cars,
-// livery, interior }, stations { CRS: { name, short?, km, style: 'outdoor' | 'underground',
+// livery, interior }, optional fleet { operator: train } for trains another operator runs on the
+// line (each timetable entry then names its operator), stations { CRS: { name, short?, km, style: 'outdoor' | 'underground',
 // brick?, modern?, platform?, london? } }, optional delayReasons and delayReasonsRain,
 // zones [[fromKm, toKm, type, label?]] and timetables.weekday [{ origin, destination,
-// calls: 'CRS arr dep,...' }].
+// operator?, calls: 'CRS arr dep,...' }].
 import thameslink from './routes/thameslink-cambridge-brighton.js';
 import greatNorthern from './routes/great-northern-moorgate-welwyn.js';
 import southern from './routes/southern-victoria-brighton.js';

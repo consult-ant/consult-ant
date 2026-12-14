@@ -28,7 +28,7 @@ addEventListener('resize', resize);
 // ---------- route and timetable ----------
 const G = {
   route: ROUTES[0], dir: 1, mode: 'menu', clock: 8 * 3600, mult: 1, paused: false, autoSlow: true, key: false,
-  weather: 'sunny', weatherPick: 'random', level: 'normal', svc: new Map(), log: [], stats: null, date: new Date(),
+  weather: 'sunny', weatherPick: 'random', level: 'normal', svc: new Map(), log: [], stats: null, date: new Date(), stock: null, pick: null,
 };
 const LEVEL = { off: 0, normal: 1, chaos: 2.4 };
 const stationsOf = (r) => r.stations;
@@ -42,16 +42,25 @@ function parseTrains(r) {
 let TRAINS = parseTrains(G.route);
 const shifted = (t, day) => ({ ...t, id: `d${day}-` + t.id.split('-')[1], calls: t.calls.map((c) => ({ ...c, arr: c.arr + day * 86400, dep: c.dep + day * 86400 })) });
 const ci = (t, code) => t.calls.findIndex((c) => c.code === code);
-// trains calling at `from` then `to`, departing `from` at or after `time`
-function trainsFrom(from, to, time, n = 4) {
+// The first n trains calling at `from` then `to`, departing `from` at or after `time`, in the order
+// they leave `from` (a stopping train can leave before a fast one that started earlier), and only
+// those `ok` accepts.
+function trainsFrom(from, to, time, n = 4, ok = () => true) {
   const out = [];
-  for (const day of [0, 1, 2]) for (const t0 of TRAINS) {
-    const t = day ? shifted(t0, day) : t0, a = ci(t, from), b = ci(t, to);
-    if (a >= 0 && b > a && t.calls[a].dep >= time) out.push(t);
-    if (out.length >= n) return out;
+  for (const day of [0, 1, 2]) {
+    const list = [];
+    for (const t0 of TRAINS) {
+      const a = ci(t0, from), b = ci(t0, to);
+      if (a >= 0 && b > a && t0.calls[a].dep + day * 86400 >= time) list.push(day ? shifted(t0, day) : t0);
+    }
+    list.sort((x, y) => x.calls[ci(x, from)].dep - y.calls[ci(y, from)].dep);
+    for (const t of list) if (ok(t)) { out.push(t); if (out.length >= n) return out; }
   }
   return out;
 }
+// The train for a service: its operator's own (from the route's fleet) or the route's.
+const stockOf = (t) => (t && G.route.fleet?.[t.operator]) || G.route.train;
+const stock = () => G.stock || G.route.train; // the train you are on, or last got off
 const st = (code) => G.route.stations[code];
 const shortName = (code) => st(code).short || st(code).name;
 // Positions along the journey grow in the direction of travel: G.dir is 1 for a journey the
@@ -422,11 +431,15 @@ const DELAY_REASONS = () => {
 };
 // Upcoming services from this platform to the destination
 // A delayed train stays on the board until its expected time, a cancelled one until its booked time.
+// On the first platform, when you picked a later train (opts.pick, leaving at opts.pickDep), the ones
+// leaving before it or in the same minute are not yours.
 function upcoming(n = 3) {
-  const base = P.boardFrom ?? G.clock - 60;
-  return trainsFrom(P.code, G.journey.to, base - 3 * 3600, n + 12).filter((t) => t.id !== P.excludeId)
-    .map((t) => ({ t, s: svcFor(t), i: ci(t, P.code) }))
-    .filter((x) => x.t.calls[x.i].dep + (x.s.cancelled ? 0 : x.s.delay) >= base).slice(0, n + 4);
+  const base = P.boardFrom ?? G.clock - 60, { pick, pickDep } = P.opts;
+  return trainsFrom(P.code, G.journey.to, base - 3 * 3600, n + 4, (t) => {
+    const dep = t.calls[ci(t, P.code)].dep;
+    if (t.id === P.excludeId || (pick && t.id !== pick && dep <= pickDep)) return false;
+    return dep + (svcFor(t).cancelled ? 0 : svcFor(t).delay) >= base;
+  }).map((t) => ({ t, s: svcFor(t), i: ci(t, P.code) }));
 }
 function currentService() {
   const list = upcoming(6);
@@ -478,7 +491,7 @@ function updatePlatform(dt, dts) {
     if (Math.random() < dts * (0.4 + crowd()) / 40 && P.ants.length < Math.min(28, 10 + crowd() * 10)) addPlatformAnt(true);
     if (G.clock >= arr - P.approachT - 25) G.key = true;
     if (G.clock >= arr - P.approachT) startApproach(x, arr);
-    else if (!P.called && G.clock >= arr - 120) { P.called = true; announce(`The next train at platform ${P.station.platform || '1'} is the ${fmt(x.t.calls[x.i].dep)} ${x.t.operator} service to ${x.t.destination}. Calling at ${callingList(x.t, x.i)}. This train has ${G.route.train.cars} coaches.`); }
+    else if (!P.called && G.clock >= arr - 120) { P.called = true; announce(`The next train at platform ${P.station.platform || '1'} is the ${fmt(x.t.calls[x.i].dep)} ${x.t.operator} service to ${x.t.destination}. Calling at ${callingList(x.t, x.i)}. This train has ${stockOf(x.t).cars} coaches.`); }
   }
   if (P.express) updateExpress(dt);
   if (P.extra) for (const f of [...P.extra]) f(dt);
@@ -503,7 +516,7 @@ function callingList(t, i) {
   return names.length > 1 ? names.slice(0, -1).join(', ') + ' and ' + end : end;
 }
 function startApproach(x, arr) {
-  const tr = makeTrain(G.route.train, { hollow: true }); P.train = tr; tr.group.position.z = TRACK1;
+  const tr = makeTrain(stockOf(x.t), { hollow: true }); P.train = tr; tr.group.position.z = TRACK1;
   P.stopX = -(3 * 20 + 5); P.arr = arr; P.phase = 'approach'; P.scene.add(tr.group); setDoors(tr, 0);
   tr.group.position.x = P.stopX + 90;
   note(`The ${fmt(x.t.calls[x.i].dep)} to ${x.t.destination} is arriving.`);
@@ -697,7 +710,7 @@ function platformMoment(k, x) {
 
 // Arriving at a platform off a train (destination or a failed train).
 function startAlight({ final, failed }) {
-  const tr = makeTrain(G.route.train, { hollow: true }); P.train = tr; tr.group.position.set(-(3 * 20 + 5), 0, TRACK1); P.scene.add(tr.group); setDoors(tr, 1);
+  const tr = makeTrain(stock(), { hollow: true }); P.train = tr; tr.group.position.set(-(3 * 20 + 5), 0, TRACK1); P.scene.add(tr.group); setDoors(tr, 1);
   P.phase = 'alight'; P.final = final; P.failed = failed; P.alightT = 0;
   if (failed) G.backlog = (G.backlog || 0) + 1.5; // a whole trainload now wants the next train
   const [mx, mz] = insideTrain(0, 1);
@@ -731,20 +744,22 @@ function updateAlight(dt) {
 // ---------- ride mode ----------
 let R = null;
 const ride = { scene: null, camera: null, sky: null, interior: null, outside: null, weather: null, ambient: null };
-function buildRideScene() {
+function buildRideScene(cfg) {
   const scene = new THREE.Scene(); const sky = makeSky(scene);
   const ambient = new THREE.AmbientLight('#ffffff', 0.55); scene.add(ambient);
   const camera = new THREE.PerspectiveCamera(40, 16 / 9, 0.1, 900); camera.userData.fov = 40;
   camera.position.set(0, 1.6, 6.2); camera.lookAt(0, 1.25, -1.5);
-  const interior = buildInterior(scene, G.route.train);
+  const interior = buildInterior(scene, cfg);
   const outside = new Outside(scene, camera, zoneAt);
   const weather = makeWeather(scene, { x0: -30, x1: 30, y0: -1.5, y1: 10, z0: -26, z1: -2.2 });
   const bag = mesh('box', '#2b2f5e', 0.34, 0.3, 0.2, 0, 0.6, SEAT_AISLE); scene.add(bag);
-  Object.assign(ride, { scene, camera, sky, interior, outside, weather, ambient, bag });
+  Object.assign(ride, { scene, camera, sky, interior, outside, weather, ambient, bag, cfg });
 }
 function enterRide(train, idx, departAt) {
   clearBubbles();
-  if (!ride.scene) buildRideScene();
+  // a carriage of this train's own kind (a route can run more than one)
+  G.stock = stockOf(train);
+  if (!ride.scene || ride.cfg !== G.stock) buildRideScene(G.stock);
   cams.clear(); cams.add(ride.camera); fitCam(ride.camera);
   const I = ride.interior;
   for (const s of I.seats) { s.ant = null; s.reserved = false; }
@@ -921,7 +936,7 @@ function rollRideEvents(train, from, to) {
 }
 const VMAX_MAIN = 44.7, VMAX_CORE = 22, ACC = 0.75;
 function planMove(L, Tsched, core) {
-  const vcap = core ? VMAX_CORE : G.route.train.vmax || VMAX_MAIN, Tmin = L / vcap + vcap / ACC;
+  const vcap = core ? VMAX_CORE : stock().vmax || VMAX_MAIN, Tmin = L / vcap + vcap / ACC;
   const T = Math.max(Tmin, Tsched);
   const disc = ACC * ACC * T * T - 4 * ACC * L;
   const vmax = disc > 0 ? (ACC * T - Math.sqrt(disc)) / 2 : Math.sqrt(ACC * L);
@@ -1475,7 +1490,7 @@ function moment(k) {
     note('Someone would like the seat next to you.', 'fun');
   }
   if (k === 'inspector') {
-    const a = fromAisle(makeAnt({ hat: 'cap', cloth: G.route.train.livery.lower, tie: G.route.train.livery.stripe, body: '#4a3a33' }), 1, WALK_Z + 0.1);
+    const a = fromAisle(makeAnt({ hat: 'cap', cloth: stock().livery.lower, tie: stock().livery.stripe, body: '#4a3a33' }), 1, WALK_Z + 0.1);
     note('A ticket inspector is working through the train.', 'fun');
     walk(a, [[mx + 0.8, WALK_Z + 0.1]], () => {
       lookAt(a, main); bubble(a, `Tickets from ${shortName(G.journey.from)}, please!`, 3);
@@ -1551,7 +1566,9 @@ function buildStrip() {
   const J = G.journey, t = J.train, a = posM(J.from), b = posM(J.to);
   ui.strip.innerHTML = '<div class="strip-line"></div>';
   // on a long journey only every few stops is named (always the first and last), so the names fit
-  const i0 = ci(t, J.from), i1 = ci(t, J.to), every = Math.max(1, Math.ceil((i1 - i0) * 95 / Math.max(320, innerWidth - 40)));
+  // (the strip is at most 760px wide less its margins, as in #hud and #strip, and may still be hidden)
+  const width = ui.strip.clientWidth || Math.min(760, innerWidth - 128) - 38;
+  const i0 = ci(t, J.from), i1 = ci(t, J.to), every = Math.max(1, Math.ceil((i1 - i0) * 95 / Math.max(280, width)));
   for (let i = i0; i <= i1; i++) {
     const c = t.calls[i], el = document.createElement('div'); el.className = 'strip-stop';
     el.style.left = ((i - i0) / (i1 - i0) * 100).toFixed(2) + '%';
@@ -1654,13 +1671,23 @@ function fillTo(want) {
   const ends = Object.keys(r.stations).sort((a, b) => st(a).km - st(b).km);
   $('to').innerHTML = group(`Towards ${st(ends[ends.length - 1]).name}`, south) + group(`Towards ${st(ends[0]).name}`, north);
 }
+// The next few trains from the chosen time, to pick from: a fast one or a stopping one.
+// The pick (G.pick, a train id) stays chosen while it is still on the list.
+const NEXT_TRAINS = 4;
+const menuTrains = () => trainsFrom($('from').value, $('to').value, toSec($('start').value || '08:00'), NEXT_TRAINS);
 function previewTrain() {
-  const from = $('from').value, to = $('to').value, t = toSec($('start').value || '08:00');
-  const [nx] = trainsFrom(from, to, t, 1);
+  const from = $('from').value, to = $('to').value, list = menuTrains();
   const out = $('next-train');
-  if (!nx) { out.textContent = 'No trains found.'; return; }
-  const a = nx.calls[ci(nx, from)], b = nx.calls[ci(nx, to)], tomorrow = a.dep >= 86400;
-  out.innerHTML = `Next train: <strong>${fmt(a.dep)}</strong> to ${nx.destination}, arriving ${st(to).name} at <strong>${fmt(b.arr)}</strong>${tomorrow ? ' (tomorrow)' : ''} · ${mins(b.arr - a.dep)} min, ${ci(nx, to) - ci(nx, from) - 1} stops`;
+  if (!list.length) { G.pick = null; out.innerHTML = '<p class="next">No trains found.</p>'; return; }
+  if (!list.some((t) => t.id === G.pick)) G.pick = list[0].id;
+  const multi = new Set(list.map((t) => t.operator)).size > 1;
+  out.innerHTML = list.map((t) => {
+    const a = t.calls[ci(t, from)], b = t.calls[ci(t, to)], n = ci(t, to) - ci(t, from) - 1;
+    const stops = n === 0 ? 'non-stop' : n === 1 ? '1 stop' : `${n} stops`;
+    return `<label><input type="radio" name="train" value="${t.id}"${t.id === G.pick ? ' checked' : ''}>`
+      + `<span><strong>${fmt(a.dep)}</strong> to ${t.destination}${multi ? ` · ${t.operator}` : ''}</span>`
+      + `<span class="sub">Arrives ${shortName(to)} ${fmt(b.arr)}${a.dep >= 86400 ? ' (tomorrow)' : ''} · ${mins(b.arr - a.dep)} min · ${stops}</span></label>`;
+  }).join('');
 }
 function pickWeather() {
   const v = $('weather').value; if (v !== 'random') return v;
@@ -1670,11 +1697,13 @@ function pickWeather() {
 }
 function startGame() {
   const from = $('from').value, to = $('to').value, start = toSec($('start').value || '08:00');
-  const [train] = trainsFrom(from, to, start, 1); if (!train) return;
+  const list = menuTrains(), picked = Math.max(0, list.findIndex((t) => t.id === G.pick)), train = list[picked]; if (!train) return;
+  const dep = train.calls[ci(train, from)].dep;
   sound.unlock(); // always from a click or key press, as browsers require before any sound
   G.dir = st(to).km > st(from).km ? 1 : -1;
-  G.level = form.elements.level.value; G.weather = pickWeather(); G.svc.clear(); G.hadBreakdown = false;
-  G.clock = Math.min(start, train.calls[ci(train, from)].dep - 60);
+  G.level = form.elements.level.value; G.weather = pickWeather(); G.svc.clear(); G.hadBreakdown = false; G.stock = null;
+  // a later train than the first: arrive at most ten minutes before it, and let the earlier ones go
+  G.clock = picked ? Math.min(Math.max(start, dep - 10 * 60), dep - 60) : Math.min(start, dep - 60);
   G.journey = { from, to, train, plannedArr: train.calls[ci(train, to)].arr, plannedDep: train.calls[ci(train, from)].dep };
   G.stats = { events: [], trains: [], cancelled: 0, actualArr: null, weather: G.weather, maxStand: 0 };
   // trains cancelled in the last 45 minutes have left their passengers on the platform
@@ -1684,7 +1713,7 @@ function startGame() {
   ui.log.innerHTML = ''; buildStrip(); setSpeed(G.mult); setPaused(false);
   ui.menu.hidden = true; ui.summary.hidden = true; ui.hud.hidden = false; ui.controls.hidden = false;
   fade(() => {
-    G.mode = 'platform'; clearRide(); R = null; enterPlatform(from);
+    G.mode = 'platform'; clearRide(); R = null; enterPlatform(from, picked ? { pick: train.id, pickDep: dep } : {});
     note(`${fmt(G.clock)}: you arrive at ${st(from).name}. ${{ sunny: 'It’s a clear day.', cloudy: 'It’s grey and overcast.', rain: 'It’s raining. Umbrellas up!', snow: 'It’s snowing!', fog: 'It’s foggy.' }[G.weather]}`, 'weather');
     if (gone.length) { note(`The ${gone.map((t) => fmt(t.calls[ci(t, from)].dep)).join(' and the ')} ${gone.length > 1 ? 'were' : 'was'} cancelled, so the platform is packed.`, 'bad'); grumble(CANCEL_GRUMBLE, 2); }
     else if (rushLevel(G.clock) > 0.8) note('It’s rush hour. The platform is filling up fast.', 'info');
@@ -1729,10 +1758,11 @@ ctlToggle.addEventListener('click', () => setControls(ui.controls.classList.cont
 soundBox.addEventListener('change', () => sound.setOn(soundBox.checked));
 form.addEventListener('submit', (e) => { e.preventDefault(); startGame(); });
 for (const id of ['from', 'to', 'start']) $(id).addEventListener('input', previewTrain);
+$('next-train').addEventListener('change', (e) => { if (e.target.name === 'train') G.pick = e.target.value; });
 // a new starting station: its own platform behind the menu, and only later stations to go to
 $('from').addEventListener('change', () => { fillTo(); previewTrain(); if (G.mode === 'menu') { clearBubbles(); enterPlatform($('from').value, { preview: true }); P.phase = 'preview'; } });
 // another line: its own trains, stations and carriage (the ride scene is built afresh for it)
-$('route').addEventListener('change', (e) => { G.route = ROUTES[+e.target.value]; TRAINS = parseTrains(G.route); G.svc.clear(); G.journey = null; ride.scene = null; fillMenu(); showMenu(); });
+$('route').addEventListener('change', (e) => { G.route = ROUTES[+e.target.value]; TRAINS = parseTrains(G.route); G.svc.clear(); G.journey = null; G.stock = null; G.pick = null; ride.scene = null; fillMenu(); showMenu(); });
 $('again').addEventListener('click', () => { startGame(); });
 $('change').addEventListener('click', () => { ui.summary.hidden = true; ui.hud.hidden = true; ui.controls.hidden = true; G.mode = 'menu'; showMenu(); });
 $('menu-btn').addEventListener('click', () => { if (confirm('Leave this journey and go back to the start screen?')) { G.mode = 'menu'; ui.hud.hidden = true; ui.controls.hidden = true; ui.summary.hidden = true; ui.board.hidden = true; clearRide(); R = null; showMenu(); } });
