@@ -28,3 +28,22 @@ Every new sub page must then:
 - Be added to the matching category on the front page (`index.html`) as the first card, with the same text, thumbnail and `data-published` value, and paths relative to the site root. Each front-page category shows exactly two cards: remove the oldest one when adding a new one (it stays on the section index).
 - Update the front page's static "Latest Content" fallback markup so it shows the two newest pages other than the one in Ant's Pick, newest first (see `DESIGN-SYSTEM.md`). `site.js` picks the two newest dated cards (skipping Ant's Pick) at runtime, but the static markup is what shows without JavaScript.
 - Leave the front page's "Ant's Pick" section alone unless the user asks to change it: it is hand-picked, not chosen by date.
+
+# Visual & Copy Craft Standards
+
+These standards apply to new or restyled standalone visualisations and games. Portfolio pages (front page, section indexes, Looker detail pages) follow `DESIGN-SYSTEM.md` instead. Do not retrofit existing pages to these standards unless the user asks.
+
+## Anti-Default Rules (Always Apply)
+- Never default to identical rounded bento cards with `border-l-4` coloured stripes.
+- Never use generic dark-mode SaaS palettes (`#0f172a` slate + teal/amber/coral) unless explicitly requested.
+- Avoid uniform 3-column grids for narrative takeaways; establish clear typographic hierarchy (one hero stat/anchor + supporting hierarchy).
+- Do not default to `Inter` or system sans-serif for display headings—pair intentional fonts suited to the selected visual mode.
+
+## Copywriting Rules
+- No LLM punchline tropes (e.g., "...so it nearly missed the party").
+- Verify all date, math, and edge-case logic explicitly before writing explanatory copy.
+- Keep micro-copy tight, specific, and free of filler phrases.
+
+## Available Viz Modes (Load Skill Before Building)
+- When building a serious, analytical, or journalistic visualization, use the `editorial-viz` skill.
+- When building a lighthearted, whimsical, or game-like visualization, use the `playful-viz` skill.
