@@ -1573,16 +1573,16 @@ function moment(k) {
     }, 8200);
   }
   if (k === 'busker') {
-    const side = pick([-1, 1]), a = fromAisle(crowdAnt({ hold: 'case', hat: 'beanie' }), side), spot = [mx + side * 1.1, WALK_Z + 0.25];
-    note('A busker has boarded, with a guitar case and an optimistic smile.', 'fun');
+    const side = pick([-1, 1]), a = fromAisle(crowdAnt({ hold: 'guitar', hat: 'beanie' }), side), spot = [mx + side * 1.1, WALK_Z + 0.25];
+    note('A busker has boarded, with a guitar and an optimistic smile.', 'fun');
     walk(a, [spot], () => {
       if (R !== r) return;
-      lookAt(a, main);
+      lookAt(a, main); a.strum = true;
       const tune = sound.leak(13, { pan: clamp(spot[0] / 12, -0.85, 0.85), level: 0.9, speaker: true }); R.music.push(tune);
       const at = (s, fn) => setTimeout(() => R === r && a.group.parent && fn(), s * 1000);
       bubble(a, '♪ *strums the only three chords they know* ♪', 3.5, true);
       at(4, () => bubble(a, '♪ Ohhh, baaaby... ♪', 3));
-      at(8, () => { tune.level(0); bubble(a, 'Any spare change? I take cards!', 3); });
+      at(8, () => { tune.level(0); a.strum = false; bubble(a, 'Any spare change? I take cards!', 3); });
       at(10.5, () => bubble(main, 'I literally only have a train ticket.', 3));
       at(13, () => { bubble(a, 'Your loss!', 2.5); walk(a, [[-side * 16, WALK_Z + 0.2]], () => ride.scene.remove(a.group), 'stand', 0.5); });
     }, 'stand', 0.3);

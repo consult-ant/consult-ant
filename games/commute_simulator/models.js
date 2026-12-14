@@ -176,7 +176,7 @@ export function makeAnt(o = {}) {
   if (hat === 'bowler') { P.head.add(mesh('cyl', '#1d1b22', 0.38, 0.02, 0.38, 0, 0.2, 0)); P.head.add(mesh('sphere', '#1d1b22', 0.22, 0.17, 0.22, 0, 0.21, 0)); }
   if (hat === 'phones') addPhones(P.head, cloth);
   if (o.glasses || (o.glasses === undefined && r() < 0.2)) for (const s of [-1, 1]) P.head.add(mesh('ring', '#222', 0.1, 0.1, 0.1, s * 0.13, 0, 0.31));
-  // held props: phone, coffee, newspaper, briefcase, umbrella
+  // held props: phone, coffee, newspaper, briefcase, umbrella, guitar
   P.props = {};
   const hand = (i) => P.arms[i];
   P.props.phone = mesh('box', '#22232b', 0.09, 0.14, 0.02, 0, -0.3, 0.04); hand(1).add(P.props.phone);
@@ -187,6 +187,13 @@ export function makeAnt(o = {}) {
   P.props.umbrella.add(mesh('cyl', '#333', 0.012, 1.15, 0.012, 0, 0.5, 0));
   P.props.umbrella.add(mesh('umbrella', o.brolly || pick(['#1f4e9a', '#c53030', '#222831', '#2f855a', '#d69e2e', '#b83280']), 0.62, 0.28, 0.62, 0, 1.12, 0, { side: THREE.DoubleSide }));
   P.props.umbrella.position.set(0.16, 0.5, 0.08); root.add(P.props.umbrella);
+  // an acoustic guitar slung across the front, neck up to the left, for a busker
+  P.props.guitar = new THREE.Group();
+  P.props.guitar.add(outline(mesh('sphere', '#c8893e', 0.17, 0.15, 0.05)), outline(mesh('sphere', '#c8893e', 0.13, 0.12, 0.05, 0, 0.15, 0)));
+  P.props.guitar.add(mesh('cyl', '#3b2414', 0.05, 0.01, 0.05, 0, 0.07, 0.048).rotateX(Math.PI / 2));
+  P.props.guitar.add(mesh('box', '#5a3a1e', 0.05, 0.42, 0.03, 0, 0.44, 0), mesh('box', '#3b2414', 0.08, 0.1, 0.035, 0, 0.69, 0));
+  P.props.guitar.add(mesh('box', '#ece6d8', 0.028, 0.6, 0.005, 0, 0.32, 0.05, { basic: true }), mesh('box', '#3b2414', 0.09, 0.02, 0.01, 0, -0.06, 0.05));
+  P.props.guitar.position.set(0.05, 0.36, 0.2); P.props.guitar.rotation.z = 1.0; root.add(P.props.guitar);
   for (const k in P.props) P.props[k].visible = false;
 
   const ant = {
@@ -234,6 +241,7 @@ export function animateAnt(a, dt, calm) {
   if (a.hold === 'phone') armX[1] = -1.2;
   if (a.hold === 'paper') { armX[0] = -1.25; armX[1] = -1.25; }
   if (a.hold === 'coffee') armX[0] = walking ? -0.5 : -0.9;
+  if (a.hold === 'guitar') { armX[0] = -1.3; armX[1] = -0.7 + (a.strum && !calm ? Math.sin(t * 14) * 0.25 : 0); }
   if (a.P.props.umbrella.visible) armX[1] = -0.5;
   if (a.wave) { armX[1] = -2.6 + Math.sin(t * 9) * 0.3; }
   if (a.hop) bob += Math.abs(Math.sin(t * 8)) * 0.12;
