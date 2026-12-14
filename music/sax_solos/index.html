@@ -1,0 +1,836 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Six Saxophones After Midnight — consult-ant</title>
+<meta name="description" content="Seventy-one improvised solos by Charlie Parker, Sonny Rollins, John Coltrane, Stan Getz, Cannonball Adderley and Wayne Shorter, transcribed note by note. Put a player in the spotlight and see how fast, how far and where on the chord they play.">
+<link rel="icon" type="image/svg+xml" href="../../ap-negative-space-stamp-light-bg.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Alegreya+Sans:ital,wght@0,400;0,500;0,700;0,800;1,400&family=Courier+Prime:wght@400;700&family=Limelight&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../back-button.css">
+<script src="../../back-button.js" defer></script>
+<link rel="stylesheet" href="../../info-button.css">
+<script src="../../info-button.js" defer></script>
+<style>
+:root{
+  --club:#0a0b10; --club-2:#16131b; --smoke-tint:#2a2430;
+  --brass:#e2a845; --brass-hi:#f6d48a; --brass-deep:#8a5a1c;
+  --neon:#ff5b47;
+  --cream:#f3e7cf; --cream-2:#e9dabb; --ink:#1e1613; --ink-soft:#5b4a40; --rule:#cdb894;
+  --on-dark:#efe4d2; --on-dark-soft:#b9ab98;
+  --coltrane:#2d55a8; --parker:#c2412f; --rollins:#4f7f2b; --adderley:#d39217; --getz:#1f8c8c; --shorter:#8c3f94;
+  --ghost:#b9a98b;
+  --display:"Limelight", Georgia, serif;
+  --body:"Alegreya Sans", "Trebuchet MS", system-ui, sans-serif;
+  --mono:"Courier Prime", "Courier New", monospace;
+  --smoke:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='700' height='420'%3E%3Cfilter id='s' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.006 .016' numOctaves='4' seed='7' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .86 0 0 0 0 .82 0 0 0 0 .8 1.7 0 0 0 -.72'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23s)'/%3E%3C/svg%3E");
+  --grain:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='g' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .35 0 0 0 0 .25 0 0 0 0 .18 0 0 0 .55 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)'/%3E%3C/svg%3E");
+}
+*{box-sizing:border-box}
+html{background:var(--club)}
+body{margin:0;min-height:100vh;color:var(--on-dark);font:18px/1.5 var(--body);
+  background:
+    radial-gradient(1100px 520px at 50% -120px, #2a1c22 0%, transparent 70%),
+    radial-gradient(800px 600px at 100% 60%, rgba(140,63,148,.10) 0%, transparent 70%),
+    radial-gradient(800px 600px at 0% 90%, rgba(194,65,47,.08) 0%, transparent 70%),
+    var(--club)}
+button{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--brass-hi);outline-offset:3px}
+.visually-hidden{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+/* ---------- Marquee ---------- */
+.marquee{position:relative;text-align:center;padding:30px 64px 8px;max-width:980px;margin:0 auto}
+.eyebrow{margin:0;font:700 .78rem/1.3 var(--mono);letter-spacing:.2em;text-transform:uppercase;color:var(--brass)}
+h1.neon{margin:.18em 0 .12em;font:400 clamp(2.3rem,6.6vw,4.7rem)/1.02 var(--display);color:#ffece2;letter-spacing:.01em;
+  text-shadow:0 0 3px rgba(255,255,255,.45),0 0 12px var(--neon),0 0 30px var(--neon),0 0 64px rgba(255,59,40,.55)}
+h1.neon .dim{animation:flicker 7s 1.2s infinite}
+@keyframes flicker{0%,93%,100%{opacity:1}94%{opacity:.35}95%{opacity:1}96.5%{opacity:.5}97.5%{opacity:1}}
+.lede{margin:10px auto 0;max-width:60ch;color:var(--on-dark-soft);font-size:1.08rem}
+.lede strong{color:var(--on-dark);font-weight:700}
+
+/* ---------- Bandstand ---------- */
+.bandstand{position:relative;margin:22px auto 0;padding:0 clamp(10px,3vw,40px) 22px;background:var(--club);
+  border-top:1px solid #2a2230;border-bottom:1px solid #2a2230;overflow:hidden;isolation:isolate}
+.bandstand::before{content:"";position:absolute;left:0;right:0;top:26px;height:6px;background:linear-gradient(#3b3440,#16131b);box-shadow:0 2px 0 #050507;z-index:0}
+.smoke-layer{position:absolute;inset:-10% -30%;background-image:var(--smoke);background-size:820px 500px;opacity:.16;pointer-events:none;z-index:3;mix-blend-mode:screen;
+  animation:drift 70s linear infinite alternate}
+.smoke-layer.two{background-size:1200px 700px;opacity:.11;animation-duration:95s;animation-direction:alternate-reverse}
+@keyframes drift{from{transform:translate3d(-6%,0,0)}to{transform:translate3d(6%,-3%,0)}}
+.lineup{position:relative;z-index:2;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:clamp(4px,1.4vw,20px);max-width:1120px;margin:0 auto;padding:0;list-style:none}
+.lineup li{display:flex}
+.player{position:relative;display:flex;flex-direction:column;align-items:center;width:100%;margin:0;padding:0;border:0;background:none;cursor:pointer;text-align:center;-webkit-tap-highlight-color:transparent;border-radius:6px}
+.player:focus-visible{outline-offset:-2px}
+.lamp{position:relative;z-index:4;width:34px;height:24px;margin-top:16px;border-radius:6px 6px 3px 3px;background:linear-gradient(#4a424d,#221d25);box-shadow:inset 0 -2px 0 #6e5a3a}
+.lamp::after{content:"";position:absolute;left:7px;right:7px;bottom:-4px;height:6px;border-radius:0 0 8px 8px;background:#3a3036;transition:background .4s,box-shadow .4s}
+.frame{position:relative;z-index:1;display:block;width:100%;margin-top:14px;transition:opacity .6s ease,filter .6s ease,transform .6s ease}
+.frame img{display:block;width:100%;height:auto;aspect-ratio:2/3;object-fit:cover}
+.beam{position:absolute;z-index:2;top:40px;bottom:58px;left:50%;width:150%;transform:translateX(-50%);pointer-events:none;opacity:0;
+  clip-path:polygon(45% 0,55% 0,96% 100%,4% 100%);mix-blend-mode:screen;
+  -webkit-mask-image:linear-gradient(to bottom,#000 72%,transparent);mask-image:linear-gradient(to bottom,#000 72%,transparent);transition:opacity .45s ease;
+  background:linear-gradient(to bottom,rgba(255,238,200,.62),rgba(255,226,170,.22) 55%,rgba(255,214,150,.08))}
+.beam::after{content:"";position:absolute;inset:0;background-image:var(--smoke);background-size:420px 300px;opacity:.55;mix-blend-mode:multiply;animation:curl 26s linear infinite}
+@keyframes curl{from{background-position:0 0}to{background-position:420px -300px}}
+.pool{position:absolute;z-index:2;left:50%;bottom:52px;width:120%;height:15%;transform:translateX(-50%);pointer-events:none;opacity:0;mix-blend-mode:screen;transition:opacity .45s ease;
+  background:radial-gradient(ellipse at 50% 60%,rgba(255,220,160,.55),rgba(255,210,150,.12) 45%,transparent 70%)}
+.plate{position:relative;z-index:4;display:flex;flex-direction:column;align-items:center;gap:2px;min-height:52px;padding-top:6px}
+.plate-name{font:400 clamp(.78rem,1.45vw,1.05rem)/1.15 var(--display);color:var(--on-dark);transition:color .4s}
+.plate-meta{font:400 clamp(.62rem,1vw,.76rem)/1.2 var(--mono);color:var(--on-dark-soft);letter-spacing:.02em}
+.plate::after{content:"";display:block;width:0;height:3px;margin-top:4px;border-radius:2px;background:var(--pc);transition:width .4s ease}
+.player:hover .frame{filter:brightness(1.12)}
+.player[aria-pressed="true"] .beam,.player[aria-pressed="true"] .pool{opacity:1}
+.player[aria-pressed="true"] .lamp::after{background:#ffe7b0;box-shadow:0 2px 14px 4px rgba(255,220,150,.85)}
+.player[aria-pressed="true"] .frame{filter:brightness(1.12) saturate(1.08);transform:scale(1.03)}
+.player[aria-pressed="true"] .plate-name{color:var(--brass-hi)}
+.player[aria-pressed="true"] .plate::after{width:60%}
+.lineup[data-pick] .player:not([aria-pressed="true"]) .frame{opacity:.3;filter:grayscale(.9) brightness(.55) blur(1.2px);transform:scale(.95)}
+.lineup[data-pick] .player:not([aria-pressed="true"]) .plate-name{color:#958c80}
+.lineup[data-pick] .player:not([aria-pressed="true"]):hover .frame{opacity:.55;filter:grayscale(.5) brightness(.75) blur(.6px)}
+.stage-foot{position:relative;z-index:4;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:10px 18px;margin-top:8px;min-height:44px}
+.stage-hint{margin:0;font:400 .85rem/1.3 var(--mono);color:var(--on-dark-soft)}
+.house{min-height:44px;padding:0 18px;border:2px solid var(--brass);border-radius:999px;background:transparent;color:var(--brass-hi);font:700 .82rem/1 var(--mono);letter-spacing:.08em;text-transform:uppercase;cursor:pointer}
+.house:hover{background:var(--brass);color:var(--club)}
+.house[hidden]{display:none}
+
+/* ---------- Set (cards) ---------- */
+.set{max-width:1180px;margin:0 auto;padding:34px 20px 30px;display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:34px 28px;align-items:start}
+.card{position:relative;grid-column:span 12;background:var(--cream);color:var(--ink);border-radius:3px;padding:22px 24px 22px;
+  box-shadow:7px 7px 0 var(--brass-deep),0 24px 50px rgba(0,0,0,.5)}
+.card::before{content:"";position:absolute;inset:0;background-image:var(--grain);opacity:.32;mix-blend-mode:multiply;pointer-events:none;border-radius:inherit}
+.card > *{position:relative}
+.c-profile{grid-column:span 5;border-top:9px solid var(--sel,var(--brass))}
+.c-speed{grid-column:span 7;margin-top:46px}
+.c-steps{grid-column:span 7}
+.c-clock{grid-column:span 5;margin-top:-20px}
+.c-licks{grid-column:span 8}
+.c-breath{grid-column:span 4;margin-top:30px}
+.kicker{margin:0 0 2px;font:700 .72rem/1.3 var(--mono);letter-spacing:.18em;text-transform:uppercase;color:var(--ink-soft)}
+.card h2{margin:0 0 6px;font:400 clamp(1.45rem,2.6vw,1.9rem)/1.1 var(--display);color:var(--ink)}
+.card .sub{margin:0 0 12px;color:var(--ink-soft);font-size:.98rem;max-width:58ch}
+.note{margin:12px 0 0;padding-top:10px;border-top:1px dashed var(--rule);font-size:1rem}
+.note b{font-weight:800}
+svg{display:block;width:100%;height:auto;overflow:visible}
+svg text{font-family:var(--mono)}
+svg text:not([fill]){fill:var(--ink-soft)}
+.axis line,.axis path{stroke:var(--rule)}
+.grid line{stroke:#d9c8a6;stroke-dasharray:2 4}
+
+/* profile */
+.who{display:flex;gap:14px;align-items:center}
+.cameo{flex:none;width:74px;height:74px;border-radius:50%;overflow:hidden;background:var(--club);border:3px solid var(--sel,var(--brass));box-shadow:3px 3px 0 var(--ink)}
+.cameo img{display:block;width:100%;height:auto}
+.cameo.all{display:grid;place-items:center;font:400 1.6rem/1 var(--display);color:var(--brass-hi)}
+.who h2{margin:0}
+.who .meta{margin:2px 0 0;font:400 .85rem/1.3 var(--mono);color:var(--ink-soft)}
+.hero{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px;margin:16px 0 2px}
+.hero-value{font:400 clamp(2.8rem,6vw,3.8rem)/1 var(--display);color:var(--ink)}
+.hero-unit{font:700 1.05rem/1.2 var(--body)}
+.hero-cap{margin:2px 0 0;color:var(--ink-soft);font-size:.98rem}
+.blurb{margin:12px 0 0}
+.stub{display:grid;grid-template-columns:1fr auto;gap:0;margin:16px 0 0;padding:10px 0 0;border-top:2px solid var(--ink);font:400 .9rem/1.2 var(--mono)}
+.stub dt,.stub dd{margin:0;padding:6px 0;border-bottom:1px dotted var(--rule)}
+.stub dd{text-align:right;font-weight:700;color:var(--ink)}
+.stub dd small{font-weight:400;color:var(--ink-soft)}
+.phrase{margin-top:16px;padding:12px;background:var(--club);border-radius:4px;color:var(--on-dark)}
+.phrase p{margin:0 0 8px;font-size:.92rem;color:var(--on-dark-soft)}
+.phrase p strong{color:var(--on-dark)}
+.phrase svg text{fill:var(--on-dark-soft)}
+.play{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 16px;border:2px solid var(--ink);border-radius:999px;background:var(--brass);color:var(--ink);font:700 .82rem/1 var(--mono);letter-spacing:.06em;text-transform:uppercase;cursor:pointer;box-shadow:3px 3px 0 var(--ink)}
+.play:hover{background:var(--brass-hi)}
+.play:active{transform:translate(2px,2px);box-shadow:1px 1px 0 var(--ink)}
+.play[aria-pressed="true"]{background:var(--ink);color:var(--brass-hi)}
+.phrase .play{border-color:var(--brass);box-shadow:3px 3px 0 #000;margin-top:8px}
+
+/* scatter */
+.dot{transition:r .45s ease,opacity .45s ease,fill .45s ease;cursor:pointer}
+.legend{display:flex;flex-wrap:wrap;gap:4px 14px;margin:8px 0 0;padding:0;list-style:none;font:400 .82rem/1.2 var(--mono);color:var(--ink-soft)}
+.legend li{display:flex;align-items:center;gap:6px}
+.legend i{width:11px;height:11px;border-radius:50%;background:var(--c);border:1px solid var(--ink)}
+.legend li.off{opacity:.45}
+details.setlist{margin-top:12px}
+details.setlist summary{cursor:pointer;font:700 .85rem/1.3 var(--mono);color:var(--ink);min-height:32px;display:flex;align-items:center}
+.setlist table{width:100%;border-collapse:collapse;font:400 .82rem/1.3 var(--mono);margin-top:6px}
+.setlist th,.setlist td{padding:5px 6px;border-bottom:1px dotted var(--rule);text-align:right}
+.setlist th:first-child,.setlist td:first-child,.setlist th:nth-child(2),.setlist td:nth-child(2){text-align:left}
+.setlist .tw{max-height:280px;overflow:auto}
+
+/* steps */
+.readouts{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 0;padding:0;list-style:none}
+.readouts li{flex:1 1 110px;padding:8px 10px;border:2px solid var(--ink);border-radius:3px;background:var(--cream-2)}
+.readouts b{display:block;font:400 1.5rem/1 var(--display)}
+.readouts span{font:400 .74rem/1.25 var(--mono);color:var(--ink-soft)}
+
+/* licks */
+.licks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-top:6px}
+@media (max-width:560px){.licks{grid-template-columns:minmax(0,1fr)}}
+.lick{padding:12px 12px 12px;border:2px solid var(--ink);border-radius:3px;background:var(--cream-2);box-shadow:4px 4px 0 var(--sel,var(--brass))}
+.lick h3{margin:0;font:800 1.02rem/1.2 var(--body)}
+.lick .meta{margin:2px 0 6px;font:400 .8rem/1.3 var(--mono);color:var(--ink-soft)}
+.lick .play{margin-top:6px}
+.lick-dot{transition:r .15s ease}
+.lick-dot.lit{r:9}
+.band-lick{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:18px;align-items:start}
+.who-plays{margin:0;padding:0;list-style:none;font:400 .85rem/1.2 var(--mono)}
+.who-plays li{display:grid;grid-template-columns:7.5em 1fr 2.5em;align-items:center;gap:8px;padding:3px 0}
+.who-plays .bar{height:12px;border:1px solid var(--ink);background:var(--c)}
+.who-plays b{text-align:right}
+
+/* breath */
+.lungs{margin:4px 0 0;padding:0;list-style:none}
+.lungs li{display:grid;grid-template-columns:5.6em 1fr;align-items:center;gap:8px;padding:6px 0;border-bottom:1px dotted var(--rule);transition:opacity .45s}
+.lungs .nm{font:400 .95rem/1.1 var(--display)}
+.lungs .track{position:relative;display:block;height:18px}
+.lungs .fill{position:absolute;left:0;top:0;bottom:0;border:1px solid var(--ink);background:var(--c);transition:width .5s ease}
+.lungs .val{display:block;margin-top:2px;font:400 .76rem/1.2 var(--mono);color:var(--ink-soft)}
+.lungs li.off{opacity:.5}
+.lungs li.off .fill{background:var(--ghost)}
+
+/* tooltip */
+.tip{position:fixed;z-index:50;max-width:240px;padding:8px 10px;border-radius:3px;background:var(--ink);color:var(--cream);font:400 .8rem/1.35 var(--mono);pointer-events:none;box-shadow:3px 3px 0 var(--brass-deep)}
+.tip[hidden]{display:none}
+.tip b{color:var(--brass-hi)}
+
+/* footer */
+.credits{max-width:1180px;margin:0 auto;padding:6px 20px 56px;color:var(--on-dark-soft);font-size:.92rem}
+.credits p{max-width:90ch;margin:0 0 8px}
+.credits a{color:var(--brass-hi)}
+
+@media (max-width:960px){
+  .c-profile,.c-speed,.c-steps,.c-clock,.c-licks,.c-breath{grid-column:span 12;margin-top:0}
+  .band-lick{grid-template-columns:minmax(0,1fr)}
+}
+@media (max-width:700px){
+  body{font-size:17px}
+  .marquee{padding:64px 16px 4px}
+  .lineup{grid-template-columns:repeat(3,minmax(0,1fr));row-gap:6px}
+  .bandstand::before{display:none}
+  .lamp{width:26px;height:18px;margin-top:6px}
+  .beam{top:24px}
+  .card{padding:18px 16px}
+}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation:none!important;transition:none!important}
+}
+</style>
+</head>
+<body>
+<a class="site-back" href="../" aria-label="Back" style="--site-back-bg:#e2a845;--site-back-fg:#0a0b10"><span class="site-back__icon" aria-hidden="true">&larr;</span><span class="site-back__label" aria-hidden="true">Back</span></a>
+<button type="button" class="site-info" aria-label="How this page was built" aria-haspopup="dialog" aria-controls="site-info-dialog" aria-expanded="false" style="--site-info-bg:#e2a845;--site-info-fg:#0a0b10"><span aria-hidden="true">i</span></button>
+<dialog id="site-info-dialog" class="site-info-dialog" aria-labelledby="site-info-title" style="--site-info-panel:#f3e7cf;--site-info-fg:#1e1613;--site-info-edge:#8a5a1c">
+  <h2 id="site-info-title">How this page was built</h2>
+  <dl>
+    <dt>Idea</dt><dd>Ant Pulley</dd>
+    <dt>Visual Design and Build</dt><dd>Claude (Anthropic)</dd>
+    <dt>Data</dt><dd>Weimar Jazz Database (Jazzomat Research Project)</dd>
+    <dt>Illustrations</dt><dd>Gemini</dd>
+  </dl>
+  <form method="dialog"><button type="submit" class="site-info-close">Close</button></form>
+</dialog>
+
+<header class="marquee">
+  <p class="eyebrow">Live from the Weimar Jazz Database</p>
+  <h1 class="neon">Six Saxophones <span class="dim">After</span> Midnight</h1>
+  <p class="lede"><strong>71 improvised solos, 40,661 notes</strong>, each one transcribed note by note. Put a player in the spotlight to see how fast they play, how far each note moves from the last, and which notes of the chord they land on.</p>
+</header>
+
+<main>
+<section class="bandstand" aria-labelledby="bandstand-title">
+  <h2 id="bandstand-title" class="visually-hidden">Choose a saxophonist</h2>
+  <div class="smoke-layer" aria-hidden="true"></div>
+  <ul class="lineup" id="lineup"></ul>
+  <div class="smoke-layer two" aria-hidden="true"></div>
+  <div class="stage-foot">
+    <p class="stage-hint" id="stage-hint">Lined up by the year of their earliest solo here. Pick one to spotlight them.</p>
+    <button type="button" class="house" id="house" hidden>House lights up</button>
+  </div>
+  <p class="visually-hidden" aria-live="polite" id="announce"></p>
+</section>
+
+<div class="set">
+  <article class="card c-profile" id="profile" aria-label="Now playing"></article>
+
+  <article class="card c-speed" aria-labelledby="speed-title">
+    <p class="kicker">No. 1</p>
+    <h2 id="speed-title">The Speed Trap</h2>
+    <p class="sub">Each dot is one solo: the tune's tempo along the bottom, notes played per second up the side. The shaded strip is one to two notes a beat.</p>
+    <svg id="speed" viewBox="0 0 640 400" role="img" aria-labelledby="speed-desc"><desc id="speed-desc"></desc></svg>
+    <ul class="legend" id="speed-legend"></ul>
+    <p class="note" id="speed-note"></p>
+    <details class="setlist"><summary id="setlist-summary">Set list</summary><div class="tw"><table><thead><tr><th scope="col">Tune</th><th scope="col">Player</th><th scope="col">Year</th><th scope="col">bpm</th><th scope="col">Notes/s</th><th scope="col">Notes</th></tr></thead><tbody id="setlist-body"></tbody></table></div></details>
+  </article>
+
+  <article class="card c-steps" aria-labelledby="steps-title">
+    <p class="kicker">No. 2</p>
+    <h2 id="steps-title">Step or Leap?</h2>
+    <p class="sub">How far each note moves from the one before, in semitones, within a phrase. Left of centre heads downhill, right heads up. A half step is 1, a whole step 2, an octave 12.</p>
+    <svg id="steps" viewBox="0 0 640 290" role="img" aria-labelledby="steps-desc"><desc id="steps-desc"></desc></svg>
+    <ul class="readouts" id="steps-readouts"></ul>
+    <p class="note" id="steps-note"></p>
+  </article>
+
+  <article class="card c-clock" aria-labelledby="clock-title">
+    <p class="kicker">No. 3</p>
+    <h2 id="clock-title">The Chord Clock</h2>
+    <p class="sub">Where each note lands, counted up from the root of the chord underneath it. The dashed outline is the six-player average.</p>
+    <svg id="clock" viewBox="0 0 360 360" role="img" aria-labelledby="clock-desc"><desc id="clock-desc"></desc></svg>
+    <p class="note" id="clock-note"></p>
+  </article>
+
+  <article class="card c-licks" aria-labelledby="licks-title">
+    <p class="kicker">No. 4</p>
+    <h2 id="licks-title">Pet Licks</h2>
+    <p class="sub" id="licks-sub"></p>
+    <div id="licks"></div>
+  </article>
+
+  <article class="card c-breath" aria-labelledby="breath-title">
+    <p class="kicker">No. 5</p>
+    <h2 id="breath-title">Lung Capacity</h2>
+    <p class="sub">Average length of a phrase, from the first note to the last before a pause.</p>
+    <ul class="lungs" id="lungs"></ul>
+    <p class="note" id="breath-note"></p>
+  </article>
+</div>
+</main>
+
+<footer class="credits">
+  <p>Data: <a href="https://jazzomat.hfm-weimar.de/">Weimar Jazz Database</a> 2.1, The Jazzomat Research Project (2012–2017), released under the <a href="https://opendatacommons.org/licenses/odbl/1-0/">Open Database License</a>. Pitches are concert pitch. Phrases and chords follow the database's own markings. A "lick" here is any six-note shape (five moves in a row inside one phrase), counted without overlaps. "Above the horn's normal top" means above concert E♭5 on tenor and A♭5 on alto. Coltrane's two My Favorite Things solos are on soprano.</p>
+  <p>Portrait illustrations made with Gemini. Playback is a simple synthesised horn, not the original recordings.</p>
+</footer>
+
+<div class="tip" id="tip" role="tooltip" hidden></div>
+
+<script src="solos-data.js"></script>
+<script>
+(() => {
+  const D = window.SAX_DATA;
+  const P = D.players;
+  const ORDER = ['parker', 'rollins', 'coltrane', 'getz', 'adderley', 'shorter'];
+  const META = {
+    parker:   { short: 'Parker',   inst: 'Alto',            fx: '56%', fy: '14%' },
+    rollins:  { short: 'Rollins',  inst: 'Tenor',           fx: '50%', fy: '15%' },
+    coltrane: { short: 'Coltrane', inst: 'Tenor & soprano', fx: '50%', fy: '12%' },
+    getz:     { short: 'Getz',     inst: 'Tenor',           fx: '48%', fy: '12%' },
+    adderley: { short: 'Adderley', inst: 'Alto',            fx: '51%', fy: '13%' },
+    shorter:  { short: 'Shorter',  inst: 'Tenor',           fx: '50%', fy: '12%' }
+  };
+  const INST = { as: 'alto', ts: 'tenor', ss: 'soprano' };
+  const css = getComputedStyle(document.documentElement);
+  const COLOR = Object.fromEntries(ORDER.map(k => [k, css.getPropertyValue('--' + k).trim()]));
+  const GHOST = css.getPropertyValue('--ghost').trim();
+  const INK = css.getPropertyValue('--ink').trim();
+  const NS = 'http://www.w3.org/2000/svg';
+  const NOTE = ['C', 'D♭', 'D', 'E♭', 'E', 'F', 'G♭', 'G', 'A♭', 'A', 'B♭', 'B'];
+  const DEG = ['R', '♭9', '9', '♭3', '3', '11', '♯11', '5', '♭13', '13', '♭7', 'maj7'];
+  const DEG_LONG = ['root', '♭9', '9th', '♭3', '3rd', '11th', '♯11', '5th', '♭13', '13th', '♭7', 'major 7th'];
+  const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  const $ = id => document.getElementById(id);
+  const fmt = (n, d = 1) => Number(n).toFixed(d);
+  const int = n => Number(n).toLocaleString('en-GB');
+  const ord = n => n + (['th', 'st', 'nd', 'rd'][(n % 100 > 10 && n % 100 < 14) ? 0 : (n % 10 < 4 ? n % 10 : 0)] || 'th');
+  const noteName = m => NOTE[m % 12];
+  function svg(tag, attrs = {}, parent) {
+    const e = document.createElementNS(NS, tag);
+    for (const k in attrs) e.setAttribute(k, attrs[k]);
+    if (parent) parent.appendChild(e);
+    return e;
+  }
+  function clearSvg(s) { [...s.childNodes].forEach(n => { if (n.nodeName !== 'desc') n.remove(); }); }
+  function rank(key, field, desc = true) {
+    const vals = ORDER.map(k => ({ k, v: typeof field === 'function' ? field(P[k]) : P[k][field] }));
+    vals.sort((a, b) => desc ? b.v - a.v : a.v - b.v);
+    return vals.findIndex(x => x.k === key) + 1;
+  }
+  const others = (key, f) => ORDER.filter(k => k !== key).map(k => f(P[k]));
+
+  // Derived figures
+  const totalNotes = ORDER.reduce((s, k) => s + P[k].notes, 0);
+  const totalMins = ORDER.reduce((s, k) => s + P[k].mins, 0);
+  const bandPc = DEG.map((_, i) => ORDER.reduce((s, k) => s + P[k].pc[i], 0) / ORDER.length);
+  const bandIv = {};
+  for (let i = -13; i <= 13; i++) bandIv[i] = ORDER.reduce((s, k) => s + (P[k].iv[i] || 0), 0) / ORDER.length;
+  const bandChordTone = ORDER.reduce((s, k) => s + P[k].chordTonePct, 0) / ORDER.length;
+  D.solos.forEach(s => { s.npb = s.nps * 60 / s.bpm; });
+  const ivShare = (p, test) => Object.entries(p.iv).reduce((s, [k, v]) => s + (test(+k) ? v : 0), 0);
+  ORDER.forEach(k => {
+    const p = P[k];
+    p.thirds = ivShare(p, x => Math.abs(x) === 3 || Math.abs(x) === 4);
+    p.whole = ivShare(p, x => Math.abs(x) === 2);
+    const mine = D.solos.filter(s => s.p === k);
+    p.slowest = mine.reduce((a, b) => b.nps < a.nps ? b : a);
+    p.densest = mine.reduce((a, b) => b.npb > a.npb ? b : a);
+  });
+  const globalLongest = ORDER.map(k => ({ k, l: P[k].longest })).reduce((a, b) => b.l.n > a.l.n ? b : a);
+  const fastestAll = D.solos.reduce((a, b) => b.nps > a.nps ? b : a);
+
+  // Per-player copy. Every figure here comes from the data file.
+  const HERO = {
+    coltrane: p => ({ value: fmt(p.fastest.nps), unit: 'notes a second',
+      cap: `${p.fastest.t} (${p.fastest.y}), at ${p.fastest.bpm} bpm: the fastest of all ${D.solos.length} solos.` }),
+    parker: p => ({ value: fmt(p.densest.npb), unit: 'notes a beat',
+      cap: `${p.densest.t} (${p.densest.y}) is a ${p.densest.bpm} bpm ballad. He fills it in double time.` }),
+    rollins: p => ({ value: fmt(p.chordTonePct, 0) + '%', unit: 'of notes on a chord tone',
+      cap: `The most of the six. Roots and fifths alone make up ${fmt(p.pc[0] + p.pc[7], 0)}% of everything he plays.` }),
+    adderley: p => ({ value: fmt(p.pc[10]) + '%', unit: 'of notes on the ♭7',
+      cap: 'He lands on the chord’s flat seventh more often than anyone else here.' }),
+    getz: p => { const o = others('getz', q => q.phraseSecs); return { value: fmt(p.phraseSecs), unit: 'seconds a phrase',
+      cap: `The longest average phrase in the room. The other five stop after ${fmt(Math.min(...o))} to ${fmt(Math.max(...o))} seconds.` }; },
+    shorter: p => { const o = others('shorter', q => q.pc[6]); return { value: fmt(p.pc[6]) + '%', unit: 'of notes on the ♯11',
+      cap: `Nearly double anyone else. The other five stay between ${fmt(Math.min(...o))}% and ${fmt(Math.max(...o))}%.` }; }
+  };
+  const BLURB = {
+    coltrane: p => `The busiest player in the room at ${fmt(p.nps)} notes a second across ${p.solos} solos. Even on Soultrane, at 82 bpm, he averages ${fmt(D.solos.find(s => s.t === 'Soultrane').npb)} notes a beat. His range is the widest here, helped by a soprano on My Favorite Things.`,
+    parker: p => `The most chromatic player here: ${fmt(p.chromPct)}% of his moves are half steps, a whisker ahead of Getz. Not one of his ${int(p.notes)} notes goes above the alto’s normal range.`,
+    rollins: p => `He plays more thirds than anyone (${fmt(p.thirds)}% of his moves), so his lines spell out the chords. His solos here also span the most years: ${p.years[0]} to ${p.years[1]}.`,
+    adderley: () => 'Only five solos, all from 1959 to 1961, so treat his numbers gently. His favourite figure climbs two steps and then drops down a chord: seven times across High Fly and So What.',
+    getz: p => `Half steps make up ${fmt(p.chromPct)}% of his moves, just behind Parker. His longest phrase, on ${p.longest.title} (${p.longest.year}), runs ${p.longest.n} notes over ${fmt(p.longest.secs)} seconds.`,
+    shorter: p => `The fewest notes a second (${fmt(p.nps)}), the shortest phrases (a median of ${p.phraseMed} notes) and the most repeated notes (${fmt(p.repPct)}% of moves). ${fmt(p.altPct)}% of his notes sit above the tenor’s normal top, the highest share here.`
+  };
+  const STEPS_NOTE = {
+    coltrane: p => `About half his moves are half or whole steps (${fmt(p.stepPct)}%), and ${fmt(p.leapPct)}% jump a fourth or more, second only to Rollins.`,
+    parker: p => `The most stepwise player here: ${fmt(p.stepPct)}% of his moves are half or whole steps. He also heads downhill more than anyone (${fmt(p.downPct)}% of moves) and leaps the least (${fmt(p.leapPct)}%).`,
+    rollins: p => `The fewest steps (${fmt(p.stepPct)}%), the most thirds (${fmt(p.thirds)}%) and the most leaps of a fourth or more (${fmt(p.leapPct)}%). He outlines chords more than he runs scales.`,
+    adderley: p => `Close to the middle on almost everything: ${fmt(p.stepPct)}% steps, ${fmt(p.thirds)}% thirds, ${fmt(p.leapPct)}% leaps. His half steps (${fmt(p.chromPct)}%) rank third, behind Parker and Getz.`,
+    getz: p => `Half steps make up ${fmt(p.chromPct)}% of his moves, and only Parker leaps less (${fmt(p.leapPct)}% of moves jump a fourth or more).`,
+    shorter: p => { const o = others('shorter', q => q.thirds); return `Thirds are rare: ${fmt(p.thirds)}% of his moves, where the others sit between ${fmt(Math.min(...o))}% and ${fmt(Math.max(...o))}%. He repeats a note more than anyone (${fmt(p.repPct)}%).`; }
+  };
+
+  // ---------- Bandstand ----------
+  const lineup = $('lineup');
+  ORDER.forEach(k => {
+    const p = P[k];
+    const li = document.createElement('li');
+    li.innerHTML = `<button type="button" class="player" data-key="${k}" aria-pressed="false" style="--pc:${COLOR[k]}">
+      <span class="lamp" aria-hidden="true"></span>
+      <span class="beam" aria-hidden="true"></span>
+      <span class="frame"><img src="img/${k}.jpg" alt="" width="420" height="630"></span>
+      <span class="pool" aria-hidden="true"></span>
+      <span class="plate"><span class="plate-name">${p.name}</span><span class="plate-meta">${META[k].inst} · ${p.solos} solos</span></span>
+    </button>`;
+    lineup.appendChild(li);
+  });
+  lineup.addEventListener('click', e => {
+    const b = e.target.closest('.player');
+    if (!b) return;
+    select(b.dataset.key === current ? null : b.dataset.key);
+  });
+  $('house').addEventListener('click', () => { select(null); lineup.querySelector('.player').focus(); });
+
+  let current = null;
+  function select(key, opts = {}) {
+    current = key;
+    stopPlayback();
+    lineup.querySelectorAll('.player').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.key === key)));
+    if (key) lineup.dataset.pick = key; else delete lineup.dataset.pick;
+    $('house').hidden = !key;
+    $('stage-hint').textContent = key ? `${P[key].name} in the spotlight. Pick him again, or bring the house lights up, to see all six.` : 'Lined up by the year of their earliest solo here. Pick one to spotlight them.';
+    if (!opts.silent) $('announce').textContent = key ? `${P[key].name} in the spotlight.` : 'House lights up: showing all six players.';
+    document.documentElement.style.setProperty('--sel', key ? COLOR[key] : 'var(--brass)');
+    if (!opts.noHash) history.replaceState(null, '', key ? '#' + key : location.pathname + location.search);
+    renderProfile(); updateSpeed(); renderSteps(); renderClock(); renderLicks(); renderBreath();
+  }
+
+  // ---------- Profile ----------
+  function rollSvg(l) {
+    const W = 600, H = 96, pad = 6;
+    const dur = l.o[l.o.length - 1] + l.d[l.d.length - 1];
+    const lo = Math.min(...l.p) - 1, hi = Math.max(...l.p) + 1;
+    const x = t => pad + t / dur * (W - 2 * pad), y = m => H - pad - (m - lo) / (hi - lo) * (H - 2 * pad);
+    const s = svg('svg', { viewBox: `0 0 ${W} ${H}`, 'aria-hidden': 'true', class: 'roll' });
+    l.p.forEach((m, i) => svg('rect', { x: x(l.o[i]), y: y(m) - 2.5, width: Math.max(2.5, x(l.o[i] + l.d[i]) - x(l.o[i])), height: 5, rx: 2, fill: '#f6d48a' }, s));
+    const head = svg('line', { x1: pad, x2: pad, y1: 0, y2: H, stroke: '#ff5b47', 'stroke-width': 2, opacity: 0 }, s);
+    s._head = head; s._x = x;
+    return s;
+  }
+  function cameoStyle(k) {
+    // Centre the face: keep the face point fixed while scaling, then shift it to the circle's centre.
+    const fx = parseFloat(META[k].fx) / 100, fy = parseFloat(META[k].fy) / 100;
+    return `transform-origin:${fx * 100}% ${fy * 100}%;transform:translate(${(0.5 - fx) * 100}%,${(1 / 3 - fy) * 100}%) scale(3)`;
+  }
+  function renderProfile() {
+    const el = $('profile');
+    const k = current;
+    let html;
+    if (!k) {
+      const g = globalLongest;
+      html = `<p class="kicker">Now playing</p>
+        <div class="who"><div class="cameo all" aria-hidden="true">6</div><div><h2>The whole band</h2><p class="meta">${D.solos.length} solos · recorded ${Math.min(...ORDER.map(q => P[q].years[0]))}–${Math.max(...ORDER.map(q => P[q].years[1]))}</p></div></div>
+        <div class="hero"><span class="hero-value">${int(totalNotes)}</span><span class="hero-unit">notes</span></div>
+        <p class="hero-cap">${Math.round(totalMins)} minutes of improvising, transcribed one note at a time.</p>
+        <p class="blurb">Pick a player from the bandstand to put them in the spotlight. Between them, the six play a plain scale run downhill more than any other six-note shape, and every one of them heads down more often than up.</p>
+        <dl class="stub">
+          <dt>Fastest solo</dt><dd>${fastestAll.t} <small>(${P[fastestAll.p].name.split(' ').pop()}, ${fmt(fastestAll.nps)}/s)</small></dd>
+          <dt>Most solos</dt><dd>Coltrane <small>(${P.coltrane.solos})</small></dd>
+          <dt>Fewest solos</dt><dd>Adderley <small>(${P.adderley.solos})</small></dd>
+          <dt>Six-player chord-tone average</dt><dd>${fmt(bandChordTone)}%</dd>
+        </dl>
+        <div class="phrase"><p>Longest phrase in the room: <strong>${g.l.n} notes in ${fmt(g.l.secs)} s</strong>, ${P[g.k].name}, ${g.l.title} (${g.l.year}, ${INST[g.l.inst]}).</p><div class="roll-wrap"></div>
+        <button type="button" class="play" aria-pressed="false" aria-label="Play the longest phrase">▶ Play it</button></div>`;
+    } else {
+      const p = P[k], h = HERO[k](p), l = p.longest;
+      const above = p.alt ? `${int(p.alt)} <small>(${fmt(p.altPct)}%)</small>` : 'none';
+      html = `<p class="kicker">Now playing</p>
+        <div class="who"><div class="cameo" aria-hidden="true"><img src="img/${k}.jpg" alt="" style="${cameoStyle(k)}"></div>
+          <div><h2>${p.name}</h2><p class="meta">${META[k].inst} · ${p.solos} solos · ${p.years[0]}–${p.years[1]}</p></div></div>
+        <div class="hero"><span class="hero-value">${h.value}</span><span class="hero-unit">${h.unit}</span></div>
+        <p class="hero-cap">${h.cap}</p>
+        <p class="blurb">${BLURB[k](p)}</p>
+        <dl class="stub">
+          <dt>Notes transcribed</dt><dd>${int(p.notes)}</dd>
+          <dt>Notes a second</dt><dd>${fmt(p.nps, 2)} <small>(${ord(rank(k, 'nps'))} of 6)</small></dd>
+          <dt>Half-step moves</dt><dd>${fmt(p.chromPct)}% <small>(${ord(rank(k, 'chromPct'))})</small></dd>
+          <dt>On a chord tone</dt><dd>${fmt(p.chordTonePct)}% <small>(${ord(rank(k, 'chordTonePct'))})</small></dd>
+          <dt>Average phrase</dt><dd>${fmt(p.phraseNotes)} notes · ${fmt(p.phraseSecs)} s</dd>
+          <dt>Above the horn’s normal top</dt><dd>${above}</dd>
+        </dl>
+        <div class="phrase"><p>Longest phrase: <strong>${l.n} notes in ${fmt(l.secs)} s</strong>, ${l.title} (${l.year}${k === 'coltrane' ? ', ' + INST[l.inst] : ''}).</p><div class="roll-wrap"></div>
+        <button type="button" class="play" aria-pressed="false" aria-label="Play ${p.name}’s longest phrase">▶ Play it</button></div>`;
+    }
+    el.innerHTML = html;
+    const l = k ? P[k].longest : globalLongest.l;
+    const roll = rollSvg(l);
+    el.querySelector('.roll-wrap').appendChild(roll);
+    const btn = el.querySelector('.play');
+    btn.addEventListener('click', () => toggle(btn, l, { onStart: t0 => animateHead(roll, l, t0) }));
+  }
+  function animateHead(roll, l, t0) {
+    const dur = l.o[l.o.length - 1] + l.d[l.d.length - 1];
+    roll._head.setAttribute('opacity', 1);
+    const step = () => {
+      if (!playing || playing.roll !== roll) { roll._head.setAttribute('opacity', 0); return; }
+      const t = Math.min(dur, Math.max(0, actx.currentTime - t0));
+      const x = roll._x(t);
+      roll._head.setAttribute('x1', x); roll._head.setAttribute('x2', x);
+      requestAnimationFrame(step);
+    };
+    playing.roll = roll;
+    requestAnimationFrame(step);
+  }
+
+  // ---------- Speed trap ----------
+  const SP = { W: 640, H: 400, l: 50, r: 16, t: 14, b: 48, x0: 40, x1: 350, y0: 0, y1: 10.5 };
+  const sx = v => SP.l + (v - SP.x0) / (SP.x1 - SP.x0) * (SP.W - SP.l - SP.r);
+  const sy = v => SP.H - SP.b - (v - SP.y0) / (SP.y1 - SP.y0) * (SP.H - SP.t - SP.b);
+  const speedDots = [];
+  function buildSpeed() {
+    const s = $('speed');
+    const defs = svg('defs', {}, s);
+    const cp = svg('clipPath', { id: 'speed-clip' }, defs);
+    svg('rect', { x: SP.l, y: SP.t, width: SP.W - SP.l - SP.r, height: SP.H - SP.t - SP.b }, cp);
+    const grid = svg('g', { class: 'grid' }, s);
+    for (let v = 0; v <= 10; v += 2) {
+      svg('line', { x1: SP.l, x2: SP.W - SP.r, y1: sy(v), y2: sy(v) }, grid);
+      svg('text', { x: SP.l - 8, y: sy(v) + 4, 'text-anchor': 'end', 'font-size': 12 }, s).textContent = v;
+    }
+    for (let v = 50; v <= 350; v += 50) {
+      svg('line', { x1: sx(v), x2: sx(v), y1: SP.t, y2: SP.H - SP.b }, grid);
+      svg('text', { x: sx(v), y: SP.H - SP.b + 18, 'text-anchor': 'middle', 'font-size': 12 }, s).textContent = v;
+    }
+    svg('text', { x: (SP.l + SP.W - SP.r) / 2, y: SP.H - 6, 'text-anchor': 'middle', 'font-size': 13 }, s).textContent = 'Tempo of the tune (beats per minute)';
+    svg('text', { x: 14, y: (SP.t + SP.H - SP.b) / 2, 'text-anchor': 'middle', 'font-size': 13, transform: `rotate(-90 14 ${(SP.t + SP.H - SP.b) / 2})` }, s).textContent = 'Notes per second';
+    const g = svg('g', { 'clip-path': 'url(#speed-clip)' }, s);
+    const pts = [];
+    for (let b = SP.x0; b <= SP.x1; b += 5) pts.push(`${sx(b)},${sy(b / 60)}`);
+    for (let b = SP.x1; b >= SP.x0; b -= 5) pts.push(`${sx(b)},${sy(b / 30)}`);
+    svg('polygon', { points: pts.join(' '), fill: '#e2a845', opacity: .22 }, g);
+    [[1, 330, 'steady quarter notes'], [2, 300, 'eighth notes'], [4, 142, 'sixteenths']].forEach(([k, at, label]) => {
+      svg('line', { x1: sx(SP.x0), y1: sy(SP.x0 * k / 60), x2: sx(SP.x1), y2: sy(SP.x1 * k / 60), stroke: INK, 'stroke-width': 1.2, 'stroke-dasharray': '5 5', opacity: .55 }, g);
+      const ang = Math.atan2(sy(at * k / 60) - sy((at - 10) * k / 60), sx(at) - sx(at - 10)) * 180 / Math.PI;
+      const tx = sx(at), ty = sy(at * k / 60) - 6;
+      svg('text', { x: tx, y: ty, 'text-anchor': 'end', 'font-size': 11.5, transform: `rotate(${ang} ${tx} ${ty})`, fill: INK }, g).textContent = `${k} a beat · ${label}`;
+    });
+    const dots = svg('g', {}, s);
+    D.solos.forEach(so => {
+      const c = svg('circle', { cx: sx(so.bpm), cy: sy(so.nps), r: 5, class: 'dot', fill: COLOR[so.p], stroke: INK, 'stroke-width': 1 }, dots);
+      c.__s = so; speedDots.push(c);
+      c.addEventListener('pointerenter', e => showTip(e, `<b>${so.t}</b> (${so.y})<br>${P[so.p].name}${so.i === 'ss' ? ', soprano' : ''}<br>${so.bpm} bpm · ${fmt(so.nps, 2)} notes/s<br>${fmt(so.npb)} notes a beat · ${int(so.n)} notes`));
+      c.addEventListener('pointermove', moveTip);
+      c.addEventListener('pointerleave', hideTip);
+      c.addEventListener('click', () => select(so.p === current ? null : so.p));
+    });
+    s._dots = dots;
+    s._label = svg('g', {}, s);
+    const leg = $('speed-legend');
+    ORDER.forEach(k => { const li = document.createElement('li'); li.dataset.key = k; li.innerHTML = `<i style="--c:${COLOR[k]}"></i>${META[k].short}`; leg.appendChild(li); });
+  }
+  function updateSpeed() {
+    const s = $('speed');
+    speedDots.forEach(c => {
+      const so = c.__s, on = !current || so.p === current;
+      c.setAttribute('r', current ? (on ? 7 : 3.6) : 5);
+      c.setAttribute('fill', on ? COLOR[so.p] : GHOST);
+      c.setAttribute('opacity', on ? .95 : .5);
+      c.setAttribute('stroke-width', on ? 1.2 : .5);
+      if (current && on) s._dots.appendChild(c);
+    });
+    $('speed-legend').querySelectorAll('li').forEach(li => li.classList.toggle('off', !!current && li.dataset.key !== current));
+    const lab = s._label; lab.replaceChildren();
+    let note, desc;
+    if (current) {
+      const p = P[current], f = p.fastest, sl = p.slowest;
+      const fx = sx(f.bpm), fy = sy(f.nps), right = fx > SP.W - 170;
+      svg('line', { x1: fx, y1: fy, x2: fx + (right ? -18 : 18), y2: fy - 16, stroke: INK, 'stroke-width': 1 }, lab);
+      const t = svg('text', { x: fx + (right ? -22 : 22), y: fy - 18, 'text-anchor': right ? 'end' : 'start', 'font-size': 12.5, fill: INK, 'font-weight': 700 }, lab);
+      t.textContent = `${f.t}, ${fmt(f.nps)}/s`;
+      const mine = D.solos.filter(x => x.p === current);
+      const lo = Math.min(...mine.map(x => x.npb)), hi = Math.max(...mine.map(x => x.npb));
+      note = `<b>Fastest:</b> ${f.t} (${f.y}), ${fmt(f.nps)} notes a second at ${f.bpm} bpm. <b>Slowest:</b> ${sl.t} (${sl.y}), ${fmt(sl.nps)} a second at ${sl.bpm} bpm. Across his ${p.solos} solos he plays between ${fmt(lo)} and ${fmt(hi)} notes a beat.`;
+      desc = `Scatter of ${p.solos} solos by ${p.name}: tempo against notes per second. Fastest ${f.t} at ${fmt(f.nps)} notes a second.`;
+    } else {
+      const inBand = D.solos.filter(x => x.npb >= 1 && x.npb <= 2).length;
+      const above = D.solos.filter(x => x.npb > 2), slowAbove = above.filter(x => x.bpm < 100).length;
+      const below = D.solos.filter(x => x.npb < 1);
+      const belowWho = [...new Set(below.map(x => P[x.p].name.split(' ').pop()))];
+      note = `${inBand} of the ${D.solos.length} solos sit inside the strip, at one to two notes a beat. Of the ${above.length} above it, ${slowAbove} are on tunes slower than 100 bpm, where players double up. ${below.length ? `Only ${belowWho.join(' and ')} drops below one note a beat (${below.map(x => x.t).join(' and ')}).` : ''}`;
+      desc = `Scatter of all ${D.solos.length} solos: tempo against notes per second, coloured by player. ${inBand} solos sit between one and two notes a beat.`;
+    }
+    $('speed-note').innerHTML = note;
+    $('speed-desc').textContent = desc;
+    const rows = D.solos.filter(x => !current || x.p === current).slice().sort((a, b) => b.nps - a.nps);
+    $('setlist-summary').textContent = current ? `Set list: ${P[current].name}’s ${rows.length} solos` : `Set list: all ${rows.length} solos`;
+    $('setlist-body').innerHTML = rows.map(x => `<tr><td>${x.t}</td><td>${META[x.p].short}</td><td>${x.y}</td><td>${x.bpm}</td><td>${fmt(x.nps, 2)}</td><td>${int(x.n)}</td></tr>`).join('');
+  }
+
+  // ---------- Step or leap ----------
+  const IVMAX = Math.ceil(Math.max(...ORDER.flatMap(k => Object.values(P[k].iv))) / 2) * 2;
+  function renderSteps() {
+    const s = $('steps'); clearSvg(s);
+    const W = 640, H = 290, l = 40, r = 10, t = 26, b = 50;
+    const n = 27, bw = (W - l - r) / n;
+    const x = i => l + (i + 13) * bw;
+    const y = v => H - b - v / IVMAX * (H - t - b);
+    const grid = svg('g', { class: 'grid' }, s);
+    for (let v = 0; v <= IVMAX; v += 4) {
+      svg('line', { x1: l, x2: W - r, y1: y(v), y2: y(v) }, grid);
+      svg('text', { x: l - 6, y: y(v) + 4, 'text-anchor': 'end', 'font-size': 11 }, s).textContent = v + '%';
+    }
+    svg('text', { x: x(-13), y: t - 10, 'font-size': 12.5, fill: INK }, s).textContent = '← downhill';
+    svg('text', { x: x(13) + bw, y: t - 10, 'font-size': 12.5, 'text-anchor': 'end', fill: INK }, s).textContent = 'uphill →';
+    const p = current ? P[current] : null;
+    const col = current ? COLOR[current] : INK;
+    for (let i = -13; i <= 13; i++) {
+      const v = p ? (p.iv[i] || 0) : bandIv[i];
+      svg('rect', { x: x(i) + 1.5, y: y(v), width: bw - 3, height: Math.max(0, y(0) - y(v)), fill: col, stroke: INK, 'stroke-width': .8, opacity: p ? 1 : .8 }, s);
+      if (p) svg('line', { x1: x(i) + .5, x2: x(i) + bw - .5, y1: y(bandIv[i]), y2: y(bandIv[i]), stroke: INK, 'stroke-width': 2, 'stroke-dasharray': '3 2' }, s);
+    }
+    svg('line', { x1: l, x2: W - r, y1: y(0), y2: y(0), stroke: INK, 'stroke-width': 1.5 }, s);
+    const labels = { '-13': '≤−13', '-7': '−7', '-5': '−5', '-2': '−2', '-1': '−1', '0': '0', '1': '+1', '2': '+2', '5': '+5', '7': '+7', '13': '13+' };
+    const names = { '-12': '8ve', '-7': '5th', '-5': '4th', '-2': 'whole', '0': 'same', '2': 'whole', '5': '4th', '7': '5th', '12': '8ve' };
+    Object.entries(labels).forEach(([i, lab]) => svg('text', { x: x(+i) + bw / 2, y: H - b + 16, 'text-anchor': 'middle', 'font-size': 11 }, s).textContent = lab);
+    Object.entries(names).forEach(([i, lab]) => svg('text', { x: x(+i) + bw / 2, y: H - b + 31, 'text-anchor': 'middle', 'font-size': 10.5 }, s).textContent = lab);
+    if (p) {
+      const lg = svg('g', {}, s);
+      svg('line', { x1: W - r - 150, x2: W - r - 132, y1: t + 6, y2: t + 6, stroke: INK, 'stroke-width': 2, 'stroke-dasharray': '3 2' }, lg);
+      svg('text', { x: W - r - 126, y: t + 10, 'font-size': 11.5 }, lg).textContent = 'six-player average';
+    }
+    const src = p || {
+      chromPct: avg('chromPct'), whole: avgF(q => q.whole), thirds: avgF(q => q.thirds), leapPct: avg('leapPct'), downPct: avg('downPct')
+    };
+    const items = [[src.chromPct, 'half steps'], [src.whole, 'whole steps'], [src.thirds, 'thirds'], [src.leapPct, 'leaps of a 4th or more'], [src.downPct, 'moves heading down']];
+    $('steps-readouts').innerHTML = items.map(([v, l]) => `<li><b>${fmt(v)}%</b><span>${l}${p ? '' : ' (average)'}</span></li>`).join('');
+    $('steps-note').innerHTML = p ? STEPS_NOTE[current](p)
+      : `All six head downhill more often than up, between ${fmt(Math.min(...ORDER.map(k => P[k].downPct)))}% and ${fmt(Math.max(...ORDER.map(k => P[k].downPct)))}% of their moves. Half or whole steps make up ${fmt(Math.min(...ORDER.map(k => P[k].stepPct)))}% to ${fmt(Math.max(...ORDER.map(k => P[k].stepPct)))}% of each player’s moves.`;
+    $('steps-desc').textContent = `Bar chart of melodic intervals from 13 semitones down to 13 up${p ? ' for ' + p.name + ', with the six-player average marked' : ', averaged over six players'}. Half steps ${fmt(src.chromPct)}%, leaps of a fourth or more ${fmt(src.leapPct)}%.`;
+  }
+  const avg = f => ORDER.reduce((s, k) => s + P[k][f], 0) / ORDER.length;
+  const avgF = f => ORDER.reduce((s, k) => s + f(P[k]), 0) / ORDER.length;
+
+  // ---------- Chord clock ----------
+  const PCMAX = 18;
+  function renderClock() {
+    const s = $('clock'); clearSvg(s);
+    const cx = 180, cy = 180, R = 128;
+    const ang = i => (i * 30 - 90) * Math.PI / 180;
+    const pt = (i, r) => [cx + r * Math.cos(ang(i)), cy + r * Math.sin(ang(i))];
+    [5, 10, 15].forEach(v => {
+      svg('circle', { cx, cy, r: v / PCMAX * R, fill: 'none', stroke: '#d4c19c', 'stroke-dasharray': '2 4' }, s);
+      const [lx, ly] = pt(0.5, v / PCMAX * R);
+      svg('text', { x: lx + 2, y: ly - 2, 'font-size': 10 }, s).textContent = v + '%';
+    });
+    const p = current ? P[current] : null;
+    const vals = p ? p.pc : bandPc;
+    const col = p ? COLOR[current] : '#e2a845';
+    vals.forEach((v, i) => {
+      const r = v / PCMAX * R, a0 = ang(i) - 0.2, a1 = ang(i) + 0.2;
+      const d = `M${cx},${cy} L${cx + r * Math.cos(a0)},${cy + r * Math.sin(a0)} A${r},${r} 0 0 1 ${cx + r * Math.cos(a1)},${cy + r * Math.sin(a1)} Z`;
+      svg('path', { d, fill: col, stroke: INK, 'stroke-width': 1, 'stroke-linejoin': 'round' }, s);
+    });
+    svg('polygon', { points: bandPc.map((v, i) => pt(i, v / PCMAX * R).join(',')).join(' '), fill: 'none', stroke: INK, 'stroke-width': 1.6, 'stroke-dasharray': '4 3' }, s);
+    svg('circle', { cx, cy, r: 3, fill: INK }, s);
+    DEG.forEach((d, i) => {
+      const [x, y] = pt(i, R + 22);
+      const t = svg('text', { x, y: y + 5, 'text-anchor': 'middle', 'font-size': 15, fill: INK, 'font-weight': 700 }, s);
+      t.textContent = d;
+    });
+    let note;
+    if (p) {
+      const diff = p.pc.map((v, i) => v - bandPc[i]);
+      const hiI = diff.indexOf(Math.max(...diff)), loI = diff.indexOf(Math.min(...diff));
+      note = `<b>${fmt(p.chordTonePct)}%</b> of his notes are chord tones (six-player average ${fmt(bandChordTone)}%). He leans on the <b>${DEG_LONG[hiI]}</b> most compared with the others: ${fmt(p.pc[hiI])}% of notes against ${fmt(bandPc[hiI])}%. He goes lightest on the <b>${DEG_LONG[loI]}</b>: ${fmt(p.pc[loI])}% against ${fmt(bandPc[loI])}%.`;
+    } else {
+      note = `The root and fifth are home base: together ${fmt(bandPc[0] + bandPc[7], 0)}% of all notes. Counted from the root, so on a minor chord the ♭3 is a chord tone, not a clash. Pick Shorter to see the strangest shape here.`;
+    }
+    $('clock-note').innerHTML = note;
+    $('clock-desc').textContent = `Radial chart of where notes land relative to the chord root${p ? ' for ' + p.name : ', averaged over six players'}. Root ${fmt(vals[0])}%, fifth ${fmt(vals[7])}%, sharp eleven ${fmt(vals[6])}%.`;
+  }
+
+  // ---------- Licks ----------
+  function lickName(iv) {
+    const up = iv.every(x => x > 0), down = iv.every(x => x < 0);
+    const alt = iv.every((x, i) => i === 0 || (x === -iv[i - 1] && x !== 0));
+    if (alt) return Math.abs(iv[0]) === 1 ? 'Half-step trill' : Math.abs(iv[0]) === 2 ? 'Whole-step trill' : 'Rocking figure';
+    if ((up || down) && iv.every(x => Math.abs(x) === 1)) return up ? 'Chromatic climb' : 'Chromatic slide down';
+    if ((up || down) && iv.every(x => Math.abs(x) <= 2)) return up ? 'Scale run up' : 'Scale run down';
+    if ((up || down) && iv.every(x => Math.abs(x) >= 3)) return up ? 'Arpeggio up' : 'Arpeggio down';
+    if (iv[0] > 0 && iv[iv.length - 1] < 0) return 'Up and over';
+    if (iv[0] < 0 && iv[iv.length - 1] > 0) return 'Dip and climb';
+    return 'Switchback';
+  }
+  const ivLabel = x => x === 0 ? '0' : (x > 0 ? '+' : '−') + Math.abs(x);
+  function lickSvg(ex, iv, color) {
+    const W = 230, H = 118;
+    const lo = Math.min(...ex.p), hi = Math.max(...ex.p), span = Math.max(4, hi - lo);
+    const x = i => 18 + i * (W - 36) / 5, y = m => 76 - (m - lo) / span * 54;
+    const s = svg('svg', { viewBox: `0 0 ${W} ${H}`, 'aria-hidden': 'true' });
+    svg('path', { d: ex.p.map((m, i) => `${i ? 'L' : 'M'}${x(i)},${y(m)}`).join(' '), fill: 'none', stroke: INK, 'stroke-width': 2, 'stroke-linejoin': 'round' }, s);
+    iv.forEach((v, i) => svg('text', { x: (x(i) + x(i + 1)) / 2, y: Math.min(y(ex.p[i]), y(ex.p[i + 1])) - 9, 'text-anchor': 'middle', 'font-size': 11 }, s).textContent = ivLabel(v));
+    const dots = ex.p.map((m, i) => svg('circle', { cx: x(i), cy: y(m), r: 6, fill: color, stroke: INK, 'stroke-width': 1.5, class: 'lick-dot' }, s));
+    ex.p.forEach((m, i) => svg('text', { x: x(i), y: H - 6, 'text-anchor': 'middle', 'font-size': 12, fill: INK }, s).textContent = noteName(m));
+    s._dots = dots;
+    return s;
+  }
+  function lickCard(title, meta, ex, iv, color, label) {
+    const div = document.createElement('div');
+    div.className = 'lick';
+    div.innerHTML = `<h3>${title}</h3><p class="meta">${meta}</p>`;
+    const sv = lickSvg(ex, iv, color);
+    div.appendChild(sv);
+    const btn = document.createElement('button');
+    btn.type = 'button'; btn.className = 'play'; btn.setAttribute('aria-pressed', 'false');
+    btn.setAttribute('aria-label', label); btn.textContent = '▶ Play';
+    btn.addEventListener('click', () => toggle(btn, ex, { onNote: i => { sv._dots.forEach((d, j) => d.classList.toggle('lit', j === i)); }, onEnd: () => sv._dots.forEach(d => d.classList.remove('lit')) }));
+    div.appendChild(btn);
+    return div;
+  }
+  function renderLicks() {
+    const box = $('licks'); box.replaceChildren();
+    if (!current) {
+      const bl = D.bandLick;
+      const ex = P.coltrane.licks.find(l => l.iv.join() === bl.iv.join()).ex;
+      $('licks-sub').textContent = 'Six-note shapes (five moves in a row) counted across every solo. With the house lights up, here is the one the whole band shares.';
+      const wrap = document.createElement('div'); wrap.className = 'band-lick';
+      wrap.appendChild(lickCard('Scale run down', `Played ${bl.c} times by all six · example from ${ex.title} (${ex.year}), Coltrane`, ex, bl.iv, '#e2a845', 'Play the shared scale run'));
+      const right = document.createElement('div');
+      const max = Math.max(...Object.values(bl.by));
+      right.innerHTML = `<p class="note" style="margin-top:0;border:0;padding:0">The commonest six-note shape in all ${D.solos.length} solos: whole, whole, half, whole, whole, straight down a scale. Who plays it:</p>
+        <ul class="who-plays">${ORDER.slice().sort((a, b) => bl.by[b] - bl.by[a]).map(k => `<li><span>${P[k].name.split(' ').pop()}</span><span class="bar" style="--c:${COLOR[k]};width:${Math.max(3, bl.by[k] / max * 100)}%"></span><b>${bl.by[k]}</b></li>`).join('')}</ul>`;
+      wrap.appendChild(right);
+      box.appendChild(wrap);
+      return;
+    }
+    const p = P[current];
+    $('licks-sub').textContent = `${p.name}’s four most-played six-note shapes, each heard in at least two different solos. Note names are concert pitch.`;
+    const grid = document.createElement('div'); grid.className = 'licks';
+    p.licks.forEach((l, i) => {
+      grid.appendChild(lickCard(lickName(l.iv), `${l.c}× in ${l.s} solos · e.g. ${l.ex.title} (${l.ex.year})`, l.ex, l.iv, COLOR[current], `Play ${p.name}’s lick number ${i + 1}, ${lickName(l.iv)}`));
+    });
+    box.appendChild(grid);
+  }
+
+  // ---------- Breath ----------
+  function renderBreath() {
+    const ul = $('lungs');
+    const max = 4.5;
+    const rows = ORDER.slice().sort((a, b) => P[b].phraseSecs - P[a].phraseSecs);
+    ul.innerHTML = rows.map(k => `<li class="${current && k !== current ? 'off' : ''}"><span class="nm">${META[k].short}</span><span><span class="track"><span class="fill" style="--c:${COLOR[k]};width:${P[k].phraseSecs / max * 100}%"></span></span><span class="val">${fmt(P[k].phraseSecs)} s · ${fmt(P[k].phraseNotes)} notes</span></span></li>`).join('');
+    let note;
+    if (current) {
+      const p = P[current], l = p.longest;
+      note = `${p.phrases.toLocaleString('en-GB')} phrases, ${fmt(p.phraseSecs)} seconds and ${fmt(p.phraseNotes)} notes each on average (median ${p.phraseMed} notes). Longest: ${l.n} notes in ${fmt(l.secs)} s, ${l.title} (${l.year}).`;
+    } else {
+      note = `Getz breathes least often: ${fmt(P.getz.phraseSecs)} seconds a phrase. Coltrane’s phrases are the shortest in time (${fmt(P.coltrane.phraseSecs)} s), though at his speed that still packs in ${fmt(P.coltrane.phraseNotes, 0)} notes.`;
+    }
+    $('breath-note').innerHTML = note;
+  }
+
+  // ---------- Tooltip ----------
+  const tip = $('tip');
+  function showTip(e, html) { tip.innerHTML = html; tip.hidden = false; moveTip(e); }
+  function moveTip(e) {
+    const w = tip.offsetWidth, h = tip.offsetHeight;
+    let x = e.clientX + 14, y = e.clientY - h - 12;
+    if (x + w > innerWidth - 8) x = e.clientX - w - 14;
+    if (y < 8) y = e.clientY + 16;
+    tip.style.left = x + 'px'; tip.style.top = y + 'px';
+  }
+  function hideTip() { tip.hidden = true; }
+
+  // ---------- Audio: a small synthesised horn ----------
+  let actx = null, playing = null;
+  function toggle(btn, seq, hooks = {}) {
+    if (playing && playing.btn === btn) { stopPlayback(); return; }
+    stopPlayback();
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    actx = actx || new AC();
+    if (actx.state === 'suspended') actx.resume();
+    const out = actx.createGain(); out.gain.value = .55;
+    const comp = actx.createDynamicsCompressor();
+    out.connect(comp); comp.connect(actx.destination);
+    const t0 = actx.currentTime + .08;
+    const voices = [], timers = [];
+    seq.p.forEach((m, i) => {
+      const st = t0 + seq.o[i];
+      const nextGap = i < seq.p.length - 1 ? seq.o[i + 1] - seq.o[i] : seq.d[i];
+      const dur = Math.max(.06, Math.min(seq.d[i], nextGap + .02, 1.4));
+      const f = 440 * Math.pow(2, (m - 69) / 12);
+      const o1 = actx.createOscillator(); o1.type = 'sawtooth'; o1.frequency.value = f;
+      const o2 = actx.createOscillator(); o2.type = 'square'; o2.frequency.value = f; o2.detune.value = 5;
+      const mix2 = actx.createGain(); mix2.gain.value = .35;
+      const filt = actx.createBiquadFilter(); filt.type = 'lowpass'; filt.Q.value = 3;
+      filt.frequency.setValueAtTime(f * 1.5, st);
+      filt.frequency.linearRampToValueAtTime(Math.min(f * 5, 5200), st + .04);
+      filt.frequency.linearRampToValueAtTime(Math.min(f * 3, 3600), st + dur);
+      const g = actx.createGain();
+      g.gain.setValueAtTime(0, st);
+      g.gain.linearRampToValueAtTime(.16, st + .02);
+      g.gain.setValueAtTime(.13, Math.max(st + .03, st + dur - .03));
+      g.gain.linearRampToValueAtTime(0, st + dur + .05);
+      if (dur > .3) {
+        const lfo = actx.createOscillator(); lfo.frequency.value = 5.4;
+        const lg = actx.createGain(); lg.gain.setValueAtTime(0, st); lg.gain.linearRampToValueAtTime(f * .007, st + .3);
+        lfo.connect(lg); lg.connect(o1.frequency); lg.connect(o2.frequency);
+        lfo.start(st); lfo.stop(st + dur + .1); voices.push(lfo);
+      }
+      o1.connect(filt); o2.connect(mix2); mix2.connect(filt); filt.connect(g); g.connect(out);
+      [o1, o2].forEach(o => { o.start(st); o.stop(st + dur + .1); voices.push(o); });
+      if (hooks.onNote) timers.push(setTimeout(() => hooks.onNote(i), Math.max(0, (st - actx.currentTime) * 1000)));
+    });
+    const total = seq.o[seq.o.length - 1] + seq.d[seq.d.length - 1];
+    timers.push(setTimeout(() => stopPlayback(), (total + .35) * 1000));
+    playing = { btn, voices, timers, out, hooks };
+    btn.setAttribute('aria-pressed', 'true'); btn.textContent = '■ Stop';
+    if (hooks.onStart) hooks.onStart(t0);
+  }
+  function stopPlayback() {
+    if (!playing) return;
+    const pl = playing; playing = null;
+    pl.timers.forEach(clearTimeout);
+    try { pl.out.disconnect(); } catch (e) {}
+    pl.voices.forEach(v => { try { v.stop(); } catch (e) {} });
+    if (pl.btn.isConnected) { pl.btn.setAttribute('aria-pressed', 'false'); pl.btn.textContent = pl.btn.closest('.lick') ? '▶ Play' : '▶ Play it'; }
+    if (pl.hooks.onEnd) pl.hooks.onEnd();
+  }
+
+  // ---------- Start ----------
+  buildSpeed();
+  const fromHash = location.hash.slice(1);
+  select(ORDER.includes(fromHash) ? fromHash : null, { silent: true, noHash: true });
+  addEventListener('hashchange', () => { const h = location.hash.slice(1); select(ORDER.includes(h) ? h : null, { noHash: true }); });
+})();
+</script>
+<!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "1360dffe57804f1eba78f4a3256f47e8"}'></script><!-- End Cloudflare Web Analytics -->
+</body>
+</html>
