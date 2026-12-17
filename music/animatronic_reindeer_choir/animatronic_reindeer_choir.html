@@ -1527,16 +1527,142 @@
       }
 
       /* =================================================================
-         4. WEB AUDIO API 4-VOICE POLYPHONIC SYNTH
+         4. WEB AUDIO API FORMANT CHOIR
+         Each part is one held "voice": a buzzy source (two detuned saws)
+         shaped by band-pass filters at the formant frequencies of the
+         vowel in the syllable being sung, with delayed vibrato, legato
+         pitch glides and a soft dip on each new syllable. The four
+         voices are panned across the stage and share a stable reverb.
          ================================================================= */
       let audioCtx = null;
       let soundEnabled = false;
+      let choirOut = null;
+      const voices = {};
+
+      // F1-F3 (Hz) for sung vowels: adult female and male averages.
+      const FORMANTS = {
+        f: { a: [850, 1220, 2810], e: [610, 2330, 2990], i: [310, 2790, 3310], ih: [430, 2480, 3070],
+             o: [590, 920, 2710], u: [370, 950, 2670], er: [500, 1640, 1960] },
+        m: { a: [730, 1090, 2440], e: [530, 1840, 2480], i: [270, 2290, 3010], ih: [390, 1990, 2550],
+             o: [570, 840, 2410], u: [300, 870, 2240], er: [490, 1350, 1690] }
+      };
+
+      // How each part sings: formant set and scale (smaller = bigger, darker
+      // throat), vibrato, brightness, stereo position and extras.
+      const VOICE_STYLE = {
+        soprano: { set: "f", scale: 1.05, vibHz: 5.7, vibCents: 34, bright: 5200, vol: 0.55, pan: -0.35, detune: 4 },
+        alto:    { set: "f", scale: 0.93, vibHz: 5.1, vibCents: 22, bright: 3000, vol: 0.46, pan: -0.2, detune: 7 },
+        tenor:   { set: "m", scale: 1.08, vibHz: 6.0, vibCents: 26, bright: 4200, vol: 0.6, pan: 0.2, detune: 5, ring: 0.5 },
+        bass:    { set: "m", scale: 0.88, vibHz: 4.6, vibCents: 16, bright: 2300, vol: 0.9, pan: 0.6, detune: 9, ring: 0.25, sub: 0.5 }
+      };
+
+      function midiToFreq(midi) {
+        return 440 * Math.pow(2, (midi - 69) / 12);
+      }
+
+      // The vowel a syllable is sung on, from its spelling (rough but close).
+      const VOWEL_OF = { ee: "i", ea: "i", ie: "i", y: "i", oo: "u", ou: "u", ew: "u", ue: "u",
+        ay: "e", ai: "e", ey: "e", er: "er", ir: "er", ur: "er", ow: "o", oa: "o",
+        a: "a", e: "e", i: "ih", o: "o", u: "a" };
+      function syllableVowel(text) {
+        const s = text.toLowerCase().replace(/[^a-z]/g, "");
+        const m = s.match(/ee|ea|ie|oo|ou|ew|ue|ay|ai|ey|er|ir|ur|ow|oa|[aeiou]|y/);
+        return m ? VOWEL_OF[m[0]] : "a";
+      }
+
+      function makeReverb(ctx) {
+        const len = Math.floor(ctx.sampleRate * 2.4);
+        const ir = ctx.createBuffer(2, len, ctx.sampleRate);
+        for (let ch = 0; ch < 2; ch++) {
+          const d = ir.getChannelData(ch);
+          for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 3.2);
+        }
+        const conv = ctx.createConvolver();
+        conv.buffer = ir;
+        return conv;
+      }
+
+      function makeVoice(ctx, style, dry, wet) {
+        const v = { style, vowel: "a", silentAt: 0 };
+
+        // Source: two slightly detuned saws, plus a sine for low body.
+        v.osc = [ctx.createOscillator(), ctx.createOscillator()];
+        v.osc[0].type = v.osc[1].type = "sawtooth";
+        v.osc[1].detune.value = style.detune;
+        const src = ctx.createGain();
+        src.gain.value = 0.5;
+        v.osc.forEach(o => o.connect(src));
+
+        // Vibrato, faded in after each onset.
+        const lfo = ctx.createOscillator();
+        lfo.frequency.value = style.vibHz;
+        v.vib = ctx.createGain();
+        v.vib.gain.value = 0;
+        lfo.connect(v.vib);
+        v.osc.forEach(o => v.vib.connect(o.detune));
+
+        // Vowel: three formant band-passes summed (plus a singer's ring).
+        const sum = ctx.createGain();
+        v.formants = [[8, 1], [11, 0.55], [14, 0.3]].map(([q, g]) => {
+          const bp = ctx.createBiquadFilter();
+          bp.type = "bandpass";
+          bp.Q.value = q;
+          const gain = ctx.createGain();
+          gain.gain.value = g;
+          src.connect(bp).connect(gain).connect(sum);
+          return bp;
+        });
+        if (style.ring) {
+          const ring = ctx.createBiquadFilter();
+          ring.type = "bandpass";
+          ring.frequency.value = 2900;
+          ring.Q.value = 5;
+          const rg = ctx.createGain();
+          rg.gain.value = style.ring;
+          src.connect(ring).connect(rg).connect(sum);
+        }
+
+        const tone = ctx.createBiquadFilter();
+        tone.type = "lowpass";
+        tone.frequency.value = style.bright;
+        v.amp = ctx.createGain();
+        v.amp.gain.value = 0;
+        sum.connect(tone).connect(v.amp);
+
+        if (style.sub) {
+          v.subOsc = ctx.createOscillator();
+          const sg = ctx.createGain();
+          sg.gain.value = style.sub * 0.25;
+          v.subOsc.connect(sg).connect(v.amp);
+        }
+
+        const pan = ctx.createStereoPanner ? ctx.createStereoPanner() : ctx.createGain();
+        if (pan.pan) pan.pan.value = style.pan;
+        v.amp.connect(pan);
+        pan.connect(dry);
+        pan.connect(wet);
+
+        const pitched = v.subOsc ? [...v.osc, v.subOsc] : v.osc;
+        v.pitched = pitched;
+        [...pitched, lfo].forEach(n => n.start());
+        return v;
+      }
 
       function ensureAudio() {
         if (!audioCtx) {
           const AC = window.AudioContext || window.webkitAudioContext;
           if (!AC) return null;
           audioCtx = new AC();
+          const ctx = audioCtx;
+          choirOut = ctx.createDynamicsCompressor();
+          choirOut.threshold.value = -14;
+          choirOut.ratio.value = 3;
+          choirOut.connect(ctx.destination);
+          const reverb = makeReverb(ctx);
+          const wet = ctx.createGain();
+          wet.gain.value = 0.32;
+          reverb.connect(wet).connect(choirOut);
+          for (const p of PARTS) voices[p.id] = makeVoice(ctx, VOICE_STYLE[p.id], choirOut, reverb);
         }
         if (audioCtx.state === "suspended") {
           audioCtx.resume().catch(() => {});
@@ -1544,52 +1670,81 @@
         return audioCtx;
       }
 
-      function midiToFreq(midi) {
-        return 440 * Math.pow(2, (midi - 69) / 12);
+      // Hold an AudioParam at its current value from `now`, dropping what was scheduled.
+      function holdParam(param, now) {
+        if (param.cancelAndHoldAtTime) param.cancelAndHoldAtTime(now);
+        else { param.cancelScheduledValues(now); param.setValueAtTime(param.value, now); }
       }
 
-      function playSynthNote(partId, midi, durationSec) {
+      function setVowel(v, vowel, now, glide) {
+        const f = FORMANTS[v.style.set][vowel] || FORMANTS[v.style.set].a;
+        v.formants.forEach((bp, k) => {
+          const hz = f[k] * v.style.scale;
+          bp.frequency.cancelScheduledValues(now);
+          if (glide) bp.frequency.setTargetAtTime(hz, now, glide);
+          else bp.frequency.setValueAtTime(hz, now);
+        });
+        v.vowel = vowel;
+      }
+
+      // Sing (or carry on singing) a note for `durationSec` from now.
+      // newSyllable re-articulates; release fades out at the end of the note.
+      function singNote(partId, midi, durationSec, vowel, { newSyllable, release }) {
         if (!soundEnabled || !midi) return;
         const ctx = ensureAudio();
         if (!ctx) return;
-
+        const v = voices[partId];
+        const s = v.style;
         const now = ctx.currentTime;
         const freq = midiToFreq(midi);
+        const fresh = now >= v.silentAt;
+        const dur = Math.max(0.08, durationSec);
 
-        const oscMain = ctx.createOscillator();
-        const oscOver = ctx.createOscillator();
-        const overGain = ctx.createGain();
-        const gain = ctx.createGain();
-        const filter = ctx.createBiquadFilter();
+        v.pitched.forEach(o => {
+          o.frequency.cancelScheduledValues(now);
+          if (fresh) o.frequency.setValueAtTime(freq, now);
+          else o.frequency.setTargetAtTime(freq, now, 0.028);
+        });
+        setVowel(v, vowel, now, fresh ? 0 : 0.035);
 
-        oscMain.type = partId === "bass" ? "triangle" : "sine";
-        oscOver.type = "triangle";
-        oscMain.frequency.setValueAtTime(freq, now);
-        oscOver.frequency.setValueAtTime(freq * 2, now);
+        const g = v.amp.gain;
+        holdParam(g, now);
+        if (fresh) {
+          g.setValueAtTime(0, now);
+          g.linearRampToValueAtTime(s.vol, now + 0.07);
+          holdParam(v.vib.gain, now);
+          v.vib.gain.setValueAtTime(0, now);
+          v.vib.gain.linearRampToValueAtTime(0, now + 0.18);
+          v.vib.gain.linearRampToValueAtTime(s.vibCents, now + 0.6);
+        } else if (newSyllable) {
+          g.linearRampToValueAtTime(s.vol * 0.5, now + 0.035);
+          g.linearRampToValueAtTime(s.vol, now + 0.12);
+        } else {
+          g.linearRampToValueAtTime(s.vol, now + 0.04);
+        }
 
-        filter.type = "lowpass";
-        filter.frequency.setValueAtTime(partId === "soprano" ? 2400 : 1650, now);
+        if (release) {
+          const rel = Math.min(0.14, dur * 0.35);
+          g.setValueAtTime(s.vol, now + Math.max(0.1, dur - rel));
+          g.linearRampToValueAtTime(0, now + Math.max(0.1, dur - rel) + rel);
+          v.silentAt = now + Math.max(0.1, dur - rel) + rel;
+        } else {
+          // Legato into the next note; fade anyway if it never comes.
+          g.setValueAtTime(s.vol, now + dur + 0.05);
+          g.linearRampToValueAtTime(0, now + dur + 0.3);
+          v.silentAt = now + dur + 0.3;
+        }
+      }
 
-        const vol = partId === "soprano" ? 0.12 : partId === "bass" ? 0.11 : 0.08;
-        const dur = Math.max(0.12, Math.min(durationSec * 0.94, 2.2));
-
-        gain.gain.setValueAtTime(0.0001, now);
-        gain.gain.exponentialRampToValueAtTime(vol, now + 0.025);
-        gain.gain.exponentialRampToValueAtTime(vol * 0.55, now + dur * 0.45);
-        gain.gain.exponentialRampToValueAtTime(0.0001, now + dur);
-
-        overGain.gain.setValueAtTime(0.22, now);
-
-        oscMain.connect(filter);
-        oscOver.connect(overGain);
-        overGain.connect(filter);
-        filter.connect(gain);
-        gain.connect(ctx.destination);
-
-        oscMain.start(now);
-        oscOver.start(now);
-        oscMain.stop(now + dur + 0.03);
-        oscOver.stop(now + dur + 0.03);
+      function silenceVoices() {
+        if (!audioCtx) return;
+        const now = audioCtx.currentTime;
+        for (const id in voices) {
+          const g = voices[id].amp.gain;
+          holdParam(g, now);
+          g.linearRampToValueAtTime(0, now + 0.08);
+          voices[id].silentAt = now + 0.08;
+        }
       }
 
       /* =================================================================
@@ -1601,6 +1756,7 @@
       let lastFrameTime = performance.now();
       let swayClock = 0;
       const triggeredIdx = { soprano: -1, alto: -1, tenor: -1, bass: -1 };
+      const triggeredWord = { soprano: -1, alto: -1, tenor: -1, bass: -1 };
 
       const btnRandom = document.getElementById("btn-random");
       const btnPlay = document.getElementById("btn-play");
@@ -1618,7 +1774,8 @@
       const staffProgressEl = document.getElementById("staff-progress");
 
       function resetTriggers() {
-        for (const p of PARTS) triggeredIdx[p.id] = -1;
+        for (const p of PARTS) triggeredIdx[p.id] = triggeredWord[p.id] = -1;
+        silenceVoices();
       }
 
       function formatTime(sec) {
@@ -1661,6 +1818,7 @@
       btnPlay.addEventListener("click", () => {
         ensureAudio();
         isPlaying = !isPlaying;
+        if (!isPlaying) { silenceVoices(); resetTriggers(); }
         playIcon.textContent = isPlaying ? "❚❚" : "▶";
         playLabel.textContent = isPlaying ? "Pause" : "Play";
         updatePlaque();
@@ -1669,6 +1827,8 @@
       btnSound.addEventListener("click", () => {
         ensureAudio();
         soundEnabled = !soundEnabled;
+        if (!soundEnabled) silenceVoices();
+        else for (const p of PARTS) triggeredIdx[p.id] = triggeredWord[p.id] = -1;
         btnSound.classList.toggle("is-muted", !soundEnabled);
         soundIcon.textContent = soundEnabled ? "🔊" : "🔇";
         soundLabel.textContent = soundEnabled ? "Audio Synth On" : "Audio Synth Off";
@@ -1973,6 +2133,10 @@
         // The syllable being sung now: every part sings the same words.
         const mouthTarget = isPlaying ? wordMouth(carol, currentBeat) : 0;
         const mouthEase = 1 - Math.exp(-dt * 28);
+        if (!carol.allWords) carol.allWords = carol.lines.flatMap(l => l.words);
+        const wordIdx = isPlaying
+          ? carol.allWords.findIndex(w => currentBeat >= w.start && currentBeat < w.end)
+          : -1;
 
         for (const part of PARTS) {
           const ref = stallRefs[part.id];
@@ -1991,9 +2155,20 @@
             }
           }
 
-          if (activeIdx !== -1 && triggeredIdx[part.id] !== activeIdx) {
+          // Sing on each new note, and re-articulate a held note on each new syllable.
+          if (activeIdx !== -1) {
+            const newNote = triggeredIdx[part.id] !== activeIdx;
+            const newWord = wordIdx !== -1 && triggeredWord[part.id] !== wordIdx;
+            if (newNote || newWord) {
+              const noteEnd = activeNote.start + activeNote.dur;
+              const next = notes[activeIdx + 1];
+              const word = carol.allWords[wordIdx];
+              singNote(part.id, activeNote.midi, (noteEnd - currentBeat) / beatsPerSec,
+                word ? syllableVowel(word.text) : voices[part.id]?.vowel || "a",
+                { newSyllable: newWord, release: !next || next.start > noteEnd + 1e-6 });
+            }
             triggeredIdx[part.id] = activeIdx;
-            playSynthNote(part.id, activeNote.midi, activeNote.dur / beatsPerSec);
+            if (wordIdx !== -1) triggeredWord[part.id] = wordIdx;
           }
 
           // Smooth horizontal left-to-right "looking" yaw swivel anchored at back-wall portal
