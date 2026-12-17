@@ -256,18 +256,6 @@
       z-index: 2;
     }
 
-    @media (max-width: 820px) {
-      .stalls-grid {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-      }
-    }
-
-    @media (max-width: 460px) {
-      .stalls-grid {
-        grid-template-columns: 1fr;
-      }
-    }
-
     .stall {
       position: relative;
       display: flex;
@@ -437,6 +425,48 @@
       background: var(--part-color);
       border: 1px solid rgba(0, 0, 0, 0.45);
       flex-shrink: 0;
+    }
+
+    /* Keep all four reindeer in one row; shrink the stalls on small screens */
+    @media (max-width: 820px) {
+      .stalls-grid { gap: 8px; }
+      .stall {
+        border-width: 2px;
+        border-radius: 48px 48px 8px 8px;
+        padding: 8px 4px 6px;
+      }
+      .reindeer-stage {
+        height: auto;
+        aspect-ratio: 200 / 186;
+      }
+      .note-badge {
+        top: 6px;
+        right: 6px;
+        width: 20px;
+        height: 20px;
+        font-size: 0.7rem;
+      }
+    }
+
+    @media (max-width: 560px) {
+      .stable-body { padding-left: 8px; padding-right: 8px; }
+      .stalls-grid { gap: 4px; }
+      .stall {
+        border-radius: 32px 32px 6px 6px;
+        padding: 6px 2px 4px;
+      }
+      .note-badge,
+      .rivet,
+      .nameplate-sub,
+      .part-dot { display: none; }
+      .nameplate {
+        width: 100%;
+        padding: 3px 2px;
+      }
+      .nameplate-title {
+        font-size: 0.56rem;
+        letter-spacing: 0;
+      }
     }
 
     /* Controls Beam */
