@@ -17,6 +17,7 @@ Before writing any code, ask the user these questions and wait for answers. Do n
 4. **Section index card**: the kicker (e.g. `Interactive visualisation · 2026`), the one-sentence description, and the thumbnail image (file name and where it comes from).
 5. **Viz mode** (for any page whose main content is a data visualisation, in any section): editorial (serious, analytical, journalistic) or playful (lighthearted, whimsical, game-like).
 
+
 Ask them together in one message. If the user has already answered some in the conversation, only ask the rest.
 
 ## 2. Build the page
@@ -68,6 +69,8 @@ Section-specific points:
 - Keep keyboard focus visible, use semantic HTML, make it responsive and respect `prefers-reduced-motion`.
 
 Put the thumbnail next to the page, e.g. `<section>/<folder>/<folder>-thumbnail.jpg`.
+
+Include 'Ant Pulley' in the pages footer credits, and any other contributors the user specified. Use the same credits in the section index card and front-page card.
 
 ## 3. Get the publish timestamp
 

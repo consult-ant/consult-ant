@@ -1,0 +1,2043 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Animatronic Reindeer Choir</title>
+  <style>
+    :root {
+      --bg-night: #0f172a;
+      --bg-night-deep: #0b1120;
+      --bg-card: #131c2e;
+
+      --wood-dark: #28160c;
+      --wood-mid: #3e2415;
+      --wood-light: #5c3620;
+      --wood-edge: #1b0f08;
+
+      --brass-light: #f6da92;
+      --brass-mid: #cfa03f;
+      --brass-dark: #7d5714;
+
+      --parchment: #fdf6e3;
+      --parchment-edge: #e4d4b1;
+      --ink: #241911;
+
+      --soprano: #f59e0b; /* Amber / Gold */
+      --alto: #ef4444;    /* Berry Red */
+      --tenor: #10b981;   /* Pine Emerald */
+      --bass: #38bdf8;    /* Frost Blue */
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      min-height: 100%;
+      background: radial-gradient(circle at 50% 0%, #1d2c47 0%, var(--bg-night) 52%, var(--bg-night-deep) 100%);
+      color: var(--parchment);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Georgia, serif;
+      line-height: 1.4;
+      overflow-x: hidden;
+    }
+
+    /* Ambient Falling Snow Canvas */
+    #snow-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    /* Main Layout Shell */
+    .app-shell {
+      position: relative;
+      z-index: 1;
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 16px 14px 28px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    /* Header */
+    .masthead {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 8px 16px;
+      padding: 0 4px;
+    }
+
+    /* Keep the title clear of the fixed Back and info buttons */
+    @media (max-width: 1240px) {
+      .masthead {
+        padding: 0 52px;
+      }
+    }
+
+    .masthead-title {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      gap: 10px;
+    }
+
+    .masthead h1 {
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: clamp(1.35rem, 2.5vw, 1.9rem);
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      color: var(--brass-light);
+      text-shadow: 0 2px 12px rgba(0, 0, 0, 0.55);
+    }
+
+    .masthead-sub {
+      font-size: 0.78rem;
+      color: #a8b6cc;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      letter-spacing: 0.04em;
+    }
+
+    .note-pill {
+      font-size: 0.7rem;
+      color: #f3dfad;
+      background: rgba(62, 36, 21, 0.85);
+      border: 1px solid rgba(207, 160, 63, 0.45);
+      border-radius: 999px;
+      padding: 4px 10px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    /* ============================================================
+       1. TIMBER STABLE ENCLOSURE
+       ============================================================ */
+    .stable-wrapper {
+      position: relative;
+      filter: drop-shadow(0 18px 34px rgba(0, 0, 0, 0.65));
+    }
+
+    /* Pitched Wooden Roof */
+    .stable-roof {
+      position: relative;
+      height: 54px;
+      margin: 0 -6px;
+      background:
+        repeating-linear-gradient(
+          90deg,
+          rgba(0, 0, 0, 0.22) 0px,
+          rgba(0, 0, 0, 0.22) 2px,
+          transparent 2px,
+          transparent 46px
+        ),
+        linear-gradient(180deg, #52301b 0%, #371f11 72%, #241309 100%);
+      clip-path: polygon(4% 0%, 96% 0%, 100% 100%, 0% 100%);
+      border-bottom: 4px solid #1a0d06;
+    }
+
+    /* Snow cap on roof ridge */
+    .stable-roof::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: 4%;
+      right: 4%;
+      height: 12px;
+      background: linear-gradient(180deg, #f8fafc 0%, #cbd5e1 100%);
+      border-radius: 0 0 18px 18px / 0 0 9px 9px;
+      opacity: 0.94;
+    }
+
+    /* Fairy lights: hung from the eaves in front of the stalls,
+       with a soft shadow cast onto the boards behind */
+    .fairy-lights {
+      position: absolute;
+      top: -2px;
+      left: 1%;
+      right: 1%;
+      height: 34px;
+      pointer-events: none;
+      z-index: 5;
+      filter: drop-shadow(2px 7px 3px rgba(0, 0, 0, 0.55));
+    }
+
+    .fairy-wire {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 16px;
+      overflow: visible;
+    }
+
+    .fairy-wire path {
+      fill: none;
+      stroke: #0f141c;
+      stroke-width: 2px;
+      vector-effect: non-scaling-stroke;
+    }
+
+    /* Bulbs sit at the low point of each swag of wire */
+    .bulb-row {
+      position: absolute;
+      top: 10px;
+      left: 0;
+      right: 0;
+      display: flex;
+      justify-content: space-around;
+    }
+
+    .bulb {
+      width: 10px;
+      height: 14px;
+      border-radius: 50% 50% 45% 45%;
+      position: relative;
+      transform-origin: 50% 0;
+      animation: twinkle 2.4s ease-in-out infinite;
+    }
+
+    .bulb::before {
+      content: "";
+      position: absolute;
+      top: -3px;
+      left: 2.5px;
+      width: 5px;
+      height: 4px;
+      background: #1f2937;
+      border-radius: 1px;
+    }
+
+    .bulb.gold  { background: #fde68a; box-shadow: 0 0 10px 3px rgba(245, 158, 11, 0.7); }
+    .bulb.red   { background: #fca5a5; box-shadow: 0 0 10px 3px rgba(239, 68, 68, 0.65); animation-delay: 0.6s; }
+    .bulb.green { background: #6ee7b7; box-shadow: 0 0 10px 3px rgba(16, 185, 129, 0.6); animation-delay: 1.2s; }
+    .bulb.blue  { background: #bae6fd; box-shadow: 0 0 10px 3px rgba(56, 189, 248, 0.65); animation-delay: 1.8s; }
+
+    @keyframes twinkle {
+      0%, 100% { opacity: 0.72; transform: scale(0.94); }
+      50% { opacity: 1; transform: scale(1.08); }
+    }
+
+    /* Main Timber Body */
+    .stable-body {
+      position: relative;
+      background:
+        repeating-linear-gradient(
+          90deg,
+          rgba(0, 0, 0, 0.16) 0px,
+          rgba(0, 0, 0, 0.16) 2px,
+          transparent 2px,
+          transparent 58px
+        ),
+        linear-gradient(180deg, var(--wood-light) 0%, var(--wood-mid) 45%, var(--wood-dark) 100%);
+      border: 4px solid var(--wood-edge);
+      border-top: none;
+      border-radius: 0 0 14px 14px;
+      padding: 18px 14px 14px;
+    }
+
+    /* Holly Sprigs */
+    .holly-sprig {
+      position: absolute;
+      top: 6px;
+      width: 46px;
+      height: 28px;
+      pointer-events: none;
+      z-index: 4;
+    }
+    .holly-sprig.left { left: 8px; }
+    .holly-sprig.right { right: 8px; transform: scaleX(-1); }
+
+    /* 4 Arched Stalls Grid */
+    .stalls-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+      position: relative;
+      z-index: 2;
+    }
+
+    @media (max-width: 820px) {
+      .stalls-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    @media (max-width: 460px) {
+      .stalls-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .stall {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      background:
+        repeating-linear-gradient(
+          90deg,
+          rgba(0, 0, 0, 0.24) 0px,
+          rgba(0, 0, 0, 0.24) 2px,
+          transparent 2px,
+          transparent 34px
+        ),
+        radial-gradient(circle at 50% 44%, rgba(255, 214, 130, 0.14) 0%, rgba(44, 24, 13, 0.96) 66%, rgba(16, 9, 5, 0.99) 100%);
+      border: 3px solid #221208;
+      border-radius: 76px 76px 10px 10px;
+      padding: 12px 8px 10px;
+      box-shadow:
+        inset 0 12px 24px rgba(0, 0, 0, 0.78),
+        inset 0 0 0 2px rgba(246, 218, 146, 0.14);
+      overflow: hidden;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .stall[data-part="soprano"] { --part-color: var(--soprano); }
+    .stall[data-part="alto"]    { --part-color: var(--alto); }
+    .stall[data-part="tenor"]   { --part-color: var(--tenor); }
+    .stall[data-part="bass"]    { --part-color: var(--bass); }
+
+    .stall.is-singing {
+      border-color: var(--part-color);
+      box-shadow:
+        inset 0 8px 22px rgba(0, 0, 0, 0.56),
+        0 0 18px color-mix(in srgb, var(--part-color) 45%, transparent);
+    }
+
+    /* Decorative brass corner rivets */
+    .rivet {
+      position: absolute;
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 30% 30%, #ffe9aa, #8a6219);
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.8);
+    }
+    .rivet.bl { bottom: 6px; left: 6px; }
+    .rivet.br { bottom: 6px; right: 6px; }
+
+    /* Singing Note Indicator */
+    .note-badge {
+      position: absolute;
+      top: 12px;
+      right: 12px;
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      background: rgba(15, 23, 42, 0.88);
+      border: 2px solid var(--part-color);
+      color: var(--part-color);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.85rem;
+      font-weight: 700;
+      opacity: 0.24;
+      transform: scale(0.88);
+      transition: opacity 0.1s ease, transform 0.1s ease, box-shadow 0.1s ease;
+    }
+
+    .stall.is-singing .note-badge {
+      opacity: 1;
+      transform: scale(1.1);
+      box-shadow: 0 0 12px var(--part-color);
+    }
+
+    /* Explicit-height SVG Stage so reindeer are always visible */
+    .reindeer-stage {
+      width: 100%;
+      max-width: 210px;
+      height: 186px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: visible;
+    }
+
+    .reindeer-svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+      overflow: visible;
+    }
+
+    .reindeer-head-group {
+      transform-origin: 100px 96px;
+      will-change: transform;
+    }
+
+    .reindeer-antlers,
+    .reindeer-snout-group,
+    .reindeer-pupils,
+    .reindeer-shadow,
+    .reindeer-jaw {
+      will-change: transform;
+    }
+
+    /* Scale the snout and jaw about their own centres, not the SVG origin */
+    .reindeer-snout-group {
+      transform-origin: 100px 112px;
+    }
+
+    .reindeer-jaw {
+      transform-origin: 100px 128px;
+    }
+
+    .reindeer-mouth {
+      transform-origin: 100px 116px;
+      will-change: transform;
+    }
+
+    .servo-led {
+      fill: #3d1d1d;
+      stroke: #1a0f08;
+      stroke-width: 1;
+      transition: fill 0.08s ease, filter 0.08s ease;
+    }
+
+    .stall.is-singing .servo-led {
+      fill: var(--part-color);
+      filter: drop-shadow(0 0 5px var(--part-color));
+    }
+
+    /* Brass Nameplate */
+    .nameplate {
+      margin-top: 4px;
+      width: 96%;
+      background: linear-gradient(180deg, #f1d691 0%, #c89736 56%, #9d701d 100%);
+      color: #211509;
+      border: 1px solid #593b0b;
+      border-radius: 5px;
+      padding: 4px 6px;
+      text-align: center;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.55), 0 2px 5px rgba(0, 0, 0, 0.45);
+    }
+
+    .nameplate-title {
+      font-size: 0.78rem;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+    }
+
+    .nameplate-sub {
+      font-size: 0.65rem;
+      font-weight: 600;
+      color: #3a240e;
+    }
+
+    .part-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--part-color);
+      border: 1px solid rgba(0, 0, 0, 0.45);
+      flex-shrink: 0;
+    }
+
+    /* Controls Beam */
+    .stable-beam {
+      margin-top: 14px;
+      padding: 12px 16px;
+      background: linear-gradient(180deg, #4f2f1a 0%, #2b170b 100%);
+      border: 2px solid #1a0d06;
+      border-radius: 10px;
+      box-shadow: inset 0 2px 0 rgba(255, 224, 178, 0.14), 0 4px 10px rgba(0, 0, 0, 0.5);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .beam-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .btn-random {
+      appearance: none;
+      border: 2px solid var(--brass-light);
+      border-radius: 999px;
+      padding: 10px 20px;
+      font-size: 0.82rem;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: #fff8eb;
+      background: linear-gradient(180deg, #e11d48 0%, #b91c1c 56%, #7f1d1d 100%);
+      box-shadow:
+        0 4px 0 #5b1010,
+        0 0 18px rgba(239, 68, 68, 0.45),
+        inset 0 1px 0 rgba(255, 255, 255, 0.42);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      transition: transform 0.08s ease, box-shadow 0.08s ease, filter 0.12s ease;
+    }
+
+    .btn-random:hover { filter: brightness(1.08); }
+    .btn-random:active {
+      transform: translateY(3px);
+      box-shadow: 0 1px 0 #5b1010, 0 0 12px rgba(239, 68, 68, 0.42);
+    }
+
+    .btn-brass {
+      appearance: none;
+      border: 1.5px solid var(--brass-light);
+      border-radius: 8px;
+      padding: 8px 14px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      color: #241607;
+      background: linear-gradient(180deg, #f3d792 0%, #c8942d 100%);
+      box-shadow: 0 3px 0 #6e4e12, inset 0 1px 0 rgba(255, 255, 255, 0.55);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: transform 0.08s ease, box-shadow 0.08s ease, filter 0.12s ease;
+    }
+
+    .btn-brass:hover { filter: brightness(1.06); }
+    .btn-brass:active {
+      transform: translateY(2px);
+      box-shadow: 0 1px 0 #6e4e12;
+    }
+
+    .btn-brass.is-muted {
+      background: linear-gradient(180deg, #5d4d3e 0%, #3a3027 100%);
+      color: #e2d5c4;
+      border-color: #8f7b65;
+      box-shadow: 0 3px 0 #211a14;
+    }
+
+    .brass-plaque {
+      flex: 1 1 240px;
+      background: linear-gradient(180deg, #f0d693 0%, #c99838 58%, #a2741f 100%);
+      border: 2px solid #593b0b;
+      border-radius: 7px;
+      padding: 7px 14px;
+      color: #221508;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.6), 0 2px 6px rgba(0, 0, 0, 0.45);
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      text-align: right;
+    }
+
+    @media (max-width: 720px) {
+      .brass-plaque {
+        align-items: flex-start;
+        text-align: left;
+      }
+    }
+
+    .plaque-carol {
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: 1rem;
+      font-weight: 700;
+    }
+
+    .plaque-status {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.66rem;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      color: #3f280d;
+    }
+
+    /* ============================================================
+       2. PARCHMENT LYRIC PROMPTER
+       ============================================================ */
+    .lyrics-panel {
+      background: linear-gradient(180deg, #fffaf0 0%, var(--parchment) 68%, var(--parchment-edge) 100%);
+      color: var(--ink);
+      border: 3px solid #6b451f;
+      border-radius: 12px;
+      padding: 16px 20px 14px;
+      box-shadow:
+        0 10px 24px rgba(0, 0, 0, 0.45),
+        inset 0 0 0 2px rgba(107, 69, 31, 0.2);
+      text-align: center;
+    }
+
+    .lyrics-kicker {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.68rem;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: #7c5c38;
+      margin-bottom: 6px;
+    }
+
+    .lyric-current {
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: clamp(1.2rem, 2.4vw, 1.8rem);
+      font-weight: 700;
+      line-height: 1.35;
+      min-height: 2.5rem;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 0.24em;
+    }
+
+    .lyric-group {
+      display: inline-flex;
+    }
+
+    .lyric-group .lyric-word + .lyric-word {
+      padding-left: 0;
+    }
+
+    .lyric-group .lyric-word:not(:last-child) {
+      padding-right: 0;
+    }
+
+    .lyric-word {
+      color: #7a654f;
+      padding: 0 3px;
+      border-radius: 4px;
+      transition: color 0.08s ease, background-color 0.08s ease, transform 0.08s ease;
+    }
+
+    .lyric-word.sung {
+      color: #2b180b;
+    }
+
+    .lyric-word.active {
+      color: #8f1d1d;
+      background: rgba(245, 158, 11, 0.3);
+      transform: translateY(-2px);
+    }
+
+    .lyric-next {
+      margin-top: 6px;
+      font-family: Georgia, "Times New Roman", serif;
+      font-style: italic;
+      font-size: clamp(0.86rem, 1.4vw, 1rem);
+      color: #7f6850;
+      min-height: 1.35rem;
+    }
+
+    /* ============================================================
+       3. SIMPLIFIED 4-PART MUSICAL STAFF (CANVAS)
+       ============================================================ */
+    .staff-panel {
+      background: var(--bg-card);
+      border: 3px solid #2b3b55;
+      border-radius: 12px;
+      padding: 10px 12px 12px;
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.52), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+    }
+
+    .staff-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 8px;
+      font-size: 0.72rem;
+      color: #a9b9d0;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    .staff-meta-right {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .staff-canvas-wrap {
+      position: relative;
+      width: 100%;
+      height: 224px;
+      border-radius: 8px;
+      background: #0d1422;
+      border: 1px solid rgba(253, 246, 227, 0.14);
+      overflow: hidden;
+    }
+
+    #staff-canvas {
+      display: block;
+      width: 100%;
+      height: 224px;
+    }
+
+    .footer-note {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      padding: 2px 6px 0;
+      font-size: 0.72rem;
+      color: #8ea0b8;
+    }
+
+    .footer-note strong {
+      color: var(--brass-light);
+    }
+  </style>
+  <link rel="stylesheet" href="../../back-button.css">
+  <script src="../../back-button.js" defer></script>
+  <link rel="stylesheet" href="../../info-button.css">
+  <script src="../../info-button.js" defer></script>
+</head>
+<body>
+  <a class="site-back" href="../" aria-label="Back" style="--site-back-bg:#28160c;--site-back-fg:#cfa03f"><span class="site-back__icon" aria-hidden="true">&larr;</span><span class="site-back__label" aria-hidden="true">Back</span></a>
+  <button type="button" class="site-info" aria-label="How this page was built" aria-haspopup="dialog" aria-controls="site-info-dialog" aria-expanded="false" style="--site-info-bg:#28160c;--site-info-fg:#cfa03f"><span aria-hidden="true">i</span></button>
+  <dialog id="site-info-dialog" class="site-info-dialog" aria-labelledby="site-info-title" style="--site-info-panel:#fdf6e3;--site-info-fg:#241911;--site-info-edge:#cfa03f">
+    <h2 id="site-info-title">How this page was built</h2>
+    <dl>
+      <dt>Idea</dt><dd>Ant</dd>
+      <dt>Build</dt><dd>Gemini + Claude</dd>
+    </dl>
+    <form method="dialog"><button type="submit" class="site-info-close">Close</button></form>
+  </dialog>
+  <canvas id="snow-canvas" aria-hidden="true"></canvas>
+
+  <main class="app-shell">
+    <!-- Top Masthead -->
+    <header class="masthead">
+      <div class="masthead-title">
+        <h1>Animatronic Reindeer Choir</h1>
+        <span class="masthead-sub">Est. 1994 &bull; Back-Wall Portal Edition</span>
+      </div>
+      <div class="note-pill">
+        Full Carols &bull; Simple 4-Part Harmonies
+      </div>
+    </header>
+
+    <!-- 1. Timber Stable Enclosure -->
+    <section class="stable-wrapper" aria-label="Animatronic Reindeer Stable">
+      <div class="stable-roof"></div>
+
+      <div class="stable-body">
+        <!-- Fairy lights hanging from the eaves, in front of the back wall -->
+        <div class="fairy-lights" aria-hidden="true">
+          <svg class="fairy-wire" viewBox="0 0 160 12" preserveAspectRatio="none">
+            <path d="M0,1 Q5,11 10,1 Q15,11 20,1 Q25,11 30,1 Q35,11 40,1 Q45,11 50,1 Q55,11 60,1 Q65,11 70,1 Q75,11 80,1 Q85,11 90,1 Q95,11 100,1 Q105,11 110,1 Q115,11 120,1 Q125,11 130,1 Q135,11 140,1 Q145,11 150,1 Q155,11 160,1"/>
+          </svg>
+          <div class="bulb-row">
+            <span class="bulb gold"></span><span class="bulb red"></span><span class="bulb green"></span><span class="bulb blue"></span>
+            <span class="bulb gold"></span><span class="bulb red"></span><span class="bulb green"></span><span class="bulb blue"></span>
+            <span class="bulb gold"></span><span class="bulb red"></span><span class="bulb green"></span><span class="bulb blue"></span>
+            <span class="bulb gold"></span><span class="bulb red"></span><span class="bulb green"></span><span class="bulb blue"></span>
+          </div>
+        </div>
+        <!-- Decorative Holly Sprigs -->
+        <svg class="holly-sprig left" viewBox="0 0 60 36" aria-hidden="true">
+          <path d="M26,18 C16,8 6,12 4,20 C12,24 18,22 26,18 Z" fill="#1e6b3a" stroke="#0d351b" stroke-width="1.5"/>
+          <path d="M28,16 C38,4 50,8 54,18 C46,24 36,22 28,16 Z" fill="#237d44" stroke="#0d351b" stroke-width="1.5"/>
+          <circle cx="24" cy="18" r="4" fill="#dc2626"/>
+          <circle cx="31" cy="20" r="3.8" fill="#ef4444"/>
+          <circle cx="27" cy="24" r="3.5" fill="#b91c1c"/>
+        </svg>
+        <svg class="holly-sprig right" viewBox="0 0 60 36" aria-hidden="true">
+          <path d="M26,18 C16,8 6,12 4,20 C12,24 18,22 26,18 Z" fill="#1e6b3a" stroke="#0d351b" stroke-width="1.5"/>
+          <path d="M28,16 C38,4 50,8 54,18 C46,24 36,22 28,16 Z" fill="#237d44" stroke="#0d351b" stroke-width="1.5"/>
+          <circle cx="24" cy="18" r="4" fill="#dc2626"/>
+          <circle cx="31" cy="20" r="3.8" fill="#ef4444"/>
+          <circle cx="27" cy="24" r="3.5" fill="#b91c1c"/>
+        </svg>
+
+        <!-- Four Arched Stalls -->
+        <div class="stalls-grid" id="stalls-grid"></div>
+
+        <!-- Lower Timber Control Beam -->
+        <div class="stable-beam">
+          <div class="beam-controls">
+            <button type="button" class="btn-random" id="btn-random" title="Switch randomly to another carol">
+              <span aria-hidden="true">&#127922;</span> Random Carol
+            </button>
+            <button type="button" class="btn-brass" id="btn-play">
+              <span id="play-icon">&#9654;</span> <span id="play-label">Play</span>
+            </button>
+            <button type="button" class="btn-brass is-muted" id="btn-sound">
+              <span id="sound-icon">&#128263;</span> <span id="sound-label">Audio Synth Off</span>
+            </button>
+          </div>
+
+          <div class="brass-plaque">
+            <div class="plaque-carol" id="plaque-carol">Away in a Manger</div>
+            <div class="plaque-status" id="plaque-status">STANDBY &bull; ALL 4 SERVOS ONLINE</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. Cream Parchment Lyric Prompter -->
+    <section class="lyrics-panel" aria-live="polite" aria-label="Carol Lyrics Prompter">
+      <div class="lyrics-kicker" id="lyrics-kicker">Songbook Prompter &bull; 3/4 Gentle Waltz</div>
+      <div class="lyric-current" id="lyric-current">Press Play or Random Carol to wake the herd.</div>
+      <div class="lyric-next" id="lyric-next"></div>
+    </section>
+
+    <!-- 3. Simplified 4-Part Musical Staff -->
+    <section class="staff-panel" aria-label="Simplified 4-Part Musical Staff">
+      <div class="staff-header">
+        <span>LIVE 4-PART HARMONY TRACKER (SCROLLING TO &ldquo;NOW&rdquo; LINE)</span>
+        <div class="staff-meta-right">
+          <span id="staff-tempo">96 BPM</span>
+          <span id="staff-progress">0:00 / 0:00</span>
+        </div>
+      </div>
+      <div class="staff-canvas-wrap" id="staff-canvas-wrap">
+        <canvas id="staff-canvas"></canvas>
+      </div>
+    </section>
+
+    <footer class="footer-note">
+      <span>Tip: Click <strong>Audio Synth Off</strong> to enable the built-in Web Audio 4-voice organ/bell harmony synth.</span>
+      <span>Self-contained single HTML file &bull; GitHub Pages ready</span>
+    </footer>
+  </main>
+
+  <script>
+    document.addEventListener("DOMContentLoaded", () => {
+      "use strict";
+
+      /* =================================================================
+         1. CHOIR ROSTER
+         ================================================================= */
+      const PARTS = [
+        {
+          id: "soprano",
+          label: "Soprano",
+          name: "Dasher",
+          jawScale: 0.85,
+          color: "#f59e0b",
+          clef: "𝄞",
+          noseColor: "#e6b85c",
+          furMain: "#9c6334",
+          furLight: "#c99562",
+          phaseOffset: 0.0,
+          swaySpeed: 1.05,
+          baseMidi: 67
+        },
+        {
+          id: "alto",
+          label: "Alto",
+          name: "Dancer",
+          jawScale: 1.15,
+          color: "#ef4444",
+          clef: "𝄞",
+          noseColor: "#d93232",
+          furMain: "#8a522c",
+          furLight: "#bc8556",
+          phaseOffset: 1.65,
+          swaySpeed: 0.92,
+          baseMidi: 62
+        },
+        {
+          id: "tenor",
+          label: "Tenor",
+          name: "Prancer",
+          jawScale: 0.95,
+          color: "#10b981",
+          clef: "𝄢",
+          noseColor: "#26a87a",
+          furMain: "#7b4c2e",
+          furLight: "#b0825a",
+          phaseOffset: 3.15,
+          swaySpeed: 1.18,
+          baseMidi: 57
+        },
+        {
+          id: "bass",
+          label: "Bass",
+          name: "Comet",
+          jawScale: 1.05,
+          color: "#38bdf8",
+          clef: "𝄢",
+          noseColor: "#38a3d8",
+          furMain: "#633d27",
+          furLight: "#987153",
+          phaseOffset: 4.55,
+          swaySpeed: 0.80,
+          baseMidi: 50
+        }
+      ];
+
+      /* =================================================================
+         2. FULL-LENGTH CAROL DATA
+         Melodies are written in a small ABC-style notation (one quoted
+         chord symbol per change). Alto, tenor and bass are voiced from
+         those chords. Lyric lines give one token per melody note:
+           "_"   = no new syllable (slur, or tie when the pitch repeats)
+           "a|b" = split that note in two for an extra syllable
+         ================================================================= */
+      const KEY_SIGS = { C: {}, G: { F: 1 }, D: { F: 1, C: 1 }, F: { B: -1 } };
+      const LETTER_PC = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
+      const CHORD_SHAPES = { "": [0, 4, 7], m: [0, 3, 7], "7": [0, 4, 7, 10], m7: [0, 3, 7, 10], dim: [0, 3, 6] };
+
+      function parseChord(sym) {
+        const m = /^([A-G])([#b]?)(m7|m|7|dim)?$/.exec(sym);
+        if (!m) throw new Error(`Unknown chord "${sym}"`);
+        const root = (LETTER_PC[m[1]] + (m[2] === "#" ? 1 : m[2] === "b" ? -1 : 0) + 12) % 12;
+        return { name: sym, root, pcs: CHORD_SHAPES[m[3] || ""].map(i => (root + i) % 12) };
+      }
+
+      function parseTune(src, key, unit) {
+        const sig = KEY_SIGS[key];
+        const out = [];
+        const re = /"([^"]+)"|([_^=]?)([A-Ga-gz])([,']*)(\d*)(\/?)(\d*)|(>)/g;
+        let chord = null;
+        let halveNext = false;
+        let m;
+        while ((m = re.exec(src))) {
+          if (m[1]) { chord = parseChord(m[1]); continue; }
+          if (m[8]) {
+            out[out.length - 1].dur *= 1.5;
+            halveNext = true;
+            continue;
+          }
+          const num = m[5] ? Number(m[5]) : 1;
+          const den = m[6] ? (m[7] ? Number(m[7]) : 2) : 1;
+          let dur = (num / den) * unit;
+          if (halveNext) { dur *= 0.5; halveNext = false; }
+          if (m[3] === "z") { out.push({ rest: true, dur }); continue; }
+          const upper = m[3].toUpperCase();
+          let midi = (m[3] === upper ? 60 : 72) + LETTER_PC[upper];
+          if (m[2] === "^") midi += 1;
+          else if (m[2] === "_") midi -= 1;
+          else if (m[2] !== "=") midi += sig[upper] || 0;
+          for (const c of m[4]) midi += c === "'" ? 12 : -12;
+          if (!chord) throw new Error(`No chord before note in "${src}"`);
+          out.push({ midi, dur, chord });
+        }
+        return out;
+      }
+
+      function pitchesIn(pcs, lo, hi) {
+        const out = [];
+        for (let p = lo; p <= hi; p++) if (pcs.includes(p % 12)) out.push(p);
+        return out;
+      }
+
+      // Choose alto, tenor and bass for one chord under a given soprano note,
+      // keeping each voice close to where it was and the chord complete.
+      function voiceChord(chord, sop, prev) {
+        const p = prev || { alto: 62, tenor: 55, bass: 45 };
+        const [, third, fifth, seventh] = chord.pcs;
+        let best = null;
+        let bestScore = Infinity;
+        for (const b of pitchesIn([chord.root], 40, 55)) {
+          const bassScore = Math.abs(b - p.bass) + 0.3 * Math.abs(b - 47);
+          for (const a of pitchesIn(chord.pcs, 55, Math.min(72, sop - 1))) {
+            for (const t of pitchesIn(chord.pcs, Math.max(48, b + 1), Math.min(67, a - 1))) {
+              const present = new Set([sop % 12, a % 12, t % 12, b % 12]);
+              let s = bassScore + Math.abs(a - p.alto) + Math.abs(t - p.tenor);
+              s += 0.12 * Math.abs(a - 64) + 0.12 * Math.abs(t - 57);
+              if (!present.has(third)) s += 7;
+              if (!present.has(fifth)) s += 1.5;
+              if (seventh !== undefined && !present.has(seventh)) s += 2.5;
+              if (sop - a > 12) s += 4;
+              if (a - t > 12) s += 4;
+              if (s < bestScore) { bestScore = s; best = { alto: a, tenor: t, bass: b }; }
+            }
+          }
+        }
+        return best || { alto: Math.max(55, sop - 4), tenor: Math.max(48, sop - 9), bass: 43 };
+      }
+
+      function buildCarol(config) {
+        const tunes = {};
+        for (const [name, src] of Object.entries(config.tunes)) {
+          tunes[name] = parseTune(src, config.key, config.unit);
+        }
+
+        const notes = { soprano: [], alto: [], tenor: [], bass: [] };
+        const lines = [];
+        let t = 0;
+        let voicing = null;
+        let lastSop = null;
+        let lower = null;
+        let lastWord = null;
+
+        for (const section of config.sections) {
+          const form = config.forms[section.form];
+          form.forEach((tuneName, lineNo) => {
+            const tune = tunes[tuneName];
+            const tokens = section.lyrics[lineNo].trim().split(/\s+/);
+            const pitched = tune.filter(n => !n.rest).length;
+            if (tokens.length !== pitched) {
+              console.warn(`${config.title}, ${section.label}, line ${lineNo + 1}: ${tokens.length} syllables for ${pitched} notes`);
+            }
+            const line = { start: t, end: t, label: section.label, words: [] };
+            let k = 0;
+
+            for (const n of tune) {
+              if (n.rest) {
+                t += n.dur;
+                lastSop = null;
+                lower = null;
+                continue;
+              }
+              const tok = tokens[k++] ?? "_";
+              const syllables = tok.split("|");
+              const subDur = n.dur / syllables.length;
+
+              for (const syl of syllables) {
+                const isCont = syl === "_";
+                const sameChord = lower && lower.chord === n.chord.name;
+
+                if (isCont && lastSop && lastSop.midi === n.midi && sameChord) {
+                  lastSop.dur += subDur;
+                  for (const v of ["alto", "tenor", "bass"]) lower[v].dur += subDur;
+                } else {
+                  lastSop = { start: t, dur: subDur, midi: n.midi };
+                  notes.soprano.push(lastSop);
+                  if (isCont && sameChord) {
+                    for (const v of ["alto", "tenor", "bass"]) lower[v].dur += subDur;
+                  } else {
+                    voicing = voiceChord(n.chord, n.midi, voicing);
+                    lower = { chord: n.chord.name };
+                    for (const v of ["alto", "tenor", "bass"]) {
+                      lower[v] = { start: t, dur: subDur, midi: voicing[v] };
+                      notes[v].push(lower[v]);
+                    }
+                  }
+                }
+
+                if (isCont) {
+                  if (lastWord) lastWord.end = t + subDur;
+                } else {
+                  lastWord = { start: t, end: t + subDur, text: syl };
+                  line.words.push(lastWord);
+                }
+                t += subDur;
+              }
+            }
+            line.end = t;
+            if (line.words.length) lines.push(line);
+          });
+        }
+
+        return {
+          id: config.id,
+          title: config.title,
+          meter: config.meter,
+          bpm: config.bpm,
+          totalBeats: t + (config.endRest ?? 2),
+          notes,
+          lines
+        };
+      }
+
+      const CAROLS = [
+        // Tune: CRADLE SONG, William J. Kirkpatrick (1895). Words: anon., 19th century.
+        buildCarol({
+          id: "away-in-a-manger",
+          title: "Away in a Manger",
+          meter: "3/4 Gentle Waltz",
+          bpm: 104,
+          key: "G",
+          unit: 1,
+          tunes: {
+            a1: '"G"D | "G"G G "D7"A/ B/ | "G"G G B/ c/ | d d "Em"e | "Am"c2',
+            a2: '"Am"A/ B/ | "D7"c c d | "G"B B G/ B/ | "A7"A E G | "D7"F2',
+            a3: '"D7"D | "G"G G "D7"A/ B/ | "G"G G B/ c/ | d d "Em"e | "Am"c2',
+            a4: '"Am"A/ B/ | "D7"c c d | "G"B B G/ B/ | "Am"A E "D7"F | "G"G2'
+          },
+          forms: { verse: ["a1", "a2", "a3", "a4"] },
+          sections: [
+            { label: "Verse 1", form: "verse", lyrics: [
+              "A- way in a _ man- ger, no _ crib for a bed,",
+              "The _ lit- tle Lord Je- sus laid _ down his sweet head.",
+              "The stars in the _ bright sky looked _ down where he lay,",
+              "The _ lit- tle Lord Je- sus a- _ sleep on the hay."
+            ] },
+            { label: "Verse 2", form: "verse", lyrics: [
+              "The cat- tle are _ low- ing, the _ ba- by a- wakes,",
+              "But _ lit- tle Lord Je- sus no _ cry- ing he makes.",
+              "I love thee, Lord _ Je- sus! Look _ down from the sky,",
+              "And _ stay by my side un- til _ morn- ing is nigh."
+            ] },
+            { label: "Verse 3", form: "verse", lyrics: [
+              "Be near me, Lord _ Je- sus; I _ ask thee to stay",
+              "Close _ by me for ev- er, and _ love me, I pray.",
+              "Bless all the dear _ chil- dren in _ thy ten- der care,",
+              "And _ fit us for heav- en, to _ live with thee there."
+            ] }
+          ]
+        }),
+
+        // Tune: ADESTE FIDELES, John Francis Wade (c. 1751). Words: tr. Frederick Oakeley.
+        buildCarol({
+          id: "o-come-all-ye-faithful",
+          title: "O Come, All Ye Faithful",
+          meter: "4/4 Stately Hymn",
+          bpm: 100,
+          key: "G",
+          unit: 1,
+          tunes: {
+            l1: '"G"G | "G"G2 D G | "D"A2 D2 | "G"B "D"A "G"B "C"c | "G"B2 "D"A',
+            l2: '"G"G | "Em"G2 "D"F "A"E | "D"F "G"G "D"A "G"B | "D"F2 "A"E>D | "D"D3 z',
+            l3: '"G"d2 "C"c "G"B | "Am"c2 "Em"B2 | "Am"A "Em"B "C"G "Am"A | "D"F>E D',
+            r1: '"G"G | "G"G "D"F "G"G "D"A | "G"G2 D',
+            r2: '"G"B | "G"B "D"A "G"B "C"c | "G"B2 "D"A',
+            r3: '"G"B | "Am"c "Em"B "C"A "G"G | "D"F2 "G"G "C"c | "G"B2 "D7"A>G | "G"G3 z'
+          },
+          forms: { verse: ["l1", "l2", "l3"], refrain: ["r1", "r2", "r3"] },
+          sections: [
+            { label: "Verse 1", form: "verse", lyrics: [
+              "O come, all ye faith- ful, joy- ful and tri- um- phant,",
+              "O come ye, O come ye to Beth- le- hem; _ _",
+              "Come and be- hold him, born the King of an- _ gels:"
+            ] },
+            { label: "Refrain", form: "refrain", lyrics: [
+              "O come, let us a- dore him,",
+              "O come, let us a- dore him,",
+              "O come, let us a- dore him, Christ _ the Lord! _"
+            ] },
+            { label: "Verse 2", form: "verse", lyrics: [
+              "Sing, choirs of an- gels, _ sing in ex- ul- ta- tion,",
+              "Sing, all ye cit- i- zens of heav- en a- bove; _",
+              "Glo- ry to God, _ glo- ry in the high- _ est:"
+            ] },
+            { label: "Refrain", form: "refrain", lyrics: [
+              "O come, let us a- dore him,",
+              "O come, let us a- dore him,",
+              "O come, let us a- dore him, Christ _ the Lord! _"
+            ] },
+            { label: "Verse 3", form: "verse", lyrics: [
+              "Yea, Lord, we greet thee, _ born this hap- py morn- ing;",
+              "Je- su, to thee be glo- ry giv- en; _ _ _",
+              "Word of the Fa- ther, now in flesh ap- pear- _ ing:"
+            ] },
+            { label: "Refrain", form: "refrain", lyrics: [
+              "O come, let us a- dore him,",
+              "O come, let us a- dore him,",
+              "O come, let us a- dore him, Christ _ the Lord! _"
+            ] }
+          ]
+        }),
+
+        // Tune: IRBY, Henry John Gauntlett (1849). Words: Cecil Frances Alexander (1848).
+        buildCarol({
+          id: "once-in-royal-davids-city",
+          title: "Once in Royal David's City",
+          meter: "4/4 Processional",
+          bpm: 96,
+          key: "G",
+          unit: 0.5,
+          tunes: {
+            i1: '"D7"D2 F2 "G"G3 G | "D7"G F G A "G"A2 G2',
+            i2: '"Em"G2 B2 "G"d3 B | "Am"B A "D7"G F "G"G4',
+            i3: '"C"e2 e2 "G"d3 G | "Am"c2 "D7"c2 "G"B4',
+            i4: '"C"e2 e2 "G"d3 B | "Am"B A "D7"G F "G"G4'
+          },
+          forms: { verse: ["i1", "i2", "i1", "i2", "i3", "i4"] },
+          sections: [
+            { label: "Verse 1", form: "verse", lyrics: [
+              "Once in roy- al Da- _ vid's _ ci- ty",
+              "Stood a low- ly cat- _ tle _ shed,",
+              "Where a mo- ther laid _ her _ ba- by",
+              "In a man- ger for _ his _ bed:",
+              "Ma- ry was that mo- ther mild,",
+              "Je- sus Christ her lit- _ tle _ child."
+            ] },
+            { label: "Verse 2", form: "verse", lyrics: [
+              "He came down to earth _ from _ heav- en",
+              "Who is God and Lord _ of _ all,",
+              "And his shel- ter was _ a _ sta- ble,",
+              "And his cra- dle was _ a _ stall;",
+              "With|the poor, and mean, and low- ly,",
+              "Lived on earth our Sav- _ iour ho- ly."
+            ] },
+            { label: "Verse 3", form: "verse", lyrics: [
+              "And through all his won- _ drous _ child- hood",
+              "He would hon- our and _ o- _ bey,",
+              "Love and watch the low- _ ly _ maid- en,",
+              "In whose gen- tle arms _ he _ lay:",
+              "Chris- tian chil- dren all must be",
+              "Mild, o- be- dient, good _ as _ he."
+            ] },
+            { label: "Verse 4", form: "verse", lyrics: [
+              "For he is our child- _ hood's _ pat- tern;",
+              "Day by day, like us _ he _ grew;",
+              "He was lit- tle, weak, _ and _ help- less,",
+              "Tears and smiles like us _ he _ knew;",
+              "And|he feel- eth for our sad- ness,",
+              "And he shar- eth in _ our glad- ness."
+            ] },
+            { label: "Verse 5", form: "verse", lyrics: [
+              "And our eyes at last _ shall _ see him,",
+              "Through his own re- deem- _ ing _ love;",
+              "For that child so dear _ and _ gen- tle",
+              "Is our Lord in heav'n _ a- _ bove,",
+              "And he leads his chil- dren on",
+              "To the place where he _ is _ gone."
+            ] },
+            { label: "Verse 6", form: "verse", lyrics: [
+              "Not in that poor low- _ ly _ sta- ble,",
+              "With the ox- en stand- _ ing _ by,",
+              "We shall see him; but _ in _ heav- en,",
+              "Set at God's right hand _ on _ high;",
+              "Where like stars his chil- dren crowned",
+              "All in white shall wait _ a- _ round."
+            ] }
+          ]
+        }),
+
+        // Tune and words: traditional English (West Country).
+        buildCarol({
+          id: "we-wish-you-a-merry-christmas",
+          title: "We Wish You a Merry Christmas",
+          meter: "3/4 Festive Finale",
+          bpm: 150,
+          key: "G",
+          unit: 0.5,
+          tunes: {
+            v1: '"G"D2 | "G"G2 GAGF | "C"E2 C2 E2 | "A7"A2 ABAG | "D"F2 D2',
+            v2: '"D"D2 | "B7"B2 BcBA | "Em"G2 E2 DD | "C"E2 A2 "D"F2 | "G"G4',
+            r1: '"G"D2 | "G"G2 G2 G2 | "D"F4 F2 | "A7"G2 F2 E2 | "D"D4',
+            r2: '"D"A2 | "G"B2 AA G2 | "D"d2 D2 DD | "C"E2 A2 "D"F2 | "G"G4'
+          },
+          forms: { verse: ["v1", "v2"], refrain: ["r1", "r2"] },
+          sections: [
+            { label: "Verse 1", form: "verse", lyrics: [
+              "We wish you a mer- ry Christ- mas, we wish you a mer- ry Christ- mas,",
+              "we wish you a mer- ry Christ- mas and a hap- py New Year!"
+            ] },
+            { label: "Refrain", form: "refrain", lyrics: [
+              "Good tid- ings we bring to you and your kin;",
+              "Good tid- ings _ for Christ- mas and a hap- py New Year!"
+            ] },
+            { label: "Verse 2", form: "verse", lyrics: [
+              "Oh, bring us a fig- gy pud- ding, oh, bring us a fig- gy pud- ding,",
+              "oh, bring us a fig- gy pud- ding and a cup of good cheer!"
+            ] },
+            { label: "Refrain", form: "refrain", lyrics: [
+              "Good tid- ings we bring to you and your kin;",
+              "Good tid- ings _ for Christ- mas and a hap- py New Year!"
+            ] },
+            { label: "Verse 3", form: "verse", lyrics: [
+              "We won't go un- til we get some, we won't go un- til we get some,",
+              "we won't go un- til we get some, so _ bring some out here!"
+            ] },
+            { label: "Refrain", form: "refrain", lyrics: [
+              "Good tid- ings we bring to you and your kin;",
+              "Good tid- ings _ for Christ- mas and a hap- py New Year!"
+            ] },
+            { label: "Verse 1 (reprise)", form: "verse", lyrics: [
+              "We wish you a mer- ry Christ- mas, we wish you a mer- ry Christ- mas,",
+              "we wish you a mer- ry Christ- mas and a hap- py New Year!"
+            ] }
+          ]
+        })
+      ];
+
+      /* =================================================================
+         3. BUILD BACK-WALL PORTAL REINDEER SVG STALLS
+         ================================================================= */
+      const stallsGrid = document.getElementById("stalls-grid");
+      const stallRefs = {};
+
+      // Mix a hex colour towards white (amt > 0) or black (amt < 0).
+      function shade(hex, amt) {
+        const n = parseInt(hex.slice(1), 16);
+        const mix = c => Math.round(amt < 0 ? c * (1 + amt) : c + (255 - c) * amt);
+        const r = mix(n >> 16);
+        const g = mix((n >> 8) & 255);
+        const b = mix(n & 255);
+        return "#" + ((1 << 24) | (r << 16) | (g << 8) | b).toString(16).slice(1);
+      }
+
+      const ANTLER_PATHS = [
+        { d: "M78,56 C62,40 48,34 38,20", w: 6.2 },
+        { d: "M62,40 C58,28 60,20 55,14", w: 4.4 },
+        { d: "M51,33 C42,32 34,36 28,32", w: 4.2 },
+        { d: "M70,48 C68,36 74,26 71,18", w: 4.6 },
+        { d: "M122,56 C138,40 152,34 162,20", w: 6.2 },
+        { d: "M138,40 C142,28 140,20 145,14", w: 4.4 },
+        { d: "M149,33 C158,32 166,36 172,32", w: 4.2 },
+        { d: "M130,48 C132,36 126,26 129,18", w: 4.6 }
+      ];
+      const ANTLER_TIPS = [[38, 20], [55, 14], [28, 32], [71, 18], [162, 20], [145, 14], [172, 32], [129, 18]];
+      const SKULL_PATH = "M62,78 C62,48 138,48 138,78 L134,114 C134,124 66,124 66,114 Z";
+
+      function createReindeerSVG(part) {
+        const id = part.id;
+        const hi = shade(part.furLight, 0.28);
+        const deep = shade(part.furMain, -0.55);
+        const line = shade(part.furMain, -0.72);
+
+        const antlers = ANTLER_PATHS.map(a => `
+                <path d="${a.d}" stroke="rgba(10,5,2,0.55)" stroke-width="${a.w + 1.6}" transform="translate(1.6 2.2)"/>
+                <path d="${a.d}" stroke="url(#antler-${id})" stroke-width="${a.w}"/>
+                <path d="${a.d}" stroke="rgba(255,232,190,0.42)" stroke-width="${(a.w * 0.28).toFixed(2)}" transform="translate(-1.1 -1.1)"/>`).join("");
+        const tips = ANTLER_TIPS.map(([x, y]) => `<circle cx="${x}" cy="${y}" r="2.6" fill="#c9a77c"/>`).join("");
+
+        return `
+          <svg class="reindeer-svg" viewBox="0 0 200 186" role="img" aria-label="${part.name} singing ${part.label}">
+            <defs>
+              <linearGradient id="collar-${id}" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#f6da92"/>
+                <stop offset="50%" stop-color="#c38f2e"/>
+                <stop offset="100%" stop-color="#6e4b0e"/>
+              </linearGradient>
+              <radialGradient id="portal-hole-${id}" cx="50%" cy="48%" r="56%">
+                <stop offset="0%" stop-color="#030201"/>
+                <stop offset="68%" stop-color="#0b0603"/>
+                <stop offset="100%" stop-color="#211209"/>
+              </radialGradient>
+              <radialGradient id="nose-${id}" cx="35%" cy="30%" r="70%">
+                <stop offset="0%" stop-color="#ffffff" stop-opacity="0.9"/>
+                <stop offset="28%" stop-color="${shade(part.noseColor, 0.25)}"/>
+                <stop offset="70%" stop-color="${part.noseColor}"/>
+                <stop offset="100%" stop-color="${shade(part.noseColor, -0.7)}"/>
+              </radialGradient>
+              <radialGradient id="skull-${id}" cx="38%" cy="26%" r="80%">
+                <stop offset="0%" stop-color="${hi}"/>
+                <stop offset="42%" stop-color="${part.furMain}"/>
+                <stop offset="100%" stop-color="${deep}"/>
+              </radialGradient>
+              <radialGradient id="muzzle-${id}" cx="40%" cy="18%" r="90%">
+                <stop offset="0%" stop-color="${shade(part.furLight, 0.4)}"/>
+                <stop offset="50%" stop-color="${part.furLight}"/>
+                <stop offset="100%" stop-color="${shade(part.furLight, -0.42)}"/>
+              </radialGradient>
+              <radialGradient id="jaw-${id}" cx="45%" cy="10%" r="95%">
+                <stop offset="0%" stop-color="${shade(part.furMain, 0.12)}"/>
+                <stop offset="100%" stop-color="${deep}"/>
+              </radialGradient>
+              <linearGradient id="neck-${id}" x1="0" y1="0" x2="1" y2="0">
+                <stop offset="0%" stop-color="${deep}"/>
+                <stop offset="34%" stop-color="${shade(part.furMain, 0.14)}"/>
+                <stop offset="62%" stop-color="${part.furMain}"/>
+                <stop offset="100%" stop-color="${shade(part.furMain, -0.68)}"/>
+              </linearGradient>
+              <linearGradient id="gasket-${id}" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="${shade(part.color, 0.5)}"/>
+                <stop offset="45%" stop-color="${part.color}"/>
+                <stop offset="100%" stop-color="${shade(part.color, -0.55)}"/>
+              </linearGradient>
+              <radialGradient id="ear-${id}" cx="40%" cy="30%" r="85%">
+                <stop offset="0%" stop-color="${hi}"/>
+                <stop offset="55%" stop-color="${part.furMain}"/>
+                <stop offset="100%" stop-color="${deep}"/>
+              </radialGradient>
+              <radialGradient id="earin-${id}" cx="60%" cy="55%" r="70%">
+                <stop offset="0%" stop-color="${shade(part.furLight, -0.38)}"/>
+                <stop offset="100%" stop-color="${shade(part.furLight, 0.18)}"/>
+              </radialGradient>
+              <linearGradient id="antler-${id}" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stop-color="#b88d5e"/>
+                <stop offset="55%" stop-color="#7a5230"/>
+                <stop offset="100%" stop-color="#43281a"/>
+              </linearGradient>
+              <radialGradient id="eye-${id}" cx="40%" cy="34%" r="72%">
+                <stop offset="0%" stop-color="#5a3519"/>
+                <stop offset="55%" stop-color="#26150a"/>
+                <stop offset="100%" stop-color="#070302"/>
+              </radialGradient>
+              <radialGradient id="iris-${id}" cx="45%" cy="40%" r="60%">
+                <stop offset="0%" stop-color="#a0682c"/>
+                <stop offset="100%" stop-color="#3b2210"/>
+              </radialGradient>
+              <clipPath id="skull-clip-${id}">
+                <path d="${SKULL_PATH}"/>
+              </clipPath>
+              <filter id="soft-${id}" x="-40%" y="-40%" width="180%" height="180%">
+                <feGaussianBlur stdDeviation="3.2"/>
+              </filter>
+              <filter id="blur-sm-${id}" x="-40%" y="-40%" width="180%" height="180%">
+                <feGaussianBlur stdDeviation="1.6"/>
+              </filter>
+            </defs>
+
+            <!-- Back-wall recessed timber portal and riveted brass flange -->
+            <g aria-hidden="true">
+              <circle cx="100" cy="94" r="56" fill="url(#collar-${id})" stroke="#3b2606" stroke-width="2.2"/>
+              <circle cx="100" cy="94" r="46" fill="url(#portal-hole-${id})" stroke="#1a0d06" stroke-width="2.4"/>
+              <circle cx="100" cy="94" r="42" fill="none" stroke="rgba(246, 218, 146, 0.14)" stroke-width="1.2"/>
+              <circle cx="100" cy="42" r="2.6" fill="#3b2606"/>
+              <circle cx="137" cy="57" r="2.6" fill="#3b2606"/>
+              <circle cx="152" cy="94" r="2.6" fill="#3b2606"/>
+              <circle cx="137" cy="131" r="2.6" fill="#3b2606"/>
+              <circle cx="100" cy="146" r="2.6" fill="#3b2606"/>
+              <circle cx="63" cy="131" r="2.6" fill="#3b2606"/>
+              <circle cx="48" cy="94" r="2.6" fill="#3b2606"/>
+              <circle cx="63" cy="57" r="2.6" fill="#3b2606"/>
+              <circle class="servo-led" cx="100" cy="156" r="3.6"/>
+            </g>
+
+            <!-- Soft shadow cast onto the back wall -->
+            <ellipse class="reindeer-shadow" id="shadow-${id}" cx="106" cy="110" rx="42" ry="38" fill="rgba(0,0,0,0.62)" filter="url(#soft-${id})"/>
+
+            <!-- Neck: a shaded cylinder coming forward out of the portal -->
+            <g aria-hidden="true">
+              <ellipse cx="100" cy="99" rx="33" ry="29" fill="url(#neck-${id})" stroke="${line}" stroke-width="1.6"/>
+              <path d="M78,90 Q82,104 78,118 M88,86 Q91,104 88,124 M112,86 Q109,104 112,124 M122,90 Q118,104 122,118" fill="none" stroke="rgba(0,0,0,0.16)" stroke-width="1.2"/>
+              <ellipse cx="100" cy="103" rx="28" ry="23" fill="none" stroke="rgba(0,0,0,0.45)" stroke-width="7" transform="translate(0 2)" filter="url(#blur-sm-${id})"/>
+              <ellipse cx="100" cy="102" rx="28" ry="23" fill="none" stroke="url(#gasket-${id})" stroke-width="5.5"/>
+              <ellipse cx="100" cy="100.5" rx="28" ry="23" fill="none" stroke="rgba(255,255,255,0.35)" stroke-width="1" stroke-dasharray="30 120" stroke-dashoffset="-70"/>
+              <circle cx="76" cy="102" r="2.3" fill="#f6da92" stroke="#3b2606" stroke-width="0.9"/>
+              <circle cx="124" cy="102" r="2.3" fill="#f6da92" stroke="#3b2606" stroke-width="0.9"/>
+            </g>
+
+            <!-- Swivelling head -->
+            <g class="reindeer-head-group" id="head-${id}">
+              <!-- Antlers sit furthest back, so they shift against the turn -->
+              <g class="reindeer-antlers" id="antlers-${id}" stroke-linecap="round" stroke-linejoin="round" fill="none">
+                ${antlers}
+                ${tips}
+              </g>
+
+              <!-- Ears: mid depth -->
+              <g class="reindeer-ears" id="ears-${id}" stroke="${line}" stroke-width="1.6">
+                <path d="M66,68 C42,56 30,66 34,78 C38,88 54,84 68,78 Z" fill="url(#ear-${id})"/>
+                <path d="M62,71 C46,64 38,70 40,76 C43,82 54,79 62,76 Z" fill="url(#earin-${id})" stroke="none"/>
+                <path d="M134,68 C158,56 170,66 166,78 C162,88 146,84 132,78 Z" fill="url(#ear-${id})"/>
+                <path d="M138,71 C154,64 162,70 160,76 C157,82 146,79 138,76 Z" fill="url(#earin-${id})" stroke="none"/>
+              </g>
+
+              <!-- Contact shadow where the head meets the neck -->
+              <ellipse cx="100" cy="122" rx="34" ry="8" fill="rgba(0,0,0,0.5)" filter="url(#soft-${id})"/>
+
+              <!-- Cranium with light from the upper left -->
+              <path d="${SKULL_PATH}" fill="url(#skull-${id})"/>
+              <g clip-path="url(#skull-clip-${id})">
+                <g class="reindeer-shading" id="shading-${id}">
+                  <ellipse cx="136" cy="98" rx="20" ry="34" fill="rgba(0,0,0,0.38)" filter="url(#soft-${id})"/>
+                  <ellipse cx="64" cy="104" rx="10" ry="26" fill="rgba(0,0,0,0.22)" filter="url(#soft-${id})"/>
+                  <ellipse cx="86" cy="60" rx="22" ry="9" fill="rgba(255,240,215,0.22)" filter="url(#blur-sm-${id})"/>
+                  <path d="M131,64 C136,76 135,96 131,112" fill="none" stroke="rgba(255,226,180,0.35)" stroke-width="2.2" filter="url(#blur-sm-${id})"/>
+                </g>
+              </g>
+              <path d="${SKULL_PATH}" fill="none" stroke="${line}" stroke-width="2"/>
+              <path d="M90,54 Q100,38 110,54 Q100,49 90,54 Z" fill="url(#muzzle-${id})" stroke="${line}" stroke-width="1.3"/>
+              <path d="M94,51 Q100,43 104,50" fill="none" stroke="rgba(255,255,255,0.35)" stroke-width="1"/>
+
+              <!-- Eye sockets and brows give the face depth -->
+              <ellipse cx="82" cy="85" rx="12" ry="12.5" fill="rgba(0,0,0,0.42)" filter="url(#blur-sm-${id})"/>
+              <ellipse cx="118" cy="85" rx="12" ry="12.5" fill="rgba(0,0,0,0.42)" filter="url(#blur-sm-${id})"/>
+              <path d="M70,75 Q82,67 94,74" fill="none" stroke="${shade(part.furLight, 0.2)}" stroke-width="2.2" stroke-linecap="round" opacity="0.75"/>
+              <path d="M106,74 Q118,67 130,75" fill="none" stroke="${shade(part.furLight, 0.2)}" stroke-width="2.2" stroke-linecap="round" opacity="0.6"/>
+
+              <!-- Eyes -->
+              <g>
+                <ellipse cx="82" cy="83" rx="8.2" ry="9" fill="url(#eye-${id})"/>
+                <ellipse cx="118" cy="83" rx="8.2" ry="9" fill="url(#eye-${id})"/>
+                <g class="reindeer-pupils" id="pupils-${id}">
+                  <circle cx="82" cy="84" r="5" fill="url(#iris-${id})"/>
+                  <circle cx="82" cy="84" r="2.7" fill="#080302"/>
+                  <circle cx="79.6" cy="81" r="2.1" fill="#fff6dc"/>
+                  <circle cx="84.2" cy="87" r="0.9" fill="rgba(255,246,220,0.7)"/>
+                  <circle cx="118" cy="84" r="5" fill="url(#iris-${id})"/>
+                  <circle cx="118" cy="84" r="2.7" fill="#080302"/>
+                  <circle cx="115.6" cy="81" r="2.1" fill="#fff6dc"/>
+                  <circle cx="120.2" cy="87" r="0.9" fill="rgba(255,246,220,0.7)"/>
+                </g>
+                <!-- Hooded upper lids -->
+                <path d="M73.4,81 Q82,71.5 90.6,81 Q82,76.5 73.4,81 Z" fill="${part.furMain}" stroke="${line}" stroke-width="0.9"/>
+                <path d="M109.4,81 Q118,71.5 126.6,81 Q118,76.5 109.4,81 Z" fill="${part.furMain}" stroke="${line}" stroke-width="0.9"/>
+                <path d="M75,88.5 Q82,93.5 89,88.5" fill="none" stroke="rgba(255,236,200,0.28)" stroke-width="1"/>
+                <path d="M111,88.5 Q118,93.5 125,88.5" fill="none" stroke="rgba(255,236,200,0.28)" stroke-width="1"/>
+              </g>
+
+              <!-- Snout projects furthest forward, so it moves most -->
+              <g class="reindeer-snout-group" id="snout-${id}">
+                <!-- Mouth opening: stretches open as the jaw drops -->
+                <g class="reindeer-mouth" id="mouth-${id}">
+                  <rect x="76" y="110" width="48" height="38" rx="12" fill="${shade(part.furMain, -0.25)}" stroke="${line}" stroke-width="1.6"/>
+                  <ellipse cx="100" cy="131" rx="18" ry="12.5" fill="#6a1a1e" stroke="#2a0709" stroke-width="1.4"/>
+                  <ellipse cx="100" cy="124" rx="15" ry="5" fill="rgba(20,2,4,0.8)"/>
+                  <ellipse cx="100" cy="138" rx="12.5" ry="5.5" fill="#e0706a"/>
+                  <ellipse cx="96.5" cy="136.4" rx="4.5" ry="1.5" fill="rgba(255,225,215,0.45)"/>
+                </g>
+
+                <!-- Lower jaw: tucked under the muzzle when closed -->
+                <g class="reindeer-jaw" id="jaw-${id}">
+                  <path d="M77,116 Q100,123 123,116 L121,129 Q100,141 79,129 Z" fill="url(#jaw-${id})" stroke="${line}" stroke-width="1.8"/>
+                  <path d="M80,118.5 Q100,125 120,118.5" fill="none" stroke="#2a160a" stroke-width="1.6" stroke-linecap="round"/>
+                  <path d="M88,133 Q100,137 112,133" fill="none" stroke="rgba(255,226,180,0.25)" stroke-width="1.2" stroke-linecap="round"/>
+                </g>
+
+                <path d="M74,100 C74,90 126,90 126,100 L128,118 C128,124 72,124 72,118 Z" fill="url(#muzzle-${id})" stroke="${line}" stroke-width="1.8"/>
+                <path d="M80,96 C88,92 112,92 120,96" fill="none" stroke="rgba(255,248,230,0.4)" stroke-width="2" stroke-linecap="round" filter="url(#blur-sm-${id})"/>
+                <path d="M124,102 L126,117" fill="none" stroke="rgba(0,0,0,0.3)" stroke-width="3" stroke-linecap="round" filter="url(#blur-sm-${id})"/>
+
+                <!-- Nose shadow on the muzzle, then the glossy nose -->
+                <ellipse cx="102" cy="114" rx="13" ry="6" fill="rgba(0,0,0,0.42)" filter="url(#blur-sm-${id})"/>
+                <ellipse cx="100" cy="108" rx="13.5" ry="9.8" fill="url(#nose-${id})" stroke="${shade(part.noseColor, -0.75)}" stroke-width="1.4"/>
+                <ellipse cx="95.5" cy="104" rx="4.2" ry="2.3" fill="#ffffff" opacity="0.8" transform="rotate(-14 95.5 104)"/>
+                <ellipse cx="106" cy="113" rx="4" ry="1.2" fill="rgba(255,255,255,0.22)"/>
+              </g>
+            </g>
+          </svg>
+        `;
+      }
+
+      for (const part of PARTS) {
+        const stall = document.createElement("div");
+        stall.className = "stall";
+        stall.dataset.part = part.id;
+        stall.innerHTML = `
+          <span class="note-badge" aria-hidden="true">&#9835;</span>
+          <div class="reindeer-stage">
+            ${createReindeerSVG(part)}
+          </div>
+          <div class="nameplate">
+            <div class="nameplate-title">
+              <span class="part-dot"></span>
+              <span>${part.name}</span>
+            </div>
+            <div class="nameplate-sub">${part.label}</div>
+          </div>
+          <span class="rivet bl" aria-hidden="true"></span>
+          <span class="rivet br" aria-hidden="true"></span>
+        `;
+        stallsGrid.appendChild(stall);
+        stallRefs[part.id] = {
+          stall,
+          head: stall.querySelector(`#head-${part.id}`),
+          snout: stall.querySelector(`#snout-${part.id}`),
+          antlers: stall.querySelector(`#antlers-${part.id}`),
+          ears: stall.querySelector(`#ears-${part.id}`),
+          shading: stall.querySelector(`#shading-${part.id}`),
+          pupils: stall.querySelector(`#pupils-${part.id}`),
+          shadow: stall.querySelector(`#shadow-${part.id}`),
+          jaw: stall.querySelector(`#jaw-${part.id}`),
+          mouth: stall.querySelector(`#mouth-${part.id}`),
+          mouthOpen: 0
+        };
+      }
+
+      /* =================================================================
+         4. WEB AUDIO API 4-VOICE POLYPHONIC SYNTH
+         ================================================================= */
+      let audioCtx = null;
+      let soundEnabled = false;
+
+      function ensureAudio() {
+        if (!audioCtx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (!AC) return null;
+          audioCtx = new AC();
+        }
+        if (audioCtx.state === "suspended") {
+          audioCtx.resume().catch(() => {});
+        }
+        return audioCtx;
+      }
+
+      function midiToFreq(midi) {
+        return 440 * Math.pow(2, (midi - 69) / 12);
+      }
+
+      function playSynthNote(partId, midi, durationSec) {
+        if (!soundEnabled || !midi) return;
+        const ctx = ensureAudio();
+        if (!ctx) return;
+
+        const now = ctx.currentTime;
+        const freq = midiToFreq(midi);
+
+        const oscMain = ctx.createOscillator();
+        const oscOver = ctx.createOscillator();
+        const overGain = ctx.createGain();
+        const gain = ctx.createGain();
+        const filter = ctx.createBiquadFilter();
+
+        oscMain.type = partId === "bass" ? "triangle" : "sine";
+        oscOver.type = "triangle";
+        oscMain.frequency.setValueAtTime(freq, now);
+        oscOver.frequency.setValueAtTime(freq * 2, now);
+
+        filter.type = "lowpass";
+        filter.frequency.setValueAtTime(partId === "soprano" ? 2400 : 1650, now);
+
+        const vol = partId === "soprano" ? 0.12 : partId === "bass" ? 0.11 : 0.08;
+        const dur = Math.max(0.12, Math.min(durationSec * 0.94, 2.2));
+
+        gain.gain.setValueAtTime(0.0001, now);
+        gain.gain.exponentialRampToValueAtTime(vol, now + 0.025);
+        gain.gain.exponentialRampToValueAtTime(vol * 0.55, now + dur * 0.45);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+
+        overGain.gain.setValueAtTime(0.22, now);
+
+        oscMain.connect(filter);
+        oscOver.connect(overGain);
+        overGain.connect(filter);
+        filter.connect(gain);
+        gain.connect(ctx.destination);
+
+        oscMain.start(now);
+        oscOver.start(now);
+        oscMain.stop(now + dur + 0.03);
+        oscOver.stop(now + dur + 0.03);
+      }
+
+      /* =================================================================
+         5. PLAYBACK STATE & CONTROLS
+         ================================================================= */
+      let currentCarolIdx = 0;
+      let isPlaying = false;
+      let currentBeat = 0;
+      let lastFrameTime = performance.now();
+      let swayClock = 0;
+      const triggeredIdx = { soprano: -1, alto: -1, tenor: -1, bass: -1 };
+
+      const btnRandom = document.getElementById("btn-random");
+      const btnPlay = document.getElementById("btn-play");
+      const btnSound = document.getElementById("btn-sound");
+      const playIcon = document.getElementById("play-icon");
+      const playLabel = document.getElementById("play-label");
+      const soundIcon = document.getElementById("sound-icon");
+      const soundLabel = document.getElementById("sound-label");
+      const plaqueCarol = document.getElementById("plaque-carol");
+      const plaqueStatus = document.getElementById("plaque-status");
+      const lyricsKicker = document.getElementById("lyrics-kicker");
+      const lyricCurrentEl = document.getElementById("lyric-current");
+      const lyricNextEl = document.getElementById("lyric-next");
+      const staffTempoEl = document.getElementById("staff-tempo");
+      const staffProgressEl = document.getElementById("staff-progress");
+
+      function resetTriggers() {
+        for (const p of PARTS) triggeredIdx[p.id] = -1;
+      }
+
+      function formatTime(sec) {
+        const s = Math.max(0, Math.floor(sec));
+        return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+      }
+
+      function updatePlaque() {
+        const carol = CAROLS[currentCarolIdx];
+        plaqueCarol.textContent = carol.title;
+        staffTempoEl.textContent = `${carol.bpm} BPM`;
+        plaqueStatus.textContent = isPlaying
+          ? "NOW PERFORMING • ALL 4 SERVOS ONLINE"
+          : "STANDBY • ALL 4 SERVOS ONLINE";
+      }
+
+      function loadCarol(idx, autoPlay = true) {
+        currentCarolIdx = idx;
+        currentBeat = 0;
+        resetTriggers();
+        if (autoPlay) {
+          isPlaying = true;
+          playIcon.textContent = "❚❚";
+          playLabel.textContent = "Pause";
+        }
+        updatePlaque();
+        renderLyrics();
+        drawStaff();
+      }
+
+      btnRandom.addEventListener("click", () => {
+        ensureAudio();
+        let next = currentCarolIdx;
+        while (next === currentCarolIdx && CAROLS.length > 1) {
+          next = Math.floor(Math.random() * CAROLS.length);
+        }
+        loadCarol(next, true);
+      });
+
+      btnPlay.addEventListener("click", () => {
+        ensureAudio();
+        isPlaying = !isPlaying;
+        playIcon.textContent = isPlaying ? "❚❚" : "▶";
+        playLabel.textContent = isPlaying ? "Pause" : "Play";
+        updatePlaque();
+      });
+
+      btnSound.addEventListener("click", () => {
+        ensureAudio();
+        soundEnabled = !soundEnabled;
+        btnSound.classList.toggle("is-muted", !soundEnabled);
+        soundIcon.textContent = soundEnabled ? "🔊" : "🔇";
+        soundLabel.textContent = soundEnabled ? "Audio Synth On" : "Audio Synth Off";
+      });
+
+      /* =================================================================
+         6. KARAOKE LYRICS RENDERER
+         ================================================================= */
+      let renderedLineIdx = -1;
+      let renderedCarolId = "";
+
+      function renderLyrics() {
+        const carol = CAROLS[currentCarolIdx];
+        if (!carol.lines.length) return;
+
+        let activeLineIdx = 0;
+        for (let i = 0; i < carol.lines.length; i++) {
+          if (currentBeat >= carol.lines[i].start - 0.15) activeLineIdx = i;
+        }
+
+        const line = carol.lines[activeLineIdx];
+        const nextLine = carol.lines[activeLineIdx + 1];
+
+        if (renderedLineIdx !== activeLineIdx || renderedCarolId !== carol.id) {
+          renderedLineIdx = activeLineIdx;
+          renderedCarolId = carol.id;
+          // Syllables ending in "-" are grouped with the rest of their word.
+          let html = "";
+          let open = false;
+          for (const w of line.words) {
+            if (!w.text.trim()) continue;
+            if (!open) html += '<span class="lyric-group">';
+            html += `<span class="lyric-word">${w.text}</span>`;
+            open = w.text.endsWith("-");
+            if (!open) html += "</span>";
+          }
+          if (open) html += "</span>";
+          lyricCurrentEl.innerHTML = html;
+          lyricNextEl.textContent = nextLine
+            ? `Next${nextLine.label !== line.label ? ` (${nextLine.label})` : ""}: ` +
+              nextLine.words.map(w => w.text).filter(Boolean).join(" ").replace(/- /g, "-")
+            : "♪ Finale — press Random Carol for another tune";
+          lyricsKicker.textContent = `Songbook Prompter • ${carol.meter} • ${line.label}`;
+        }
+
+        const filteredWords = line.words.filter(w => w.text.trim().length > 0);
+        const spans = lyricCurrentEl.querySelectorAll(".lyric-word");
+        spans.forEach((span, idx) => {
+          const w = filteredWords[idx];
+          if (!w) return;
+          const isActive = isPlaying && currentBeat >= w.start && currentBeat < w.end;
+          const isSung = currentBeat >= w.end;
+          span.classList.toggle("active", isActive);
+          span.classList.toggle("sung", !isActive && isSung);
+        });
+      }
+
+      /* =================================================================
+         7. SIMPLIFIED 4-PART MUSICAL STAFF CANVAS
+         ================================================================= */
+      const staffCanvas = document.getElementById("staff-canvas");
+      const staffWrap = document.getElementById("staff-canvas-wrap");
+      const staffCtx = staffCanvas.getContext("2d");
+
+      function resizeStaffCanvas() {
+        const w = Math.max(300, Math.floor(staffWrap.clientWidth || 800));
+        const h = 224;
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        staffCanvas.width = Math.floor(w * dpr);
+        staffCanvas.height = Math.floor(h * dpr);
+        staffCanvas.style.width = w + "px";
+        staffCanvas.style.height = h + "px";
+        staffCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+
+      function drawStaff() {
+        const carol = CAROLS[currentCarolIdx];
+        const W = Math.max(300, staffWrap.clientWidth || 800);
+        const H = 224;
+        const ctx = staffCtx;
+
+        ctx.clearRect(0, 0, W, H);
+
+        const labelColW = Math.min(132, Math.max(92, W * 0.16));
+        const laneH = H / 4;
+        const playheadX = labelColW + (W - labelColW) * 0.22;
+        const pxPerBeat = Math.max(46, Math.min(76, W / 13));
+
+        PARTS.forEach((part, laneIdx) => {
+          const topY = laneIdx * laneH;
+          const midY = topY + laneH * 0.5;
+
+          ctx.fillStyle = laneIdx % 2 === 0 ? "rgba(255,255,255,0.02)" : "rgba(0,0,0,0.18)";
+          ctx.fillRect(0, topY, W, laneH);
+
+          // Thin staff guide lines
+          ctx.strokeStyle = "rgba(253, 246, 227, 0.14)";
+          ctx.lineWidth = 1;
+          for (const off of [-12, 0, 12]) {
+            ctx.beginPath();
+            ctx.moveTo(labelColW, midY + off);
+            ctx.lineTo(W, midY + off);
+            ctx.stroke();
+          }
+
+          if (laneIdx > 0) {
+            ctx.strokeStyle = "rgba(253, 246, 227, 0.18)";
+            ctx.beginPath();
+            ctx.moveTo(0, topY);
+            ctx.lineTo(W, topY);
+            ctx.stroke();
+          }
+
+          // Notes
+          const notes = carol.notes[part.id];
+          for (const n of notes) {
+            const x1 = playheadX + (n.start - currentBeat) * pxPerBeat;
+            const noteW = Math.max(12, n.dur * pxPerBeat - 4);
+            if (x1 + noteW < labelColW || x1 > W) continue;
+
+            const pitchDelta = Math.max(-6, Math.min(6, n.midi - part.baseMidi));
+            const ny = midY - pitchDelta * 2.5;
+            const isActive = isPlaying && currentBeat >= n.start && currentBeat < n.start + n.dur;
+
+            const drawX = Math.max(labelColW + 2, x1);
+            const drawW = Math.max(0, x1 + noteW - drawX);
+            if (drawW <= 0) continue;
+
+            ctx.save();
+            if (isActive) {
+              ctx.shadowColor = part.color;
+              ctx.shadowBlur = 12;
+            }
+            ctx.fillStyle = isActive ? "#ffffff" : part.color;
+            ctx.globalAlpha = isActive ? 1 : (n.start + n.dur < currentBeat ? 0.32 : 0.88);
+
+            const barH = isActive ? 10 : 7;
+            ctx.beginPath();
+            if (ctx.roundRect) {
+              ctx.roundRect(drawX, ny - barH / 2, drawW, barH, barH / 2);
+            } else {
+              ctx.rect(drawX, ny - barH / 2, drawW, barH);
+            }
+            ctx.fill();
+
+            if (x1 >= labelColW + 2) {
+              ctx.beginPath();
+              ctx.arc(x1 + 4, ny, isActive ? 5.5 : 4.2, 0, Math.PI * 2);
+              ctx.fill();
+            }
+            ctx.restore();
+          }
+
+          // Left label column
+          ctx.fillStyle = "#111a2b";
+          ctx.fillRect(0, topY, labelColW, laneH);
+          ctx.fillStyle = part.color;
+          ctx.fillRect(0, topY + 2, 4, laneH - 4);
+
+          ctx.fillStyle = part.color;
+          ctx.font = `700 ${part.clef === "𝄞" ? 20 : 17}px Georgia, serif`;
+          ctx.textBaseline = "middle";
+          ctx.fillText(part.clef, 12, midY + 1);
+
+          ctx.fillStyle = "#fdf6e3";
+          ctx.font = "700 11px ui-monospace, SFMono-Regular, monospace";
+          ctx.fillText(part.label.toUpperCase(), 34, midY - 7);
+          ctx.fillStyle = "#9fb1cb";
+          ctx.font = "600 10px -apple-system, sans-serif";
+          ctx.fillText(part.name, 34, midY + 9);
+        });
+
+        // Column divider
+        ctx.strokeStyle = "rgba(207, 160, 63, 0.4)";
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(labelColW, 0);
+        ctx.lineTo(labelColW, H);
+        ctx.stroke();
+
+        // Glowing NOW playhead
+        ctx.save();
+        ctx.strokeStyle = "#f6da92";
+        ctx.lineWidth = 2.5;
+        ctx.shadowColor = "#f59e0b";
+        ctx.shadowBlur = 12;
+        ctx.beginPath();
+        ctx.moveTo(playheadX, 0);
+        ctx.lineTo(playheadX, H);
+        ctx.stroke();
+        ctx.restore();
+
+        // NOW badge
+        ctx.fillStyle = "#f6da92";
+        ctx.beginPath();
+        if (ctx.roundRect) {
+          ctx.roundRect(playheadX - 18, 2, 36, 14, 4);
+        } else {
+          ctx.rect(playheadX - 18, 2, 36, 14);
+        }
+        ctx.fill();
+        ctx.fillStyle = "#221508";
+        ctx.font = "800 9px ui-monospace, SFMono-Regular, monospace";
+        ctx.textAlign = "center";
+        ctx.fillText("NOW", playheadX, 9.5);
+        ctx.textAlign = "left";
+      }
+
+      /* =================================================================
+         8. AMBIENT FALLING SNOW
+         ================================================================= */
+      const snowCanvas = document.getElementById("snow-canvas");
+      const snowCtx = snowCanvas.getContext("2d");
+      const flakes = [];
+
+      function initSnow() {
+        snowCanvas.width = window.innerWidth;
+        snowCanvas.height = window.innerHeight;
+        flakes.length = 0;
+        const count = Math.min(80, Math.floor(window.innerWidth / 16));
+        for (let i = 0; i < count; i++) {
+          flakes.push({
+            x: Math.random() * snowCanvas.width,
+            y: Math.random() * snowCanvas.height,
+            r: 1 + Math.random() * 2.2,
+            speedY: 14 + Math.random() * 26,
+            driftX: (Math.random() - 0.5) * 14,
+            alpha: 0.22 + Math.random() * 0.45
+          });
+        }
+      }
+
+      function updateAndDrawSnow(dt) {
+        const W = snowCanvas.width;
+        const H = snowCanvas.height;
+        snowCtx.clearRect(0, 0, W, H);
+        for (const f of flakes) {
+          f.y += f.speedY * dt;
+          f.x += f.driftX * dt;
+          if (f.y > H + 5) {
+            f.y = -5;
+            f.x = Math.random() * W;
+          }
+          if (f.x < -5) f.x = W + 5;
+          if (f.x > W + 5) f.x = -5;
+
+          snowCtx.fillStyle = `rgba(240, 248, 255, ${f.alpha})`;
+          snowCtx.beginPath();
+          snowCtx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+          snowCtx.fill();
+        }
+      }
+
+      window.addEventListener("resize", () => {
+        resizeStaffCanvas();
+        initSnow();
+        drawStaff();
+      });
+
+      /* =================================================================
+         9. MAIN SYNC & ANIMATION LOOP
+         ================================================================= */
+      // How far open the mouth is (0 to 1) at this beat: the jaw drops at the
+      // start of each sung word, stays open through it, and shuts at its end.
+      function wordMouth(carol, beat) {
+        if (!carol.sungWords) {
+          // Join syllables ("Beth-", "le-", "hem") back into whole words.
+          carol.sungWords = [];
+          let joining = false;
+          for (const s of carol.lines.flatMap(l => l.words)) {
+            if (joining) carol.sungWords[carol.sungWords.length - 1].end = s.end;
+            else carol.sungWords.push({ start: s.start, end: s.end });
+            joining = s.text.endsWith("-");
+          }
+        }
+        const w = carol.sungWords.find(x => beat >= x.start && beat < x.end);
+        if (!w) return 0;
+        const len = w.end - w.start;
+        const attack = Math.min(1, (beat - w.start) / Math.min(0.15, len * 0.3));
+        const release = Math.min(1, (w.end - beat) / Math.min(0.2, len * 0.3));
+        return Math.min(attack, release);
+      }
+
+      function tick(now) {
+        const dt = Math.min(0.05, Math.max(0.001, (now - lastFrameTime) / 1000));
+        lastFrameTime = now;
+
+        const carol = CAROLS[currentCarolIdx];
+        const beatsPerSec = carol.bpm / 60;
+
+        if (isPlaying) {
+          swayClock += dt;
+          currentBeat += dt * beatsPerSec;
+          if (currentBeat >= carol.totalBeats) {
+            currentBeat = 0;
+            resetTriggers();
+          }
+        }
+
+        staffProgressEl.textContent = `${formatTime(currentBeat / beatsPerSec)} / ${formatTime(carol.totalBeats / beatsPerSec)}`;
+
+        // The syllable being sung now: every part sings the same words.
+        const mouthTarget = isPlaying ? wordMouth(carol, currentBeat) : 0;
+        const mouthEase = 1 - Math.exp(-dt * 28);
+
+        for (const part of PARTS) {
+          const ref = stallRefs[part.id];
+          const notes = carol.notes[part.id];
+          let activeNote = null;
+          let activeIdx = -1;
+
+          if (isPlaying) {
+            for (let i = 0; i < notes.length; i++) {
+              const n = notes[i];
+              if (currentBeat >= n.start && currentBeat < n.start + n.dur) {
+                activeNote = n;
+                activeIdx = i;
+                break;
+              }
+            }
+          }
+
+          if (activeIdx !== -1 && triggeredIdx[part.id] !== activeIdx) {
+            triggeredIdx[part.id] = activeIdx;
+            playSynthNote(part.id, activeNote.midi, activeNote.dur / beatsPerSec);
+          }
+
+          // Smooth horizontal left-to-right "looking" yaw swivel anchored at back-wall portal
+          const lookWave = isPlaying
+            ? Math.sin(swayClock * part.swaySpeed + part.phaseOffset)
+            : 0;
+          const headX = lookWave * 8.5;
+          const headScaleX = 1 - Math.abs(lookWave) * 0.05;
+          const headSkewY = lookWave * 1.5;
+          const bobY = activeNote ? -2.0 : 0;
+
+          ref.head.style.transform = `translate(${headX.toFixed(2)}px, ${bobY}px) scaleX(${headScaleX.toFixed(3)}) skewY(${headSkewY.toFixed(2)}deg)`;
+          ref.snout.style.transform = `translateX(${(lookWave * 3.5).toFixed(2)}px) scaleX(${(1 - Math.abs(lookWave) * 0.06).toFixed(3)})`;
+          ref.antlers.style.transform = `translateX(${(-lookWave * 3.8).toFixed(2)}px)`;
+          ref.ears.style.transform = `translateX(${(-lookWave * 1.8).toFixed(2)}px)`;
+          ref.shading.style.transform = `translateX(${(-lookWave * 7.5).toFixed(2)}px)`;
+          ref.pupils.style.transform = `translateX(${(lookWave * 3.2).toFixed(2)}px)`;
+          ref.shadow.style.transform = `translateX(${(-lookWave * 6.0).toFixed(2)}px)`;
+
+          // The jaw only moves up and down; the mouth behind it is revealed as it drops.
+          const target = activeNote ? mouthTarget : 0;
+          ref.mouthOpen += (target - ref.mouthOpen) * mouthEase;
+          const drop = ref.mouthOpen * 22 * part.jawScale;
+          ref.jaw.style.transform = `translateY(${drop.toFixed(2)}px)`;
+          ref.mouth.style.transform = `scaleY(${(0.1 + Math.min(1, drop / 22) * 0.9).toFixed(3)})`;
+          ref.stall.classList.toggle("is-singing", !!activeNote);
+        }
+
+        renderLyrics();
+        drawStaff();
+        updateAndDrawSnow(dt);
+
+        requestAnimationFrame(tick);
+      }
+
+      // Immediate initial render so nothing is ever blank on load
+      resizeStaffCanvas();
+      initSnow();
+      updatePlaque();
+      renderLyrics();
+      drawStaff();
+      requestAnimationFrame(tick);
+    });
+  </script>
+<!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "1360dffe57804f1eba78f4a3256f47e8"}'></script><!-- End Cloudflare Web Analytics -->
+</body>
+</html>
