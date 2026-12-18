@@ -231,6 +231,87 @@ const urlFor = (file) => BASE + (file.endsWith('index.html') ? file.slice(0, -'i
   .split('/').map(encodeURIComponent).join('/');
 const shortTitle = (t) => t.replace(/\s+[—|]\s+consult-ant$/, '').replace(/\s+—\s+Ant Pulley$/, '');
 
+// ---- Structured data (JSON-LD) ----
+// Facts about Ant come from the front page's About section; keep them in step.
+const PERSON_ID = BASE + '#person';
+const WEBSITE_ID = BASE + '#website';
+const PERSON = {
+  '@type': 'Person',
+  '@id': PERSON_ID,
+  name: 'Ant Pulley',
+  url: BASE,
+  description: 'AI, data visualisation and BI professional. Works in AI and business intelligence at Lloyds Banking Group; former Tableau Ambassador and Vizzie award winner.',
+  worksFor: { '@type': 'Organization', name: 'Lloyds Banking Group' },
+  knowsAbout: ['Looker', 'Conversational analytics', 'Agentic BI', 'Business intelligence', 'Data visualisation', 'Tableau'],
+  award: 'Vizzie award',
+  sameAs: ['https://www.linkedin.com/in/antpulley/', 'https://public.tableau.com/app/profile/ant.pulley/vizzes'],
+};
+const WEBSITE = { '@type': 'WebSite', '@id': WEBSITE_ID, name: SITE, url: BASE, inLanguage: 'en-GB', publisher: { '@id': PERSON_ID } };
+
+// Section folder → breadcrumb name and the genre given to its pages.
+const SECTIONS = {
+  visuals: { name: 'Data Visualisations', genre: 'Interactive data visualisation' },
+  looker: { name: 'Looker', genre: 'Looker project' },
+  educational: { name: 'Educational', genre: 'Educational web app' },
+  games: { name: 'Games', genre: 'Browser game' },
+  music: { name: 'Music', genre: 'Interactive music project' },
+};
+
+// Card links and data-published dates from each section index, keyed by page path.
+const cardsBySection = {};
+const published = {};
+for (const section of Object.keys(SECTIONS)) {
+  const html = readFileSync(`${section}/index.html`, 'utf8');
+  cardsBySection[section] = [];
+  for (const m of html.matchAll(/<article class="project-card"([^>]*)>([\s\S]*?)<\/article>/g)) {
+    const href = (m[2].match(/class="project-link"[^>]*href="([^"]+)"|href="([^"]+)"[^>]*class="project-link"/) || []).slice(1).find(Boolean);
+    if (!href || /^https?:/.test(href)) continue;
+    const file = `${section}/${decodeURIComponent(href)}`.replace(/\/$/, '/index.html');
+    cardsBySection[section].push(file);
+    const date = (m[1].match(/data-published="([^"]+)"/) || [])[1];
+    if (date) published[file] = date;
+  }
+}
+
+const crumb = (items) => ({
+  '@type': 'BreadcrumbList',
+  itemListElement: items.map(([name, url], i) => ({ '@type': 'ListItem', position: i + 1, name, item: url })),
+});
+
+function jsonLd(file, page, desc, ogTitle, url, image) {
+  const graph = [];
+  const section = file.split('/')[0];
+  if (file === 'index.html') {
+    graph.push(WEBSITE, PERSON, {
+      '@type': 'ProfilePage', '@id': url + '#webpage', url, name: ogTitle, description: desc,
+      isPartOf: { '@id': WEBSITE_ID }, mainEntity: { '@id': PERSON_ID }, about: { '@id': PERSON_ID },
+      primaryImageOfPage: image, inLanguage: 'en-GB',
+    });
+  } else if (file === `${section}/index.html`) {
+    graph.push({
+      '@type': 'CollectionPage', '@id': url + '#webpage', url, name: ogTitle, description: desc,
+      isPartOf: { '@id': WEBSITE_ID }, author: { '@id': PERSON_ID }, image, inLanguage: 'en-GB',
+      mainEntity: {
+        '@type': 'ItemList',
+        itemListElement: cardsBySection[section].map((f, i) => ({ '@type': 'ListItem', position: i + 1, url: urlFor(f) })),
+      },
+    });
+    graph.push(crumb([['Home', BASE], [SECTIONS[section].name, url]]));
+  } else {
+    const work = {
+      '@type': 'CreativeWork', '@id': url + '#work', url, name: ogTitle, headline: ogTitle, description: desc,
+      genre: SECTIONS[section].genre, image, inLanguage: 'en-GB',
+      author: { '@id': PERSON_ID }, isPartOf: { '@id': WEBSITE_ID },
+    };
+    if (published[file]) work.datePublished = published[file];
+    graph.push(work);
+    graph.push(crumb([['Home', BASE], [SECTIONS[section].name, urlFor(`${section}/index.html`)], [ogTitle, url]]));
+  }
+  // Person and WebSite are defined in full on the front page and referenced by @id elsewhere.
+  const json = JSON.stringify({ '@context': 'https://schema.org', '@graph': graph }).replace(/</g, '\\u003c');
+  return `<script type="application/ld+json">${json}</script>`;
+}
+
 function block(file, page, desc) {
   const url = urlFor(file);
   const ogTitle = file === 'index.html' ? 'Ant Pulley — Data Viz, Looker & BI Portfolio' : shortTitle(page.title);
@@ -247,6 +328,7 @@ function block(file, page, desc) {
     `<meta property="og:image" content="${image}">`,
     `<meta property="og:locale" content="en_GB">`,
     `<meta name="twitter:card" content="summary_large_image">`,
+    jsonLd(file, page, desc, ogTitle, url, image),
     END,
   ];
 }
