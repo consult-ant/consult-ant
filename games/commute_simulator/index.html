@@ -37,7 +37,7 @@ h1,h2,.display{font-family:"Baloo 2",system-ui,sans-serif}
 /* start screen */
 #menu{position:fixed;inset:0;display:grid;place-items:center;padding:1rem;background:linear-gradient(180deg,rgba(12,20,48,.15),rgba(12,20,48,.55))}
 .card{width:min(560px,100%);max-height:calc(100vh - 2rem);overflow:auto;background:var(--paper);border-radius:22px;padding:1.4rem 1.5rem;box-shadow:0 20px 60px rgba(0,0,0,.35);border-top:8px solid var(--red)}
-.card h1{margin:0;font-size:2.3rem;line-height:1;color:var(--navy)}
+.card h1,.card h2{margin:0;font-size:2.3rem;line-height:1;color:var(--navy)}
 .card .lede{margin:.4rem 0 1rem;color:#3b3f5c}
 .fields{display:grid;grid-template-columns:1fr 1fr;gap:.75rem 1rem}
 .fields .wide{grid-column:1/-1}
@@ -237,7 +237,7 @@ kbd{background:#fff;border:1px solid #c9cce0;border-bottom-width:2px;border-radi
 
 <div id="summary" hidden>
   <div class="card" role="dialog" aria-modal="false" aria-labelledby="sum-title">
-    <h1 id="sum-title">You made it!</h1>
+    <h2 id="sum-title">You made it!</h2>
     <p id="sum-rating"></p>
     <p id="sum-verdict"></p>
     <dl id="sum-rows"></dl>

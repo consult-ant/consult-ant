@@ -10,7 +10,8 @@ const BASE = 'https://consult-ant.github.io/consult-ant/';
 const git = (...args) => execFileSync('git', ['-C', repo, ...args], { encoding: 'utf8' });
 
 const files = git('ls-files', '-z', '*.html').split('\0').filter(Boolean)
-  .filter((f) => !/<meta[^>]+name="robots"[^>]+noindex/i.test(readFileSync(join(repo, f), 'utf8')))
+  // Skip noindexed pages and redirect pages left at old addresses.
+  .filter((f) => !/<meta[^>]+(name="robots"[^>]+noindex|http-equiv="refresh")/i.test(readFileSync(join(repo, f), 'utf8')))
   .sort((a, b) => (a === 'index.html' ? -1 : b === 'index.html' ? 1 : a.localeCompare(b)));
 
 const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;');

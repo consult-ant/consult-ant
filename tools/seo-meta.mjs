@@ -72,7 +72,7 @@ const PAGES = {
     desc: 'Fly around 253 lighthouses and harbour lights of Britain and Ireland, flashing in their real light patterns, with shipwrecks and keepers at work.',
     image: 'visuals/lighthouses/lighthouses-thumbnail.png',
   },
-  'visuals/final_fantasy_7/Is Final Fantasy VII the best Final Fantasy.html': {
+  'visuals/final_fantasy_7/index.html': {
     title: 'Is Final Fantasy VII the best Final Fantasy? — consult-ant',
     desc: 'Weigh sales, reviews and staying power to crown the best Final Fantasy, then explore the party, materia and a playable battle.',
     image: 'visuals/final_fantasy_7/ff7-thumbnail.png',
@@ -82,12 +82,12 @@ const PAGES = {
     desc: 'An interactive GTA V vehicle database: explore every class and manufacturer, and compare vehicles by overall rating, speed and handling.',
     image: 'visuals/gta_v_vehicles/gta-vehicle-database-thumbnail.png',
   },
-  'visuals/hot_air_balloons/The Great Balloon Registry.html': {
+  'visuals/hot_air_balloons/index.html': {
     title: 'The Great Balloon Registry — consult-ant',
     desc: 'Explore 7,235 registered hot-air balloons by manufacturer, decade and balloon shape.',
     image: 'visuals/hot_air_balloons/great-balloon-registry-thumbnail.png',
   },
-  'visuals/what_does_likely_mean/What Do Probability Words Really Mean.html': {
+  'visuals/what_does_likely_mean/index.html': {
     title: 'How likely is “likely”? — consult-ant',
     desc: '5,174 people cast 51,740 head-to-head votes to rank 19 everyday probability words, from “Will Happen” to “Almost No Chance”. See how much their meanings vary.',
     image: 'visuals/what_does_likely_mean/likely-thumbnail.png',
@@ -107,7 +107,7 @@ const PAGES = {
     desc: 'A year-by-year Voronoi treemap of the top coffee importing countries from 2015 to 2019, sized by 60-kg bags.',
     image: 'visuals/coffee_imports/coffee_imports_thumbnail.png',
   },
-  'visuals/minnesota_turkeys/minnesota_turrkey_viz.html': {
+  'visuals/minnesota_turkeys/index.html': {
     title: 'Minnesota Turkey Infographic — consult-ant',
     desc: 'A fact sheet on Minnesota’s turkey production from 2023 data: the poultry mix, the leading turkey states and exports.',
     image: 'visuals/minnesota_turkeys/minnesota_turkey_thumbnail.png',
@@ -182,7 +182,7 @@ const PAGES = {
     title: 'Frostmere – 3D RPG Proof of Concept — consult-ant',
     image: 'games/frostmere_poc/frostmere-thumbnail.png',
   },
-  'games/rpg_map_demo/RPG Map Demo.html': {
+  'games/rpg_map_demo/index.html': {
     title: 'RPG Map Demo — consult-ant',
     desc: 'A prototype RPG map you can walk a character round, opening chests and fighting a troll.',
   },
@@ -218,7 +218,7 @@ const PAGES = {
 
 // Pages whose document is replaced at runtime by a bundled template: the block
 // is written into the template's <head> as well, so it survives rendering.
-const BUNDLED = new Set(['visuals/what_does_likely_mean/What Do Probability Words Really Mean.html']);
+const BUNDLED = new Set(['visuals/what_does_likely_mean/index.html']);
 
 const decode = (s) => s.replace(/&(#\d+|#x[0-9a-f]+|amp|quot|lt|gt|apos|[lr]squo|[lr]dquo|ndash|mdash|hellip|nbsp);/gi, (m, e) => {
   const named = { amp: '&', quot: '"', lt: '<', gt: '>', apos: "'", lsquo: '‘', rsquo: '’', ldquo: '“', rdquo: '”', ndash: '–', mdash: '—', hellip: '…', nbsp: ' ' };

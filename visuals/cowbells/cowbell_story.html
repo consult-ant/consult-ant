@@ -26,7 +26,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:"Trebuchet MS",V
 section{min-height:100svh;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:calc(56px + env(safe-area-inset-top,0px)) 20px calc(40px + env(safe-area-inset-bottom,0px));scroll-snap-align:start;position:relative;overflow:hidden}
 section:nth-of-type(even){background:linear-gradient(var(--bg),var(--bg2))}
 h1,h2,.num{font-family:Impact,"Arial Black",sans-serif;font-weight:400;text-transform:uppercase;line-height:1;margin:.2em 0}
-h1{font-size:clamp(40px,12vw,84px)}h2{font-size:clamp(28px,8vw,48px)}
+h1,h2.big{font-size:clamp(40px,12vw,84px)}h2{font-size:clamp(28px,8vw,48px)}
 .num{font-size:clamp(70px,24vw,170px);color:var(--hot)}
 em{color:var(--hot);font-style:normal}p{max-width:520px;color:var(--mute);margin:.4em 0;font-size:16px}
 svg.b{color:var(--bell);display:block}
@@ -83,7 +83,7 @@ svg.b{color:var(--bell);display:block}
 
 <section class="fade" id="s6"><h2>The <em>canon</em>, checked</h2><p>The legendary cowbell tracks, all present:</p><div class="pills" id="pl"></div></section>
 
-<section class="fade" id="s7"><svg class="b sw" width="150" height="150" viewBox="0 0 40 40"><use href="#cb"/></svg><h1>I got a <em>fever</em></h1><p>Kiss led with 9 songs. Britney matched the Stones at 4. And the prescription is, as always…</p><button class="btn" id="mb">More cowbell!</button></section>
+<section class="fade" id="s7"><svg class="b sw" width="150" height="150" viewBox="0 0 40 40"><use href="#cb"/></svg><h2 class="big">I got a <em>fever</em></h2><p>Kiss led with 9 songs. Britney matched the Stones at 4. And the prescription is, as always…</p><button class="btn" id="mb">More cowbell!</button></section>
 
 <script>
 var $=function(i){return document.getElementById(i)},ac=null,on=false;
