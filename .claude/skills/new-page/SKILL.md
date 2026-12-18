@@ -11,7 +11,7 @@ The rules live in `AGENTS.md` and `DESIGN-SYSTEM.md`; this skill is the order to
 
 Before writing any code, ask the user these questions and wait for answers. Do not invent credits, card text or content.
 
-1. **Section and location**: `educational/`, `games/`, `looker/`, `music/` or `visuals/`; the folder name; the HTML file name; the page title.
+1. **Section and location**: `educational/`, `games/`, `looker/`, `music/` or `visuals/`; the folder name; the page title. The page is `index.html` in its folder unless the user wants another file name. Folder and file names are lower case with no spaces (use `_` or `-`), because they become the page's URL.
 2. **Info button ("i")**: yes or no. If yes, exactly which rows the "How this page was built" dialog lists (for example Idea, Visual Design and Build, Data source, Images/assets) and who or what produced each.
 3. **Theme**: colours for the Back button (`--site-back-bg`, `--site-back-fg`) and, if there is one, the info button and dialog (`--site-info-bg`, `--site-info-fg`, `--site-info-panel`, `--site-info-edge`), or "take them from the page's own palette".
 4. **Section index card**: the kicker (e.g. `Interactive visualisation · 2026`), the one-sentence description, and the thumbnail image (file name and where it comes from).
@@ -24,7 +24,9 @@ Ask them together in one message. If the user has already answered some in the c
 
 For a data visualisation, load the skill for the agreed viz mode first (`editorial-viz` or `playful-viz`) and follow it, along with the "Visual & Copy Craft Standards" in `AGENTS.md`.
 
-Create `<section>/<folder>/<file>.html`. Paths to shared files go up two levels (`../../`).
+Create `<section>/<folder>/index.html` (or the agreed file name). Paths to shared files go up two levels (`../../`).
+
+Give the page exactly one `<h1>`: its visible title. If the title is drawn in SVG or canvas, add a visually hidden `<h1>` with the same words. Don't write a meta description, canonical, Open Graph or JSON-LD tags by hand: step 7 generates them.
 
 In `<head>`:
 
@@ -68,7 +70,7 @@ Section-specific points:
 - **Looker detail pages** are portfolio pages: load `style.css`, then `../../seasonal/seasonal.js` straight after it, then `../../chat-widget.css` and `../../chat-widget.js` straight after that. Use `.video-embed` for YouTube videos.
 - Keep keyboard focus visible, use semantic HTML, make it responsive and respect `prefers-reduced-motion`.
 
-Put the thumbnail next to the page, e.g. `<section>/<folder>/<folder>-thumbnail.jpg`.
+Put the thumbnail next to the page, e.g. `<section>/<folder>/<folder>-thumbnail.jpg`: 1200×720 (the 5:3 card shape), JPEG at quality 85, ideally under 150 KB. It is also the page's social share image, so don't use a GIF or SVG. For an animated demo (such as a Looker screen recording), the card gets a still frame and the page gets a muted looping MP4, not a GIF: see "Screen recordings" in `DESIGN-SYSTEM.md`.
 
 Include 'Ant Pulley' in the pages footer credits, and any other contributors the user specified. Use the same credits in the section index card and front-page card.
 
@@ -86,16 +88,16 @@ In `<section>/index.html`, add the card as the **first** `article` in the `.proj
 
 ```html
 <article class="project-card" data-published="YYYY-MM-DDTHH:MM:SSZ">
-  <a class="project-link" href="<folder>/<file>.html" aria-label="Open <Title>">
+  <a class="project-link" href="<folder>/" aria-label="Open <Title>">
     <figure class="thumb screenshot-thumb" aria-hidden="true"><img src="<folder>/<thumbnail>" alt=""></figure>
   </a>
   <p class="card-kicker"><Kicker></p>
-  <h2><a class="project-link" href="<folder>/<file>.html"><Title></a></h2>
+  <h2><a class="project-link" href="<folder>/"><Title></a></h2>
   <p><Description></p>
 </article>
 ```
 
-URL-encode spaces in file names (`%20`).
+Link to a folder's `index.html` as the folder (`<folder>/`), never `<folder>/index.html`; link to any other file by its name. Leave the `img` without `width`, `height` or `loading`: step 7 adds them.
 
 ## 5. Front-page category card
 
@@ -117,12 +119,38 @@ In the root `index.html`, update the static cards inside `[data-latest-content]`
 
 Do not touch the **Ant's Pick** section (`.featured-post`) unless the user asks.
 
-## 7. Check before finishing
+## 7. Search and sharing tags, card images, sitemap
+
+1. Add the page to `PAGES` in `tools/seo-meta.mjs`, in its section's group:
+
+   ```js
+   '<section>/<folder>/index.html': {
+     title: '<Title> — consult-ant',
+     desc: '<one or two sentences, 110–160 characters, usually the card description>',
+     image: '<section>/<folder>/<thumbnail>',
+   },
+   ```
+
+   Base the description on the card text or the page itself; don't add claims the user hasn't made.
+2. Run, from the repo root:
+
+   ```bash
+   node tools/seo-meta.mjs          # title, description, canonical, Open Graph, JSON-LD
+   node tools/card-images.mjs       # card image sizes and lazy loading
+   node tools/make-sitemap.mjs .    # sitemap.xml
+   ```
+
+   `seo-meta.mjs` writes the block between `<!-- seo:start -->` and `<!-- seo:end -->` straight after `<title>`; it takes the publish date for the JSON-LD from the section card's `data-published`.
+
+## 8. Check before finishing
 
 Run these and fix anything that fails:
 
 ```bash
-PAGE=<section>/<folder>/<file>.html
+PAGE=<section>/<folder>/index.html
+node tools/seo-meta.mjs --check                                      # 0 out of date, 0 problems
+grep -c '<h1[ >]' "$PAGE"                                            # must be 1
+grep -c '<folder>/' sitemap.xml                                      # page listed (1)
 grep -c 'static.cloudflareinsights.com/beacon.min.js' "$PAGE"       # must be 1
 tail -n 3 "$PAGE"                                                    # beacon just before </body>
 grep -c 'class="site-back"' "$PAGE"                                  # must be 1
@@ -135,4 +163,5 @@ Then:
 
 - open the root `index.html` and confirm the matching category has exactly two cards and the Latest Content fallback lists the right two pages;
 - if possible, load the page in Playwright and check it renders, the Back button links to `../`, the info dialog opens and closes, and there are no console errors;
-- tell the user which files changed and anything you could not check.
+- tell the user which files changed and anything you could not check;
+- remind the user that the "Ask AI Ant" chat only learns about the page when `consult-ant-chat` is next deployed (`npm run deploy` there, after this page is merged), and that they can ask Google to index it with URL inspection in Search Console.

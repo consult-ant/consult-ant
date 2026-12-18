@@ -9,15 +9,18 @@ const repo = process.argv[2];
 const BASE = 'https://consult-ant.github.io/consult-ant/';
 const git = (...args) => execFileSync('git', ['-C', repo, ...args], { encoding: 'utf8' });
 
-const files = git('ls-files', '-z', '*.html').split('\0').filter(Boolean)
-  .filter((f) => !/<meta[^>]+name="robots"[^>]+noindex/i.test(readFileSync(join(repo, f), 'utf8')))
+// Tracked and new (untracked, not ignored) pages, so a page shows up before it's committed.
+const files = git('ls-files', '-co', '--exclude-standard', '-z', '*.html').split('\0').filter(Boolean)
+  // Skip noindexed pages and redirect pages left at old addresses.
+  .filter((f) => !/<meta[^>]+(name="robots"[^>]+noindex|http-equiv="refresh")/i.test(readFileSync(join(repo, f), 'utf8')))
   .sort((a, b) => (a === 'index.html' ? -1 : b === 'index.html' ? 1 : a.localeCompare(b)));
 
 const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;');
 const entries = files.map((f) => {
   const path = f.endsWith('index.html') ? f.slice(0, -'index.html'.length) : f;
   const loc = BASE + path.split('/').map(encodeURIComponent).join('/');
-  const lastmod = git('log', '-1', '--format=%cs', '--', f).trim();
+  // Last commit date; today for a page that isn't committed yet.
+  const lastmod = git('log', '-1', '--format=%cs', '--', f).trim() || new Date().toISOString().slice(0, 10);
   return `  <url>\n    <loc>${esc(loc)}</loc>\n    <lastmod>${lastmod}</lastmod>\n  </url>`;
 });
 

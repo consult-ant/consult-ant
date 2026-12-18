@@ -80,7 +80,7 @@ To add an overlay, create `seasonal/<name>/overlay.css` and `overlay.js` and add
 
 ## Video embeds
 
-A Looker detail page can show a YouTube video in place of its GIF. Wrap the iframe in `.video-embed`, which gives a responsive 16:9 frame with the site's rounded corners. Use the privacy-enhanced `youtube-nocookie.com` domain, a descriptive `title`, `loading="lazy"` and no autoplay:
+A Looker detail page can show a YouTube video in place of a screen recording. Wrap the iframe in `.video-embed`, which gives a responsive 16:9 frame with the site's rounded corners. Use the privacy-enhanced `youtube-nocookie.com` domain, a descriptive `title`, `loading="lazy"` and no autoplay:
 
 ```html
 <div class="video-embed">
@@ -89,6 +89,37 @@ A Looker detail page can show a YouTube video in place of its GIF. Wrap the ifra
 ```
 
 The card thumbnail is a still frame from the video, saved as a JPG next to the page.
+
+## Screen recordings
+
+Show an animated demo (such as a Looker screen recording) as a muted, looping MP4, not a GIF: it is a fraction of the size. Convert a recording or GIF with ffmpeg:
+
+```bash
+ffmpeg -i demo.gif -movflags +faststart -pix_fmt yuv420p -vf "scale=trunc(iw/2)*2:trunc(ih/2)*2" -c:v libx264 -preset slow -crf 26 -an demo.mp4
+```
+
+Save a still frame that shows the finished result as `<name>-share.jpg` next to it. That still is the video's `poster`, the card thumbnail and the share image. Give the video its real size, `controls` so visitors can pause it, and an `aria-label` that says what it shows:
+
+```html
+<video src="demo.mp4" poster="demo-share.jpg" width="1280" height="664" autoplay muted loop playsinline controls aria-label="Screen recording: ..."></video>
+```
+
+`.project-detail video` is styled like the page image. `site.js` turns autoplay off for visitors who prefer reduced motion; pages that don't load `site.js` must do the same.
+
+## Search and sharing
+
+The site is served by GitHub Pages at `https://consult-ant.github.io/consult-ant/`. Search and sharing tags come from scripts in `tools/`, not hand-written markup:
+
+- **Head tags.** `tools/seo-meta.mjs` holds each public page's title, description and share image and writes the meta description, canonical URL, Open Graph and Twitter tags and JSON-LD (Ant as `Person` on the front page, `CollectionPage` for section indexes, `CreativeWork` with breadcrumbs for sub pages) between `<!-- seo:start -->` and `<!-- seo:end -->` after `<title>`. Edit the `PAGES` entry, not the generated block, then run `node tools/seo-meta.mjs`; `--check` reports pages that are out of date.
+- **Titles.** `<Page title> — consult-ant`. The front page and section indexes name Ant Pulley.
+- **Descriptions.** 110–160 characters, specific to the page, no claims the page doesn't make.
+- **URLs.** Lower case, no spaces. A page is `index.html` in its folder where possible, and links to it use the folder form (`looker/comic_book/`), which matches its canonical URL.
+- **Headings.** Exactly one `<h1>` per page.
+- **Card images.** `tools/card-images.mjs` gives every card thumbnail on the front page and section indexes its `width` and `height`, lazy-loads cards below the first screen and loads Ant's Pick first. Rerun it after adding or changing cards.
+- **Sitemap.** `node tools/make-sitemap.mjs .` rebuilds `sitemap.xml` from every page that is not `noindex` and not a redirect.
+- **Internal pages** (`design-system.html`, `adventure.html`) carry `<meta name="robots" content="noindex">` and have no SEO block.
+- **Moving a page.** GitHub Pages has no server redirects, so leave a redirect page at the old address: a canonical link to the new URL, `<meta http-equiv="refresh" content="0; url=...">`, a `location.replace(...)` fallback, a link to the new page and the analytics beacon (see `visuals/hot_air_balloons/The Great Balloon Registry.html`). Use `git mv` and commit the move before adding the redirect page, so git keeps the page's history.
+- **Unpublished files.** `_config.yml` keeps the Markdown docs and `tools/` off the site; add any new non-site files there. `_redirects` only works on Cloudflare Pages and has no effect on GitHub Pages.
 
 ## Front page: Ant's Pick and Latest Content
 

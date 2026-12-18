@@ -1,8 +1,20 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
-<title>Frostmere – 3D RPG Proof of Concept</title>
+  <title>Frostmere – 3D RPG Proof of Concept — consult-ant</title>
+  <!-- seo:start -->
+  <meta name="description" content="A 3D snowy RPG world: explore the village, enter the houses, hunt wolves, raid a bandit camp and face a dragon.">
+  <link rel="canonical" href="https://consult-ant.github.io/consult-ant/games/frostmere_poc/">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="consult-ant">
+  <meta property="og:title" content="Frostmere – 3D RPG Proof of Concept">
+  <meta property="og:description" content="A 3D snowy RPG world: explore the village, enter the houses, hunt wolves, raid a bandit camp and face a dragon.">
+  <meta property="og:url" content="https://consult-ant.github.io/consult-ant/games/frostmere_poc/">
+  <meta property="og:image" content="https://consult-ant.github.io/consult-ant/games/frostmere_poc/frostmere-thumbnail.jpg">
+  <meta property="og:locale" content="en_GB">
+  <meta name="twitter:card" content="summary_large_image">
+  <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"CreativeWork","@id":"https://consult-ant.github.io/consult-ant/games/frostmere_poc/#work","url":"https://consult-ant.github.io/consult-ant/games/frostmere_poc/","name":"Frostmere – 3D RPG Proof of Concept","headline":"Frostmere – 3D RPG Proof of Concept","description":"A 3D snowy RPG world: explore the village, enter the houses, hunt wolves, raid a bandit camp and face a dragon.","genre":"Browser game","image":"https://consult-ant.github.io/consult-ant/games/frostmere_poc/frostmere-thumbnail.jpg","inLanguage":"en-GB","author":{"@id":"https://consult-ant.github.io/consult-ant/#person"},"isPartOf":{"@id":"https://consult-ant.github.io/consult-ant/#website"},"datePublished":"2026-12-02T12:57:45Z"},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://consult-ant.github.io/consult-ant/"},{"@type":"ListItem","position":2,"name":"Games","item":"https://consult-ant.github.io/consult-ant/games/"},{"@type":"ListItem","position":3,"name":"Frostmere – 3D RPG Proof of Concept","item":"https://consult-ant.github.io/consult-ant/games/frostmere_poc/"}]}]}</script>
+  <!-- seo:end -->
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<meta name="description" content="A 3D snowy RPG world: explore the village, enter the houses, hunt wolves, raid a bandit camp and face a dragon.">
 <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="../../back-button.css"><script src="../../back-button.js" defer></script>
 <link rel="stylesheet" href="../../info-button.css"><script src="../../info-button.js" defer></script>
@@ -49,7 +61,7 @@ canvas{display:block;width:100%;height:100%}
 .keys{font-size:12px;line-height:1.7;margin:16px 0;color:#c9c2aa;font-family:Georgia,serif;max-width:560px}
 .keys b{color:#e8c860;font-family:'Cinzel',serif}
 #pause,#dead,#journal{background:#000a}
-#dead h1{color:#b22;font-size:clamp(30px,8vw,64px);letter-spacing:.2em;margin:0 0 16px}
+#dead h2{color:#b22;font-size:clamp(30px,8vw,64px);letter-spacing:.2em;margin:0 0 16px}
 #journal{align-items:stretch}#journal .in{max-width:560px;margin:auto;text-align:left;background:#10141bf2;border:1px solid #b9a56a;padding:16px 20px;font-size:13px;line-height:1.6;font-family:Georgia,serif}
 #journal h3{font-family:'Cinzel',serif;color:#e8c860;margin:8px 0 2px;letter-spacing:.1em}
 #touch{position:fixed;inset:0;pointer-events:none;z-index:4}
@@ -105,7 +117,7 @@ canvas{display:block;width:100%;height:100%}
  <b>E</b> talk / open &nbsp;<b>Q</b> health potion &nbsp;<b>R</b> magicka potion &nbsp;<b>Z</b> shout &nbsp;<b>V</b> camera &nbsp;<b>J</b> journal &nbsp;<b>M</b> mute<br>
  Arrow keys look around if the mouse will not lock.</div>
  <button class="btn" id="resumeBtn">CLICK TO RESUME</button></div>
-<div id="dead" class="ov hidden"><h1>YOU DIED</h1><button class="btn" id="respawnBtn">RISE AGAIN</button></div>
+<div id="dead" class="ov hidden"><h2>YOU DIED</h2><button class="btn" id="respawnBtn">RISE AGAIN</button></div>
 <div id="journal" class="ov hidden"><div class="in" id="jin"></div></div>
 <script type="module">
 'use strict';
