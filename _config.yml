@@ -1,0 +1,8 @@
+# GitHub Pages (Jekyll) build settings.
+# Keep project docs and tooling out of the published site.
+exclude:
+  - AGENTS.md
+  - CLAUDE.md
+  - DESIGN-SYSTEM.md
+  - README.md
+  - tools
