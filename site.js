@@ -172,6 +172,16 @@
     element.textContent = new Date().getFullYear();
   });
 
+  // Looping screen recordings autoplay, except for visitors who ask for
+  // reduced motion: they see the poster and start the video themselves.
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    document.querySelectorAll('video[autoplay]').forEach(function (video) {
+      video.removeAttribute('autoplay');
+      video.pause();
+      video.currentTime = 0;
+    });
+  }
+
   // Latest Content shows the two newest dated cards from across the site.
   // Each front-page category holds its own two newest pages, so the newest
   // two overall (after the pick, below) are among the cards in "Explore my work".

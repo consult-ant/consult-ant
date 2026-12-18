@@ -70,7 +70,7 @@ const PAGES = {
   'visuals/lighthouses/keepers_of_the_rock_uk_ireland_3d_lighthouse_diorama.html': {
     title: 'Keepers of the Rock — UK & Ireland 3D Lighthouse Diorama — consult-ant',
     desc: 'Fly around 253 lighthouses and harbour lights of Britain and Ireland, flashing in their real light patterns, with shipwrecks and keepers at work.',
-    image: 'visuals/lighthouses/lighthouses-thumbnail.png',
+    image: 'visuals/lighthouses/lighthouses-thumbnail.jpg',
   },
   'visuals/final_fantasy_7/index.html': {
     title: 'Is Final Fantasy VII the best Final Fantasy? — consult-ant',
@@ -105,7 +105,7 @@ const PAGES = {
   'visuals/coffee_imports/coffee_imports.html': {
     title: 'Top Coffee Importing Countries 2015–2019 — consult-ant',
     desc: 'A year-by-year Voronoi treemap of the top coffee importing countries from 2015 to 2019, sized by 60-kg bags.',
-    image: 'visuals/coffee_imports/coffee_imports_thumbnail.png',
+    image: 'visuals/coffee_imports/coffee_imports_thumbnail.jpg',
   },
   'visuals/minnesota_turkeys/index.html': {
     title: 'Minnesota Turkey Infographic — consult-ant',
@@ -168,7 +168,7 @@ const PAGES = {
   'games/ant_theft_auto/index.html': {
     title: 'Ant Theft Auto — consult-ant',
     desc: 'Grow the ant colony from one small ant: quest for the Queen, unlock new parts of the garden and dig new rooms in the anthill.',
-    image: 'games/ant_theft_auto/ant-theft-auto-thumbnail.png',
+    image: 'games/ant_theft_auto/ant-theft-auto-thumbnail.jpg',
   },
   'games/letchworth_walk/index.html': {
     title: 'A Walk Round Letchworth Garden City — consult-ant',
@@ -180,7 +180,7 @@ const PAGES = {
   },
   'games/frostmere_poc/index.html': {
     title: 'Frostmere – 3D RPG Proof of Concept — consult-ant',
-    image: 'games/frostmere_poc/frostmere-thumbnail.png',
+    image: 'games/frostmere_poc/frostmere-thumbnail.jpg',
   },
   'games/rpg_map_demo/index.html': {
     title: 'RPG Map Demo — consult-ant',
@@ -212,7 +212,7 @@ const PAGES = {
   },
   'music/carol_of_the_bells/elf_choir_carol_of_the_bells.html': {
     title: 'Elf Choir: Carol of the Bells — consult-ant',
-    image: 'music/carol_of_the_bells/elf-choir-thumbnail.png',
+    image: 'music/carol_of_the_bells/elf-choir-thumbnail.jpg',
   },
 };
 
