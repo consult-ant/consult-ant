@@ -83,10 +83,15 @@ select{width:100%;min-height:40px;padding:.3rem .6rem;border:2px solid var(--ink
 .tool.icon-only{padding:0;width:44px;justify-content:center}
 .sep{width:2px;align-self:stretch;margin:4px 2px;background:#d9cbb0;border-radius:2px}
 .count{padding:0 .5rem;font:600 .9rem/1 'Fredoka',sans-serif;color:var(--muted);white-space:nowrap}
+/* brick in hand (touch) */
+.held-bar{position:fixed;z-index:5;top:62px;left:50%;transform:translateX(-50%);width:max-content;max-width:calc(100% - 16px);display:flex;flex-wrap:wrap;justify-content:center;gap:6px;padding:6px;background:var(--paper);border:3px solid var(--ink);border-radius:16px;box-shadow:0 4px 0 var(--ink)}
+.held-bar .tool{padding:0 .85rem}
+.held-bar .primary{background:var(--red);border-color:var(--red);color:#fff}
+.held-tip{flex-basis:100%;margin:0;text-align:center;font-size:.8rem;color:var(--muted)}
 button:focus-visible,select:focus-visible{outline:3px solid #38bdf8;outline-offset:2px}
 
 /* status / loading */
-.status{position:fixed;z-index:6;left:50%;top:64px;transform:translateX(-50%);padding:.35rem .8rem;border-radius:999px;background:var(--ink);color:var(--paper);font:600 .85rem/1.2 'Fredoka',sans-serif;opacity:0;transition:opacity .2s;pointer-events:none}
+.status{position:fixed;z-index:6;left:50%;top:128px;transform:translateX(-50%);padding:.35rem .8rem;border-radius:999px;background:var(--ink);color:var(--paper);font:600 .85rem/1.2 'Fredoka',sans-serif;opacity:0;transition:opacity .2s;pointer-events:none}
 .status.show{opacity:1}
 #loading{position:fixed;inset:0;z-index:10;display:flex;align-items:center;justify-content:center;background:#efe4cc;font:600 1.2rem/1.3 'Fredoka',sans-serif;text-align:center;padding:1rem}
 
@@ -166,6 +171,13 @@ button:focus-visible,select:focus-visible{outline:3px solid #38bdf8;outline-offs
   </div>
 </div>
 
+<div class="held-bar" id="held-bar" role="toolbar" aria-label="Brick in hand" hidden>
+  <button type="button" class="tool" id="h-rotate">Rotate</button>
+  <button type="button" class="tool" id="h-delete" hidden>Delete</button>
+  <button type="button" class="tool" id="h-cancel">Cancel</button>
+  <button type="button" class="tool primary" id="h-place">Place</button>
+  <p class="held-tip" id="held-tip">Drag the floating brick into place. Tap it to rotate.</p>
+</div>
 <div class="status" id="status" role="status"></div>
 <div id="loading">Tipping out the brick box…</div>
 
@@ -239,7 +251,7 @@ const canvas = $('scene');
 const renderer = new THREE.WebGLRenderer({canvas, antialias:true});
 renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
 renderer.shadowMap.enabled = true;
-renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.shadowMap.type = THREE.PCFShadowMap;
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.05;
@@ -406,7 +418,11 @@ function stackLevel(x, z, w, d){
 
 /* ---------- undo & persistence ---------- */
 function pushUndo(a){ undoStack.push(a); if (undoStack.length > 300) undoStack.shift(); afterChange(); }
-function snapshot(){ return {base:state.base.id, bricks:[...bricks.values()].map(plain)}; }
+function snapshot(){
+  const list = [...bricks.values()].map(plain);
+  if (held && held.edit) list.push(held.edit);   // a brick picked up for editing still belongs to the build
+  return {base:state.base.id, bricks:list};
+}
 function restore(snap){
   [...bricks.values()].forEach(b => removeBrick(b, false));
   const base = BASES.find(b => b.id === snap.base) || BASES[0];
@@ -415,9 +431,11 @@ function restore(snap){
   snap.bricks.forEach(b => addBrick(b, false));
 }
 function undo(){
+  if (held) cancelHeld();
   const a = undoStack.pop();
   if (!a) return;
-  if (a.t === 'add'){ const b = brickAt(a.b.x, a.b.z, a.b.l); if (b) removeBrick(b, false); }
+  if (a.t === 'edit'){ const b = brickAt(a.after.x, a.after.z, a.after.l); if (b) removeBrick(b, false); addBrick(a.before, false); }
+  else if (a.t === 'add'){ const b = brickAt(a.b.x, a.b.z, a.b.l); if (b) removeBrick(b, false); }
   else if (a.t === 'del') addBrick(a.b, false);
   else if (a.t === 'set') restore(a.before);
   afterChange();
@@ -499,6 +517,7 @@ function starterBricks(id, n){
   return out;
 }
 function applyBase(baseId, starterId){
+  if (held) cancelHeld();
   const before = snapshot();
   const base = BASES.find(b => b.id === baseId);
   restore({base:base.id, bricks:starterBricks(starterId, base.n)});
@@ -512,6 +531,14 @@ const ghost = new THREE.Mesh(brickGeometry(1, 1, KINDS[0]), ghostMat);
 ghost.visible = false;
 ghost.renderOrder = 2;
 scene.add(ghost);
+// shadow square where a held brick will land, and a larger invisible box to grab it by
+const foot = new THREE.Mesh(new THREE.BoxGeometry(1, .03, 1), new THREE.MeshBasicMaterial({color:'#2a1d14', transparent:true, opacity:.28, depthWrite:false}));
+foot.visible = false;
+scene.add(foot);
+const handle = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshBasicMaterial());
+handle.visible = false;   // raycasts still hit invisible meshes
+scene.add(handle);
+const HOVER = .35;        // how high a held brick floats above its landing spot
 const marker = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshBasicMaterial({color:'#ff2d2d', transparent:true, opacity:.35, depthWrite:false}));
 marker.visible = false;
 scene.add(marker);
@@ -531,28 +558,44 @@ function pick(clientX, clientY){
   if (!state.remove) targets.push(baseMesh);
   return raycaster.intersectObjects(targets, false)[0] || null;
 }
-function placementFromHit(hit){
+// What a hit asks for: the stud cell to centre on and the level to start from.
+function requestFromHit(hit){
   if (!hit) return null;
   const p = hit.point, nrm = hit.face.normal;
-  if (hit.object.userData.base) return resolve(Math.floor(p.x), Math.floor(p.z), 0);
+  if (hit.object.userData.base) return {cx:Math.floor(p.x), cz:Math.floor(p.z), l:0};
   const b = hit.object.userData.brick;
   const top = (b.l + b.h) * PLATE;
   if (nrm.y > .5 || p.y >= top - 1e-3){
     if (b.kind === 'tile') return null;   // tiles have no studs to grip
     const cx = Math.min(Math.max(Math.floor(p.x), b.x), b.x + b.w - 1);
     const cz = Math.min(Math.max(Math.floor(p.z), b.z), b.z + b.d - 1);
-    return resolve(cx, cz, b.l + b.h);
+    return {cx, cz, l:b.l + b.h};
   }
   if (nrm.y < -.5) return null;
-  return resolve(Math.floor(p.x + nrm.x * .5), Math.floor(p.z + nrm.z * .5), b.l);
+  return {cx:Math.floor(p.x + nrm.x * .5), cz:Math.floor(p.z + nrm.z * .5), l:b.l};
+}
+function placementFromHit(hit){
+  const r = requestFromHit(hit);
+  return r && resolve(r.cx, r.cz, r.l);
 }
 function showGhost(t){
   marker.visible = false;
+  foot.visible = false;
   if (!t){ ghost.visible = false; return; }
   ghost.geometry = brickGeometry(t.w, t.d, state.kind);
   ghost.position.set(t.x, t.l * PLATE, t.z);
+  ghost.userData.y = t.l * PLATE;
   ghostMat.color.set(t.ok ? COLOURS[state.colour].hex : '#ff3b30');
+  ghostMat.opacity = held ? .62 : .5;
   ghost.visible = true;
+  if (held){
+    const H = state.kind.h * PLATE;
+    foot.scale.set(t.w - .04, 1, t.d - .04);
+    foot.position.set(t.x + t.w/2, t.l * PLATE + .02, t.z + t.d/2);
+    foot.visible = true;
+    handle.scale.set(t.w + 1.6, H + 1.6, t.d + 1.6);
+    handle.position.set(t.x + t.w/2, t.l * PLATE + HOVER + H/2, t.z + t.d/2);
+  }
 }
 function showMarker(b){
   ghost.visible = false;
@@ -575,6 +618,7 @@ function topBrickAtCursor(){
 }
 function updateGhost(){
   needsGhost = false;
+  if (held){ showGhost(heldTarget()); return; }
   if (kbdMode){
     if (state.remove) showMarker(topBrickAtCursor());
     else showGhost(keyboardTarget());
@@ -586,14 +630,141 @@ function updateGhost(){
   else showGhost(placementFromHit(hit));
 }
 
+/* ---------- held brick (touch): float it, drag it, then place ---------- */
+let touchUI = matchMedia('(pointer: coarse)').matches;
+let held = null;   // {cx, cz, l, edit: the original brick when editing, prev: selection to restore}
+const heldTarget = () => held && resolve(held.cx, held.cz, held.l);
+
+function viewCentreRequest(){
+  const r = canvas.getBoundingClientRect();
+  const panel = $('panel');
+  let bottom = r.bottom - $('toolbar').offsetHeight;
+  if (innerWidth <= 760 && !panel.classList.contains('is-collapsed')) bottom = panel.getBoundingClientRect().top;
+  // aim at the middle of the build, kept inside the part of the screen that is not covered
+  const t = toScreen(controls.target);
+  const x = Math.min(Math.max(t.x, r.left + 40), r.right - 40);
+  const y = Math.min(Math.max(t.y, 130), bottom - 40);
+  const req = requestFromHit(pick(x, y));
+  const c = Math.floor(state.base.n / 2);
+  const at = req || {cx:c, cz:c};
+  // start on top of whatever is there, never hidden inside a hollow build
+  const {w, d} = currentDims(), n = state.base.n;
+  const x0 = Math.min(Math.max(at.cx - Math.floor((w-1)/2), 0), n - w);
+  const z0 = Math.min(Math.max(at.cz - Math.floor((d-1)/2), 0), n - d);
+  return {cx:at.cx, cz:at.cz, l:stackLevel(x0, z0, w, d)};
+}
+function startHeld(req, edit = null, prev = null){
+  held = {cx:req.cx, cz:req.cz, l:req.l, edit, prev};
+  $('held-bar').hidden = false;
+  $('h-delete').hidden = !edit;
+  $('h-cancel').textContent = edit ? 'Cancel' : 'Close';
+  $('h-place').textContent = edit ? 'Done' : 'Place';
+  $('held-tip').textContent = edit ? 'Drag it, rotate it or pick a new size or colour.' : 'Drag the floating brick into place. Tap it to rotate.';
+  needsGhost = true;
+}
+function endHeld(){
+  const prev = held && held.prev;
+  held = null;
+  $('held-bar').hidden = true;
+  if (prev){ Object.assign(state, prev); syncPanel(); }
+  needsGhost = true;
+}
+function cancelHeld(){
+  if (!held) return;
+  const orig = held.edit;
+  endHeld();
+  if (orig) addBrick(orig, false);
+  needsGhost = true;
+}
+function placeHeld(){
+  const t = heldTarget();
+  if (!t || !t.ok){ flash('No room there'); return; }
+  const data = {x:t.x, z:t.z, l:t.l, w:t.w, d:t.d, kind:state.kind.id, c:state.colour};
+  if (held.edit){
+    const before = held.edit;
+    endHeld();
+    addBrick(data, false);
+    pushUndo({t:'edit', before, after:data});
+    flash('Brick updated');
+  } else {
+    addBrick(data);
+    flash('Placed. Drag again for another.');
+  }
+}
+function deleteHeld(){
+  if (!held || !held.edit) return;
+  const b = held.edit;
+  endHeld();
+  pushUndo({t:'del', b});
+  flash('Brick removed');
+}
+function startEdit(brick){
+  const orig = plain(brick);
+  const prev = {kind:state.kind, size:state.size, rot:state.rot, colour:state.colour};
+  removeBrick(brick, false);
+  const a = Math.min(orig.w, orig.d), b = Math.max(orig.w, orig.d);
+  state.kind = KINDS.find(k => k.id === orig.kind);
+  state.size = Math.max(0, SIZES.findIndex(([p, q]) => p === a && q === b));
+  state.rot = orig.w > orig.d ? 1 : 0;
+  state.colour = orig.c;
+  syncPanel();
+  startHeld({cx:orig.x + Math.floor((orig.w-1)/2), cz:orig.z + Math.floor((orig.d-1)/2), l:orig.l}, orig, prev);
+}
+// called when a brick type, size or colour is chosen in the panel
+function chosen(){
+  needsGhost = true;
+  if (touchUI && !state.remove && !held) startHeld(viewCentreRequest());
+}
+function onHandle(x, y){
+  if (!held || !ghost.visible) return false;
+  const r = canvas.getBoundingClientRect();
+  ndc.set(((x - r.left) / r.width) * 2 - 1, -((y - r.top) / r.height) * 2 + 1);
+  raycaster.setFromCamera(ndc, camera);
+  return raycaster.intersectObject(handle, false).length > 0;
+}
+function toScreen(v){
+  const r = canvas.getBoundingClientRect(), p = v.clone().project(camera);
+  return {x:r.left + (p.x + 1) / 2 * r.width, y:r.top + (1 - p.y) / 2 * r.height};
+}
+
 /* ---------- pointer input ---------- */
-let down = null;
+let down = null, drag = null;
+// capture phase, so a drag that starts on the held brick is claimed before the camera controls see it
+document.addEventListener('pointerdown', e => {
+  if (e.target !== canvas) return;
+  if (e.pointerType === 'touch') touchUI = true;
+  else if (e.pointerType === 'mouse') touchUI = false;
+  if (drag || !e.isPrimary || !onHandle(e.clientX, e.clientY)) return;
+  const t = heldTarget();
+  const anchor = toScreen(new THREE.Vector3(t.x + t.w/2, t.l * PLATE, t.z + t.d/2));
+  controls.enabled = false;
+  drag = {id:e.pointerId, ox:anchor.x - e.clientX, oy:anchor.y - e.clientY, sx:e.clientX, sy:e.clientY, moved:false};
+  try { canvas.setPointerCapture(e.pointerId); } catch {}
+}, true);
 canvas.addEventListener('pointerdown', e => { down = {x:e.clientX, y:e.clientY, button:e.button, shift:e.shiftKey}; });
 canvas.addEventListener('pointermove', e => {
+  if (drag && e.pointerId === drag.id){
+    if (Math.hypot(e.clientX - drag.sx, e.clientY - drag.sy) > 6) drag.moved = true;
+    if (drag.moved){
+      const req = requestFromHit(pick(e.clientX + drag.ox, e.clientY + drag.oy));
+      if (req){ held.cx = req.cx; held.cz = req.cz; held.l = req.l; needsGhost = true; }
+    }
+    return;
+  }
   if (e.pointerType === 'mouse' || e.pointerType === 'pen'){ pointer = {x:e.clientX, y:e.clientY}; kbdMode = false; needsGhost = true; }
 });
 canvas.addEventListener('pointerleave', () => { pointer = null; needsGhost = true; });
+function endDrag(e){
+  if (!drag || e.pointerId !== drag.id) return false;
+  const tapped = !drag.moved;
+  drag = null; down = null;
+  controls.enabled = true;
+  if (tapped && e.type === 'pointerup') rotate();
+  return true;
+}
+canvas.addEventListener('pointercancel', endDrag);
 canvas.addEventListener('pointerup', e => {
+  if (endDrag(e)) return;
   if (!down) return;
   const moved = Math.hypot(e.clientX - down.x, e.clientY - down.y);
   const {button, shift} = down;
@@ -607,6 +778,16 @@ canvas.addEventListener('pointerup', e => {
     state.remove = keep;
     const b = hit && hit.object.userData.brick;
     if (b) removeBrick(b);
+  } else if (held){
+    // tap somewhere else: move the floating brick there
+    const req = requestFromHit(pick(e.clientX, e.clientY));
+    if (req){ held.cx = req.cx; held.cz = req.cz; held.l = req.l; }
+  } else if (touchUI){
+    // touch: tap a brick to edit it, or an empty spot to float a new brick there
+    const hit = pick(e.clientX, e.clientY);
+    const b = hit && hit.object.userData.brick;
+    if (b) startEdit(b);
+    else { const req = requestFromHit(hit); if (req) startHeld(req); }
   } else {
     const t = placementFromHit(pick(e.clientX, e.clientY));
     if (t && t.ok) addBrick({x:t.x, z:t.z, l:t.l, w:t.w, d:t.d, kind:state.kind.id, c:state.colour});
@@ -647,6 +828,7 @@ document.addEventListener('keydown', e => {
   if (e.ctrlKey || e.metaKey || e.altKey) return;
   if (k === 'r' || k === 'R'){ rotate(); return; }
   if (k === 'x' || k === 'X'){ setRemove(!state.remove); return; }
+  if (k === 'Escape' && held){ cancelHeld(); return; }
   if (k === 'Escape' && state.remove){ setRemove(false); return; }
   if (k === 'q' || k === 'Q'){ orbit(-Math.PI/12); needsGhost = true; return; }
   if (k === 'e' || k === 'E'){ orbit(Math.PI/12); needsGhost = true; return; }
@@ -682,7 +864,7 @@ function sizeIcon(w, d){
 KINDS.forEach(kind => {
   const b = document.createElement('button');
   b.type = 'button'; b.textContent = kind.name;
-  b.addEventListener('click', () => { state.kind = kind; pressed($('kinds'), b); needsGhost = true; });
+  b.addEventListener('click', () => { state.kind = kind; pressed($('kinds'), b); chosen(); });
   $('kinds').append(b);
   if (kind === state.kind) b.setAttribute('aria-pressed', 'true'); else b.setAttribute('aria-pressed', 'false');
 });
@@ -692,7 +874,7 @@ SIZES.forEach(([w, d], i) => {
   b.setAttribute('aria-label', `${w} by ${d}`);
   b.innerHTML = sizeIcon(w, d) + `<span aria-hidden="true">${w}×${d}</span>`;
   b.setAttribute('aria-pressed', String(i === state.size));
-  b.addEventListener('click', () => { state.size = i; pressed($('sizes'), b); needsGhost = true; });
+  b.addEventListener('click', () => { state.size = i; pressed($('sizes'), b); chosen(); });
   $('sizes').append(b);
 });
 COLOURS.forEach((c, i) => {
@@ -701,10 +883,16 @@ COLOURS.forEach((c, i) => {
   b.style.background = c.hex;
   b.setAttribute('aria-label', c.name); b.title = c.name;
   b.setAttribute('aria-pressed', String(i === state.colour));
-  b.addEventListener('click', () => { state.colour = i; pressed($('swatches'), b); $('colour-name').textContent = c.name; needsGhost = true; });
+  b.addEventListener('click', () => { state.colour = i; pressed($('swatches'), b); $('colour-name').textContent = c.name; chosen(); });
   $('swatches').append(b);
 });
 $('colour-name').textContent = COLOURS[state.colour].name;
+function syncPanel(){
+  pressed($('kinds'), $('kinds').children[KINDS.indexOf(state.kind)]);
+  pressed($('sizes'), $('sizes').children[state.size]);
+  pressed($('swatches'), $('swatches').children[state.colour]);
+  $('colour-name').textContent = COLOURS[state.colour].name;
+}
 BASES.forEach(b => $('base').add(new Option(b.name, b.id)));
 STARTERS.forEach(s => $('starter').add(new Option(s.name, s.id)));
 $('base').addEventListener('change', () => applyBase($('base').value, $('starter').value));
@@ -712,6 +900,7 @@ $('starter').addEventListener('change', () => applyBase($('base').value, $('star
 
 function rotate(){ state.rot ^= 1; needsGhost = true; flash('Rotated'); }
 function setRemove(on){
+  if (on && held) cancelHeld();
   state.remove = on;
   $('remove').setAttribute('aria-pressed', String(on));
   canvas.style.cursor = on ? 'not-allowed' : '';
@@ -722,12 +911,17 @@ $('rotate').addEventListener('click', rotate);
 $('remove').addEventListener('click', () => setRemove(!state.remove));
 $('undo').addEventListener('click', undo);
 $('clear').addEventListener('click', () => {
+  if (held) cancelHeld();
   if (!bricks.size) return;
   const before = snapshot();
   [...bricks.values()].forEach(b => removeBrick(b, false));
   pushUndo({t:'set', before});
   flash('Cleared. Undo brings it back.');
 });
+$('h-rotate').addEventListener('click', rotate);
+$('h-place').addEventListener('click', placeHeld);
+$('h-cancel').addEventListener('click', cancelHeld);
+$('h-delete').addEventListener('click', deleteHeld);
 $('zoom-in').addEventListener('click', () => zoom(.8));
 $('zoom-out').addEventListener('click', () => zoom(1.25));
 $('reset-view').addEventListener('click', resetView);
@@ -740,7 +934,7 @@ $('collapse').addEventListener('click', () => {
 
 const coarse = matchMedia('(pointer: coarse)').matches;
 $('hint').innerHTML = coarse
-  ? 'Tap to place. Drag to turn, pinch to zoom, two fingers to pan.'
+  ? 'Pick a brick and it floats over your build: drag it into place and tap Place. Tap a placed brick to edit it. One finger turns the view, two fingers pinch to zoom or pan.'
   : 'Click to place · <kbd>Shift</kbd>+click removes · drag to orbit · right-drag to pan · scroll to zoom · <kbd>R</kbd> rotates · <kbd>Ctrl</kbd>+<kbd>Z</kbd> undoes';
 
 let flashTimer;
@@ -791,6 +985,7 @@ $('loading').remove();
 renderer.setAnimationLoop(() => {
   controls.update();
   if (needsGhost) updateGhost();
+  if (held && ghost.visible) ghost.position.y = ghost.userData.y + HOVER + (reduceMotion ? 0 : Math.sin(performance.now() / 260) * .07);
   renderer.render(scene, camera);
 });
 </script>
