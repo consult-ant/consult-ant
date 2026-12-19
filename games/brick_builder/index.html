@@ -95,6 +95,14 @@ button:focus-visible,select:focus-visible{outline:3px solid #38bdf8;outline-offs
 .status.show{opacity:1}
 #loading{position:fixed;inset:0;z-index:10;display:flex;align-items:center;justify-content:center;background:#efe4cc;font:600 1.2rem/1.3 'Fredoka',sans-serif;text-align:center;padding:1rem}
 
+/* clear-all confirmation */
+.confirm{width:min(92vw,380px);padding:1.1rem 1.2rem 1rem;border:3px solid var(--ink);border-radius:16px;background:var(--paper);color:var(--ink);box-shadow:0 6px 0 var(--ink)}
+.confirm::backdrop{background:#2a1d1488}
+.confirm h2{margin:0 0 .4rem;font:700 1.25rem/1.2 'Fredoka',sans-serif}
+.confirm p{margin:0 0 1rem}
+.confirm-actions{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px}
+.tool.danger{background:var(--red);border-color:var(--red);color:#fff}
+.tool.danger:hover{background:#a90d0f}
 @media (max-width:1100px){.toolbar .tool .txt{display:none}.toolbar .tool{padding:0;width:44px;justify-content:center}}
 @media (max-width:760px){
   :root{--panel-w:auto}
@@ -163,7 +171,7 @@ button:focus-visible,select:focus-visible{outline:3px solid #38bdf8;outline-offs
     <button type="button" class="tool" id="rotate" aria-label="Rotate brick" title="Rotate brick (R)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.3-5.6"/><path d="M20 4v5h-5"/></svg><span class="txt">Rotate</span></button>
     <button type="button" class="tool" id="remove" aria-label="Remove bricks" aria-pressed="false" title="Remove bricks (X)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M5 7h14M9 7V4h6v3M7 7l1 13h8l1-13"/></svg><span class="txt">Remove</span></button>
     <button type="button" class="tool" id="undo" aria-label="Undo" title="Undo (Ctrl+Z)" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg><span class="txt">Undo</span></button>
-    <button type="button" class="tool" id="clear" aria-label="Clear all bricks" title="Clear all bricks"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg><span class="txt">Clear</span></button>
+    <button type="button" class="tool" id="clear" aria-label="Clear all bricks" title="Clear all bricks"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg><span class="txt">Clear all</span></button>
     <span class="sep" aria-hidden="true"></span>
     <button type="button" class="tool icon-only" id="zoom-out" aria-label="Zoom out" title="Zoom out (−)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M6 12h12"/></svg></button>
     <button type="button" class="tool icon-only" id="zoom-in" aria-label="Zoom in" title="Zoom in (+)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M6 12h12M12 6v12"/></svg></button>
@@ -179,6 +187,16 @@ button:focus-visible,select:focus-visible{outline:3px solid #38bdf8;outline-offs
   <button type="button" class="tool primary" id="h-place">Place</button>
   <p class="held-tip" id="held-tip">Drag the floating brick into place. Tap it to rotate.</p>
 </div>
+<dialog class="confirm" id="clear-dialog" aria-labelledby="clear-title" aria-describedby="clear-text">
+  <form method="dialog">
+    <h2 id="clear-title">Clear all bricks?</h2>
+    <p id="clear-text"></p>
+    <div class="confirm-actions">
+      <button type="submit" class="tool" value="cancel" autofocus>Keep building</button>
+      <button type="submit" class="tool danger" value="clear">Clear all</button>
+    </div>
+  </form>
+</dialog>
 <div class="status" id="status" role="status"></div>
 <div id="loading">Tipping out the brick box…</div>
 
@@ -1037,13 +1055,21 @@ function setRemove(on){
 $('rotate').addEventListener('click', rotate);
 $('remove').addEventListener('click', () => setRemove(!state.remove));
 $('undo').addEventListener('click', undo);
+// Clear all asks first, in a dialog built into the page
 $('clear').addEventListener('click', () => {
   if (held) cancelHeld();
-  if (!bricks.size) return;
+  const n = bricks.size;
+  if (!n){ flash('There are no bricks to clear'); return; }
+  $('clear-text').textContent = `This takes all ${n} ${n === 1 ? 'brick' : 'bricks'} off the baseplate. Undo can bring them back.`;
+  $('clear-dialog').returnValue = '';
+  $('clear-dialog').showModal();
+});
+$('clear-dialog').addEventListener('close', () => {
+  if ($('clear-dialog').returnValue !== 'clear') return;
   const before = snapshot();
   [...bricks.values()].forEach(b => removeBrick(b, false));
   pushUndo({t:'set', before});
-  flash('Cleared. Undo brings it back.');
+  flash('All bricks cleared. Undo brings them back.');
 });
 $('h-rotate').addEventListener('click', rotate);
 $('h-place').addEventListener('click', placeHeld);
