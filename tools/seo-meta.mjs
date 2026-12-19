@@ -157,6 +157,11 @@ const PAGES = {
   },
 
   // Games
+  'games/brick_builder/index.html': {
+    title: 'Brick Builder — consult-ant',
+    desc: 'Snap together studded bricks in 3D: pick a brick type, a colour and a baseplate, then orbit, pan and zoom around your build.',
+    image: 'games/brick_builder/brick-builder-thumbnail.jpg',
+  },
   'games/commute_simulator/index.html': {
     title: 'Ant’s Commute Simulator — consult-ant',
     image: 'games/commute_simulator/commute-simulator-thumbnail.jpg',
