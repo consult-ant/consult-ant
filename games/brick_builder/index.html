@@ -634,13 +634,13 @@ function updateGhost(){
   if (held && held.mode === 'locked'){ showMarker(held.brick, '#38bdf8'); return; }
   if (held){ showGhost(heldTarget()); return; }
   if (kbdMode){
-    if (state.remove) showMarker(topBrickAtCursor());
+    if (state.remove) markRemovable(topBrickAtCursor());
     else showGhost(keyboardTarget());
     return;
   }
   if (!pointer){ ghost.visible = marker.visible = false; return; }
   const hit = pick(pointer.x, pointer.y);
-  if (state.remove) showMarker(hit && hit.object.userData.brick);
+  if (state.remove) markRemovable(hit && hit.object.userData.brick);
   else showGhost(placementFromHit(hit));
 }
 
@@ -668,6 +668,14 @@ function resolveGroup(cx, cz, level){
   return {x, z, l, w, d, ok: l < MAX_LEVEL};
 }
 const overlaps = (a, b) => a.x < b.x + b.w && a.x + a.w > b.x && a.z < b.z + b.d && a.z + a.d > b.z;
+const hasBricksOnTop = b => [...bricks.values()].some(o => o.l === b.l + b.h && overlaps(o, b));
+// Remove mode and Shift+click follow the editing rule: only a brick with nothing on it comes off.
+function tryRemove(b){
+  if (!b) return;
+  if (hasBricksOnTop(b)){ flash('Take off the bricks on top first'); return; }
+  removeBrick(b);
+}
+const markRemovable = b => showMarker(b, b && hasBricksOnTop(b) ? '#f59e0b' : '#ff2d2d');
 // Everything resting on the brick, directly or higher up, and whether the brick alone holds it all up.
 function supportInfo(sel){
   const list = [...bricks.values()];
@@ -875,7 +883,7 @@ canvas.addEventListener('pointerup', e => {
     const hit = pick(e.clientX, e.clientY);
     state.remove = keep;
     const b = hit && hit.object.userData.brick;
-    if (b) removeBrick(b);
+    tryRemove(b);
   } else if (held){
     if (held.mode === 'locked'){ flash(LOCKED_MSG); return; }
     // tap somewhere else: move the floating brick there
@@ -938,13 +946,13 @@ document.addEventListener('keydown', e => {
   if (arrows[k]){ e.preventDefault(); kbdMode = true; moveCursor(...arrows[k]); needsGhost = true; return; }
   if (k === 'Enter' || k === ' '){
     e.preventDefault(); kbdMode = true;
-    if (state.remove){ const b = topBrickAtCursor(); if (b) removeBrick(b); }
+    if (state.remove) tryRemove(topBrickAtCursor());
     else { const t = keyboardTarget(); if (t.ok) addBrick({x:t.x, z:t.z, l:t.l, w:t.w, d:t.d, kind:state.kind.id, c:state.colour}); }
     needsGhost = true; return;
   }
   if (k === 'Delete' || k === 'Backspace'){
     e.preventDefault(); kbdMode = true;
-    const b = topBrickAtCursor(); if (b) removeBrick(b);
+    tryRemove(topBrickAtCursor());
     needsGhost = true;
   }
 });
@@ -1023,7 +1031,7 @@ function setRemove(on){
   $('remove').setAttribute('aria-pressed', String(on));
   canvas.style.cursor = on ? 'not-allowed' : '';
   needsGhost = true;
-  flash(on ? 'Remove mode: click a brick to take it off' : 'Build mode');
+  flash(on ? 'Remove mode: tap a brick with nothing on it to take it off' : 'Build mode');
 }
 $('rotate').addEventListener('click', rotate);
 $('remove').addEventListener('click', () => setRemove(!state.remove));
