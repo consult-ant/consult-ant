@@ -46,7 +46,7 @@ html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none;backgrou
 
 /* side panel */
 .panel{position:fixed;z-index:4;left:12px;top:68px;width:var(--panel-w);max-height:calc(100% - 68px - var(--tb-h) - 20px);overflow:auto;
-  background:var(--paper);border:3px solid var(--ink);border-radius:16px;box-shadow:0 5px 0 var(--ink);padding:.35rem .9rem .8rem}
+  background:var(--paper);border:3px solid var(--ink);border-radius:16px;box-shadow:0 5px 0 var(--ink);padding:.35rem .9rem .8rem;overscroll-behavior:contain;scrollbar-gutter:stable;scrollbar-width:thin}
 .panel-head{display:flex;align-items:center;justify-content:space-between;gap:.5rem;position:sticky;top:-.35rem;background:var(--paper);padding:.35rem 0 .2rem;z-index:1}
 .panel-head h2{margin:0;font:700 1rem/1.2 'Fredoka',sans-serif}
 .collapse{min-height:36px;padding:0 .7rem;border:2px solid var(--ink);border-radius:999px;background:var(--cream);color:var(--ink);font:600 .85rem/1 'Fredoka',sans-serif;cursor:pointer}
@@ -95,6 +95,7 @@ button:focus-visible,select:focus-visible{outline:3px solid #38bdf8;outline-offs
 .status.show{opacity:1}
 #loading{position:fixed;inset:0;z-index:10;display:flex;align-items:center;justify-content:center;background:#efe4cc;font:600 1.2rem/1.3 'Fredoka',sans-serif;text-align:center;padding:1rem}
 
+@media (max-width:1100px){.toolbar .tool .txt{display:none}.toolbar .tool{padding:0;width:44px;justify-content:center}}
 @media (max-width:760px){
   :root{--panel-w:auto}
   .title{font-size:1rem;padding:.25rem .8rem}
@@ -159,14 +160,14 @@ button:focus-visible,select:focus-visible{outline:3px solid #38bdf8;outline-offs
 
 <div class="toolbar" id="toolbar">
   <div class="tools" role="toolbar" aria-label="Building tools">
-    <button type="button" class="tool" id="rotate" title="Rotate brick (R)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.3-5.6"/><path d="M20 4v5h-5"/></svg><span class="txt">Rotate</span></button>
-    <button type="button" class="tool" id="remove" aria-pressed="false" title="Remove bricks (X)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M5 7h14M9 7V4h6v3M7 7l1 13h8l1-13"/></svg><span class="txt">Remove</span></button>
-    <button type="button" class="tool" id="undo" title="Undo (Ctrl+Z)" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg><span class="txt">Undo</span></button>
-    <button type="button" class="tool" id="clear" title="Clear all bricks"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg><span class="txt">Clear</span></button>
+    <button type="button" class="tool" id="rotate" aria-label="Rotate brick" title="Rotate brick (R)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.3-5.6"/><path d="M20 4v5h-5"/></svg><span class="txt">Rotate</span></button>
+    <button type="button" class="tool" id="remove" aria-label="Remove bricks" aria-pressed="false" title="Remove bricks (X)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M5 7h14M9 7V4h6v3M7 7l1 13h8l1-13"/></svg><span class="txt">Remove</span></button>
+    <button type="button" class="tool" id="undo" aria-label="Undo" title="Undo (Ctrl+Z)" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg><span class="txt">Undo</span></button>
+    <button type="button" class="tool" id="clear" aria-label="Clear all bricks" title="Clear all bricks"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg><span class="txt">Clear</span></button>
     <span class="sep" aria-hidden="true"></span>
     <button type="button" class="tool icon-only" id="zoom-out" aria-label="Zoom out" title="Zoom out (−)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M6 12h12"/></svg></button>
     <button type="button" class="tool icon-only" id="zoom-in" aria-label="Zoom in" title="Zoom in (+)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M6 12h12M12 6v12"/></svg></button>
-    <button type="button" class="tool" id="reset-view" title="Reset view"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 3 8l9 5 9-5-9-5Z"/><path d="m3 16 9 5 9-5"/></svg><span class="txt">View</span></button>
+    <button type="button" class="tool" id="reset-view" aria-label="Reset view" title="Reset view"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 3 8l9 5 9-5-9-5Z"/><path d="m3 16 9 5 9-5"/></svg><span class="txt">View</span></button>
     <span class="count" id="count" aria-live="polite">0 bricks</span>
   </div>
 </div>
