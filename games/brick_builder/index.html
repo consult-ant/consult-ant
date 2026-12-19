@@ -95,6 +95,22 @@ button:focus-visible,select:focus-visible{outline:3px solid #38bdf8;outline-offs
 .status.show{opacity:1}
 #loading{position:fixed;inset:0;z-index:10;display:flex;align-items:center;justify-content:center;background:#efe4cc;font:600 1.2rem/1.3 'Fredoka',sans-serif;text-align:center;padding:1rem}
 
+/* my builds */
+.confirm.builds{width:min(94vw,460px);max-height:min(88vh,640px)}
+.save-row label{display:block;margin:0 0 .3rem;font:600 .78rem/1.2 'Fredoka',sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.save-line{display:flex;gap:6px}
+.save-line input{flex:1;min-width:0;min-height:44px;padding:.3rem .7rem;border:2px solid var(--ink);border-radius:12px;background:#fff;color:var(--ink);font:600 1rem/1.2 'Nunito',sans-serif}
+.save-line input:focus-visible{outline:3px solid #38bdf8;outline-offset:2px}
+.builds-note{margin:.5rem 0;font-size:.85rem;color:var(--muted)}
+.builds-note:empty{display:none}
+.saves{list-style:none;margin:.6rem 0;padding:0;display:grid;gap:6px;max-height:260px;overflow:auto}
+.saves li{display:flex;align-items:center;gap:8px;padding:6px 6px 6px 10px;border:2px solid #d9cbb0;border-radius:12px;background:#fff}
+.saves .info{flex:1;min-width:0}
+.saves .name{display:block;font:700 .98rem/1.2 'Fredoka',sans-serif;overflow-wrap:anywhere}
+.saves .meta{display:block;font-size:.8rem;color:var(--muted)}
+.saves .tool{min-height:40px;padding:0 .7rem}
+.builds-empty{margin:.6rem 0;color:var(--muted)}
+.file-row{display:flex;flex-wrap:wrap;gap:6px;margin-top:.4rem}
 /* clear-all confirmation */
 .confirm{width:min(92vw,380px);padding:1.1rem 1.2rem 1rem;border:3px solid var(--ink);border-radius:16px;background:var(--paper);color:var(--ink);box-shadow:0 6px 0 var(--ink)}
 .confirm::backdrop{background:#2a1d1488}
@@ -109,7 +125,8 @@ button:focus-visible,select:focus-visible{outline:3px solid #38bdf8;outline-offs
   .title{font-size:1rem;padding:.25rem .8rem}
   .toolbar{left:0;right:0;bottom:0}
   .tools{width:100%;border-radius:16px 16px 0 0;border-bottom:0;box-shadow:none;padding:6px 6px max(6px,env(safe-area-inset-bottom))}
-  .tool{padding:0 .6rem}
+  .tools{gap:4px}
+  .toolbar .tool{width:42px}
   .tool .txt{display:none}
   .panel{left:8px;right:8px;top:auto;bottom:calc(var(--tb-h) + 8px);width:auto;max-height:44vh}
   .swatches{grid-template-columns:repeat(9,1fr);gap:5px}
@@ -117,6 +134,8 @@ button:focus-visible,select:focus-visible{outline:3px solid #38bdf8;outline-offs
   .sizes{grid-template-columns:repeat(6,1fr)}
   .hint{display:none}
 }
+/* very narrow phones: pinch zooms, so drop the zoom buttons to keep one row */
+@media (max-width:400px){.sep,#zoom-in,#zoom-out{display:none}.toolbar .tool{width:44px}}
 @media (prefers-reduced-motion:reduce){.status{transition:none}}
 </style>
 </head>
@@ -172,6 +191,7 @@ button:focus-visible,select:focus-visible{outline:3px solid #38bdf8;outline-offs
     <button type="button" class="tool" id="remove" aria-label="Remove bricks" aria-pressed="false" title="Remove bricks (X)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M5 7h14M9 7V4h6v3M7 7l1 13h8l1-13"/></svg><span class="txt">Remove</span></button>
     <button type="button" class="tool" id="undo" aria-label="Undo" title="Undo (Ctrl+Z)" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg><span class="txt">Undo</span></button>
     <button type="button" class="tool" id="clear" aria-label="Clear all bricks" title="Clear all bricks"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg><span class="txt">Clear all</span></button>
+    <button type="button" class="tool" id="builds" aria-label="My builds: save and load" title="Save and load builds"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 3h11l3 3v15H5z"/><path d="M8 3v6h7V3M8 21v-7h8v7"/></svg><span class="txt">Builds</span></button>
     <span class="sep" aria-hidden="true"></span>
     <button type="button" class="tool icon-only" id="zoom-out" aria-label="Zoom out" title="Zoom out (−)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M6 12h12"/></svg></button>
     <button type="button" class="tool icon-only" id="zoom-in" aria-label="Zoom in" title="Zoom in (+)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M6 12h12M12 6v12"/></svg></button>
@@ -187,6 +207,26 @@ button:focus-visible,select:focus-visible{outline:3px solid #38bdf8;outline-offs
   <button type="button" class="tool primary" id="h-place">Place</button>
   <p class="held-tip" id="held-tip">Drag the floating brick into place. Tap it to rotate.</p>
 </div>
+<dialog class="confirm builds" id="builds-dialog" aria-labelledby="builds-title">
+  <h2 id="builds-title">My builds</h2>
+  <form class="save-row" id="save-form">
+    <label for="save-name">Name this build</label>
+    <div class="save-line">
+      <input id="save-name" type="text" maxlength="40" autocomplete="off" required>
+      <button type="submit" class="tool danger" id="save-btn">Save</button>
+    </div>
+  </form>
+  <p class="builds-note" id="builds-msg" role="status"></p>
+  <ul class="saves" id="saves"></ul>
+  <p class="builds-empty" id="saves-empty">No saved builds yet.</p>
+  <div class="file-row">
+    <button type="button" class="tool" id="download-build">Download file</button>
+    <button type="button" class="tool" id="open-build">Open file</button>
+    <input type="file" id="open-file" accept=".json,application/json" hidden>
+  </div>
+  <p class="builds-note">Builds are saved in this browser on this device. Download a file to keep one safe or move it to another device.</p>
+  <form method="dialog" class="confirm-actions"><button type="submit" class="tool">Close</button></form>
+</dialog>
 <dialog class="confirm" id="clear-dialog" aria-labelledby="clear-title" aria-describedby="clear-text">
   <form method="dialog">
     <h2 id="clear-title">Clear all bricks?</h2>
@@ -1070,6 +1110,123 @@ $('clear-dialog').addEventListener('close', () => {
   [...bricks.values()].forEach(b => removeBrick(b, false));
   pushUndo({t:'set', before});
   flash('All bricks cleared. Undo brings them back.');
+});
+
+/* ---------- saved builds (kept in this browser, plus download/open as a file) ---------- */
+const SAVES_KEY = 'brick-builder-saves-v1';
+function readSaves(){
+  try { const v = JSON.parse(localStorage.getItem(SAVES_KEY)); return Array.isArray(v) ? v : []; } catch { return []; }
+}
+function writeSaves(list){
+  try { localStorage.setItem(SAVES_KEY, JSON.stringify(list)); return true; }
+  catch { buildsMsg('Couldn’t save: this browser’s storage is full or switched off. Try Download file instead.'); return false; }
+}
+const buildsMsg = t => { $('builds-msg').textContent = t; };
+const whenSaved = ts => new Date(ts).toLocaleString(undefined, {day:'numeric', month:'short', year:'numeric', hour:'2-digit', minute:'2-digit'});
+const plural = n => `${n} ${n === 1 ? 'brick' : 'bricks'}`;
+function currentBuild(){ return snapshot(); }   // {base, bricks}
+// accept only well-formed builds, from storage or from a file
+function validBuild(b){
+  if (!b || typeof b !== 'object' || !Array.isArray(b.bricks)) return null;
+  const base = BASES.find(x => x.id === b.base) ? b.base : BASES[0].id;
+  const num = v => Number.isInteger(v);
+  const bricksOk = b.bricks.filter(r => r && num(r.x) && num(r.z) && num(r.l) && num(r.w) && num(r.d) && num(r.c)
+    && KINDS.some(k => k.id === r.kind)).map(r => ({x:r.x, z:r.z, l:r.l, w:r.w, d:r.d, kind:r.kind, c:r.c}));
+  return {base, bricks:bricksOk};
+}
+function loadBuild(build, label){
+  if (held) cancelHeld();
+  const before = snapshot();
+  restore(build);
+  pushUndo({t:'set', before});
+  resetView();
+  $('starter').value = 'empty';
+  const missing = build.bricks.length - bricks.size;
+  flash(`Loaded ${label}${missing > 0 ? ` (${missing} bricks didn’t fit)` : ''}. Undo brings back what was there.`);
+}
+function renderSaves(){
+  const list = readSaves().sort((a, b) => b.savedAt - a.savedAt);
+  const ul = $('saves');
+  ul.replaceChildren();
+  $('saves-empty').hidden = list.length > 0;
+  for (const save of list){
+    const li = document.createElement('li');
+    const info = document.createElement('span'); info.className = 'info';
+    const name = document.createElement('span'); name.className = 'name'; name.textContent = save.name;
+    const meta = document.createElement('span'); meta.className = 'meta';
+    meta.textContent = `${plural(save.bricks.length)} · ${whenSaved(save.savedAt)}`;
+    info.append(name, meta);
+    const load = document.createElement('button');
+    load.type = 'button'; load.className = 'tool'; load.textContent = 'Load';
+    load.setAttribute('aria-label', `Load ${save.name}`);
+    load.addEventListener('click', () => {
+      const b = validBuild(save);
+      if (!b){ buildsMsg('That save couldn’t be read.'); return; }
+      $('builds-dialog').close();
+      loadBuild(b, `“${save.name}”`);
+    });
+    const del = document.createElement('button');
+    del.type = 'button'; del.className = 'tool'; del.textContent = 'Delete';
+    del.setAttribute('aria-label', `Delete ${save.name}`);
+    let armed = null;
+    del.addEventListener('click', () => {
+      if (!armed){
+        // ask once more before deleting
+        del.textContent = 'Sure?'; del.classList.add('danger');
+        armed = setTimeout(() => { armed = null; del.textContent = 'Delete'; del.classList.remove('danger'); }, 3000);
+        return;
+      }
+      clearTimeout(armed);
+      if (writeSaves(readSaves().filter(x => x.id !== save.id))){ buildsMsg(`Deleted “${save.name}”.`); renderSaves(); }
+    });
+    li.append(info, load, del);
+    ul.append(li);
+  }
+}
+$('builds').addEventListener('click', () => {
+  if (held) cancelHeld();
+  buildsMsg('');
+  const n = readSaves().length;
+  $('save-name').value = `My build ${n + 1}`;
+  renderSaves();
+  $('builds-dialog').showModal();
+  $('save-name').select();
+});
+$('save-form').addEventListener('submit', e => {
+  e.preventDefault();
+  const name = $('save-name').value.trim().slice(0, 40);
+  if (!name) return;
+  const b = currentBuild();
+  if (!b.bricks.length){ buildsMsg('There are no bricks to save yet.'); return; }
+  const list = readSaves();
+  const same = list.find(x => x.name.toLowerCase() === name.toLowerCase());
+  const entry = {id: same ? same.id : Date.now().toString(36) + Math.random().toString(36).slice(2, 6), name, savedAt: Date.now(), base:b.base, bricks:b.bricks};
+  const next = same ? list.map(x => x === same ? entry : x) : [...list, entry];
+  if (writeSaves(next)){ buildsMsg(same ? `Updated “${name}”.` : `Saved “${name}”.`); renderSaves(); }
+});
+$('download-build').addEventListener('click', () => {
+  const b = currentBuild();
+  if (!b.bricks.length){ buildsMsg('There are no bricks to download yet.'); return; }
+  const name = $('save-name').value.trim() || 'brick-build';
+  const file = new Blob([JSON.stringify({app:'brick-builder', version:1, name, base:b.base, bricks:b.bricks})], {type:'application/json'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(file);
+  a.download = name.replace(/[^a-z0-9-_ ]+/gi, '').trim().replace(/\s+/g, '-').toLowerCase().slice(0, 40) + '.json';
+  document.body.append(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  buildsMsg('Downloaded. Open it here again any time with Open file.');
+});
+$('open-build').addEventListener('click', () => $('open-file').click());
+$('open-file').addEventListener('change', async () => {
+  const f = $('open-file').files[0];
+  $('open-file').value = '';
+  if (!f) return;
+  let data = null;
+  try { data = JSON.parse(await f.text()); } catch {}
+  const b = data && data.app === 'brick-builder' ? validBuild(data) : null;
+  if (!b){ buildsMsg('That file isn’t a Brick Builder build.'); return; }
+  $('builds-dialog').close();
+  loadBuild(b, typeof data.name === 'string' ? `“${data.name.slice(0, 40)}”` : 'the file');
 });
 $('h-rotate').addEventListener('click', rotate);
 $('h-place').addEventListener('click', placeHeld);
