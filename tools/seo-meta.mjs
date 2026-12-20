@@ -22,8 +22,8 @@ const END = '<!-- seo:end -->';
 const PAGES = {
   // Front page and section indexes
   'index.html': {
-    title: 'Ant Pulley — Data Viz, Looker & BI Portfolio | consult-ant',
-    desc: 'Portfolio of Ant Pulley, an AI, data viz and BI professional: Looker data apps, interactive data visualisations, educational apps, browser games and music tools.',
+    title: 'Ant Pulley — Data Viz, Games, Looker & BI Portfolio | consult-ant',
+    desc: 'Ant Pulley’s portfolio of browser games and data viz: 3D RPG prototypes, an ant colony adventure, a commute simulator, Looker data apps and interactive visuals.',
     type: 'website',
   },
   'visuals/index.html': {
@@ -42,8 +42,8 @@ const PAGES = {
     type: 'website',
   },
   'games/index.html': {
-    title: 'Browser Games — Ant Pulley | consult-ant',
-    desc: 'Browser games and prototypes by Ant Pulley: a London commuter train simulator, an ant colony adventure, a 3D snowy RPG, ant dungeons and walkable 3D towns.',
+    title: 'Browser Games & 3D Prototypes — Ant Pulley | consult-ant',
+    desc: 'Play browser games by Ant Pulley: a London commuter simulator, an ant colony adventure, a 3D snowy RPG, a brick builder, ant dungeons and walkable 3D towns.',
     type: 'website',
   },
   'music/index.html': {
@@ -247,7 +247,7 @@ const PERSON = {
   url: BASE,
   description: 'AI, data visualisation and BI professional. Works in AI and business intelligence at Lloyds Banking Group; former Tableau Ambassador and Vizzie award winner.',
   worksFor: { '@type': 'Organization', name: 'Lloyds Banking Group' },
-  knowsAbout: ['Looker', 'Conversational analytics', 'Agentic BI', 'Business intelligence', 'Data visualisation', 'Tableau'],
+  knowsAbout: ['Looker', 'Conversational analytics', 'Agentic BI', 'Business intelligence', 'Data visualisation', 'Tableau', 'Browser game development'],
   award: 'Vizzie award',
   sameAs: ['https://www.linkedin.com/in/antpulley/', 'https://public.tableau.com/app/profile/ant.pulley/vizzes'],
 };
@@ -319,7 +319,7 @@ function jsonLd(file, page, desc, ogTitle, url, image) {
 
 function block(file, page, desc) {
   const url = urlFor(file);
-  const ogTitle = file === 'index.html' ? 'Ant Pulley — Data Viz, Looker & BI Portfolio' : shortTitle(page.title);
+  const ogTitle = file === 'index.html' ? 'Ant Pulley — Data Viz, Games, Looker & BI Portfolio' : shortTitle(page.title);
   const image = urlFor(page.image || DEFAULT_IMAGE);
   return [
     START,
