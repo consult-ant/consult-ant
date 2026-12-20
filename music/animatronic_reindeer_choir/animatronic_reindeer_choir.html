@@ -2286,16 +2286,36 @@
         return Math.min(attack, release);
       }
 
+      // Real seconds since the last frame, for moving the song along. It is
+      // read from the audio clock while sound runs (so the tune stays in time
+      // with what is heard) and from the page clock otherwise, and is not
+      // capped per frame, so a slow device keeps the tempo and only the
+      // animation gets choppier. A long gap (a hidden tab) is limited to
+      // half a second, so the song resumes rather than jumping ahead.
+      let lastClock = null;
+      function songElapsed() {
+        const running = audioCtx && audioCtx.state === "running";
+        const clock = running
+          ? { src: "audio", t: audioCtx.currentTime }
+          : { src: "page", t: performance.now() / 1000 };
+        const prev = lastClock;
+        lastClock = clock;
+        if (!prev || prev.src !== clock.src) return 0;
+        return Math.min(0.5, Math.max(0, clock.t - prev.t));
+      }
+
       function tick(now) {
+        // Frame time for easing the animation only; the song uses songElapsed().
         const dt = Math.min(0.05, Math.max(0.001, (now - lastFrameTime) / 1000));
         lastFrameTime = now;
+        const elapsed = songElapsed();
 
         const carol = CAROLS[currentCarolIdx];
         const beatsPerSec = carol.bpm / 60;
 
         if (isPlaying) {
-          swayClock += dt;
-          currentBeat += dt * beatsPerSec;
+          swayClock += elapsed;
+          currentBeat += elapsed * beatsPerSec;
           if (currentBeat >= carol.totalBeats) {
             currentBeat = 0;
             resetTriggers();
