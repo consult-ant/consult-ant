@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Tennis Serves and Spin — consult-ant</title>
+  <!-- seo:start -->
+  <meta name="description" content="Flat, slice, kick, topspin-slice and the underarm: watch each serve’s flight, spin and bounce in slow motion, then open the 3D court and look round it.">
+  <link rel="canonical" href="https://consult-ant.github.io/consult-ant/visuals/tennis_serves/">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="consult-ant">
+  <meta property="og:title" content="Tennis Serves and Spin">
+  <meta property="og:description" content="Flat, slice, kick, topspin-slice and the underarm: watch each serve’s flight, spin and bounce in slow motion, then open the 3D court and look round it.">
+  <meta property="og:url" content="https://consult-ant.github.io/consult-ant/visuals/tennis_serves/">
+  <meta property="og:image" content="https://consult-ant.github.io/consult-ant/visuals/tennis_serves/tennis-serves-thumbnail.jpg">
+  <meta property="og:locale" content="en_GB">
+  <meta name="twitter:card" content="summary_large_image">
+  <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"CreativeWork","@id":"https://consult-ant.github.io/consult-ant/visuals/tennis_serves/#work","url":"https://consult-ant.github.io/consult-ant/visuals/tennis_serves/","name":"Tennis Serves and Spin","headline":"Tennis Serves and Spin","description":"Flat, slice, kick, topspin-slice and the underarm: watch each serve’s flight, spin and bounce in slow motion, then open the 3D court and look round it.","genre":"Interactive data visualisation","image":"https://consult-ant.github.io/consult-ant/visuals/tennis_serves/tennis-serves-thumbnail.jpg","inLanguage":"en-GB","author":{"@id":"https://consult-ant.github.io/consult-ant/#person"},"isPartOf":{"@id":"https://consult-ant.github.io/consult-ant/#website"},"datePublished":"2026-12-20T12:34:52Z"},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://consult-ant.github.io/consult-ant/"},{"@type":"ListItem","position":2,"name":"Data Visualisations","item":"https://consult-ant.github.io/consult-ant/visuals/"},{"@type":"ListItem","position":3,"name":"Tennis Serves and Spin","item":"https://consult-ant.github.io/consult-ant/visuals/tennis_serves/"}]}]}</script>
+  <!-- seo:end -->
+<link rel="icon" href="../../ap-monogram-parametric-sliceFavicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght,SOFT@9..144,500..900,50..100&family=IBM+Plex+Mono:wght@400;600&family=Work+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../back-button.css">
+<script src="../../back-button.js" defer></script>
+<link rel="stylesheet" href="../../info-button.css">
+<script src="../../info-button.js" defer></script>
+<link rel="stylesheet" href="tennis-serves.css">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"}}</script>
+<script type="module" src="tennis-serves.js"></script>
+</head>
+<body>
+<a class="site-back" href="../" aria-label="Back" style="--site-back-bg:#24553a;--site-back-fg:#f3ead7"><span class="site-back__icon" aria-hidden="true">&larr;</span><span class="site-back__label" aria-hidden="true">Back</span></a>
+<button type="button" class="site-info" aria-label="How this page was built" aria-haspopup="dialog" aria-controls="site-info-dialog" aria-expanded="false" style="--site-info-bg:#24553a;--site-info-fg:#f3ead7"><span aria-hidden="true">i</span></button>
+<dialog id="site-info-dialog" class="site-info-dialog" aria-labelledby="site-info-title" style="--site-info-panel:#24553a;--site-info-fg:#f3ead7;--site-info-edge:#d9a524;--site-info-close-hover:#24553a">
+  <h2 id="site-info-title">How this page was built</h2>
+  <dl>
+    <dt>Idea</dt><dd>Ant</dd>
+    <dt>Build</dt><dd>Claude</dd>
+  </dl>
+  <form method="dialog"><button type="submit" class="site-info-close">Close</button></form>
+</dialog>
+
+<header class="masthead">
+  <p class="kicker">A field guide, in slow motion</p>
+  <h1>Tennis Serves <span class="amp">and</span> Spin</h1>
+  <p class="dek">The serve is the one shot in tennis nobody else gets a say in. Pros choose from a short menu: pace, swerve, dip, jump, or the occasional underarm ambush. Pick one, slow it down and watch what the spin does to its flight and its bounce.</p>
+</header>
+
+<main>
+  <section class="stage" aria-labelledby="stage-title">
+    <h2 id="stage-title" class="visually-hidden">Serve simulator</h2>
+
+    <div class="controls">
+      <fieldset class="serve-picker" data-serve-picker>
+        <legend>Serve</legend>
+      </fieldset>
+      <div class="options">
+        <fieldset class="seg" data-option="hand">
+          <legend>Server</legend>
+          <button type="button" data-value="1" aria-pressed="true">Right-handed</button>
+          <button type="button" data-value="-1" aria-pressed="false">Left-handed</button>
+        </fieldset>
+        <fieldset class="seg" data-option="surface">
+          <legend>Court</legend>
+          <button type="button" data-value="grass" aria-pressed="false">Grass</button>
+          <button type="button" data-value="hard" aria-pressed="true">Hard</button>
+          <button type="button" data-value="clay" aria-pressed="false">Clay</button>
+        </fieldset>
+        <fieldset class="seg" data-option="speed">
+          <legend>Playback</legend>
+          <button type="button" data-value="0.0625" aria-pressed="false">1/16×</button>
+          <button type="button" data-value="0.125" aria-pressed="true">1/8×</button>
+          <button type="button" data-value="0.25" aria-pressed="false">1/4×</button>
+          <button type="button" data-value="1" aria-pressed="false">Real</button>
+        </fieldset>
+      </div>
+    </div>
+
+    <div class="stage-grid">
+      <div class="views">
+        <figure class="view view-side">
+          <figcaption><span class="view-name">Side on</span> <span class="view-note" data-exag></span></figcaption>
+          <canvas id="side-view" role="img" aria-label="Side view of the serve"></canvas>
+        </figure>
+        <figure class="view view-top">
+          <figcaption><span class="view-name">From above</span> <span class="view-note" data-squeeze></span></figcaption>
+          <canvas id="top-view" role="img" aria-label="Top view of the serve"></canvas>
+        </figure>
+        <div class="transport">
+          <button type="button" class="tbtn" data-play aria-label="Pause"><span aria-hidden="true" data-play-icon>❚❚</span></button>
+          <label class="scrub">
+            <span class="visually-hidden">Time in the serve</span>
+            <input type="range" min="0" max="1000" value="0" step="1" data-scrub>
+          </label>
+          <output class="clock" data-clock>0.000 s</output>
+          <button type="button" class="launch-3d" data-open-3d>Open the 3D court <span aria-hidden="true">↗</span></button>
+        </div>
+      </div>
+
+      <aside class="panel" aria-labelledby="panel-title">
+        <h3 id="panel-title" class="panel-title"><span data-name>Flat</span> <span class="nick" data-nick></span></h3>
+        <div class="cams">
+          <figure>
+            <canvas class="cam" id="cam-side" width="150" height="150" role="img" aria-label="Ball seen from the side, with its spin axis"></canvas>
+            <figcaption>From the side</figcaption>
+          </figure>
+          <figure>
+            <canvas class="cam" id="cam-back" width="150" height="150" role="img" aria-label="Ball seen from behind the server, with its spin axis"></canvas>
+            <figcaption>From behind</figcaption>
+          </figure>
+        </div>
+        <p class="spin-note" data-spin-note></p>
+        <dl class="live" aria-live="off">
+          <div><dt>Speed now</dt><dd data-live-speed>–</dd></div>
+          <div><dt>Height</dt><dd data-live-height>–</dd></div>
+        </dl>
+        <dl class="facts" data-facts></dl>
+        <p class="blurb" data-blurb></p>
+      </aside>
+    </div>
+    <p class="visually-hidden" aria-live="polite" data-summary></p>
+  </section>
+
+  <section class="guide" aria-labelledby="guide-title">
+    <div class="section-head">
+      <h2 id="guide-title">The five serves</h2>
+      <p>Numbers are typical men’s tour values, rounded. The cards are buttons: tap one to load it into the simulator.</p>
+    </div>
+    <div class="guide-cards" data-guide></div>
+  </section>
+
+  <section class="usage" aria-labelledby="usage-title">
+    <div class="section-head">
+      <h2 id="usage-title">Who serves what, and when</h2>
+      <p>Share of serves by type, men’s tour. <strong>These are estimates.</strong> Tours publish speed and placement, but nobody logs which serve was hit, so treat the split as a well-informed guess.</p>
+    </div>
+    <div class="usage-chart" data-usage></div>
+    <p class="usage-takeaway">The second serve is where the menu changes. With no safety net left, kick and topspin-slice take over, because heavy topspin lets the ball clear the net higher and still drop in.</p>
+  </section>
+
+  <section class="how" aria-labelledby="how-title">
+    <h2 id="how-title">What the spin is doing</h2>
+    <div class="how-grid">
+      <article class="how-card how-big">
+        <h3>In the air: the Magnus effect</h3>
+        <p>A spinning ball drags air round with it, so the air leaves at an angle and pushes the ball the other way. Topspin pushes down, which lets a kick serve clear the net with room to spare and still drop into the box. Sidespin pushes sideways, which is the slice’s swerve. Backspin pushes up, so the underarm floats.</p>
+      </article>
+      <article class="how-card">
+        <h3>On the court: friction</h3>
+        <p>At the bounce the court grips the bottom of the ball. Topspin means the bottom is already moving backwards, so less speed is lost and the ball comes up steeper. Clay grips hardest; grass least.</p>
+      </article>
+      <article class="how-card">
+        <h3>The tilted axis</h3>
+        <p>A kick’s spin axis leans, so part of the spin turns the bottom of the ball sideways. That part does almost nothing in the air but throws the ball sideways when it lands: the kick.</p>
+      </article>
+    </div>
+  </section>
+</main>
+
+<dialog class="court3d" id="court3d" aria-labelledby="court3d-title">
+  <div class="c3-bar">
+    <h2 id="court3d-title" class="c3-title">3D court <span data-3d-name></span></h2>
+    <div class="c3-serves" data-serve-picker-3d role="group" aria-label="Serve"></div>
+    <div class="c3-cams" role="group" aria-label="Camera">
+      <button type="button" data-cam="server">Server</button>
+      <button type="button" data-cam="side">Side</button>
+      <button type="button" data-cam="receiver">Receiver</button>
+      <button type="button" data-cam="above">Above</button>
+    </div>
+    <button type="button" class="tbtn" data-play-3d aria-label="Pause"><span aria-hidden="true">❚❚</span></button>
+    <form method="dialog"><button type="submit" class="c3-close">Close <span aria-hidden="true">✕</span></button></form>
+  </div>
+  <div class="c3-canvas" data-3d-mount>
+    <p class="c3-loading" data-3d-status>Building the court…</p>
+  </div>
+  <p class="c3-hint">Drag to orbit, scroll or pinch to zoom, right-drag to pan. The ball is drawn three times its real size so you can see it spin.</p>
+</dialog>
+
+<footer class="foot">
+  <p class="credits">Idea: Ant Pulley · Build: Claude</p>
+  <p class="method">How it works: each serve is a physics simulation of gravity, air drag and Magnus lift, with a friction-and-bounce model at the court. Launch angles are solved so each serve lands on its target. Speeds and spin rates are typical tour values rounded from published serve studies; the bounce settings for each court are approximate.</p>
+</footer>
+<noscript><p class="noscript">This page needs JavaScript to run its serve simulations.</p></noscript>
+<!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "1360dffe57804f1eba78f4a3256f47e8"}'></script><!-- End Cloudflare Web Analytics -->
+</body>
+</html>
