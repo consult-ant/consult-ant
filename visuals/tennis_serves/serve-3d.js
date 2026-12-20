@@ -290,6 +290,7 @@ export function createCourt3D(mount, { SERVES, COURT, SURFACE_COLOURS, orientati
   const yAxis = new THREE.Vector3(0, 1, 0);
   function update(state, run) {
     if (!currentRun || currentRun !== run) setScene(state);
+    for (const g of ghosts) g.visible = !!state.others;
     const st = stateAt(run, state.t);
     const pos = toV3(st.p);
     ball.position.copy(pos);

@@ -74,6 +74,11 @@
           <button type="button" data-value="0.25" aria-pressed="false">1/4×</button>
           <button type="button" data-value="1" aria-pressed="false">Real</button>
         </fieldset>
+        <fieldset class="seg" data-option="others">
+          <legend>Other serves</legend>
+          <button type="button" data-value="1" aria-pressed="true">Show</button>
+          <button type="button" data-value="0" aria-pressed="false">Hide</button>
+        </fieldset>
       </div>
     </div>
 
@@ -168,8 +173,27 @@
       <button type="button" data-cam="receiver">Receiver</button>
       <button type="button" data-cam="above">Above</button>
     </div>
-    <button type="button" class="tbtn" data-play-3d aria-label="Pause"><span aria-hidden="true">❚❚</span></button>
     <form method="dialog"><button type="submit" class="c3-close">Close <span aria-hidden="true">✕</span></button></form>
+  </div>
+  <div class="c3-transport">
+    <button type="button" class="tbtn" data-play-3d aria-label="Pause"><span aria-hidden="true">❚❚</span></button>
+    <label class="scrub">
+      <span class="visually-hidden">Time in the serve</span>
+      <input type="range" min="0" max="1000" value="0" step="1" data-scrub>
+    </label>
+    <output class="clock" data-clock>0.000 s</output>
+    <fieldset class="seg" data-option="speed">
+      <legend class="visually-hidden">Playback speed</legend>
+      <button type="button" data-value="0.0625" aria-pressed="false">1/16×</button>
+      <button type="button" data-value="0.125" aria-pressed="true">1/8×</button>
+      <button type="button" data-value="0.25" aria-pressed="false">1/4×</button>
+      <button type="button" data-value="1" aria-pressed="false">Real</button>
+    </fieldset>
+    <fieldset class="seg" data-option="others">
+      <legend class="visually-hidden">Other serves</legend>
+      <button type="button" data-value="1" aria-pressed="true">Show others</button>
+      <button type="button" data-value="0" aria-pressed="false">Hide others</button>
+    </fieldset>
   </div>
   <div class="c3-canvas" data-3d-mount>
     <p class="c3-loading" data-3d-status>Building the court…</p>

@@ -286,6 +286,10 @@ legend {
   color: #1e0a36; background: #fff;
   border: 0; cursor: pointer;
 }
+.court3d[open] { grid-template-rows: auto auto 1fr auto; }
+.c3-transport { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem 1rem; padding: .55rem 1rem; background: #1e0a36; border-bottom: 1px solid var(--line); }
+.c3-transport .scrub { flex: 1 1 12rem; }
+.c3-transport .seg button { min-height: 36px; padding: .3rem .65rem; font-size: .88rem; }
 .c3-canvas { position: relative; min-height: 0; }
 .c3-canvas canvas { display: block; width: 100%; height: 100%; touch-action: none; }
 .c3-loading { position: absolute; inset: 0; display: grid; place-items: center; margin: 0; font: 600 1.1rem var(--display); }

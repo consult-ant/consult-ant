@@ -21,6 +21,7 @@ const state = {
   hand: 1,
   surface: 'hard',
   speed: 0.125,
+  others: 1,
   t: 0,
   playing: !reduceMotion,
   holdUntil: 0,
@@ -110,18 +111,19 @@ function bindOptions() {
       b.addEventListener('click', () => {
         const raw = b.dataset.value;
         const val = key === 'surface' ? raw : Number(raw);
-        set({ [key]: val }, { restart: key !== 'speed' });
+        set({ [key]: val }, { restart: key !== 'speed' && key !== 'others' });
       });
     }
   }
   $('[data-play]').addEventListener('click', togglePlay);
   $('[data-play-3d]').addEventListener('click', togglePlay);
-  const scrub = $('[data-scrub]');
-  scrub.addEventListener('input', () => {
-    state.playing = false;
-    state.t = (scrub.value / 1000) * run().tEnd;
-    syncPlay();
-  });
+  for (const scrub of $$('[data-scrub]')) {
+    scrub.addEventListener('input', () => {
+      state.playing = false;
+      state.t = (scrub.value / 1000) * run().tEnd;
+      syncPlay();
+    });
+  }
 }
 
 function togglePlay() {
@@ -366,7 +368,7 @@ function drawSide() {
 
   // comparison ghosts
   for (const other of SERVES) {
-    if (other.id === state.serveId) continue;
+    if (other.id === state.serveId || !state.others) continue;
     const ro = state.runs[other.id];
     ctx.strokeStyle = other.color;
     ctx.globalAlpha = 0.28;
@@ -504,7 +506,7 @@ function drawTop() {
 
   // other serves
   for (const other of SERVES) {
-    if (other.id === state.serveId) continue;
+    if (other.id === state.serveId || !state.others) continue;
     const ro = state.runs[other.id];
     ctx.strokeStyle = other.color; ctx.globalAlpha = 0.45; ctx.lineWidth = 1.5;
     pathTop(ctx, G, ro, ro.tEnd);
@@ -646,8 +648,8 @@ function frame(now) {
       syncPlay();
     }
   }
-  $('[data-scrub]').value = String(Math.round((state.t / r.tEnd) * 1000));
-  $('[data-clock]').textContent = `${fmt(state.t, 3)} s`;
+  for (const s of $$('[data-scrub]')) s.value = String(Math.round((state.t / r.tEnd) * 1000));
+  for (const c of $$('[data-clock]')) c.textContent = `${fmt(state.t, 3)} s`;
   if (!court3d?.open) {
     drawSide();
     drawTop();
