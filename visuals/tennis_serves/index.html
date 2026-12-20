@@ -130,18 +130,19 @@
   <section class="guide" aria-labelledby="guide-title">
     <div class="section-head">
       <h2 id="guide-title">The five serves</h2>
-      <p>Numbers are typical men’s tour values, rounded. The cards are buttons: tap one to load it into the simulator.</p>
+      <p>Flat, slice and kick use the averages measured for elite male players in the study below. Topspin-slice and underarm weren’t measured, so their numbers are estimates. The cards are buttons: tap one to load it into the simulator.</p>
     </div>
     <div class="guide-cards" data-guide></div>
   </section>
 
   <section class="usage" aria-labelledby="usage-title">
     <div class="section-head">
-      <h2 id="usage-title">Who serves what, and when</h2>
-      <p>Share of serves by type, men’s tour. <strong>These are estimates.</strong> Tours publish speed and placement, but nobody logs which serve was hit, so treat the split as a well-informed guess.</p>
+      <h2 id="usage-title">Spin costs speed</h2>
+      <p>Measured spin and horizontal ball speed for elite male players hitting flat, slice and kick serves, tracked with markers on the ball. Bars show the average; the pale band spans one standard deviation either side.</p>
     </div>
-    <div class="usage-chart" data-usage></div>
-    <p class="usage-takeaway">The second serve is where the menu changes. With no safety net left, kick and topspin-slice take over, because heavy topspin lets the ball clear the net higher and still drop in.</p>
+    <div class="mchart" data-measured></div>
+    <p class="usage-takeaway">Going from flat to kick multiplies the spin by about 2.6 and gives up about 40 km/h of pace. In the simulator that buys the kick <span data-clr-kick>–</span> of room over the net against the flat serve’s <span data-clr-flat>–</span>, which is why second serves, where a miss loses the point, lean on spin.</p>
+    <p class="source">Source: <a href="https://doi.org/10.1080/14763141.2012.671355">Sakurai, Reid &amp; Elliott (2013), “Ball spin in the tennis serve: spin rate and axis of rotation”, <i>Sports Biomechanics</i> 12(1)</a>, with its <a href="https://doi.org/10.1080/14763141.2012.700189">corrected abstract</a>. Spin converted from rad/s to rpm.</p>
   </section>
 
   <section class="how" aria-labelledby="how-title">
@@ -203,7 +204,7 @@
 
 <footer class="foot">
   <p class="credits">Idea: Ant Pulley · Build: Claude</p>
-  <p class="method">How it works: each serve is a physics simulation of gravity, air drag and Magnus lift, with a friction-and-bounce model at the court. Launch angles are solved so each serve lands on its target. Speeds and spin rates are typical tour values rounded from published serve studies; the bounce settings for each court are approximate.</p>
+  <p class="method">How it works: each serve is a physics simulation of gravity, air drag and Magnus lift, with a friction-and-bounce model at the court. Launch angles are solved so each serve lands on its target. Flat, slice and kick speeds and spin rates are the measured averages from Sakurai, Reid &amp; Elliott (2013); topspin-slice and underarm values are estimates, and the bounce settings for each court are approximate.</p>
 </footer>
 <noscript><p class="noscript">This page needs JavaScript to run its serve simulations.</p></noscript>
 <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "1360dffe57804f1eba78f4a3256f47e8"}'></script><!-- End Cloudflare Web Analytics -->

@@ -1,5 +1,5 @@
 import { COURT, SURFACES, buildRun, stateAt, orientationAt, quatRotate, seamPoints, netHeight } from './serve-physics.js';
-import { SERVES, CONTACT } from './serves-data.js';
+import { SERVES, CONTACT, STUDY } from './serves-data.js';
 
 const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 const $ = (sel, root = document) => root.querySelector(sel);
@@ -562,7 +562,7 @@ function drawCams() {
   $('[data-live-height]').textContent = `${fmt(Math.max(st.p[2] - 0.0335, 0), 2)} m`;
 }
 
-// ---------- Field guide & usage chart ----------
+// ---------- Field guide & measured chart ----------
 function axisIcon(s) {
   // the spin axis seen from behind the server, for a right-hander
   const n = Math.hypot(s.spin.top, s.spin.side, s.spin.rifle);
@@ -598,6 +598,7 @@ function buildGuide() {
         <span><b>${fmt(s.speedKmh)}</b> km/h</span>
         <span><b>${fmt(s.spin.rpm)}</b> rpm</span>
         <span><b>${fmt(st.clearance * 100)}</b> cm over the net</span>
+        <span class="tag${s.measured ? ' tag-m' : ''}">${s.measured ? 'Measured average' : 'Estimate'}</span>
       </span>
       <p>${s.blurb}</p>`;
     b.setAttribute('aria-label', `${s.name}: ${fmt(s.speedKmh)} km/h, ${fmt(s.spin.rpm)} rpm, clears the net by ${fmt(st.clearance * 100)} cm. Load into the simulator.`);
@@ -609,28 +610,33 @@ function buildGuide() {
   }
 }
 
-function buildUsage() {
-  const wrap = $('[data-usage]');
-  const pct = (v) => (v < 1 ? '<1%' : `${fmt(v)}%`);
-  for (const [key, title, note] of [['first', 'First serve', 'free hit'], ['second', 'Second serve', 'miss and it’s a point gone']]) {
-    const total = SERVES.reduce((a, s) => a + s.usage[key], 0);
-    const row = document.createElement('div');
-    row.className = 'ubar-row';
-    const desc = SERVES.map((s) => `${s.name} ${pct(s.usage[key])}`).join(', ');
-    row.innerHTML = `<div class="ubar-label">${title}<small>${note}</small></div>
-      <div class="ubar" role="img" aria-label="${title}, estimated: ${desc}">
-        ${SERVES.map((s) => {
-          const share = (s.usage[key] / total) * 100;
-          return `<div class="useg" style="flex:${share} 0 0;--c:${s.ink}" title="${s.name}: ${pct(s.usage[key])}">${share >= 7 ? `<span>${share >= 22 ? `${s.name} ` : ''}${pct(s.usage[key])}</span>` : ''}</div>`;
-        }).join('')}
-      </div>`;
-    wrap.append(row);
-  }
-  const legend = document.createElement('div');
-  legend.className = 'ulegend';
-  legend.setAttribute('aria-hidden', 'true');
-  legend.innerHTML = SERVES.map((s) => `<span style="--c:${s.ink}"><i></i>${s.name}${s.id === 'underarm' ? ' (under 1%)' : ''}</span>`).join('');
-  wrap.append(legend);
+function buildMeasured() {
+  const wrap = $('[data-measured]');
+  const RPM = 60 / (2 * Math.PI);
+  const metrics = [
+    { key: 'spin', label: 'Spin', unit: 'rpm', max: 4000, conv: (v) => v * RPM, dp: 0 },
+    { key: 'speed', label: 'Speed', unit: 'km/h', max: 200, conv: (v) => v * 3.6, dp: 0 },
+  ];
+  wrap.innerHTML = STUDY.rows.map((row) => {
+    const s = SERVES.find((x) => x.id === row.id);
+    const bars = metrics.map((m) => {
+      const mean = m.conv(row[m.key][0]), sd = m.conv(row[m.key][1]);
+      const pc = (v) => `${Math.max(0, Math.min(100, (v / m.max) * 100)).toFixed(1)}%`;
+      const text = `${fmt(mean, m.dp)} ${m.unit}`;
+      return `<div class="mbar" role="img" aria-label="${s.name} ${m.label.toLowerCase()}: ${text}, plus or minus ${fmt(sd, m.dp)}">
+          <span class="mlabel">${m.label}</span>
+          <span class="mtrack">
+            <span class="mfill" style="width:${pc(mean)};--c:${s.color}"></span>
+            <span class="msd" style="left:${pc(mean - sd)};width:${pc(2 * sd)}"></span>
+          </span>
+          <span class="mval">${text}<small>± ${fmt(sd, m.dp)}</small></span>
+        </div>`;
+    }).join('');
+    return `<div class="mrow"><div class="mname" style="--c:${s.color}">${s.name}</div>${bars}</div>`;
+  }).join('');
+  const st = (id) => stats(buildRun(SERVES.find((x) => x.id === id), 1, SURFACES.hard, CONTACT), SERVES.find((x) => x.id === id));
+  $('[data-clr-kick]').textContent = `${fmt(st('kick').clearance * 100)} cm`;
+  $('[data-clr-flat]').textContent = `${fmt(st('flat').clearance * 100)} cm`;
 }
 
 // ---------- Loop ----------
@@ -685,7 +691,7 @@ function init() {
   buildServePicker();
   bindOptions();
   buildGuide();
-  buildUsage();
+  buildMeasured();
   court3d = $('#court3d');
   $('[data-open-3d]').addEventListener('click', open3d);
   for (const b of $$('[data-cam]')) b.addEventListener('click', () => view3d?.setCamera(b.dataset.cam));
