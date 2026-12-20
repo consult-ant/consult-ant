@@ -96,8 +96,8 @@ export function createCourt3D(mount, { SERVES, COURT, SURFACE_COLOURS, orientati
   renderer.domElement.setAttribute('aria-label', '3D tennis court showing the serve’s flight, bounce and spin axis');
 
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color('#f3ead7');
-  scene.fog = new THREE.Fog('#f3ead7', 55, 110);
+  scene.background = new THREE.Color('#2a0f4a');
+  scene.fog = new THREE.Fog('#2a0f4a', 55, 110);
 
   const camera = new THREE.PerspectiveCamera(45, 1, 0.05, 300);
   camera.position.set(-6, 3.4, 2.5);
@@ -142,7 +142,7 @@ export function createCourt3D(mount, { SERVES, COURT, SURFACE_COLOURS, orientati
   // target box highlight
   const box = new THREE.Mesh(
     new THREE.PlaneGeometry(COURT.serviceLine - COURT.net, S),
-    new THREE.MeshBasicMaterial({ color: '#d9a524', transparent: true, opacity: 0.35, depthWrite: false }),
+    new THREE.MeshBasicMaterial({ color: '#ffd230', transparent: true, opacity: 0.35, depthWrite: false }),
   );
   box.rotation.x = -Math.PI / 2;
   scene.add(box);
@@ -165,11 +165,11 @@ export function createCourt3D(mount, { SERVES, COURT, SURFACE_COLOURS, orientati
 
   // racket
   const racket = new THREE.Group();
-  const head = new THREE.Mesh(new THREE.TorusGeometry(0.13, 0.012, 8, 40), new THREE.MeshLambertMaterial({ color: '#1e2b24' }));
+  const head = new THREE.Mesh(new THREE.TorusGeometry(0.13, 0.012, 8, 40), new THREE.MeshLambertMaterial({ color: '#f4f0fa' }));
   head.scale.set(0.78, 1, 1);
   const strings = new THREE.Mesh(new THREE.CircleGeometry(0.125, 32), new THREE.MeshBasicMaterial({ color: '#fbf6ea', transparent: true, opacity: 0.45, side: THREE.DoubleSide }));
   strings.scale.set(0.78, 1, 1);
-  const handle = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.017, 0.34, 10), new THREE.MeshLambertMaterial({ color: '#9c3d24' }));
+  const handle = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.017, 0.34, 10), new THREE.MeshLambertMaterial({ color: '#4b1f7a' }));
   handle.position.y = -0.3;
   racket.add(head, strings, handle);
   scene.add(racket);
@@ -181,7 +181,7 @@ export function createCourt3D(mount, { SERVES, COURT, SURFACE_COLOURS, orientati
   shadow.rotation.x = -Math.PI / 2;
   scene.add(shadow);
   const axisGroup = new THREE.Group();
-  const axisMat = new THREE.MeshBasicMaterial({ color: '#9c3d24' });
+  const axisMat = new THREE.MeshBasicMaterial({ color: '#c8102e' });
   const axisLen = 0.42;
   const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, axisLen * 2, 8), axisMat);
   const tip = new THREE.Mesh(new THREE.ConeGeometry(0.03, 0.08, 12), axisMat);

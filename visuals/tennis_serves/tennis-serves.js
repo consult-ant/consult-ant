@@ -11,7 +11,8 @@ const SURFACE_COLOURS = {
   clay: { court: '#c4673f', edge: '#9c4b2a' },
 };
 const INK = '#1e2b24';
-const PAPER = '#fffaf0';
+const ACCENT = '#ffd230';
+const FAINT = '#cfc3e3';
 const SEAM = seamPoints(140);
 
 // ---------- State ----------
@@ -241,8 +242,8 @@ function drawBall(ctx, cx, cy, R, q, project, blur = 1, axis = null) {
     if (n > 0.08) {
       const ux = a[0] / n, uy = -a[1] / n;
       const len = L * Math.max(n, 0.35);
-      ctx.strokeStyle = '#9c3d24';
-      ctx.fillStyle = '#9c3d24';
+      ctx.strokeStyle = '#c8102e';
+      ctx.fillStyle = '#c8102e';
       ctx.lineWidth = Math.max(2, R * 0.05);
       ctx.setLineDash([R * 0.12, R * 0.08]);
       ctx.beginPath();
@@ -259,8 +260,8 @@ function drawBall(ctx, cx, cy, R, q, project, blur = 1, axis = null) {
       ctx.fill();
     } else {
       // axis points (nearly) at or away from us: draw a dot or a cross
-      ctx.fillStyle = '#9c3d24';
-      ctx.strokeStyle = '#9c3d24';
+      ctx.fillStyle = '#c8102e';
+      ctx.strokeStyle = '#c8102e';
       ctx.lineWidth = 3;
       if (a[2] > 0) { ctx.beginPath(); ctx.arc(cx, cy, R * 0.1, 0, Math.PI * 2); ctx.fill(); }
       else { const k = R * 0.12; ctx.beginPath(); ctx.moveTo(cx - k, cy - k); ctx.lineTo(cx + k, cy + k); ctx.moveTo(cx + k, cy - k); ctx.lineTo(cx - k, cy + k); ctx.stroke(); }
@@ -305,16 +306,16 @@ function drawSide() {
   const col = SURFACE_COLOURS[state.surface];
 
   // height grid
-  ctx.font = '500 11px "IBM Plex Mono", monospace';
+  ctx.font = '600 13px "Barlow Condensed", sans-serif';
   ctx.textBaseline = 'middle';
   for (let m = 1; m <= 3; m++) {
     const y = G.sz(m);
-    ctx.strokeStyle = 'rgba(30,43,36,.18)';
+    ctx.strokeStyle = 'rgba(255,255,255,.14)';
     ctx.setLineDash([3, 5]);
     ctx.lineWidth = 1;
     ctx.beginPath(); ctx.moveTo(G.padL, y); ctx.lineTo(w - 8, y); ctx.stroke();
     ctx.setLineDash([]);
-    ctx.fillStyle = '#4a564e';
+    ctx.fillStyle = FAINT;
     ctx.textAlign = 'right';
     ctx.fillText(`${m} m`, G.padL - 5, y);
   }
@@ -322,27 +323,27 @@ function drawSide() {
   // court strip
   ctx.fillStyle = col.court;
   ctx.fillRect(G.sx(0), G.ground, G.sx(COURT.length) - G.sx(0), 7);
-  ctx.fillStyle = 'rgba(30,43,36,.25)';
+  ctx.fillStyle = 'rgba(255,255,255,.18)';
   ctx.fillRect(G.sx(X0), G.ground, G.sx(0) - G.sx(X0), 7);
   ctx.fillRect(G.sx(COURT.length), G.ground, G.sx(X1) - G.sx(COURT.length), 7);
-  ctx.strokeStyle = INK; ctx.lineWidth = 2;
+  ctx.strokeStyle = '#fff'; ctx.lineWidth = 2;
   ctx.beginPath(); ctx.moveTo(G.sx(X0), G.ground); ctx.lineTo(G.sx(X1), G.ground); ctx.stroke();
 
   // line labels
   const marks = [[0, 'Baseline'], [COURT.net - COURT.serviceLine + COURT.net, 'Service line'], [COURT.net, 'Net'], [COURT.serviceLine, 'Service line'], [COURT.length, 'Baseline']];
   ctx.textAlign = 'center';
   ctx.textBaseline = 'top';
-  ctx.fillStyle = '#4a564e';
+  ctx.fillStyle = FAINT;
   for (const [x, label] of marks) {
     ctx.fillStyle = '#fff';
     ctx.fillRect(G.sx(x) - 1.5, G.ground, 3, 7);
     if (w < 520 && label === 'Service line') continue;
-    ctx.fillStyle = '#4a564e';
+    ctx.fillStyle = FAINT;
     ctx.fillText(label, G.sx(x), G.ground + 11);
   }
 
   // target box shading (the service box the serve must land in)
-  ctx.fillStyle = 'rgba(217,165,36,.35)';
+  ctx.fillStyle = 'rgba(255,210,48,.55)';
   ctx.fillRect(G.sx(COURT.net), G.ground - 4, G.sx(COURT.serviceLine) - G.sx(COURT.net), 4);
 
   // net
@@ -350,10 +351,10 @@ function drawSide() {
   const s = serve();
   const r = run();
   const netY = r.net ? netHeight(r.net.y) : COURT.netCentre;
-  ctx.strokeStyle = INK; ctx.lineWidth = 2;
+  ctx.strokeStyle = '#fff'; ctx.lineWidth = 2;
   ctx.beginPath(); ctx.moveTo(nx, G.ground); ctx.lineTo(nx, G.sz(COURT.netPost)); ctx.stroke();
   ctx.save();
-  ctx.strokeStyle = 'rgba(30,43,36,.35)'; ctx.lineWidth = 1;
+  ctx.strokeStyle = 'rgba(255,255,255,.4)'; ctx.lineWidth = 1;
   for (let z = 0.08; z < netY; z += 0.12) { ctx.beginPath(); ctx.moveTo(nx - 4, G.sz(z)); ctx.lineTo(nx + 4, G.sz(z)); ctx.stroke(); }
   ctx.restore();
   ctx.fillStyle = '#fff'; ctx.strokeStyle = INK; ctx.lineWidth = 1.5;
@@ -376,7 +377,7 @@ function drawSide() {
 
   // full path ahead, dashed
   ctx.setLineDash([4, 6]);
-  ctx.strokeStyle = 'rgba(30,43,36,.4)';
+  ctx.strokeStyle = 'rgba(255,255,255,.4)';
   ctx.lineWidth = 1.5;
   pathSide(ctx, G, r, r.tEnd);
   ctx.setLineDash([]);
@@ -390,10 +391,10 @@ function drawSide() {
   let netLabel = null;
   if (r.net && state.t >= r.net.t) {
     const top = G.sz(r.net.z), bot = G.sz(netY);
-    ctx.strokeStyle = '#9c3d24'; ctx.fillStyle = '#9c3d24'; ctx.lineWidth = 1.5;
+    ctx.strokeStyle = ACCENT; ctx.fillStyle = ACCENT; ctx.lineWidth = 1.5;
     ctx.beginPath(); ctx.moveTo(nx + 9, bot); ctx.lineTo(nx + 9, top); ctx.stroke();
     ctx.beginPath(); ctx.moveTo(nx + 5, top); ctx.lineTo(nx + 13, top); ctx.moveTo(nx + 5, bot); ctx.lineTo(nx + 13, bot); ctx.stroke();
-    ctx.font = '600 12px "IBM Plex Mono", monospace';
+    ctx.font = '700 14px "Barlow Condensed", sans-serif';
     ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
     const text = `+${fmt(r.net.clearance * 100)} cm`;
     label(ctx, text, nx + 16, (top + bot) / 2);
@@ -402,12 +403,12 @@ function drawSide() {
   // bounce burst
   if (r.bounce && state.t >= r.bounce.t) {
     const bx = G.sx(r.bounce.p[0]), by = G.ground;
-    ctx.strokeStyle = INK; ctx.lineWidth = 1.5;
+    ctx.strokeStyle = ACCENT; ctx.lineWidth = 1.5;
     for (let i = 0; i < 5; i++) {
       const a = Math.PI + (i / 4) * Math.PI;
       ctx.beginPath(); ctx.moveTo(bx + Math.cos(a) * 6, by + Math.sin(a) * 6); ctx.lineTo(bx + Math.cos(a) * 12, by + Math.sin(a) * 12); ctx.stroke();
     }
-    ctx.font = '600 12px "IBM Plex Mono", monospace';
+    ctx.font = '700 14px "Barlow Condensed", sans-serif';
     ctx.textAlign = 'center'; ctx.textBaseline = 'bottom';
     const text = `${fmt(kmh(r.bounce.vIn))} → ${fmt(kmh(r.bounce.vOut))} km/h`;
     const half = ctx.measureText(text).width / 2 + 3;
@@ -430,7 +431,7 @@ function label(ctx, text, x, y) {
   if (ctx.textAlign === 'center') bx = x - m.width / 2 - pad;
   const by = ctx.textBaseline === 'bottom' ? y - 15 : y - 8;
   ctx.save();
-  ctx.fillStyle = 'rgba(255,250,240,.92)';
+  ctx.fillStyle = 'rgba(30,10,52,.92)';
   ctx.fillRect(bx, by, m.width + pad * 2, 16);
   ctx.restore();
   ctx.fillText(text, x, y);
@@ -452,8 +453,8 @@ function drawRacket(ctx, x, y, under) {
   ctx.save();
   ctx.translate(x, y);
   ctx.rotate(under ? 0.5 : -0.2);
-  ctx.strokeStyle = INK; ctx.lineWidth = 2.5;
-  ctx.fillStyle = 'rgba(30,43,36,.08)';
+  ctx.strokeStyle = '#fff'; ctx.lineWidth = 2.5;
+  ctx.fillStyle = 'rgba(255,255,255,.1)';
   ctx.beginPath(); ctx.ellipse(-4, 0, 5, 12, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
   ctx.beginPath(); ctx.moveTo(-4, under ? -12 : 12); ctx.lineTo(-4, under ? -28 : 28); ctx.lineWidth = 3.5; ctx.stroke();
   ctx.restore();
@@ -486,7 +487,7 @@ function drawTop() {
   const r = run();
   const targetIsAd = hand < 0;
   const y0 = targetIsAd ? -S : 0, y1 = targetIsAd ? 0 : S;
-  ctx.fillStyle = 'rgba(217,165,36,.45)';
+  ctx.fillStyle = 'rgba(255,210,48,.4)';
   ctx.fillRect(G.sx(COURT.net), G.sy(y1), G.sx(COURT.serviceLine) - G.sx(COURT.net), G.sy(y0) - G.sy(y1));
   // lines
   ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.5;
@@ -498,7 +499,7 @@ function drawTop() {
   line(sl1, 0, COURT.serviceLine, 0);
   line(0, 0, 0.3, 0); line(L, 0, L - 0.3, 0);
   // net
-  ctx.strokeStyle = INK; ctx.lineWidth = 3;
+  ctx.strokeStyle = '#fff'; ctx.lineWidth = 3;
   line(COURT.net, COURT.postHalf, COURT.net, -COURT.postHalf);
 
   // other serves
@@ -521,7 +522,7 @@ function drawTop() {
   }
   // server's spot
   const c0 = r.pts[0].p;
-  ctx.fillStyle = INK;
+  ctx.fillStyle = '#fff';
   ctx.beginPath(); ctx.arc(G.sx(c0[0] - 0.4), G.sy(c0[1]), 5, 0, Math.PI * 2); ctx.fill();
   const st = stateAt(r, state.t);
   const R = Math.max(5, Math.min(8, w / 120));
@@ -572,8 +573,8 @@ function axisIcon(s) {
   return `<svg viewBox="0 0 74 74" aria-hidden="true">
     <circle cx="37" cy="37" r="22" fill="#d7e13a" stroke="${INK}" stroke-width="2.5"/>
     <path d="M22 24 C32 34, 32 40, 22 50 M52 24 C42 34, 42 40, 52 50" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"/>
-    <line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="#9c3d24" stroke-width="2.5" stroke-dasharray="4 3"/>
-    <circle cx="${x2.toFixed(1)}" cy="${y2.toFixed(1)}" r="3.5" fill="#9c3d24"/>
+    <line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="#c8102e" stroke-width="2.5" stroke-dasharray="4 3"/>
+    <circle cx="${x2.toFixed(1)}" cy="${y2.toFixed(1)}" r="3.5" fill="#c8102e"/>
   </svg>`;
 }
 

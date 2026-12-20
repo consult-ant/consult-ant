@@ -6,7 +6,7 @@
 export const SERVES = [
   {
     id: 'flat', name: 'Flat', nickname: 'The cannonball',
-    color: '#c4573a', ink: '#9c3d24',
+    color: '#ff7a59', ink: '#ff7a59',
     speedKmh: 200, contactH: 2.85,
     spin: { rpm: 1600, top: 0.8, side: 0.45, rifle: 0 },
     target: [17.75, 0.35], targetLabel: 'down the T',
@@ -15,7 +15,7 @@ export const SERVES = [
   },
   {
     id: 'slice', name: 'Slice', nickname: 'The swerver',
-    color: '#2f6b45', ink: '#24553a',
+    color: '#4fd18b', ink: '#4fd18b',
     speedKmh: 180, contactH: 2.85,
     spin: { rpm: 2700, top: 0.45, side: 0.89, rifle: 0 },
     target: [17.0, 3.75], targetLabel: 'out wide',
@@ -24,7 +24,7 @@ export const SERVES = [
   },
   {
     id: 'topslice', name: 'Topspin-slice', nickname: 'The all-rounder',
-    color: '#3b6ea8', ink: '#2c5584',
+    color: '#5ab8ff', ink: '#5ab8ff',
     speedKmh: 165, contactH: 2.85,
     spin: { rpm: 3300, top: 0.72, side: 0.69, rifle: 0 },
     target: [17.35, 2.1], targetLabel: 'into the body',
@@ -33,7 +33,7 @@ export const SERVES = [
   },
   {
     id: 'kick', name: 'Kick', nickname: 'The jumper',
-    color: '#d9a524', ink: '#7a5a0c',
+    color: '#ffd230', ink: '#ffd230',
     speedKmh: 150, contactH: 2.85,
     spin: { rpm: 4500, top: 0.84, side: -0.18, rifle: 0.5 },
     target: [17.5, 1.0], targetLabel: 'to the backhand',
@@ -42,7 +42,7 @@ export const SERVES = [
   },
   {
     id: 'underarm', name: 'Underarm', nickname: 'The ambush',
-    color: '#8a4f7d', ink: '#73406a',
+    color: '#f29be6', ink: '#f29be6',
     speedKmh: 50, contactH: 0.6, elev0: 0.45,
     spin: { rpm: 1800, top: -0.5, side: 0.87, rifle: 0 },
     target: [14.2, 3.0], targetLabel: 'short and wide',
