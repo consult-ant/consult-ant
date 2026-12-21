@@ -53,6 +53,11 @@ const PAGES = {
   },
 
   // Visualisations
+  'visuals/vinyl/index.html': {
+    title: 'Vinyl — consult-ant',
+    desc: 'Five letters, five charts: how the record fell, came back and outlasted the CD, drawn from US music data for 1973 to 2025.',
+    image: 'visuals/vinyl/vinyl-thumbnail.jpg',
+  },
   'visuals/tennis_serves/index.html': {
     title: 'Tennis Serves and Spin — consult-ant',
     desc: 'Flat, slice, kick, topspin-slice and the underarm: watch each serve’s flight, spin and bounce in slow motion, then open the 3D court and look round it.',
