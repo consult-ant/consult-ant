@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Ant Alert — consult-ant</title>
+  <!-- seo:start -->
+  <meta name="description" content="Build an ant colony, harvest sugar and command soldiers, beetle riders and fliers against one to three rivals in a browser strategy game.">
+  <link rel="canonical" href="https://consult-ant.github.io/consult-ant/games/ant_alert/">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="consult-ant">
+  <meta property="og:title" content="Ant Alert">
+  <meta property="og:description" content="Build an ant colony, harvest sugar and command soldiers, beetle riders and fliers against one to three rivals in a browser strategy game.">
+  <meta property="og:url" content="https://consult-ant.github.io/consult-ant/games/ant_alert/">
+  <meta property="og:image" content="https://consult-ant.github.io/consult-ant/games/ant_alert/ant-alert-thumbnail.jpg">
+  <meta property="og:locale" content="en_GB">
+  <meta name="twitter:card" content="summary_large_image">
+  <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"CreativeWork","@id":"https://consult-ant.github.io/consult-ant/games/ant_alert/#work","url":"https://consult-ant.github.io/consult-ant/games/ant_alert/","name":"Ant Alert","headline":"Ant Alert","description":"Build an ant colony, harvest sugar and command soldiers, beetle riders and fliers against one to three rivals in a browser strategy game.","genre":"Browser game","image":"https://consult-ant.github.io/consult-ant/games/ant_alert/ant-alert-thumbnail.jpg","inLanguage":"en-GB","author":{"@id":"https://consult-ant.github.io/consult-ant/#person"},"isPartOf":{"@id":"https://consult-ant.github.io/consult-ant/#website"},"datePublished":"2026-12-21T22:54:23Z"},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://consult-ant.github.io/consult-ant/"},{"@type":"ListItem","position":2,"name":"Games","item":"https://consult-ant.github.io/consult-ant/games/"},{"@type":"ListItem","position":3,"name":"Ant Alert","item":"https://consult-ant.github.io/consult-ant/games/ant_alert/"}]}]}</script>
+  <!-- seo:end -->
+<link rel="icon" type="image/svg+xml" href="../../ap-negative-space-stamp-light-bg.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Saira+Condensed:wght@500;600;700;800&family=Saira+Stencil+One&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../back-button.css">
+<script src="../../back-button.js" defer></script>
+<link rel="stylesheet" href="../../info-button.css">
+<script src="../../info-button.js" defer></script>
+<link rel="stylesheet" href="ant-alert.css">
+<script type="module" src="main.js"></script>
+</head>
+<body>
+<a class="site-back" href="../" aria-label="Back" style="--site-back-bg:#1d140c;--site-back-fg:#f6e9cf"><span class="site-back__icon" aria-hidden="true">&larr;</span><span class="site-back__label" aria-hidden="true">Back</span></a>
+<button type="button" class="site-info" aria-label="How this page was built" aria-haspopup="dialog" aria-controls="site-info-dialog" aria-expanded="false" style="--site-info-bg:#1d140c;--site-info-fg:#f6e9cf"><span aria-hidden="true">i</span></button>
+<dialog id="site-info-dialog" class="site-info-dialog" aria-labelledby="site-info-title" style="--site-info-panel:#1d140c;--site-info-fg:#f6e9cf;--site-info-edge:#e2402b;--site-info-close-hover:#1d140c">
+  <h2 id="site-info-title">How this page was built</h2>
+  <dl>
+    <dt>Idea</dt><dd>Ant Pulley</dd>
+    <dt>Game design, code and art</dt><dd>Claude (Claude Code)</dd>
+    <dt>Music and sound effects</dt><dd>Claude, synthesised with Web Audio</dd>
+  </dl>
+  <form method="dialog"><button type="submit" class="site-info-close">Close</button></form>
+</dialog>
+
+<main id="setup" class="setup">
+  <div class="rays" aria-hidden="true"></div>
+  <div class="poster">
+    <h1>Ant Alert</h1>
+    <p class="strap">Bank the sugar. Hold the picnic.</p>
+    <img class="parade" src="sprites/parade.webp" width="1400" height="700" alt="A parade of ants led by a stag beetle rider, with two winged ants overhead">
+  </div>
+  <form id="start" class="orders">
+    <fieldset class="pick"><legend>Rival colonies</legend>
+      <label><input type="radio" name="foes" value="1" checked><span>1</span></label><label><input type="radio" name="foes" value="2"><span>2</span></label><label><input type="radio" name="foes" value="3"><span>3</span></label>
+    </fieldset>
+    <fieldset class="pick"><legend>Difficulty</legend>
+      <label><input type="radio" name="level" value="easy" checked><span>Easy</span></label><label><input type="radio" name="level" value="normal"><span>Normal</span></label><label><input type="radio" name="level" value="hard"><span>Hard</span></label>
+    </fieldset>
+    <fieldset class="pick colonies"><legend>Your colony</legend>
+      <label><input type="radio" name="colony" value="0" checked><span><i style="background:#e2402b"></i>Fire</span></label><label><input type="radio" name="colony" value="1"><span><i style="background:#2f86e8"></i>Electric</span></label><label><input type="radio" name="colony" value="2"><span><i style="background:#f0ac1f"></i>Honeypot</span></label><label><input type="radio" name="colony" value="3"><span><i style="background:#efe9dc"></i>Ghost</span></label>
+    </fieldset>
+    <button type="submit" id="go" class="big" disabled>Loading</button>
+    <details class="how"><summary>Controls</summary>
+      <div class="cols">
+        <dl><dt>Left click or drag</dt><dd>Select</dd><dt>Right click</dt><dd>Move, attack or gather</dd><dt>A, then click</dt><dd>Advance, attacking anything on the way</dd><dt>S</dt><dd>Stop</dd><dt>E</dt><dd>Select the whole army</dd><dt>Shift + 1–9</dt><dd>Make a group; 1–9 selects it</dd></dl>
+        <dl><dt>Arrows or screen edge</dt><dd>Scroll the map</dd><dt>Mouse wheel</dt><dd>Zoom</dd><dt>H</dt><dd>Go to your Queen</dd><dt>Space</dt><dd>Go to the last alert</dd><dt>P</dt><dd>Pause</dd><dt>Touch</dt><dd>Tap to select, then tap to order. Drag to scroll, pinch to zoom</dd></dl>
+      </div>
+    </details>
+  </form>
+  <footer class="credit">By Ant Pulley. Built with Claude.</footer>
+</main>
+
+<div id="game" class="game" hidden>
+  <section id="field" class="field" aria-label="The garden">
+    <canvas id="view" tabindex="0" aria-label="Map of the picnic. Play with a mouse, touch, or the keys listed under Controls."></canvas>
+    <ol id="log" class="log" aria-live="polite"></ol>
+    <div id="lenses" class="lenses"></div>
+    <aside id="guide" class="guide" hidden aria-label="First match guide"><p id="guide-step"></p><p id="guide-text"></p><button type="button" id="guide-off">Hide guide</button></aside>
+    <p id="prompt" class="prompt" hidden></p>
+    <div class="deck">
+      <div id="picked" class="picked" hidden></div>
+      <div class="keys" role="toolbar" aria-label="Orders">
+        <button type="button" data-do="army">All army<kbd>E</kbd></button><button type="button" data-do="box" aria-pressed="false" class="touch-only">Box select</button><button type="button" data-do="amove" aria-pressed="false">Advance<kbd>A</kbd></button><button type="button" data-do="stop">Stop<kbd>S</kbd></button><button type="button" data-do="none" class="touch-only">Deselect</button><button type="button" data-do="queen">Queen<kbd>H</kbd></button>
+      </div>
+    </div>
+  </section>
+  <aside id="side" class="side" aria-label="Colony">
+    <header class="purse"><p class="sugar"><span class="lump" aria-hidden="true"></span><b id="sugar">0</b><small id="cap"></small></p><button type="button" id="pause" aria-label="Pause">II</button></header>
+    <div class="mapbox"><canvas id="mini" width="480" height="360" aria-label="Minimap. Click to look there."></canvas><p id="nomap">Dig a Lookout Stem to see the map</p></div>
+    <div class="food"><span>Food</span><div class="meter" id="meter" role="img"><i id="meter-up"></i><i id="meter-down"></i></div><span id="food"></span></div>
+    <div class="tools"><button type="button" id="repair" aria-pressed="false">Repair<kbd>R</kbd></button><button type="button" id="sell" aria-pressed="false">Sell<kbd>X</kbd></button></div>
+    <div class="shop"><h2>Dig</h2><div id="dig" class="grid"></div><h2>Raise</h2><div id="raise" class="grid"></div></div>
+    <div id="tip" class="tip" role="tooltip" hidden></div>
+  </aside>
+</div>
+<p class="turn">Turn your device sideways to play</p>
+
+<dialog id="paused" class="sheet" aria-labelledby="paused-title">
+  <h2 id="paused-title">Paused</h2>
+  <button type="button" class="big" id="resume">Resume</button>
+  <div class="row"><button type="button" id="t-music">Music</button><button type="button" id="t-sfx">Sound effects</button></div>
+  <fieldset class="pick"><legend>Game speed</legend><label><input type="radio" name="speed" value="0.75"><span>Slow</span></label><label><input type="radio" name="speed" value="1" checked><span>Normal</span></label><label><input type="radio" name="speed" value="1.5"><span>Fast</span></label></fieldset>
+  <button type="button" id="quit">Give up and return to setup</button>
+</dialog>
+<dialog id="ended" class="sheet wide" aria-labelledby="ended-title">
+  <h2 id="ended-title"></h2><p id="ended-text"></p>
+  <div class="scroll"><table><thead><tr><th scope="col">Colony</th><th scope="col">Sugar banked</th><th scope="col">Ants raised</th><th scope="col">Kills</th><th scope="col">Losses</th><th scope="col">Chambers dug</th><th scope="col">Chambers razed</th></tr></thead><tbody id="ended-rows"></tbody></table></div>
+  <div class="row"><button type="button" class="big" id="again">Play again</button><button type="button" id="back-setup">Change setup</button></div>
+</dialog>
+<!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "1360dffe57804f1eba78f4a3256f47e8"}'></script><!-- End Cloudflare Web Analytics -->
+</body>
+</html>

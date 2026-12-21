@@ -162,6 +162,11 @@ const PAGES = {
   },
 
   // Games
+  'games/ant_alert/index.html': {
+    title: 'Ant Alert — consult-ant',
+    desc: 'Build an ant colony, harvest sugar and command soldiers, beetle riders and fliers against one to three rivals in a browser strategy game.',
+    image: 'games/ant_alert/ant-alert-thumbnail.jpg',
+  },
   'games/brick_builder/index.html': {
     title: 'Brick Builder — consult-ant',
     desc: 'Snap together studded bricks in 3D: pick a brick type, a colour and a baseplate, then orbit, pan and zoom around your build.',
