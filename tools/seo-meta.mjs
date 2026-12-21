@@ -55,7 +55,7 @@ const PAGES = {
   // Visualisations
   'visuals/vinyl/index.html': {
     title: 'Vinyl — consult-ant',
-    desc: 'Five letters, five charts: how the record fell, came back and outlasted the CD, drawn from US music data for 1973 to 2025.',
+    desc: 'Five letters, five charts: how the record fell, came back and overtook the CD, drawn from US music data for 1973 to 2025.',
     image: 'visuals/vinyl/vinyl-thumbnail.jpg',
   },
   'visuals/tennis_serves/index.html': {
