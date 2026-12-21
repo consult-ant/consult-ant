@@ -222,7 +222,7 @@ function finish(won) {
 }
 
 // ---------- main loop ----------
-let prev = 0, uiT = 0, slow = 1 / 60, eased = 0; const upright = matchMedia('(max-width:760px) and (orientation:portrait)');
+let prev = 0, uiT = 0, slow = 1 / 60, eased = 0; const upright = matchMedia('(max-width:760px) and (orientation:portrait) and (pointer:coarse)');
 function frame(t) {
   requestAnimationFrame(frame); const dt = Math.min(0.1, (t - prev) / 1000); prev = t; if (!G) return; const s = G.sim, still = G.paused || G.done || upright.matches || !!document.querySelector('dialog[open]');
   if (!still) {
