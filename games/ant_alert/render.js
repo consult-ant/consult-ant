@@ -29,10 +29,13 @@ export function tinted(k, colony) {
   return (art.tint[id] = c);
 }
 
+// Fog of war: solid grey where nobody has been, a see-through grey veil (alpha out of 255) where nobody is looking now
+const FOG = { rgb: [92, 91, 88], unwatched: 150 };
+
 export class Renderer {
   constructor(canvas, sim, me) {
     this.c = canvas; this.g = canvas.getContext('2d', { alpha: false }); this.s = sim; this.me = me; this.cam = { x: 48, y: 48, z: 48 }; this.parts = []; this.decals = []; this.bodies = []; this.marks = []; this.shake = 0; this.time = 0; this.sel = new Set(); this.hover = 0;
-    this.fog = makeCanvas(SIZE, SIZE); this.fogA = new Float32Array(SIZE * SIZE).fill(255); this.fogD = this.fog.getContext('2d').createImageData(SIZE, SIZE); for (let i = 0; i < SIZE * SIZE; i++) { this.fogD.data[i * 4] = 20; this.fogD.data[i * 4 + 1] = 13; this.fogD.data[i * 4 + 2] = 8; } this.fogTick = 0;
+    this.fog = makeCanvas(SIZE, SIZE); this.fogA = new Float32Array(SIZE * SIZE).fill(255); this.fogD = this.fog.getContext('2d').createImageData(SIZE, SIZE); for (let i = 0; i < SIZE * SIZE; i++) this.fogD.data.set([...FOG.rgb, 255], i * 4); this.fogTick = 0;
     this.props = sim.map.props.map((p, i) => ({ ...p, cx: p.x + p.w / 2, cy: p.y + p.w / 2, v: Math.floor(hash(p.x, p.y) * (SHEETS[p.kind].n)), sort: p.kind === 'sandwich' ? p.y + 1 : p.y + p.w / 2 + p.w * 0.2 }));
     this.water = []; for (let i = 0; i < SIZE * SIZE; i++) if (sim.map.terrain[i] === T.WATER) this.water.push(i);
     this.updateFog(true); this.resize();
@@ -46,7 +49,7 @@ export class Renderer {
 
   updateFog(now) {
     const p = this.s.players[this.me], a = this.fogA, d = this.fogD.data, k = now ? 1 : reduce.matches ? 1 : 0.22; const all = this.s.over;
-    for (let i = 0; i < a.length; i++) { const t = all ? 0 : p.vis[i] ? 0 : p.explored[i] ? 92 : 255; if (a[i] !== t) { a[i] += (t - a[i]) * k; if (Math.abs(t - a[i]) < 2) a[i] = t; d[i * 4 + 3] = a[i]; } }
+    for (let i = 0; i < a.length; i++) { const t = all ? 0 : p.vis[i] ? 0 : p.explored[i] ? FOG.unwatched : 255; if (a[i] !== t) { a[i] += (t - a[i]) * k; if (Math.abs(t - a[i]) < 2) a[i] = t; d[i * 4 + 3] = a[i]; } }
     this.fog.getContext('2d').putImageData(this.fogD, 0, 0);
   }
   sprite(k, colony, f, x, y, o = 1, flip = false) {
