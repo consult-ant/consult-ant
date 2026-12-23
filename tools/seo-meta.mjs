@@ -167,6 +167,11 @@ const PAGES = {
   },
 
   // Games
+  'games/ice_rink/index.html': {
+    title: 'Ice Rink — consult-ant',
+    desc: 'Land spins and jumps to earn stars, then spend them on new tricks, outfits, skates and hairstyles in the dressing room.',
+    image: 'games/ice_rink/ice-rink-thumbnail.jpg',
+  },
   'games/ant_alert/index.html': {
     title: 'Ant Alert — consult-ant',
     desc: 'Build an ant colony, harvest sugar and command soldiers, beetle riders and fliers against one to three rivals in a browser strategy game.',
