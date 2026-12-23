@@ -156,7 +156,7 @@ export function createCourt3D(mount, { SERVES, COURT, SURFACE_COLOURS, orientati
     const len = Math.hypot(dz, dy);
     const tape = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.06, len), tapeMat);
     tape.position.set(COURT.net, COURT.netCentre + dy / 2 - 0.03, sgn * dz / 2);
-    tape.rotation.x = sgn * Math.atan2(dy, dz);
+    tape.rotation.x = -sgn * Math.atan2(dy, dz); // rises from the centre to each post
     scene.add(tape);
     const post = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, COURT.netPost + 0.04, 12), new THREE.MeshLambertMaterial({ color: '#1e2b24' }));
     post.position.set(COURT.net, (COURT.netPost + 0.04) / 2, sgn * COURT.postHalf);
