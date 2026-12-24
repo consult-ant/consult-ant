@@ -54,8 +54,8 @@ const GROUPS = {
 
 // On a phone the story cards cover the bottom of the chart: the lowest y that stays in view
 const clear = (...names) => Math.max(300, H - 34 - Math.max(...names.map(n => {
-  const card = $(`[data-step="${n}"] .card`);
-  return card.offsetHeight + (card.querySelector('.stat') ? 30 : 0);
+  const card = $(`[data-step="${n}"] .card`), r = card.getBoundingClientRect();
+  return r.bottom - Math.min(r.top, ...[...card.querySelectorAll('.stat, .comb')].filter(e => e.clientWidth).map(e => e.getBoundingClientRect().top));
 })));
 
 const heroEnd = () => $('.hero-copy').offsetHeight + 92;
@@ -159,6 +159,13 @@ function move(dt) {
 }
 
 // ---------- Drawing ----------
+// A flat-topped honeycomb cell; stretch makes it longer without changing its height
+function cell(x, y, r, stretch = 0) {
+  const h = r * .866;
+  ctx.beginPath();
+  ctx.moveTo(x - r - stretch, y); ctx.lineTo(x - r / 2 - stretch, y - h); ctx.lineTo(x + r / 2 + stretch, y - h);
+  ctx.lineTo(x + r + stretch, y); ctx.lineTo(x + r / 2 + stretch, y + h); ctx.lineTo(x - r / 2 - stretch, y + h); ctx.closePath();
+}
 const show = { axis: 0, honey: 0, ends: 0, home: 0, soc: 0, diet: 0 };
 const wanted = () => ({ axis: +['swarm', 'honey', 'explore'].includes(step), honey: +(step === 'honey'), ends: +(step === 'swarm'), home: +(step === 'home'), soc: +(step === 'soc'), diet: +(step === 'diet') });
 
@@ -188,16 +195,16 @@ function drawHoney() {
 }
 function ringHoney() {
   const s = state[HONEY], u = bees[HONEY].mm * k;
-  ctx.beginPath(); ctx.arc(s.x - Math.sin(s.a) * u * .6, s.y + Math.cos(s.a) * u * .6, u * 2.1, 0, 7);
+  cell(s.x - Math.sin(s.a) * u * .6, s.y + Math.cos(s.a) * u * .6, u * 2.35);
   ctx.fillStyle = '#f7b928'; ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = 2.5; ctx.stroke();
 }
 function honeyWords() {
   const p = axis(bees[HONEY].mm, frame.start, frame.end), font = `400 ${wide ? 21 : 17}px ${DISPLAY}`;
   if (wide) { text('214 smaller', p - 14, frame.from - 2, { font, align: 'right' }); text('48 bigger', p + 14, frame.from - 2, { font }); }
   else [['214 smaller', p - 56], ['48 bigger', p + 28]].forEach(([str, y]) => {
-    ctx.font = font; const w = ctx.measureText(str).width + 18;
-    ctx.fillStyle = INK; ctx.fillRect(W - 8 - w, y, w, 28);
-    text(str, W - 17, y + 20, { font, align: 'right', colour: '#eaf5fc', halo: false });
+    ctx.font = font; const w = ctx.measureText(str).width + 32, r = 16.2;
+    ctx.fillStyle = INK; cell(W - 6 - w / 2, y + 14, r, w / 2 - r); ctx.fill();
+    text(str, W - 22, y + 20, { font, align: 'right', colour: '#eaf5fc', halo: false });
   });
 }
 function drawEnds() {
@@ -260,8 +267,8 @@ function draw() {
   for (const i of order) if (i !== chosen) one(i);
   level();
   if (chosen >= 0 && (step !== 'cloud' || hovered >= 0)) {
-    const s = state[chosen], u = bees[chosen].mm * k, a = s.a, r = Math.max(11, u * 1.75);
-    ctx.globalAlpha = 1; ctx.beginPath(); ctx.arc(s.x - Math.sin(a) * u * .6, s.y + Math.cos(a) * u * .6, r, 0, 7);
+    const s = state[chosen], u = bees[chosen].mm * k, a = s.a, r = Math.max(13, u * 2);
+    ctx.globalAlpha = 1; cell(s.x - Math.sin(a) * u * .6, s.y + Math.cos(a) * u * .6, r);
     ctx.fillStyle = 'rgba(255,255,255,.75)'; ctx.fill(); ctx.strokeStyle = POPPY; ctx.lineWidth = 3; ctx.stroke();
   }
   if (chosen >= 0) { one(chosen); level(); }
@@ -339,8 +346,11 @@ function fillCard(b) {
   $('[data-size]').textContent = `${mm(b)}, ${versus(b)}`;
   const who = b.n === 1 ? { females: 'female', workers: 'worker' }[b.by] : b.by;
   $('[data-facts]').innerHTML = [['Lives', lives(b)], ['Nests in', nests(b)], ['Pollen', pollen(b)], ['Measured', `${b.n} ${who}`]].map(([t, d]) => `<dt>${t}</dt><dd>${d}</dd>`).join('');
-  const c = $('[data-portrait]'), x = c.getContext('2d'), look = lookOf(b.sp), u = 280 / (3.4 + look.al * .85);
-  x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, 280, 280); x.translate(140, 280 / 2 - (look.al - 1.1) * u / 2 + u * .1); drawBee(x, b.sp, u, .3);
+  const c = $('[data-portrait]'), x = c.getContext('2d'), look = lookOf(b.sp), u = 280 / (4.3 + look.al * .95);
+  x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, 280, 242);
+  x.beginPath(); [[4, 121], [72, 3], [208, 3], [276, 121], [208, 239], [72, 239]].forEach(([a, b]) => x.lineTo(a, b)); x.closePath();
+  x.fillStyle = '#cfe7f5'; x.fill(); x.strokeStyle = INK; x.lineWidth = 5; x.lineJoin = 'round'; x.stroke();
+  x.translate(140, 121 - (look.al - 1.1) * u / 2 + u * .1); drawBee(x, b.sp, u, .3);
 }
 
 picker.addEventListener('pointermove', e => {
