@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Bee Swarm — consult-ant</title>
+  <!-- seo:start -->
+  <meta name="description" content="More than 250 British bee species in one swarm, all drawn to the same scale: find the giants, the loners, the cuckoos and the bees that live underground.">
+  <link rel="canonical" href="https://consult-ant.github.io/consult-ant/visuals/bee_swarm/">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="consult-ant">
+  <meta property="og:title" content="Bee Swarm">
+  <meta property="og:description" content="More than 250 British bee species in one swarm, all drawn to the same scale: find the giants, the loners, the cuckoos and the bees that live underground.">
+  <meta property="og:url" content="https://consult-ant.github.io/consult-ant/visuals/bee_swarm/">
+  <meta property="og:image" content="https://consult-ant.github.io/consult-ant/visuals/bee_swarm/bee-swarm-thumbnail.jpg">
+  <meta property="og:locale" content="en_GB">
+  <meta name="twitter:card" content="summary_large_image">
+  <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"CreativeWork","@id":"https://consult-ant.github.io/consult-ant/visuals/bee_swarm/#work","url":"https://consult-ant.github.io/consult-ant/visuals/bee_swarm/","name":"Bee Swarm","headline":"Bee Swarm","description":"More than 250 British bee species in one swarm, all drawn to the same scale: find the giants, the loners, the cuckoos and the bees that live underground.","genre":"Interactive data visualisation","image":"https://consult-ant.github.io/consult-ant/visuals/bee_swarm/bee-swarm-thumbnail.jpg","inLanguage":"en-GB","author":{"@id":"https://consult-ant.github.io/consult-ant/#person"},"isPartOf":{"@id":"https://consult-ant.github.io/consult-ant/#website"},"datePublished":"2026-12-24T13:53:23Z"},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://consult-ant.github.io/consult-ant/"},{"@type":"ListItem","position":2,"name":"Data Visualisations","item":"https://consult-ant.github.io/consult-ant/visuals/"},{"@type":"ListItem","position":3,"name":"Bee Swarm","item":"https://consult-ant.github.io/consult-ant/visuals/bee_swarm/"}]}]}</script>
+  <!-- seo:end -->
+<link rel="icon" href="../../ap-monogram-parametric-sliceFavicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600&family=Caprasimo&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../back-button.css">
+<script src="../../back-button.js" defer></script>
+<link rel="stylesheet" href="../../info-button.css">
+<script src="../../info-button.js" defer></script>
+<link rel="stylesheet" href="bee-swarm.css">
+<script type="module" src="bee-swarm.js"></script>
+</head>
+<body>
+<a class="site-back" href="../" aria-label="Back" style="--site-back-bg:#14264a;--site-back-fg:#eaf5fc"><span class="site-back__icon" aria-hidden="true">&larr;</span><span class="site-back__label" aria-hidden="true">Back</span></a>
+<button type="button" class="site-info" aria-label="How this page was built" aria-haspopup="dialog" aria-controls="site-info-dialog" aria-expanded="false" style="--site-info-bg:#14264a;--site-info-fg:#eaf5fc"><span aria-hidden="true">i</span></button>
+<dialog id="site-info-dialog" class="site-info-dialog" aria-labelledby="site-info-title" style="--site-info-panel:#eaf5fc;--site-info-fg:#14264a;--site-info-edge:#14264a;--site-info-close-hover:#eaf5fc">
+  <h2 id="site-info-title">How this page was built</h2>
+  <dl>
+    <dt>Idea</dt><dd>Ant</dd>
+    <dt>Visual Design and Build</dt><dd>Claude</dd>
+    <dt>Data</dt><dd>Safeguard project trait database (Zenodo, CC BY 4.0) and Wikipedia’s British bee list, gathered by Claude</dd>
+  </dl>
+  <form method="dialog"><button type="submit" class="site-info-close">Close</button></form>
+</dialog>
+
+<main>
+  <div class="story" data-story>
+    <div class="stage" data-stage>
+      <canvas data-canvas aria-hidden="true"></canvas>
+      <div class="picker" data-picker tabindex="0" role="slider" aria-label="Choose a bee, smallest to largest" aria-valuemin="1" aria-valuemax="263" aria-valuenow="1" aria-valuetext="None chosen"></div>
+      <div class="tip" data-tip hidden></div>
+      <div class="controls">
+        <button type="button" class="hex" data-motion aria-pressed="false">Pause bees</button>
+        <button type="button" class="hex" data-sound aria-pressed="false">Buzz: off</button>
+      </div>
+    </div>
+
+    <div class="steps">
+      <header class="step hero" data-step="cloud">
+        <div class="hero-copy">
+          <h1>Bee Swarm</h1>
+          <p>A beeswarm chart gives every item in the data its own mark, then shuffles the marks until none overlap. It is usually made of dots.</p>
+          <p>This one is made of bees: 263 species recorded in Britain, each drawn to the same scale.</p>
+          <p class="cue"><span class="hex">Scroll to settle them</span></p>
+        </div>
+      </header>
+
+      <section class="step" data-step="swarm">
+        <div class="card">
+          <svg class="comb" aria-hidden="true" width="80" height="56" viewBox="0 0 80 56"><g stroke="#14264a" stroke-width="2" stroke-linejoin="round"><path fill="#fcfeff" d="M2.5 27.5l7.5-12.99h15l7.5 12.99-7.5 12.99h-15z"/><path fill="#f7b928" d="M25 14.5l7.5-12.99h15l7.5 12.99-7.5 12.99h-15z"/><path fill="#ffe08a" d="M25 40.5l7.5-12.99h15l7.5 12.99-7.5 12.99h-15z"/><path fill="#f7b928" d="M47.5 27.5l7.5-12.99h15l7.5 12.99-7.5 12.99h-15z"/></g></svg>
+          <h2>Everyone find your size</h2>
+          <p>Each bee sits at its size: the distance between its wing bases, in millimetres.</p>
+          <p>The least furrow bee measures <b>0.87&nbsp;mm</b>. The violet carpenter bee, at <b>6.67&nbsp;mm</b>, is more than seven times as wide.</p>
+        </div>
+      </section>
+
+      <section class="step" data-step="honey">
+        <div class="card">
+          <svg class="comb" aria-hidden="true" width="80" height="56" viewBox="0 0 80 56"><g stroke="#14264a" stroke-width="2" stroke-linejoin="round"><path fill="#fcfeff" d="M2.5 27.5l7.5-12.99h15l7.5 12.99-7.5 12.99h-15z"/><path fill="#f7b928" d="M25 14.5l7.5-12.99h15l7.5 12.99-7.5 12.99h-15z"/><path fill="#ffe08a" d="M25 40.5l7.5-12.99h15l7.5 12.99-7.5 12.99h-15z"/><path fill="#f7b928" d="M47.5 27.5l7.5-12.99h15l7.5 12.99-7.5 12.99h-15z"/></g></svg>
+          <p class="stat"><span>214</span></p>
+          <h2>species are smaller than a honeybee</h2>
+          <p>That is 81% of them. The bee most of us picture is one of the big ones, and the typical British bee is about two-thirds as wide.</p>
+        </div>
+      </section>
+
+      <section class="step" data-step="soc">
+        <div class="card card--wide">
+          <svg class="comb" aria-hidden="true" width="80" height="56" viewBox="0 0 80 56"><g stroke="#14264a" stroke-width="2" stroke-linejoin="round"><path fill="#fcfeff" d="M2.5 27.5l7.5-12.99h15l7.5 12.99-7.5 12.99h-15z"/><path fill="#f7b928" d="M25 14.5l7.5-12.99h15l7.5 12.99-7.5 12.99h-15z"/><path fill="#ffe08a" d="M25 40.5l7.5-12.99h15l7.5 12.99-7.5 12.99h-15z"/><path fill="#f7b928" d="M47.5 27.5l7.5-12.99h15l7.5 12.99-7.5 12.99h-15z"/></g></svg>
+          <h2>Loners and cuckoos</h2>
+          <p>Most species have no queen, no workers and no hive. In 153 of them, each female builds and stocks a nest by herself.</p>
+          <p class="cuckoo-line"><b>75</b> are cuckoos, which raise their young in nests other bees made. They outnumber the colony-living species nearly three to one.</p>
+        </div>
+      </section>
+
+      <section class="step" data-step="home">
+        <div class="card">
+          <svg class="comb" aria-hidden="true" width="80" height="56" viewBox="0 0 80 56"><g stroke="#14264a" stroke-width="2" stroke-linejoin="round"><path fill="#fcfeff" d="M2.5 27.5l7.5-12.99h15l7.5 12.99-7.5 12.99h-15z"/><path fill="#f7b928" d="M25 14.5l7.5-12.99h15l7.5 12.99-7.5 12.99h-15z"/><path fill="#ffe08a" d="M25 40.5l7.5-12.99h15l7.5 12.99-7.5 12.99h-15z"/><path fill="#f7b928" d="M47.5 27.5l7.5-12.99h15l7.5 12.99-7.5 12.99h-15z"/></g></svg>
+          <p class="stat"><span>137</span></p>
+          <h2>species nest in the ground</h2>
+          <p>That is nearly three-quarters of the bees that make their own nests. Bee hotels cater for a minority.</p>
+        </div>
+      </section>
+
+      <section class="step" data-step="diet">
+        <div class="card card--wide">
+          <svg class="comb" aria-hidden="true" width="80" height="56" viewBox="0 0 80 56"><g stroke="#14264a" stroke-width="2" stroke-linejoin="round"><path fill="#fcfeff" d="M2.5 27.5l7.5-12.99h15l7.5 12.99-7.5 12.99h-15z"/><path fill="#f7b928" d="M25 14.5l7.5-12.99h15l7.5 12.99-7.5 12.99h-15z"/><path fill="#ffe08a" d="M25 40.5l7.5-12.99h15l7.5 12.99-7.5 12.99h-15z"/><path fill="#f7b928" d="M47.5 27.5l7.5-12.99h15l7.5 12.99-7.5 12.99h-15z"/></g></svg>
+          <h2>Picky eaters</h2>
+          <p><b>53</b> species collect pollen from only a narrow group of plants. The yellow loosestrife bee sticks to yellow loosestrife, which at least made it easy to name.</p>
+          <p>Cuckoos collect none. Lunch is already in the nest.</p>
+        </div>
+      </section>
+
+      <section class="step explore" data-step="explore" id="explore">
+        <div class="card explore-card">
+          <svg class="comb" aria-hidden="true" width="80" height="56" viewBox="0 0 80 56"><g stroke="#14264a" stroke-width="2" stroke-linejoin="round"><path fill="#fcfeff" d="M2.5 27.5l7.5-12.99h15l7.5 12.99-7.5 12.99h-15z"/><path fill="#f7b928" d="M25 14.5l7.5-12.99h15l7.5 12.99-7.5 12.99h-15z"/><path fill="#ffe08a" d="M25 40.5l7.5-12.99h15l7.5 12.99-7.5 12.99h-15z"/><path fill="#f7b928" d="M47.5 27.5l7.5-12.99h15l7.5 12.99-7.5 12.99h-15z"/></g></svg>
+          <h2>Meet the bees</h2>
+          <div class="search">
+            <label for="bee-search">Find a bee by its English or Latin name</label>
+            <div class="field hex"><input id="bee-search" type="text" role="combobox" autocomplete="off" spellcheck="false" aria-expanded="false" aria-controls="bee-options" aria-autocomplete="list" placeholder="Try “tawny” or “Osmia”"></div>
+            <ul id="bee-options" role="listbox" aria-label="Matching bees" hidden></ul>
+          </div>
+          <article class="bee" data-bee aria-live="polite">
+            <canvas data-portrait width="280" height="242" aria-hidden="true"></canvas>
+            <div class="bee-words">
+              <h3 data-name></h3>
+              <p class="latin" data-latin></p>
+              <p class="size" data-size></p>
+            </div>
+            <dl data-facts></dl>
+          </article>
+          <div class="bee-nav">
+            <button type="button" class="hex" data-prev>Smaller</button>
+            <button type="button" class="hex" data-random>Any bee</button>
+            <button type="button" class="hex" data-next>Bigger</button>
+          </div>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <section class="notes" aria-labelledby="notes-title">
+    <h2 id="notes-title">Small print, about small bees</h2>
+    <dl>
+      <dt>Size</dt>
+      <dd>The average distance between the wing bases, a standard measure of bee size. It is taken from females, or from workers for most colony-living bees. The database’s bumblebee workers run larger than those in <a href="https://beetraits.linnaeus.naturalis.nl/">a second source</a>, so treat their places as approximate. Five species rest on one or two measured bees, and their cards say so.</dd>
+      <dt>Axis</dt>
+      <dd>The size axis is logarithmic: equal distances mean equal proportions, so 1 to 2 mm takes as much room as 3 to 6 mm. The bees themselves are all drawn to one ordinary scale. Up and down (or side to side, on a phone) means nothing: it only makes room, so a wide patch can mean many bees or just bulky ones.</dd>
+      <dt>Drawings</dt>
+      <dd>They show the type of bee, coloured for its genus or species. They are not exact portraits, so please don’t identify anything with them.</dd>
+      <dt>Sound</dt>
+      <dd>The buzz is made from real bees, but not these species. A recorded swarm hums in the background, and a single bee in flight is repeated at different pitches to play the ones that pass by.</dd>
+      <dt>Recorded in Britain</dt>
+      <dd>The list includes species that have died out here and rare visitors.</dd>
+      <dt>Colonies</dt>
+      <dd>Nine species are marked “varies”: they live alone in some places and together in others, or the database doesn’t say.</dd>
+      <dt>Gaps</dt>
+      <dd>The database has no nest site for the honeybee or the European wool carder bee, so they are counted with “stems, wood, walls and more”. It has no pollen habits for the downland furrow bee, the one unknown.</dd>
+      <dt>Not shown</dt>
+      <dd>Seven species have no usable size: red-backed mining bee, pale-tailed mining bee, false-margined blood bee, bilberry nomad bee and northern white-tailed bumblebee have none for females or workers. For the heath and great yellow bumblebees, the figure listed for workers matches the queens’ average in the second source.</dd>
+      <dt>Sources</dt>
+      <dd>Sizes and habits: <a href="https://zenodo.org/records/8300431">Safeguard project trait database</a> (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>), filtered to British species and regrouped. Species and English names: <a href="https://en.wikipedia.org/wiki/List_of_bees_of_Great_Britain">Wikipedia</a> (<a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>). Sounds: <a href="https://freesound.org/s/569320/">Coline the bee</a> by Felix Blume and <a href="https://freesound.org/s/400169/">Aspen tree bee swarm</a> by chromakei, both public domain (<a href="https://creativecommons.org/publicdomain/zero/1.0/">CC0</a>), trimmed and filtered.</dd>
+    </dl>
+    <details>
+      <summary class="hex">All 263 bees as a table</summary>
+      <div class="table-wrap" tabindex="0" role="region" aria-label="All bees, smallest first"><table data-table><thead><tr><th scope="col">Bee</th><th scope="col">Latin name</th><th scope="col">Size, mm</th><th scope="col">Lives</th><th scope="col">Nests in</th><th scope="col">Pollen</th></tr></thead><tbody></tbody></table></div>
+    </details>
+  </section>
+</main>
+
+<footer class="foot"><p>Idea: Ant Pulley · Visual design and build: Claude · Data: Safeguard project and Wikipedia</p></footer>
+<noscript><p class="noscript">The swarm needs JavaScript. The findings and sources on this page are complete without it.</p></noscript>
+<!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "1360dffe57804f1eba78f4a3256f47e8"}'></script><!-- End Cloudflare Web Analytics -->
+</body>
+</html>
