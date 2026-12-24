@@ -410,25 +410,66 @@ input.addEventListener('keydown', e => {
 });
 options.addEventListener('pointerdown', e => { const li = e.target.closest('[data-i]'); if (li) { e.preventDefault(); choose(+li.dataset.i); } });
 
-// ---------- Sound: a made-up buzz that rises as the swarm moves, not recorded wingbeats ----------
-let audio = null, soundOn = false;
+// ---------- Sound ----------
+// Two public-domain recordings: a real swarm for the background, and one bee in flight played as
+// several bees that drift past at different pitches. Both rise as the swarm on screen moves.
+// The files are only fetched when the sound is first switched on.
+const LOOPS = { 'bee-swarm.mp3': 8, 'bee-flight.mp3': 15 }, LEAD = .1; // seconds in the loop; each file has a little spare at both ends
+const VOICES = 9;
+let audio = null, soundOn = false, soundTimer = 0, bustle = 0;
 const soundButton = $('[data-sound]'), motionButton = $('[data-motion]');
-function buzz(speed) {
-  if (!audio) return;
-  const loud = soundOn && !paused && onScreen && !document.hidden ? .012 + Math.min(.05, speed / 5200) : 0;
-  audio.gain.gain.setTargetAtTime(loud, audio.ctx.currentTime, .12);
-  audio.voices.forEach((o, n) => o.frequency.setTargetAtTime([118, 157, 163, 211][n] * (1 + Math.min(.35, speed / 900)) * (1 + Math.sin(time * (1.7 + n)) * .02), audio.ctx.currentTime, .1));
+
+async function loadSound() {
+  const ac = new (window.AudioContext || window.webkitAudioContext)(), master = ac.createGain(), limit = ac.createDynamicsCompressor();
+  master.gain.value = 0; limit.threshold.value = -14; limit.ratio.value = 8;
+  master.connect(limit).connect(ac.destination);
+  audio = { ac, master, voices: [] };
+  const [swarmSound, flight] = await Promise.all(Object.keys(LOOPS).map(async name => {
+    const r = await fetch(new URL(name, import.meta.url));
+    if (!r.ok) throw new Error(name + ' did not load');
+    const bytes = await r.arrayBuffer();
+    return { length: LOOPS[name], buffer: await new Promise((yes, no) => ac.decodeAudioData(bytes, yes, no)) };
+  }));
+  const play = (sound, rate) => {
+    const src = ac.createBufferSource(), gain = ac.createGain();
+    Object.assign(src, { buffer: sound.buffer, loop: true, loopStart: LEAD, loopEnd: LEAD + sound.length });
+    src.playbackRate.value = rate; gain.gain.value = 0;
+    src.connect(gain); src.start(0, LEAD + Math.random() * sound.length);
+    return { src, gain, rate };
+  };
+  audio.bed = play(swarmSound, 1); audio.bed.gain.connect(master);
+  for (let n = 0; n < VOICES; n++) {
+    const v = play(flight, .74 * 1.075 ** n), pan = ac.createStereoPanner?.();
+    if (pan) v.gain.connect(pan).connect(master); else v.gain.connect(master);
+    audio.voices.push(Object.assign(v, { pan, pace: .16 + Math.random() * .2, from: Math.random() * 6.28 }));
+  }
+}
+const buzz = speed => { bustle = speed; };
+function mix() {
+  if (!audio?.bed) return;
+  const { ac, master, bed, voices } = audio, now = ac.currentTime, heard = soundOn && onScreen && !document.hidden;
+  const busy = paused ? 0 : Math.min(1, bustle / 260);
+  master.gain.setTargetAtTime(heard ? .7 + busy * .3 : 0, now, heard ? .35 : .08);
+  bed.gain.gain.setTargetAtTime(.3 + busy * .2, now, .4);
+  bed.src.playbackRate.setTargetAtTime(1 + busy * .06, now, .4);
+  for (const v of voices) {
+    const t = now * v.pace * (1 + busy * .8) + v.from, near = Math.max(0, Math.sin(t)) ** 3; // each bee comes close, then goes
+    v.gain.gain.setTargetAtTime((.05 + near * .95) * (.6 + busy * .4), now, .18);
+    v.pan?.pan.setTargetAtTime(-Math.cos(t) * .85, now, .18);
+    v.src.playbackRate.setTargetAtTime(v.rate * (1 + Math.cos(t) * .025 + busy * .07), now, .2); // pitch falls as it passes
+  }
+}
+function setSound(on) {
+  soundOn = on;
+  soundButton.setAttribute('aria-pressed', on); soundButton.textContent = on ? 'Buzz: on' : 'Buzz: off';
+  clearInterval(soundTimer);
+  if (on) { audio.ac.resume(); soundTimer = setInterval(mix, 100); }
+  else setTimeout(() => { if (!soundOn) audio?.ac.suspend(); }, 500);
+  mix();
 }
 soundButton.onclick = () => {
-  soundOn = !soundOn;
-  if (soundOn && !audio) {
-    const ac = new (window.AudioContext || window.webkitAudioContext)(), gain = ac.createGain(), low = ac.createBiquadFilter();
-    low.type = 'lowpass'; low.frequency.value = 900; gain.gain.value = 0; low.connect(gain).connect(ac.destination);
-    audio = { ctx: ac, gain, voices: [118, 157, 163, 211].map(f => { const o = ac.createOscillator(); o.type = 'sawtooth'; o.frequency.value = f; o.connect(low); o.start(); return o; }) };
-  }
-  if (soundOn) { audio.ctx.resume(); if (paused) setPaused(false); }
-  soundButton.setAttribute('aria-pressed', soundOn); soundButton.textContent = soundOn ? 'Buzz: on' : 'Buzz: off';
-  buzz(0);
+  if (!audio) loadSound().catch(() => { setSound(false); audio?.ac.close(); audio = null; soundButton.textContent = 'No sound'; });
+  setSound(!soundOn);
 };
 function setPaused(p) {
   paused = p;
@@ -450,5 +491,5 @@ document.fonts?.ready.then(wake);
 const steps = [...document.querySelectorAll('[data-step]')];
 const watch = new IntersectionObserver(list => { for (const e of list) if (e.isIntersecting) go(e.target.dataset.step); }, { rootMargin: small.matches ? '-70% 0px -30% 0px' : '-50% 0px -50% 0px' });
 steps.forEach(s => watch.observe(s));
-new IntersectionObserver(([e]) => { onScreen = e.isIntersecting; buzz(0); if (onScreen) wake(); }).observe(stage);
-document.addEventListener('visibilitychange', () => { buzz(0); if (!document.hidden) wake(); });
+new IntersectionObserver(([e]) => { onScreen = e.isIntersecting; mix(); if (onScreen) wake(); }).observe(stage);
+document.addEventListener('visibilitychange', () => { mix(); if (!document.hidden) wake(); });
