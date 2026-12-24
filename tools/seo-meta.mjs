@@ -53,6 +53,11 @@ const PAGES = {
   },
 
   // Visualisations
+  'visuals/bee_swarm/index.html': {
+    title: 'Bee Swarm — consult-ant',
+    desc: 'More than 250 British bee species in one swarm, all drawn to the same scale: find the giants, the loners, the cuckoos and the bees that live underground.',
+    image: 'visuals/bee_swarm/bee-swarm-thumbnail.jpg',
+  },
   'visuals/vinyl/index.html': {
     title: 'Vinyl — consult-ant',
     desc: 'Five letters, five charts: how the record fell, came back and overtook the CD, drawn from US music data for 1973 to 2025.',
