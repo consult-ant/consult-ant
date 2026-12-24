@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Periodic Table Explorer — consult-ant</title>
+  <!-- seo:start -->
+  <meta name="description" content="Explore all 118 elements: click any one to zoom in on its key facts, uses and discovery, or slide the temperature to see which ones melt and boil.">
+  <link rel="canonical" href="https://consult-ant.github.io/consult-ant/educational/periodic_table/">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="consult-ant">
+  <meta property="og:title" content="Periodic Table Explorer">
+  <meta property="og:description" content="Explore all 118 elements: click any one to zoom in on its key facts, uses and discovery, or slide the temperature to see which ones melt and boil.">
+  <meta property="og:url" content="https://consult-ant.github.io/consult-ant/educational/periodic_table/">
+  <meta property="og:image" content="https://consult-ant.github.io/consult-ant/educational/periodic_table/periodic-table-thumbnail.jpg">
+  <meta property="og:locale" content="en_GB">
+  <meta name="twitter:card" content="summary_large_image">
+  <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"CreativeWork","@id":"https://consult-ant.github.io/consult-ant/educational/periodic_table/#work","url":"https://consult-ant.github.io/consult-ant/educational/periodic_table/","name":"Periodic Table Explorer","headline":"Periodic Table Explorer","description":"Explore all 118 elements: click any one to zoom in on its key facts, uses and discovery, or slide the temperature to see which ones melt and boil.","genre":"Educational web app","image":"https://consult-ant.github.io/consult-ant/educational/periodic_table/periodic-table-thumbnail.jpg","inLanguage":"en-GB","author":{"@id":"https://consult-ant.github.io/consult-ant/#person"},"isPartOf":{"@id":"https://consult-ant.github.io/consult-ant/#website"},"datePublished":"2026-12-24T16:30:47Z"},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://consult-ant.github.io/consult-ant/"},{"@type":"ListItem","position":2,"name":"Educational","item":"https://consult-ant.github.io/consult-ant/educational/"},{"@type":"ListItem","position":3,"name":"Periodic Table Explorer","item":"https://consult-ant.github.io/consult-ant/educational/periodic_table/"}]}]}</script>
+  <!-- seo:end -->
+<link rel="icon" href="../../ap-monogram-parametric-sliceFavicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..700&family=Bowlby+One&family=Spline+Sans+Mono:wght@500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../back-button.css">
+<script src="../../back-button.js" defer></script>
+<link rel="stylesheet" href="../../info-button.css">
+<script src="../../info-button.js" defer></script>
+<link rel="stylesheet" href="periodic-table.css">
+<script src="elements.js" defer></script>
+<script src="samples.js" defer></script>
+<script src="periodic-table.js" defer></script>
+</head>
+<body>
+<a class="site-back" href="../" aria-label="Back" style="--site-back-bg:#dfe2e2;--site-back-fg:#1a1310"><span class="site-back__icon" aria-hidden="true">&larr;</span><span class="site-back__label" aria-hidden="true">Back</span></a>
+<button type="button" class="site-info" aria-label="How this page was built" aria-haspopup="dialog" aria-controls="site-info-dialog" aria-expanded="false" style="--site-info-bg:#dfe2e2;--site-info-fg:#1a1310"><span aria-hidden="true">i</span></button>
+<dialog id="site-info-dialog" class="site-info-dialog" aria-labelledby="site-info-title" style="--site-info-panel:#f1f3f2;--site-info-fg:#1a1310;--site-info-edge:#1a1310;--site-info-close-hover:#f1f3f2">
+  <h2 id="site-info-title">How this page was built</h2>
+  <dl>
+    <dt>Idea</dt><dd>Ant Pulley</dd>
+    <dt>Visual design and code</dt><dd>Claude (Claude Code)</dd>
+    <dt>Facts and figures</dt><dd>PubChem Periodic Table (US National Library of Medicine), with atomic masses, discovery dates, colours and corrections from Wikipedia</dd>
+    <dt>Element samples</dt><dd>Drawn in code by Claude from written descriptions; they are not photographs</dd>
+  </dl>
+  <form method="dialog"><button type="submit" class="site-info-close">Close</button></form>
+</dialog>
+
+<header class="top">
+  <div>
+    <h1>Periodic Table Explorer</h1>
+    <p>All 118 known elements. Choose one to zoom in.</p>
+  </div>
+  <form class="search" role="search" data-search>
+    <label for="q">Find an element</label>
+    <div class="search-row">
+      <input id="q" type="search" placeholder="Gold, Au or 79" autocomplete="off" spellcheck="false" aria-describedby="q-status">
+      <button type="submit">Zoom in</button>
+    </div>
+    <p id="q-status" class="search-status" role="status"></p>
+  </form>
+</header>
+
+<main class="bench" data-mode="type">
+  <div class="scroller" data-scroller>
+    <div class="table" data-table role="group" aria-label="Periodic table. Use the arrow keys to move between elements."></div>
+  </div>
+  <section class="desk" aria-label="Chart controls">
+    <fieldset class="modes" data-modes>
+      <legend>Colour by</legend>
+    </fieldset>
+    <div class="key" data-key role="group" aria-label="Colour key: choose one to highlight it"></div>
+    <div class="thermo" data-thermo hidden>
+      <div class="thermo-head">
+        <label for="temp">Temperature</label>
+        <output for="temp" data-temp-out></output>
+        <p data-temp-text></p>
+      </div>
+      <input id="temp" type="range" min="0" max="600" step="1" value="200">
+      <div class="stops" data-stops></div>
+    </div>
+  </section>
+  <noscript><p class="noscript">The periodic table needs JavaScript to run.</p></noscript>
+</main>
+
+<footer class="foot">
+  <p>Melting and boiling points are at normal air pressure. A discovery date is when an element was first identified, or first isolated if its compounds were already well known. The samples are drawings based on written descriptions, not photographs.</p>
+  <p>Idea: Ant Pulley · Visual design and code: Claude · Facts and figures: PubChem and Wikipedia</p>
+</footer>
+
+<dialog class="card" data-card aria-labelledby="card-name">
+  <div class="card-body" data-card-body></div>
+  <nav class="card-nav" aria-label="Neighbouring elements">
+    <button type="button" data-prev></button>
+    <button type="button" data-next></button>
+  </nav>
+  <button type="button" class="card-close" data-close aria-label="Close and return to the table"><span aria-hidden="true">×</span></button>
+</dialog>
+<!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "1360dffe57804f1eba78f4a3256f47e8"}'></script><!-- End Cloudflare Web Analytics -->
+</body>
+</html>

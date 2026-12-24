@@ -38,7 +38,7 @@ const PAGES = {
   },
   'educational/index.html': {
     title: 'Educational Apps — Ant Pulley | consult-ant',
-    desc: 'Educational web apps by Ant Pulley: a 3D Solar System explorer linked to the school science curriculum, and spelling practice with drawing, matching and tests.',
+    desc: 'Educational web apps by Ant Pulley: an interactive periodic table, a 3D Solar System explorer linked to the school science curriculum, and spelling practice.',
     type: 'website',
   },
   'games/index.html': {
@@ -161,6 +161,11 @@ const PAGES = {
   },
 
   // Educational
+  'educational/periodic_table/index.html': {
+    title: 'Periodic Table Explorer — consult-ant',
+    desc: 'Explore all 118 elements: click any one to zoom in on its key facts, uses and discovery, or slide the temperature to see which ones melt and boil.',
+    image: 'educational/periodic_table/periodic-table-thumbnail.jpg',
+  },
   'educational/solar_system/index.html': {
     title: 'Solar System Explorer — consult-ant',
     image: 'educational/solar_system/solar_system-thumbnail.jpg',
