@@ -22,6 +22,14 @@ Use an `<a>` for navigation and a `<button type="button">` or `<button type="sub
 
 Prefer one primary action per group. Do not make every link look like a button.
 
+## Card status
+
+Use `.card-status` as the first item in a `.project-card`, above the thumbnail, when visitors need to know something before opening it, such as that the content is archived. Put the status in `<strong>`, followed by a short explanation. Leave it off cards for current pages:
+
+```html
+<p class="card-status"><strong>Archived</strong> Read-only, no new posts</p>
+```
+
 ## Back button
 
 Every sub page (educational apps, games, Looker details, music pages and visualisations) uses the shared floating Back button instead of its own back link. Load `back-button.css` and `back-button.js` from the site root in the page head, then add:
