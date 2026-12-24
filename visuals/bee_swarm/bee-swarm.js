@@ -26,11 +26,11 @@ function versus(b) {
 // ---------- Stage ----------
 const stage = $('[data-stage]'), canvas = $('[data-canvas]'), ctx = canvas.getContext('2d');
 const picker = $('[data-picker]'), tip = $('[data-tip]');
-let W = 0, H = 0, X0 = 0, cam = 0, cloudTop = 0,  dpr = 1, k = 1, wide = true, frame, scenes = {}, sprites = [];
+let W = 0, H = 0, X0 = 0, cam = 0, cloudTop = 0, dpr = 1, k = 1, wide = true, frame, scenes = {}, sprites = [];
 const small = matchMedia('(max-width: 959px)');
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
 let paused = calm.matches, step = 'cloud', time = 0;
-const state = bees.map((b, i) => ({ x: 0, y: 0, vx: 0, vy: 0, a: 0, alpha: 1, wait: 0, r1: Math.random(), r2: Math.random(), r3: Math.random() }));
+const state = bees.map((b, i) => ({ x: 0, y: 0, vx: 0, vy: 0, speed: 0, a: 0, alpha: 1, wait: 0, r1: Math.random(), r2: Math.random(), r3: Math.random() }));
 
 // Boxes for each group, as fractions of the chart area: [x, y, w, h] wide, then tall
 const GROUPS = {
@@ -59,6 +59,9 @@ const clear = (...names) => Math.max(300, H - 34 - Math.max(...names.map(n => {
 })));
 
 const heroEnd = () => $('.hero-copy').offsetHeight + 92;
+
+// On a phone the chart fits around the text, which can change height when the web fonts arrive
+const textMoved = () => !wide && (Math.abs(heroEnd() - cloudTop) > 2 || Math.abs(clear('swarm', 'honey') - frame.end) > 2);
 
 const parts = {}; // groups already gathered, so the work can be spread over quiet moments
 function part(name, n) {
@@ -89,7 +92,7 @@ function buildScene(name) {
 
 function resize() {
   const r = stage.getBoundingClientRect();
-  if (!r.width || (r.width === W && Math.abs(r.height - H) < 2)) return;
+  if (!r.width || (r.width === W && Math.abs(r.height - H) < 2 && !textMoved())) return;
   const first = !W;
   W = r.width; H = r.height; wide = !small.matches; dpr = Math.min(2, devicePixelRatio || 1);
   canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
@@ -287,6 +290,7 @@ function tick(now) {
   if (paused) Object.assign(show, want);
   else {
     time += dt; move(dt);
+    if (pointer.inside) hover();
     for (const n in show) show[n] += (want[n] - show[n]) * (1 - Math.exp(-dt * (want[n] ? 3.4 : 9)));
   }
   // On a phone, slide the swarm up so that the chosen bee clears the explore card
@@ -302,16 +306,16 @@ function go(name) {
   step = name;
   if (paused) jump();
   else state.forEach(s => { s.wait = s.r3 * .45; });
-  hovered = -1;
-  if (step === 'explore' && picked < 0) pick(HONEY);
-  if (step === 'cloud') unpick();
+  hovered = -1; pointer.stale = true;
+  if (step === 'explore') pick(shownInCard); else unpick();
   wake();
 }
 
 // ---------- Choosing a bee ----------
-let hovered = -1, picked = -1, shownInCard = -1;
+// pinned: the label stays on the chosen bee. Only for touch and arrow keys, which can't hover
+let hovered = -1, picked = -1, shownInCard = -1, pinned = false;
 function placeTip() {
-  const i = hovered >= 0 ? hovered : step === 'explore' ? -1 : picked;
+  const i = hovered >= 0 ? hovered : pinned && step !== 'explore' ? picked : -1;
   tip.hidden = i < 0;
   if (i < 0) return;
   if (tip.dataset.i !== String(i)) {
@@ -321,6 +325,13 @@ function placeTip() {
   const s = state[i], sy = s.y - cam, u = bees[i].mm * k, w = tip.offsetWidth, h = tip.offsetHeight, off = Math.max(16, u * 2.3);
   tip.style.left = Math.max(8, Math.min(W - w - 8, s.x - w / 2)) + 'px';
   tip.style.top = (sy - off - h > 60 ? sy - off - h : sy + off + u) + 'px';
+}
+// The bee under the mouse now, checked every frame because the bees move too. Bees in full flight don't count,
+// and after the swarm regroups no label shows until the mouse next moves.
+function hover() {
+  const i = pointer.inside && !pointer.stale && (paused || pointer.speed <= 900) ? beeAt(pointer.x, pointer.y, 7) : -1;
+  hovered = i >= 0 && !paused && state[i].speed > 90 ? -1 : i;
+  picker.classList.toggle('on-bee', hovered >= 0);
 }
 function beeAt(x, y, slack) {
   y += cam;
@@ -338,7 +349,7 @@ function pick(i) {
   picker.setAttribute('aria-valuetext', `${b.en}, ${mm(b)}, lives ${lives(b).toLowerCase()}`);
   fillCard(b); wake();
 }
-function unpick() { picked = -1; picker.setAttribute('aria-valuetext', 'None chosen'); wake(); }
+function unpick() { picked = -1; pinned = false; picker.setAttribute('aria-valuetext', 'None chosen'); wake(); }
 function fillCard(b) {
   if (shownInCard === b.i) return;
   shownInCard = b.i;
@@ -358,22 +369,28 @@ picker.addEventListener('pointermove', e => {
   const r = stage.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top, dt = Math.max(8, e.timeStamp - (pointer.at || 0));
   if (pointer.inside) pointer.speed = pointer.speed * .6 + Math.hypot(x - pointer.x, y - pointer.y) / dt * 1000 * .4;
   Object.assign(pointer, { x, y, at: e.timeStamp, inside: true, touch: false });
-  hovered = pointer.speed > 900 ? -1 : beeAt(x, y, 7);
-  picker.classList.toggle('on-bee', hovered >= 0);
-  wake();
+  pointer.cx = e.clientX; pointer.cy = e.clientY; pointer.stale = pinned = false;
+  hover(); wake();
 });
-picker.addEventListener('pointerleave', () => { pointer.inside = false; hovered = -1; wake(); });
+picker.addEventListener('pointerleave', () => { pointer.inside = false; hover(); wake(); });
+// Scrolling can slide a story card under a cursor that hasn't moved
+addEventListener('scroll', () => {
+  if (pointer.inside && document.elementFromPoint(pointer.cx, pointer.cy) !== picker) { pointer.inside = false; hover(); wake(); }
+}, { passive: true });
+picker.addEventListener('blur', () => { if (!pointer.touch) { pinned = false; wake(); } });
+// Not every browser gives a click a pointerType, so it is noted when the press starts
+picker.addEventListener('pointerdown', e => { pointer.touch = e.pointerType === 'touch'; });
 picker.addEventListener('click', e => {
-  const r = stage.getBoundingClientRect(); pointer.touch = e.pointerType === 'touch';
+  const r = stage.getBoundingClientRect();
   const i = beeAt(e.clientX - r.left, e.clientY - r.top, pointer.touch ? 24 : 9);
   hovered = -1;
-  if (i >= 0) pick(i); else unpick();
+  if (i >= 0) { pick(i); pinned = pointer.touch; } else unpick();
 });
 picker.addEventListener('keydown', e => {
   const jumpTo = { ArrowRight: picked + 1, ArrowUp: picked + 1, ArrowLeft: picked - 1, ArrowDown: picked - 1, PageUp: picked + 10, PageDown: picked - 10, Home: 0, End: N - 1 }[e.key];
   if (e.key === 'Escape') unpick();
   if (jumpTo === undefined) return;
-  e.preventDefault(); hovered = -1; 
+  e.preventDefault(); hovered = -1; pointer.inside = pointer.touch = false; pinned = true;
   pick(picked < 0 ? (e.key === 'End' ? N - 1 : 0) : Math.max(0, Math.min(N - 1, jumpTo)));
 });
 $('[data-prev]').onclick = () => pick(Math.max(0, (picked < 0 ? shownInCard : picked) - 1));
@@ -408,7 +425,8 @@ input.addEventListener('keydown', e => {
     input.setAttribute('aria-activedescendant', li.id);
   }
 });
-options.addEventListener('pointerdown', e => { const li = e.target.closest('[data-i]'); if (li) { e.preventDefault(); choose(+li.dataset.i); } });
+options.addEventListener('mousedown', e => e.preventDefault()); // keeps the cursor in the search box
+options.addEventListener('click', e => { const li = e.target.closest('[data-i]'); if (li) choose(+li.dataset.i); });
 
 // ---------- Sound ----------
 // Two public-domain recordings: a real swarm for the background, and one bee in flight played as
@@ -487,9 +505,15 @@ fillCard(bees[HONEY]);
 if (paused) setPaused(true);
 resize();
 new ResizeObserver(resize).observe(stage);
-document.fonts?.ready.then(wake);
+document.fonts?.ready.then(() => { resize(); wake(); });
 const steps = [...document.querySelectorAll('[data-step]')];
-const watch = new IntersectionObserver(list => { for (const e of list) if (e.isIntersecting) go(e.target.dataset.step); }, { rootMargin: small.matches ? '-70% 0px -30% 0px' : '-50% 0px -50% 0px' });
-steps.forEach(s => watch.observe(s));
+let watch;
+function watchSteps() { // the line a step has to cross is lower down on a phone
+  watch?.disconnect();
+  watch = new IntersectionObserver(list => { for (const e of list) if (e.isIntersecting) go(e.target.dataset.step); }, { rootMargin: small.matches ? '-70% 0px -30% 0px' : '-50% 0px -50% 0px' });
+  steps.forEach(s => watch.observe(s));
+}
+watchSteps();
+small.addEventListener('change', watchSteps);
 new IntersectionObserver(([e]) => { onScreen = e.isIntersecting; mix(); if (onScreen) wake(); }).observe(stage);
 document.addEventListener('visibilitychange', () => { mix(); if (!document.hidden) wake(); });
