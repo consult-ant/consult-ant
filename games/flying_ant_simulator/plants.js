@@ -2,13 +2,13 @@
 import * as THREE from 'three';
 import { LOD, Kit, G, xf, tube, blade, grad, alongV, jitter, lumpy, rng, lerp, clamp, smooth, V3, TAU, col } from './util.js';
 import { CELL } from './textures.js';
-import { patch, depthFor, U } from './gfx.js';
+import { patch, depthFor, U, FLUTTER } from './gfx.js';
 
 export const SWAY_K = 0.055;          // how much the border plants bend; pads on flowers use it too
 export let leafy, petalMat, still;      // materials, made once the atlas exists
 export function plantMaterials(atlas) {
   const base = { vertexColors: true, map: atlas.map, normalMap: atlas.normalMap, normalScale: new THREE.Vector2(0.8, 0.8), side: THREE.DoubleSide };
-  leafy = patch(new THREE.MeshLambertMaterial(base), { sway: SWAY_K, flutter: 0.5, trans: 0.85, amb: 0.85 }); leafy.userData.depth = depthFor({ sway: SWAY_K, flutter: 0.5 });
+  leafy = patch(new THREE.MeshLambertMaterial(base), { sway: SWAY_K, flutter: FLUTTER, trans: 0.85, amb: 0.85 }); leafy.userData.depth = depthFor({ sway: SWAY_K, flutter: FLUTTER });
   petalMat = leafy; still = patch(new THREE.MeshLambertMaterial(base), { trans: 0.8, amb: 0.85 });
 }
 

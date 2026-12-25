@@ -43,12 +43,23 @@ export function makeQueen({ lady = true, tone = 0 } = {}) {
   Q.load = grp(g, 0, -1.9, 1.2); Q.group = g; Q.body = body; Q.t = 0; Q.fold = 0; Q.leg = 0; Q.walk = 0; Q.phase = 0; g.traverse((o) => { o.frustumCulled = false; }); return Q;
 }
 const LP = { tuck: [[0.35, -0.5, 1.1, -2.3, 0.7], [-0.55, -0.55, -0.9, -2.0, 0.6], [-1.0, -0.35, -0.5, -0.9, 0.3]], stand: [[0.75, 0.62, 0, -1.55, 0.72], [0.0, 0.62, 0, -1.5, 0.7], [-0.75, 0.6, 0, -1.48, 0.7]] };
-// a: { flap 0..1, fold 0..1, land 0..1, walk speed, look, alarm, calm }
+// The lowest points under her body, as [z, y], and how high she must stand for all of them to clear a curved
+// surface; h(x, z) is the surface's height, all in her own units.
+const UNDER = [[-6.5, -1.39], [-5, -1.82], [-4, -1.94], [-3, -1.85], [-2, -1.44], [1, -0.9], [2, -0.79], [3.5, -0.49], [4.5, -0.38]];
+export const standOn = (h) => Math.max(...UNDER.map(([z, y]) => h(0, z) - y)) + 0.12;
+// bends one leg so its foot rests on that surface: the same five angles as LP
+const LEG = [1.05, 1.15, 1.3];
+function plant(l, h) {
+  const S = LP.stand[l.i], L = LEG[l.i], a = 1.75 * L, b = 1.6 * L, c = 1.05 * L, u = 3.05 * L, z0 = l.hip.position.z, at = (r) => h(l.s * (0.62 + r * Math.cos(S[0])), z0 + r * Math.sin(S[0])) + 0.55;
+  const y = at(u) + 0.08, f = Math.atan2(y - 0.08 - at(u - c), c) - 0.2, ax = u - c * Math.cos(f), ay = y - c * Math.sin(f), d = Math.min(Math.hypot(ax, ay), (a + b) * 0.995);
+  const A = Math.atan2(ay, ax) + Math.acos(clamp((a * a + d * d - b * b) / (2 * a * d), -1, 1)), B = Math.acos(clamp((a * a + b * b - d * d) / (2 * a * b), -1, 1)) - Math.PI; return [S[0], A, 0, B, f - A - B];
+}
+// a: { flap 0..1, fold 0..1, land 0..1, walk speed, look, alarm, calm, floor(x, z): height of a curved perch }
 export function animateQueen(Q, dt, a) {
   Q.t += dt; const t = Q.t; Q.fold = lerp(Q.fold, a.fold, 1 - Math.exp(-9 * dt)); Q.leg = lerp(Q.leg, a.land, 1 - Math.exp(-7 * dt)); Q.walk += dt * a.walk * 9;
   const rate = 26 + a.flap * 22, amp = lerp(0.5, 1.05, a.flap) * (1 - Q.fold) * (a.flap > 0.02 ? 1 : 0); Q.phase += dt * rate;
   for (const w of Q.wings) w.set.forEach((c, i) => { const live = i === 0 || (amp > 0.05 && !a.calm); c.visible = live && !w.gone; if (!live) return; const p = Q.phase - i * dt * rate * 0.2 - i * 0.42, st = Math.sin(p) * amp, tw = Math.cos(p) * 0.45 * amp; const up = lerp(0.18, 0.1, Q.fold) + (a.raise || 0); c.rotation.set(tw, lerp(0, w.s * 1.36, Q.fold), w.s * (st + up * (1 - Q.fold * 0.8)), 'YXZ'); c.position.set(0, Q.fold * 0.35 + (w.s > 0 ? Q.fold * 0.08 : 0), 0); });
-  for (const l of Q.legs) { const T = LP.tuck[l.i], S = LP.stand[l.i], q = Q.leg, sw = Math.sin(Q.walk + (l.i + (l.s > 0 ? 1 : 0)) * Math.PI) * a.walkAmp * q, lift = Math.max(0, Math.cos(Q.walk + (l.i + (l.s > 0 ? 1 : 0)) * Math.PI)) * a.walkAmp * q, dang = Math.sin(t * 5 + l.i) * 0.05; l.hip.rotation.set(0, -l.s * lerp(T[0], S[0], q) + sw * 0.45 * -l.s, l.s * (lerp(T[1], S[1], q) + lift * 0.3 + dang), 'YXZ'); l.kn.rotation.set(0, l.s * lerp(T[2], 0, q) * 0.5, l.s * (lerp(T[3], S[3], q) - lift * 0.2)); l.an.rotation.z = l.s * lerp(T[4], S[4], q); }
+  for (const l of Q.legs) { const T = LP.tuck[l.i], to = a.floor ? plant(l, a.floor) : LP.stand[l.i], S = l.pose = (l.pose || to).map((p, i) => lerp(p, to[i], 1 - Math.exp(-16 * dt))), q = Q.leg, sw = Math.sin(Q.walk + (l.i + (l.s > 0 ? 1 : 0)) * Math.PI) * a.walkAmp * q, lift = Math.max(0, Math.cos(Q.walk + (l.i + (l.s > 0 ? 1 : 0)) * Math.PI)) * a.walkAmp * q, dang = Math.sin(t * 5 + l.i) * 0.05 * (a.floor ? 1 - q : 1); l.hip.rotation.set(0, -l.s * lerp(T[0], S[0], q) + sw * 0.45 * -l.s, l.s * (lerp(T[1], S[1], q) + lift * 0.3 + dang), 'YXZ'); l.kn.rotation.set(0, l.s * lerp(T[2], 0, q) * 0.5, l.s * (lerp(T[3], S[3], q) - lift * 0.2)); l.an.rotation.z = l.s * lerp(T[4], S[4], q); }
   for (const n of Q.ant) { n.a.rotation.set(-0.15 + Math.sin(t * 2.3 + n.s) * 0.12 - a.flap * 0.25, n.s * (0.05 + Math.sin(t * 1.7 + n.s * 2) * 0.1), 0); n.e.rotation.set(0.25 + Math.sin(t * 3.1 + n.s * 1.3) * 0.16, 0, 0); } Q.head.rotation.set(-0.05 + (a.lookY || 0) * 0.3 + Math.sin(t * 1.1) * 0.03, (a.lookX || 0) * 0.45, 0); Q.gaster.rotation.set(Math.sin(t * 2.6) * 0.03 - 0.06 + (a.bend || 0), 0, 0); Q.jaws.forEach((j, i) => { j.rotation.y = (i ? 1 : -1) * (0.06 + 0.12 * (a.jaw || 0) + 0.04 * Math.sin(t * 1.9)); });
 }
 

@@ -44,6 +44,9 @@ export function swayAt(bx, bz, y, k, out) {
   const W = U.uWind.value, t = U.uTime.value, ph = bx * 0.021 + bz * 0.017, a = k * W.z * y * y / (y + 60), s = a * (0.6 + 0.6 * Math.sin(t * 1.3 + ph) + 0.25 * Math.sin(t * 2.9 + ph * 2.3)), p = a * 0.3 * Math.sin(t * 1.7 + ph * 1.4);
   out.x = W.x * s - W.y * p; out.z = W.y * s + W.x * p; return out;
 }
+// and the small bob of leaves and petals (flutter, in patch below): its height in y, its slope in x and z
+export const FLUTTER = 0.5;
+export function flutterAt(x, z, out) { const a = FLUTTER * 0.5 * U.uWind.value.z, p = U.uTime.value * 4 + x * 0.4 + z * 0.31, c = a * Math.cos(p); out.x = c * 0.4; out.y = a * Math.sin(p); out.z = c * 0.31; return out; }
 
 // sway: how far it bends in the wind; trans: light shining through (leaves, petals); amb: sky light for
 // Lambert materials; vHead/vBegin/fColor: extra GLSL; flutter: small leaf movement

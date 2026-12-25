@@ -25,6 +25,9 @@ export class Colliders {
     });
   }
   padAt(o) { const w = this._w ||= { x: 0, y: 0, z: 0, k: { x: 0, z: 0 } }; w.x = o.x; w.y = o.y; w.z = o.z; if (o.k) { swayAt(o.bx ?? o.x, o.bz ?? o.z, o.y - o.base, o.k, w.k); w.x += w.k.x; w.z += w.k.z; } return w; }
+  // How far a daisy's real surface sits above (or below) its flat pad, d out from the middle: a domed
+  // centre, then the petals. Same proportions as daisy() in plants.js.
+  crown(o, d) { const q = d / (o.r * 0.33); return o.r * (Math.max(0.05, q < 1 ? 0.015 + 0.17 * Math.sqrt(1 - q * q) : 0) - 0.14); }
   // the best pad to settle on: close, below, and in front
   bestPad(p, fx, fz, max = 45, skip = null) { let best = null, bs = 1e9; for (const o of this.pads) { if (o.off || o === skip) continue; const dx = o.x - p.x, dz = o.z - p.z, dy = p.y - o.y; if (Math.abs(dx) > max || Math.abs(dz) > max || dy < -3 || dy > max) continue; const d = Math.hypot(dx, dz), s = d + Math.abs(dy) * 0.5 - (dx * fx + dz * fz) / (d + 1) * 8; if (d < max && s < bs) { bs = s; best = o; } } return best; }
   // is the straight line from a to b clear? used for shelter from rain and by hunting animals
