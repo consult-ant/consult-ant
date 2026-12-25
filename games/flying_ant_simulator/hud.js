@@ -8,7 +8,7 @@ export const clock = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).
 
 export class Hud {
   constructor(g) { this.g = g; this.el = Object.fromEntries(['hud', 'label', 'goal', 'count', 'clock', 'mark', 'markt', 'warn', 'say', 'inst', 'fade', 'fadet', 'threat', 'act'].map((i) => [i, $(i)])); this.x = this.el.inst.getContext('2d'); this.sayT = this.warnT = 0; this.last = {}; this.wind = 0; this.sway = 0; this.size(); }
-  size() { const w = innerWidth, touch = document.body.classList.contains('touching'); this.w = touch ? (w < 700 ? 228 : clamp(w - 420, 214, innerHeight < 560 ? 250 : 400)) : clamp(w - 40, 260, innerHeight < 560 ? 300 : 440); this.low = touch && w < 700 ? 214 : 0; this.k = this.w / 440; this.h = 132 * this.k; const d = Math.min(devicePixelRatio || 1, 2), c = this.el.inst; c.width = this.w * d; c.height = this.h * d; c.style.width = `${this.w}px`; c.style.height = `${this.h}px`; this.d = d; }
+  size() { const w = innerWidth, touch = document.body.classList.contains('touching'); this.w = touch ? (w < 700 ? 228 : clamp(w - 420, 214, innerHeight < 560 ? 250 : 400)) : clamp(w - 40, 260, innerHeight < 560 ? 300 : 440); this.low = touch && w < 700 ? 148 : 0; this.k = this.w / 440; this.h = 132 * this.k; const d = Math.min(devicePixelRatio || 1, 2), c = this.el.inst; c.width = this.w * d; c.height = this.h * d; c.style.width = `${this.w}px`; c.style.height = `${this.h}px`; this.d = d; }
   set(k, t) { if (this.last[k] === t) return; this.last[k] = t; this.el[k].textContent = t; }
   goal(t) { this.set('goal', t); const l = this.el.label; l.classList.remove('fresh'); void l.offsetWidth; l.classList.add('fresh'); }
   count(t) { this.set('count', t || ''); this.el.count.hidden = !t; }
