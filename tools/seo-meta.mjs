@@ -177,6 +177,11 @@ const PAGES = {
   },
 
   // Games
+  'games/flying_ant_simulator/index.html': {
+    title: 'Flying Ant Simulator — consult-ant',
+    desc: 'A 3D ant flight simulator: eight missions and free flight in a giant back garden, with rings, rain, wasps, a hungry frog and Flying Ant Day itself.',
+    image: 'games/flying_ant_simulator/flying-ant-simulator-thumbnail.jpg',
+  },
   'games/ice_rink/index.html': {
     title: 'Ice Rink — consult-ant',
     desc: 'Land spins and jumps to earn stars, then spend them on new tricks, outfits, skates and hairstyles in the dressing room.',

@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+  <title>Flying Ant Simulator — consult-ant</title>
+  <!-- seo:start -->
+  <meta name="description" content="A 3D ant flight simulator: eight missions and free flight in a giant back garden, with rings, rain, wasps, a hungry frog and Flying Ant Day itself.">
+  <link rel="canonical" href="https://consult-ant.github.io/consult-ant/games/flying_ant_simulator/">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="consult-ant">
+  <meta property="og:title" content="Flying Ant Simulator">
+  <meta property="og:description" content="A 3D ant flight simulator: eight missions and free flight in a giant back garden, with rings, rain, wasps, a hungry frog and Flying Ant Day itself.">
+  <meta property="og:url" content="https://consult-ant.github.io/consult-ant/games/flying_ant_simulator/">
+  <meta property="og:image" content="https://consult-ant.github.io/consult-ant/games/flying_ant_simulator/flying-ant-simulator-thumbnail.jpg">
+  <meta property="og:locale" content="en_GB">
+  <meta name="twitter:card" content="summary_large_image">
+  <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"CreativeWork","@id":"https://consult-ant.github.io/consult-ant/games/flying_ant_simulator/#work","url":"https://consult-ant.github.io/consult-ant/games/flying_ant_simulator/","name":"Flying Ant Simulator","headline":"Flying Ant Simulator","description":"A 3D ant flight simulator: eight missions and free flight in a giant back garden, with rings, rain, wasps, a hungry frog and Flying Ant Day itself.","genre":"Browser game","image":"https://consult-ant.github.io/consult-ant/games/flying_ant_simulator/flying-ant-simulator-thumbnail.jpg","inLanguage":"en-GB","author":{"@id":"https://consult-ant.github.io/consult-ant/#person"},"isPartOf":{"@id":"https://consult-ant.github.io/consult-ant/#website"},"datePublished":"2026-12-25T00:02:26Z"},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://consult-ant.github.io/consult-ant/"},{"@type":"ListItem","position":2,"name":"Games","item":"https://consult-ant.github.io/consult-ant/games/"},{"@type":"ListItem","position":3,"name":"Flying Ant Simulator","item":"https://consult-ant.github.io/consult-ant/games/flying_ant_simulator/"}]}]}</script>
+  <!-- seo:end -->
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#1f3d1c">
+<link rel="icon" href="../../ap-negative-space-stamp-light-bg.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Alegreya+Sans:wght@500;700;800&family=Caprasimo&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../back-button.css"><script src="../../back-button.js" defer></script>
+<link rel="stylesheet" href="../../info-button.css"><script src="../../info-button.js" defer></script>
+<link rel="stylesheet" href="game.css?v=1">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"}}</script>
+</head>
+<body data-mode="load">
+<a class="site-back" href="../" aria-label="Back" style="--site-back-bg:#1f3d1c;--site-back-fg:#fbf3da"><span class="site-back__icon" aria-hidden="true">&larr;</span><span class="site-back__label" aria-hidden="true">Back</span></a>
+<button type="button" class="site-info" aria-label="How this page was built" aria-haspopup="dialog" aria-controls="site-info-dialog" aria-expanded="false" style="--site-info-bg:#1f3d1c;--site-info-fg:#fbf3da"><span aria-hidden="true">i</span></button>
+<dialog id="site-info-dialog" class="site-info-dialog" aria-labelledby="site-info-title" style="--site-info-panel:#fbf3da;--site-info-fg:#22331a;--site-info-edge:#ffb52e;--site-info-close-hover:#f1e2b4">
+  <h2 id="site-info-title">How this page was built</h2>
+  <dl>
+    <dt>Idea</dt><dd>Ant Pulley</dd>
+    <dt>Game design, code and art</dt><dd>Claude (Claude Code)</dd>
+    <dt>3D engine</dt><dd>three.js</dd>
+    <dt>Sound</dt><dd>Claude, synthesised with Web Audio</dd>
+  </dl>
+  <form method="dialog"><button type="submit" class="site-info-close">Close</button></form>
+</dialog>
+
+<main>
+  <canvas id="c" tabindex="-1" aria-label="The garden, seen from just behind the queen ant"></canvas>
+
+  <div id="load"><div class="loadbox"><p class="loadname" aria-hidden="true">Flying Ant Simulator</p><div class="stalk" aria-hidden="true"><i id="loadbar"></i></div><p id="loadt" role="status">Unrolling the garden</p></div><noscript><p>This game needs JavaScript and WebGL 2.</p></noscript></div>
+
+  <section id="menu" aria-label="Missions">
+    <header>
+      <h1>Flying Ant Simulator</h1>
+      <p class="lede">You are a young queen in a British back garden. You have wings, most of July to learn how to use them, and one flight that counts.</p>
+      <div class="acts"><button type="button" id="go" class="btn main">Start with First Flight</button><button type="button" id="free" class="btn">Free flight</button><button type="button" class="btn" data-settings>Settings</button></div>
+      <p id="tally"></p>
+    </header>
+    <ol id="rack"></ol>
+    <p class="credit">Made by Ant Pulley with Claude. Real queens fly only once: the practice is our invention.</p>
+  </section>
+
+  <section id="hud" hidden aria-label="Flight">
+    <div id="label" class="label"><p id="goal" role="status"></p><p class="sub"><span id="count" hidden></span><span id="clock" aria-hidden="true"></span></p></div>
+    <div class="hudb"><button type="button" id="soundb" aria-pressed="true" aria-label="Turn sound off"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z" fill="currentColor"/><path class="w" d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path class="x" d="M16 9l5 6M21 9l-5 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button><button type="button" id="pauseb" aria-label="Pause"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z" fill="currentColor"/></svg></button></div>
+    <div id="mark" hidden aria-hidden="true"><i></i><span id="markt"></span></div>
+    <div id="threat" hidden aria-hidden="true"><i></i></div>
+    <p id="warn" role="alert"></p>
+    <p id="say" role="status"></p>
+    <canvas id="inst" aria-hidden="true"></canvas>
+    <div id="touch"><div id="stick" aria-hidden="true"><i></i></div><div id="power" aria-hidden="true"><i id="powk"></i></div><button type="button" id="act">Land</button><button type="button" id="camb" aria-label="Change camera"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s4-6.5 10-6.5S22 12 22 12s-4 6.5-10 6.5S2 12 2 12z" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="3.2" fill="currentColor"/></svg></button></div>
+  </section>
+  <div id="fade" aria-hidden="true"><p id="fadet"></p></div>
+</main>
+
+<dialog id="brief" class="pkt" aria-labelledby="btitle">
+  <img id="bimg" src="packets/first.jpg" alt="" width="300" height="380">
+  <div class="back">
+    <p id="bday" class="day"></p><h2 id="btitle"></h2><p id="bline" class="line"></p><p id="btext"></p><p id="btip" class="tip"></p>
+    <ul id="bneed" class="need"></ul><p id="bbest" class="best"></p>
+    <fieldset id="skies" hidden><legend>Weather</legend><label><input type="radio" name="sky" value="morning" checked>Early morning</label><label><input type="radio" name="sky" value="midday">Midday</label><label><input type="radio" name="sky" value="afternoon">Afternoon</label><label><input type="radio" name="sky" value="golden">Evening</label><label><input type="radio" name="sky" value="rain">Rain</label></fieldset>
+    <fieldset><legend>Flying</legend><label><input type="radio" name="mode" value="easy">Easy: she levels herself</label><label><input type="radio" name="mode" value="pilot">Pilot: full roll, and she can stall</label></fieldset>
+    <div class="acts"><button type="button" id="start" class="btn main">Take off</button><button type="button" class="btn" data-close>Back to the rack</button></div>
+  </div>
+</dialog>
+<dialog id="pause" class="pkt small" aria-labelledby="ptitle"><div class="back"><h2 id="ptitle">Paused</h2><p id="pgoal" class="line"></p><dl id="pkeys" class="rows"></dl><div class="acts"><button type="button" id="resume" class="btn main" data-close>Carry on</button><button type="button" id="restart" class="btn">Start again</button><button type="button" class="btn" data-settings>Settings</button><button type="button" id="quit" class="btn">Back to the rack</button></div></div></dialog>
+<dialog id="result" class="pkt small" aria-labelledby="rtitle"><div class="back"><p id="rmedal" class="medal"></p><h2 id="rtitle"></h2><p id="rtext" class="line"></p><dl id="rrows" class="rows"></dl><div class="acts"><button type="button" id="rnext" class="btn main">Next</button><button type="button" id="ragain" class="btn">Fly it again</button><button type="button" id="rmenu" class="btn">Back to the rack</button></div></div></dialog>
+<dialog id="settings" class="pkt small" aria-labelledby="stitle"><div class="back"><h2 id="stitle">Settings</h2>
+  <div class="opts">
+    <label class="sel">Graphics <select id="squal"><option value="auto">Automatic</option><option value="0">Low</option><option value="1">Medium</option><option value="2">High</option><option value="3">Ultra</option></select></label>
+    <label class="sel">Steering strength <span><input id="ssens" type="range" min="0.5" max="1.5" step="0.05"><output id="sensv" for="ssens"></output></span></label>
+    <label><input type="checkbox" id="spil">Pilot mode: full roll and stalls</label>
+    <label><input type="checkbox" id="sinv">Invert climb and dive</label>
+    <label><input type="checkbox" id="scalm">Less motion: no camera roll, shake or speed zoom</label>
+    <label><input type="checkbox" id="ssnd">Sound</label>
+    <label><input type="checkbox" id="smus">Music</label>
+  </div>
+  <h3>Keys</h3><div id="skeys"></div>
+  <div class="acts"><button type="button" class="btn main" data-close>Done</button><button type="button" id="sreset" class="btn">Reset keys</button><button type="button" id="swipe" class="btn">Erase progress</button></div></div></dialog>
+
+<script type="module">
+const bar = document.getElementById('loadbar'), text = document.getElementById('loadt'), box = document.getElementById('load');
+const step = (p, label) => { bar.style.setProperty('--p', p); text.textContent = label; return new Promise((r) => { const t = setTimeout(r, 60); requestAnimationFrame(() => setTimeout(() => { clearTimeout(t); r(); }, 0)); }); };
+try {
+  if (!document.createElement('canvas').getContext('webgl2')) throw new Error('no webgl2');
+  const { start } = await import('./game.js?v=1'); const game = await start(step); box.classList.add('gone'); setTimeout(() => { box.hidden = true; }, 700); if (location.hash === '#dev') window.game = game;
+} catch (e) { console.error(e); box.classList.add('bad'); text.textContent = e.message === 'no webgl2' ? 'This game needs WebGL 2, which this browser does not offer. A recent Chrome, Edge, Firefox or Safari will run it.' : 'The garden did not load. Check your connection and reload the page.'; }
+</script>
+<!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "1360dffe57804f1eba78f4a3256f47e8"}'></script><!-- End Cloudflare Web Analytics -->
+</body></html>
