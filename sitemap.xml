@@ -2,7 +2,7 @@
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url>
     <loc>https://consult-ant.github.io/consult-ant/</loc>
-    <lastmod>2026-12-24</lastmod>
+    <lastmod>2026-12-26</lastmod>
   </url>
   <url>
     <loc>https://consult-ant.github.io/consult-ant/educational/</loc>
@@ -19,6 +19,10 @@
   <url>
     <loc>https://consult-ant.github.io/consult-ant/educational/spelling_app/</loc>
     <lastmod>2026-12-18</lastmod>
+  </url>
+  <url>
+    <loc>https://consult-ant.github.io/consult-ant/games/ant_em_up/</loc>
+    <lastmod>2026-12-26</lastmod>
   </url>
   <url>
     <loc>https://consult-ant.github.io/consult-ant/games/ant_theft_auto/</loc>
@@ -54,7 +58,7 @@
   </url>
   <url>
     <loc>https://consult-ant.github.io/consult-ant/games/</loc>
-    <lastmod>2026-12-23</lastmod>
+    <lastmod>2026-12-26</lastmod>
   </url>
   <url>
     <loc>https://consult-ant.github.io/consult-ant/games/letchworth_walk/</loc>
