@@ -177,6 +177,11 @@ const PAGES = {
   },
 
   // Games
+  'games/ant_em_up/index.html': {
+    title: 'Ant-em-up — consult-ant',
+    desc: 'Ant takes on Ladybird in a one-on-one fight on a neon rooftop, with acid sprays, shell rolls and a stampeding colony.',
+    image: 'games/ant_em_up/ant-em-up-thumbnail.jpg',
+  },
   'games/flying_ant_simulator/index.html': {
     title: 'Flying Ant Simulator — consult-ant',
     desc: 'A 3D ant flight simulator: eight missions and free flight in a giant back garden, with rings, rain, wasps, a hungry frog and Flying Ant Day itself.',

@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+  <title>Ant-em-up — consult-ant</title>
+  <!-- seo:start -->
+  <meta name="description" content="Ant takes on Ladybird in a one-on-one fight on a neon rooftop, with acid sprays, shell rolls and a stampeding colony.">
+  <link rel="canonical" href="https://consult-ant.github.io/consult-ant/games/ant_em_up/">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="consult-ant">
+  <meta property="og:title" content="Ant-em-up">
+  <meta property="og:description" content="Ant takes on Ladybird in a one-on-one fight on a neon rooftop, with acid sprays, shell rolls and a stampeding colony.">
+  <meta property="og:url" content="https://consult-ant.github.io/consult-ant/games/ant_em_up/">
+  <meta property="og:image" content="https://consult-ant.github.io/consult-ant/games/ant_em_up/ant-em-up-thumbnail.jpg">
+  <meta property="og:locale" content="en_GB">
+  <meta name="twitter:card" content="summary_large_image">
+  <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"CreativeWork","@id":"https://consult-ant.github.io/consult-ant/games/ant_em_up/#work","url":"https://consult-ant.github.io/consult-ant/games/ant_em_up/","name":"Ant-em-up","headline":"Ant-em-up","description":"Ant takes on Ladybird in a one-on-one fight on a neon rooftop, with acid sprays, shell rolls and a stampeding colony.","genre":"Browser game","image":"https://consult-ant.github.io/consult-ant/games/ant_em_up/ant-em-up-thumbnail.jpg","inLanguage":"en-GB","author":{"@id":"https://consult-ant.github.io/consult-ant/#person"},"isPartOf":{"@id":"https://consult-ant.github.io/consult-ant/#website"},"datePublished":"2026-12-26T23:00:18Z"},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://consult-ant.github.io/consult-ant/"},{"@type":"ListItem","position":2,"name":"Games","item":"https://consult-ant.github.io/consult-ant/games/"},{"@type":"ListItem","position":3,"name":"Ant-em-up","item":"https://consult-ant.github.io/consult-ant/games/ant_em_up/"}]}]}</script>
+  <!-- seo:end -->
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#24103a">
+<link rel="icon" href="../../ap-negative-space-stamp-light-bg.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Dela+Gothic+One&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../back-button.css"><script src="../../back-button.js" defer></script>
+<link rel="stylesheet" href="../../info-button.css"><script src="../../info-button.js" defer></script>
+<link rel="stylesheet" href="game.css?v=1">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"}}</script>
+</head>
+<body data-mode="load">
+<a class="site-back" href="../" aria-label="Back" style="--site-back-bg:#24103a;--site-back-fg:#fff3d6"><span class="site-back__icon" aria-hidden="true">&larr;</span><span class="site-back__label" aria-hidden="true">Back</span></a>
+<button type="button" class="site-info" aria-label="How this page was built" aria-haspopup="dialog" aria-controls="site-info-dialog" aria-expanded="false" style="--site-info-bg:#24103a;--site-info-fg:#fff3d6"><span aria-hidden="true">i</span></button>
+<dialog id="site-info-dialog" class="site-info-dialog" aria-labelledby="site-info-title" style="--site-info-panel:#fff3d6;--site-info-fg:#24103a;--site-info-edge:#ffb000;--site-info-close-hover:#f6dfae">
+  <h2 id="site-info-title">How this page was built</h2>
+  <dl>
+    <dt>Idea</dt><dd>Ant Pulley</dd>
+    <dt>Game design, code and art</dt><dd>Claude (Claude Code)</dd>
+    <dt>Character models</dt><dd>Claude, built in Blender</dd>
+    <dt>3D engine</dt><dd>three.js</dd>
+    <dt>Sound</dt><dd>Claude, synthesised with Web Audio</dd>
+  </dl>
+  <form method="dialog"><button type="submit" class="site-info-close">Close</button></form>
+</dialog>
+
+<main>
+  <canvas id="c" tabindex="-1" aria-label="An ant and a ladybird facing each other on a neon rooftop at night"></canvas>
+
+  <div id="load"><div class="loadbox"><p class="loadname" aria-hidden="true">Ant-em-up</p><div class="loadbar" aria-hidden="true"><i id="loadbar"></i></div><p id="loadt" role="status">Finding the rooftop</p></div><noscript><p>This game needs JavaScript and WebGL 2.</p></noscript></div>
+
+  <section id="title" aria-label="Menu">
+    <h1 aria-label="Ant-em-up"><span aria-hidden="true">Ant-</span><span aria-hidden="true">em-</span><span aria-hidden="true">up</span></h1>
+    <div class="choices"><button type="button" id="one" class="slab main">1 player</button><button type="button" id="two" class="slab">2 players</button><button type="button" class="slab" data-moves>Moves</button><button type="button" class="slab" data-settings>Settings</button></div>
+    <p id="record"></p>
+    <p class="credit">Made by Ant Pulley with Claude.</p>
+  </section>
+
+  <section id="hud" hidden aria-label="Fight">
+    <div class="bars">
+      <div class="side left"><canvas class="face" width="192" height="192" aria-hidden="true"></canvas><div class="stack"><div class="life" role="meter" aria-label="Anton's health" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100"><i class="ghost"></i><i class="now"></i></div><p class="who"><b>Anton</b><small></small><span class="pips" aria-hidden="true"><i></i><i></i></span></p><div class="meter"><i></i><span></span></div></div></div>
+      <p id="clock" aria-hidden="true">60</p>
+      <div class="side right"><canvas class="face" width="192" height="192" aria-hidden="true"></canvas><div class="stack"><div class="life" role="meter" aria-label="Dotto's health" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100"><i class="ghost"></i><i class="now"></i></div><p class="who"><b>Dotto</b><small></small><span class="pips" aria-hidden="true"><i></i><i></i></span></p><div class="meter"><i></i><span></span></div></div></div>
+    </div>
+    <p class="tag left" aria-hidden="true"></p><p class="tag right" aria-hidden="true"></p>
+    <p class="combo left" aria-hidden="true"><b></b><span>hits</span></p><p class="combo right" aria-hidden="true"><b></b><span>hits</span></p>
+    <div id="card" aria-hidden="true"><b></b><span></span></div>
+    <div id="cut" aria-hidden="true"><b></b></div>
+    <p id="call" aria-hidden="true"></p>
+    <p id="press" aria-hidden="true" hidden></p>
+    <div class="tools"><button type="button" id="pauseb" aria-label="Pause"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z" fill="currentColor"/></svg></button><button type="button" id="soundb" aria-pressed="true" aria-label="Turn sound off"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z" fill="currentColor"/><path class="w" d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path class="x" d="M16 9l5 6M21 9l-5 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button></div>
+    <div id="touch"><div id="stick" aria-hidden="true"><i></i></div><div class="pads"><button type="button" data-b="X" id="superb">Super</button><button type="button" data-b="S">Special</button><button type="button" data-b="K">Kick</button><button type="button" data-b="P">Punch</button></div></div>
+  </section>
+  <p id="live" role="status" class="unseen"></p>
+</main>
+
+<dialog id="pick" class="sheet" aria-labelledby="picktitle"><h2 id="picktitle">How tough is Dotto?</h2><div class="levels"><button type="button" class="level" data-level="0"><b>Easy</b><span>He swings slowly and forgets to block.</span></button><button type="button" class="level" data-level="1"><b>Medium</b><span>He blocks, strings hits together and punishes big misses.</span></button><button type="button" class="level" data-level="2"><b>Hard</b><span>He sees most of it coming.</span></button></div><p class="keys" id="pickkeys"></p><div class="acts"><button type="button" class="slab" data-close>Back</button></div></dialog>
+<dialog id="pair" class="sheet" aria-labelledby="pairtitle"><h2 id="pairtitle">2 players</h2><div class="cols" id="paircols"></div><p>Gamepads work too: the first is Player 1, the second is Player 2. Some keyboards miss keys when several are held at once, and a gamepad for one of you avoids that.</p><div class="acts"><button type="button" id="pairgo" class="slab main">Fight</button><button type="button" class="slab" data-close>Back</button></div></dialog>
+<dialog id="moves" class="sheet wide" aria-labelledby="movestitle"><h2 id="movestitle">Moves</h2><div class="cols" id="movecols"></div><div class="acts"><button type="button" class="slab main" data-close>Close</button></div></dialog>
+<dialog id="pause" class="sheet" aria-labelledby="pausetitle"><h2 id="pausetitle">Paused</h2><div class="choices"><button type="button" id="resume" class="slab main" data-close>Carry on</button><button type="button" class="slab" data-moves>Moves</button><button type="button" class="slab" data-settings>Settings</button><button type="button" id="restart" class="slab">Start again</button><button type="button" id="quit" class="slab">Leave the fight</button></div></dialog>
+<dialog id="result" class="sheet" aria-labelledby="resulttitle"><canvas id="resultface" class="face" width="192" height="192" aria-hidden="true"></canvas><h2 id="resulttitle"></h2><p id="resultline"></p><dl id="resultrows" class="rows"></dl><div class="acts"><button type="button" id="again" class="slab main">Fight again</button><button type="button" id="harder" class="slab"></button><button type="button" id="leave" class="slab">Menu</button></div></dialog>
+<dialog id="settings" class="sheet" aria-labelledby="settitle"><h2 id="settitle">Settings</h2>
+  <div class="opts">
+    <label class="sel">Graphics <select id="squal"><option value="auto">Automatic</option><option value="0">Low</option><option value="1">Medium</option><option value="2">High</option><option value="3">Ultra</option></select></label>
+    <label><input type="checkbox" id="scalm">Less motion: no shake, close-ups, speed lines or impact flashes</label>
+    <label><input type="checkbox" id="ssnd">Sound</label>
+    <label><input type="checkbox" id="smus">Music</label>
+  </div>
+  <div class="cols" id="setkeys"></div>
+  <div class="acts"><button type="button" class="slab main" data-close>Done</button><button type="button" id="sreset" class="slab">Reset keys</button></div></dialog>
+
+<script type="module">
+const bar = document.getElementById('loadbar'), text = document.getElementById('loadt'), box = document.getElementById('load');
+const step = (p, label) => { bar.style.setProperty('--p', p); if (label) text.textContent = label; return new Promise((r) => { const t = setTimeout(r, 60); requestAnimationFrame(() => setTimeout(() => { clearTimeout(t); r(); }, 0)); }); };
+try {
+  if (!document.createElement('canvas').getContext('webgl2')) throw new Error('no webgl2');
+  const { start } = await import('./game.js?v=1'); const game = await start(step); box.classList.add('gone'); setTimeout(() => { box.hidden = true; }, 700); if (location.hash === '#dev') window.game = game;
+} catch (e) { console.error(e); box.classList.add('bad'); text.textContent = e.message === 'no webgl2' ? 'This game needs WebGL 2, which this browser does not offer. A recent Chrome, Edge, Firefox or Safari will run it.' : 'The fight did not load. Check your connection and reload the page.'; }
+</script>
+<!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "1360dffe57804f1eba78f4a3256f47e8"}'></script><!-- End Cloudflare Web Analytics -->
+</body></html>
