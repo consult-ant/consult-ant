@@ -141,9 +141,23 @@ The site is served by GitHub Pages at `https://consult-ant.github.io/consult-ant
 - **Moving a page.** GitHub Pages has no server redirects, so leave a redirect page at the old address: a canonical link to the new URL, `<meta http-equiv="refresh" content="0; url=...">`, a `location.replace(...)` fallback, a link to the new page and the analytics beacon (see `visuals/hot_air_balloons/The Great Balloon Registry.html`). Use `git mv` and commit the move before adding the redirect page, so git keeps the page's history.
 - **Unpublished files.** `_config.yml` keeps the Markdown docs and `tools/` off the site; add any new non-site files there. `_redirects` only works on Cloudflare Pages and has no effect on GitHub Pages.
 
+## Blog line
+
+The front page shows the latest blog post as one line of text between the intro and Ant's Pick. It is deliberately not a card: no thumbnail, background or box. Until the first post it is a placeholder that links to the blog page (`blog/`):
+
+```html
+<section class="latest-post" aria-labelledby="latest-post-title">
+  <h2 class="eyebrow" id="latest-post-title">Blog</h2>
+  <p>Coming soon: Posts on AI, Visualisations, Games and Business Intelligence</p>
+  <a class="text-link" href="blog/">Visit the blog <span aria-hidden="true">→</span></a>
+</section>
+```
+
+When a post is published, edit this static markup: replace the paragraph with the post's short tag line, and make the link the post's title, pointing straight to the post. Blog posts are not `.project-card`s, so `site.js` never adds them to Latest Content.
+
 ## Front page: Ant's Pick and Latest Content
 
-The front page opens with two highlight sections below the intro:
+Below the intro and the blog line, the front page has two highlight sections:
 
 - **Ant's Pick** (`.featured-post`) is one hand-picked page, chosen by Ant rather than by date. To change it, edit the static markup in `index.html`: the `.featured-post-link` `href` and `aria-label` ("Open Ant’s pick: …"), the thumbnail `img`, the kicker, the `h3` title and the description. Copy the text and thumbnail from the page's section card, with paths relative to the site root.
 - **Latest Content** (`.latest-content`) shows the two newest pages from the whole site as `.project-card`s in a `.project-grid`, like the categories below it. `site.js` fills `[data-latest-content]` at runtime with copies of the two newest `.project-card[data-published]` cards in "Explore my work", leaving out the page in Ant's Pick (matched by link) so it is not shown twice. The static cards inside `[data-latest-content]` are the fallback without JavaScript: keep them in step with the two newest pages other than Ant's Pick, with `h3` titles and no `data-published` attribute.
