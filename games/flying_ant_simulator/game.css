@@ -28,6 +28,7 @@ body[data-mode="menu"] #menu { display: grid; }
 #menu h1 { font-size: clamp(2.7rem, 6.6vw, 5.1rem); line-height: .92; letter-spacing: -.01em; text-shadow: 0 3px 0 rgba(20, 40, 14, .75); }
 .lede { margin: 16px 0 20px; font-size: 1.2rem; max-width: 30em; text-shadow: 0 1px 3px rgba(0, 0, 0, .6); }
 .acts { display: flex; flex-wrap: wrap; gap: 10px; }
+@media (min-width: 821px) { #menu .acts { width: max-content; max-width: calc(100vw - 116px); } #menu [data-fullscreen]:not(:hover) { background: rgba(14, 30, 10, .6); } }
 .btn { min-height: 46px; padding: 8px 20px 9px; border: 2px solid currentColor; border-radius: 6px 14px 6px 14px; background: rgba(251, 243, 218, .1); font-weight: 800; cursor: pointer; }
 .btn:hover { background: rgba(251, 243, 218, .26); }
 .btn.main { background: var(--amber); border-color: var(--amber); color: #2b1c10; }

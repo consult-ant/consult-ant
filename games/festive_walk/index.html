@@ -19,6 +19,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700&family=Mountains+of+Christmas:wght@700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="../../back-button.css"><script src="../../back-button.js" defer></script>
 <link rel="stylesheet" href="../../info-button.css"><script src="../../info-button.js" defer></script>
+<script src="../../fullscreen.js" defer></script>
 <!-- the "Ask AI Ant" chat, opened by talking to Ant by Santa rather than from the usual avatar button -->
 <link rel="stylesheet" href="../../chat-widget.css"><script src="../../chat-widget.js" data-launcher="none" defer></script>
 <style>
@@ -54,6 +55,7 @@ canvas{display:block;width:100%;height:100%}
 .actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
 .btn{display:inline-block;background:#14261c;color:#fff6e0;border:2px solid #d9b54a;padding:10px 22px;font:inherit;font-size:14px;letter-spacing:.12em;cursor:pointer;border-radius:4px;pointer-events:auto;text-decoration:none;text-align:center}
 .btn:hover{background:#1f3a2a}
+[data-fullscreen][hidden]{display:none!important}
 .btn-quiet{background:transparent;border-color:#d9b54a99}
 .btn:focus-visible,#dialog button:focus-visible,#dir a:focus-visible,#dir button:focus-visible{outline:3px solid #8fd3ff;outline-offset:2px}
 @media (max-width:620px){#card{flex-direction:column}#card figure{flex:none;width:100%;aspect-ratio:16/9}
@@ -141,12 +143,12 @@ canvas{display:block;width:100%;height:100%}
  <div class="keys">Each building in Santa's village is a section of my portfolio. Step inside, walk up to a picture, arcade machine or computer and press <b>E</b> to open that page.<br>
  <b>WASD</b> move &nbsp;<b>Mouse</b> look &nbsp;<b>Shift</b> run &nbsp;<b>Space</b> jump &nbsp;<b>E / Click</b> look closer &nbsp;<b>V</b> camera &nbsp;<b>J</b> village directory &nbsp;<b>M</b> mute<br>
  Arrow keys also look around. On touch screens: left stick moves, drag on the right to look.</div>
- <div class="menu-actions"><button class="btn" id="startBtn" disabled>LOADING&hellip;</button><button class="btn btn-quiet" id="menuDir">VILLAGE DIRECTORY</button></div>
+ <div class="menu-actions"><button class="btn" id="startBtn" disabled>LOADING&hellip;</button><button class="btn btn-quiet" id="menuDir">VILLAGE DIRECTORY</button><button type="button" class="btn btn-quiet" data-fullscreen="landscape" style="text-transform:uppercase" hidden>Full screen</button></div>
  <div id="loadmsg" style="margin-top:12px;font-size:12px;color:#f3d77a" aria-live="polite"></div>
 </div>
 <div id="pause" class="ov hidden"><h2 id="pauseTitle" style="letter-spacing:.3em">PAUSED</h2>
  <div class="keys"><b>WASD</b> move &nbsp;<b>Mouse</b> look &nbsp;<b>Shift</b> run &nbsp;<b>E / Click</b> look closer &nbsp;<b>V</b> camera &nbsp;<b>J</b> directory &nbsp;<b>M</b> mute</div>
- <div class="menu-actions"><button class="btn" id="resumeBtn">CLICK TO RESUME</button><button class="btn btn-quiet" id="pauseDir">VILLAGE DIRECTORY</button></div></div>
+ <div class="menu-actions"><button class="btn" id="resumeBtn">CLICK TO RESUME</button><button class="btn btn-quiet" id="pauseDir">VILLAGE DIRECTORY</button><button type="button" class="btn btn-quiet" data-fullscreen="landscape" style="text-transform:uppercase" hidden>Full screen</button></div></div>
 <div id="dir" class="ov hidden" role="dialog" aria-modal="true" aria-labelledby="dirTitle"><div class="in">
  <h2 id="dirTitle">Village Directory</h2>
  <p>Every building and everything inside it. Links open in this tab: use the Back button on any page to come straight back to where you were in the village. The Tableau blog is on a separate site, so it opens in a new tab (&#8599;). <span class="seen">&#9733;</span> marks what you have already found.</p>
@@ -846,6 +848,7 @@ const keys={},tstick={x:0,y:0};let touchRun=false;
 function requestLock(){if(IS_TOUCH)return;try{const p=canvas.requestPointerLock();if(p&&p.catch)p.catch(()=>{})}catch(e){}}
 document.addEventListener('pointerlockchange',()=>{const was=G.locked;G.locked=document.pointerLockElement===canvas;
  if(was&&!G.locked&&G.state==='play'){G.state='paused';$('pause').classList.remove('hidden');$('resumeBtn').focus()}});
+for(const type of ['fullscreenchange','webkitfullscreenchange'])document.addEventListener(type,()=>{if(!document.fullscreenElement&&!document.webkitFullscreenElement&&G.state==='play'){G.state='paused';$('pause').classList.remove('hidden');$('resumeBtn').focus();if(document.pointerLockElement)document.exitPointerLock()}});
 function resumeGame(){initAudio();$('pause').classList.add('hidden');$('pauseTitle').textContent='PAUSED';$('resumeBtn').textContent='CLICK TO RESUME';G.state='play';requestLock()}
 $('resumeBtn').onclick=resumeGame;
 function look(dx,dy,s){player.yaw-=dx*s;player.pitch=clamp(player.pitch-dy*s,-1.4,1.4)}

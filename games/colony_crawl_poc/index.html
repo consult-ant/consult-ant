@@ -23,6 +23,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;800&family=Alegreya+Sans:wght@400;500;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="../../back-button.css"><script src="../../back-button.js" defer></script>
 <link rel="stylesheet" href="../../info-button.css"><script src="../../info-button.js" defer></script>
+<script src="../../fullscreen.js" defer></script>
 <style>
 :root{--gold:#f2c45a;--gold-2:#c99a3c;--parch:#f3e7cf;--muted:#cdbb98;--stone:#1b150f;--red:#e0574a;--blue:#68c4ff;--green:#7fd36a}
 *{box-sizing:border-box}
@@ -417,7 +418,8 @@ body[data-where=home] .dungeon-only,body[data-where=dungeon] .home-only{display:
       <p id="hero-blurb" aria-live="polite"></p>
       <div class="stats-row" id="hero-stats" aria-hidden="true"></div>
     </div>
-    <button type="submit" class="btn btn--primary" id="start-btn">Play as Barbarian</button>
+    <div class="actions"><button type="submit" class="btn btn--primary" id="start-btn">Play as Barbarian</button>
+    <button type="button" class="btn" data-fullscreen hidden>Full screen</button></div>
     <p class="keys-hint" id="select-hint"></p>
   </form>
 </section>
@@ -506,6 +508,7 @@ body[data-where=home] .dungeon-only,body[data-where=dungeon] .home-only{display:
       <button type="button" class="btn dungeon-only" data-act="flee">Flee to the anthill</button>
       <button type="button" class="btn home-only" data-act="heroes">Change hero</button>
       <button type="button" class="btn" id="pause-mute">Sound off</button>
+      <button type="button" class="btn" data-fullscreen hidden>Full screen</button>
     </div>
     <div class="gfx-row">
       <label for="gfx-select">Graphics</label>

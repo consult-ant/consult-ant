@@ -65,7 +65,9 @@ A game can offer full screen with the shared `fullscreen.js`. Load it from the s
 <button type="button" data-fullscreen="landscape" hidden>Full screen</button>
 ```
 
-Keep `hidden`: the script reveals the button only where the browser supports full screen, and switches its text to "Exit full screen". Use `data-fullscreen="landscape"` to ask phones to turn sideways, or plain `data-fullscreen` to leave the orientation alone. The browser's Esc key always leaves full screen, so a game that can be paused should pause on `fullscreenchange` when `document.fullscreenElement` is empty.
+For an icon button, put the icon inside the button and give it an `aria-label`: the script switches the label and `title` and leaves the icon alone. Mark any visible text beside the icon with `data-fullscreen-text`.
+
+Keep `hidden`: the script reveals the button only where the browser supports full screen, and switches its text to "Exit full screen". If the page styles its buttons with `display`, add `[data-fullscreen][hidden]{display:none!important}` so they still start hidden. Use `data-fullscreen="landscape"` to ask phones to turn sideways, or plain `data-fullscreen` to leave the orientation alone. The browser's Esc key always leaves full screen, so a game that can be paused should pause on `fullscreenchange` when `document.fullscreenElement` is empty.
 
 ## Chat widget
 

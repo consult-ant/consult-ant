@@ -21,7 +21,8 @@
 <link href="https://fonts.googleapis.com/css2?family=Alegreya+Sans:wght@500;700;800&family=Caprasimo&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="../../back-button.css"><script src="../../back-button.js" defer></script>
 <link rel="stylesheet" href="../../info-button.css"><script src="../../info-button.js" defer></script>
-<link rel="stylesheet" href="game.css?v=1">
+<script src="../../fullscreen.js" defer></script>
+<link rel="stylesheet" href="game.css?v=2">
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"}}</script>
 </head>
 <body data-mode="load">
@@ -47,7 +48,7 @@
     <header>
       <h1>Flying Ant Simulator</h1>
       <p class="lede">You are a young queen in a British back garden. You have wings, most of July to learn how to use them, and one flight that counts.</p>
-      <div class="acts"><button type="button" id="go" class="btn main">Start with First Flight</button><button type="button" id="free" class="btn">Free flight</button><button type="button" class="btn" data-settings>Settings</button></div>
+      <div class="acts"><button type="button" id="go" class="btn main">Start with First Flight</button><button type="button" id="free" class="btn">Free flight</button><button type="button" class="btn" data-settings>Settings</button><button type="button" class="btn" data-fullscreen="landscape" hidden>Full screen</button></div>
       <p id="tally"></p>
     </header>
     <ol id="rack"></ol>
@@ -77,7 +78,7 @@
     <div class="acts"><button type="button" id="start" class="btn main">Take off</button><button type="button" class="btn" data-close>Back to the rack</button></div>
   </div>
 </dialog>
-<dialog id="pause" class="pkt small" aria-labelledby="ptitle"><div class="back"><h2 id="ptitle">Paused</h2><p id="pgoal" class="line"></p><dl id="pkeys" class="rows"></dl><div class="acts"><button type="button" id="resume" class="btn main" data-close>Carry on</button><button type="button" id="restart" class="btn">Start again</button><button type="button" class="btn" data-settings>Settings</button><button type="button" id="quit" class="btn">Back to the rack</button></div></div></dialog>
+<dialog id="pause" class="pkt small" aria-labelledby="ptitle"><div class="back"><h2 id="ptitle">Paused</h2><p id="pgoal" class="line"></p><dl id="pkeys" class="rows"></dl><div class="acts"><button type="button" id="resume" class="btn main" data-close>Carry on</button><button type="button" id="restart" class="btn">Start again</button><button type="button" class="btn" data-settings>Settings</button><button type="button" class="btn" data-fullscreen="landscape" hidden>Full screen</button><button type="button" id="quit" class="btn">Back to the rack</button></div></div></dialog>
 <dialog id="result" class="pkt small" aria-labelledby="rtitle"><div class="back"><p id="rmedal" class="medal"></p><h2 id="rtitle"></h2><p id="rtext" class="line"></p><dl id="rrows" class="rows"></dl><div class="acts"><button type="button" id="rnext" class="btn main">Next</button><button type="button" id="ragain" class="btn">Fly it again</button><button type="button" id="rmenu" class="btn">Back to the rack</button></div></div></dialog>
 <dialog id="settings" class="pkt small" aria-labelledby="stitle"><div class="back"><h2 id="stitle">Settings</h2>
   <div class="opts">
@@ -97,7 +98,7 @@ const bar = document.getElementById('loadbar'), text = document.getElementById('
 const step = (p, label) => { bar.style.setProperty('--p', p); text.textContent = label; return new Promise((r) => { const t = setTimeout(r, 60); requestAnimationFrame(() => setTimeout(() => { clearTimeout(t); r(); }, 0)); }); };
 try {
   if (!document.createElement('canvas').getContext('webgl2')) throw new Error('no webgl2');
-  const { start } = await import('./game.js?v=1'); const game = await start(step); box.classList.add('gone'); setTimeout(() => { box.hidden = true; }, 700); if (location.hash === '#dev') window.game = game;
+  const { start } = await import('./game.js?v=2'); const game = await start(step); box.classList.add('gone'); setTimeout(() => { box.hidden = true; }, 700); if (location.hash === '#dev') window.game = game;
 } catch (e) { console.error(e); box.classList.add('bad'); text.textContent = e.message === 'no webgl2' ? 'This game needs WebGL 2, which this browser does not offer. A recent Chrome, Edge, Firefox or Safari will run it.' : 'The garden did not load. Check your connection and reload the page.'; }
 </script>
 <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "1360dffe57804f1eba78f4a3256f47e8"}'></script><!-- End Cloudflare Web Analytics -->

@@ -1,7 +1,8 @@
 // Runs every [data-fullscreen] button. Buttons start hidden and only appear where
 // the browser can show a page full screen. The whole page goes full screen, so
 // dialogs and overlays stay visible. data-fullscreen="landscape" also asks phones
-// to turn sideways.
+// to turn sideways. A button holding an icon keeps it and has its label switched
+// instead; text inside it marked data-fullscreen-text is switched too.
 (function () {
   var doc = document, root = doc.documentElement;
   var request = root.requestFullscreen || root.webkitRequestFullscreen;
@@ -14,7 +15,12 @@
 
   function update() {
     buttons.forEach(function (button) {
-      button.textContent = active() ? 'Exit full screen' : 'Full screen';
+      var label = active() ? 'Exit full screen' : 'Full screen';
+      var text = button.querySelector('[data-fullscreen-text]');
+      if (!button.children.length) { button.textContent = label; return; }
+      if (text) text.textContent = label;
+      button.setAttribute('aria-label', label);
+      button.title = label;
     });
   }
 
@@ -24,7 +30,9 @@
 
   buttons.forEach(function (button) {
     button.hidden = false;
-    button.addEventListener('click', function () {
+    button.addEventListener('click', function (event) {
+      // After a mouse or touch press, let go of focus so Space goes back to the game.
+      if (event.detail) button.blur();
       var leaving = active();
       // Older Safari returns nothing here instead of a promise.
       Promise.resolve(leaving ? exit.call(doc) : request.call(root)).then(function () {
