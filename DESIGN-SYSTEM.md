@@ -57,6 +57,16 @@ A sub page can show how it was built with the shared floating "i" button in the 
 
 Like the Back button, it is a translucent circle that becomes opaque on hover or focus. The dialog closes with Close, Esc or a click outside it. Theme the button with `--site-info-bg` and `--site-info-fg`, and the dialog with `--site-info-panel` (any background, including gradients), `--site-info-fg` and `--site-info-edge`.
 
+## Full screen button
+
+A game can offer full screen with the shared `fullscreen.js`. Load it from the site root in the page head with `defer`, then add a button, styled as the game's own, to its menus:
+
+```html
+<button type="button" data-fullscreen="landscape" hidden>Full screen</button>
+```
+
+Keep `hidden`: the script reveals the button only where the browser supports full screen, and switches its text to "Exit full screen". Use `data-fullscreen="landscape"` to ask phones to turn sideways, or plain `data-fullscreen` to leave the orientation alone. The browser's Esc key always leaves full screen, so a game that can be paused should pause on `fullscreenchange` when `document.fullscreenElement` is empty.
+
 ## Chat widget
 
 Portfolio pages (the front page, section indexes and Looker detail pages) show the floating "Ask AI Ant" chat in the bottom-right corner. It answers visitors' questions about the site through the `consult-ant-chat` Cloudflare Worker, which calls Claude; the Worker's knowledge of the site is rebuilt from these pages each time it is deployed. Load it in `<head>` straight after the seasonal loader, with paths relative to the page:
