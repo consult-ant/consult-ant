@@ -21,7 +21,8 @@
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Dela+Gothic+One&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="../../back-button.css"><script src="../../back-button.js" defer></script>
 <link rel="stylesheet" href="../../info-button.css"><script src="../../info-button.js" defer></script>
-<link rel="stylesheet" href="game.css?v=1">
+<script src="../../fullscreen.js" defer></script>
+<link rel="stylesheet" href="game.css?v=2">
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"}}</script>
 </head>
 <body data-mode="load">
@@ -46,7 +47,7 @@
 
   <section id="title" aria-label="Menu">
     <h1 aria-label="Ant-em-up"><span aria-hidden="true">Ant-</span><span aria-hidden="true">em-</span><span aria-hidden="true">up</span></h1>
-    <div class="choices"><button type="button" id="one" class="slab main">1 player</button><button type="button" id="two" class="slab">2 players</button><button type="button" class="slab" data-moves>Moves</button><button type="button" class="slab" data-settings>Settings</button></div>
+    <div class="choices"><button type="button" id="one" class="slab main">1 player</button><button type="button" id="two" class="slab">2 players</button><button type="button" class="slab" data-moves>Moves</button><button type="button" class="slab" data-settings>Settings</button><button type="button" class="slab" data-fullscreen="landscape" hidden>Full screen</button></div>
     <p id="record"></p>
     <p class="credit">Made by Ant Pulley with Claude.</p>
   </section>
@@ -72,7 +73,7 @@
 <dialog id="pick" class="sheet" aria-labelledby="picktitle"><h2 id="picktitle">How tough is Dotto?</h2><div class="levels"><button type="button" class="level" data-level="0"><b>Easy</b><span>He swings slowly and forgets to block.</span></button><button type="button" class="level" data-level="1"><b>Medium</b><span>He blocks, strings hits together and punishes big misses.</span></button><button type="button" class="level" data-level="2"><b>Hard</b><span>He sees most of it coming.</span></button></div><p class="keys" id="pickkeys"></p><div class="acts"><button type="button" class="slab" data-close>Back</button></div></dialog>
 <dialog id="pair" class="sheet" aria-labelledby="pairtitle"><h2 id="pairtitle">2 players</h2><div class="cols" id="paircols"></div><p>Gamepads work too: the first is Player 1, the second is Player 2. Some keyboards miss keys when several are held at once, and a gamepad for one of you avoids that.</p><div class="acts"><button type="button" id="pairgo" class="slab main">Fight</button><button type="button" class="slab" data-close>Back</button></div></dialog>
 <dialog id="moves" class="sheet wide" aria-labelledby="movestitle"><h2 id="movestitle">Moves</h2><div class="cols" id="movecols"></div><div class="acts"><button type="button" class="slab main" data-close>Close</button></div></dialog>
-<dialog id="pause" class="sheet" aria-labelledby="pausetitle"><h2 id="pausetitle">Paused</h2><div class="choices"><button type="button" id="resume" class="slab main" data-close>Carry on</button><button type="button" class="slab" data-moves>Moves</button><button type="button" class="slab" data-settings>Settings</button><button type="button" id="restart" class="slab">Start again</button><button type="button" id="quit" class="slab">Leave the fight</button></div></dialog>
+<dialog id="pause" class="sheet" aria-labelledby="pausetitle"><h2 id="pausetitle">Paused</h2><div class="choices"><button type="button" id="resume" class="slab main" data-close>Carry on</button><button type="button" class="slab" data-moves>Moves</button><button type="button" class="slab" data-settings>Settings</button><button type="button" class="slab" data-fullscreen="landscape" hidden>Full screen</button><button type="button" id="restart" class="slab">Start again</button><button type="button" id="quit" class="slab">Leave the fight</button></div></dialog>
 <dialog id="result" class="sheet" aria-labelledby="resulttitle"><canvas id="resultface" class="face" width="192" height="192" aria-hidden="true"></canvas><h2 id="resulttitle"></h2><p id="resultline"></p><dl id="resultrows" class="rows"></dl><div class="acts"><button type="button" id="again" class="slab main">Fight again</button><button type="button" id="harder" class="slab"></button><button type="button" id="leave" class="slab">Menu</button></div></dialog>
 <dialog id="settings" class="sheet" aria-labelledby="settitle"><h2 id="settitle">Settings</h2>
   <div class="opts">
@@ -89,7 +90,7 @@ const bar = document.getElementById('loadbar'), text = document.getElementById('
 const step = (p, label) => { bar.style.setProperty('--p', p); if (label) text.textContent = label; return new Promise((r) => { const t = setTimeout(r, 60); requestAnimationFrame(() => setTimeout(() => { clearTimeout(t); r(); }, 0)); }); };
 try {
   if (!document.createElement('canvas').getContext('webgl2')) throw new Error('no webgl2');
-  const { start } = await import('./game.js?v=1'); const game = await start(step); box.classList.add('gone'); setTimeout(() => { box.hidden = true; }, 700); if (location.hash === '#dev') window.game = game;
+  const { start } = await import('./game.js?v=2'); const game = await start(step); box.classList.add('gone'); setTimeout(() => { box.hidden = true; }, 700); if (location.hash === '#dev') window.game = game;
 } catch (e) { console.error(e); box.classList.add('bad'); text.textContent = e.message === 'no webgl2' ? 'This game needs WebGL 2, which this browser does not offer. A recent Chrome, Edge, Firefox or Safari will run it.' : 'The fight did not load. Check your connection and reload the page.'; }
 </script>
 <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "1360dffe57804f1eba78f4a3256f47e8"}'></script><!-- End Cloudflare Web Analytics -->
