@@ -84,6 +84,10 @@ h1 { max-width: 15ch; margin: 0 0 1.1rem; font-size: clamp(2.8rem, 8vw, 5.7rem);
 .text-link span { display: inline-block; margin-left: .2rem; color: var(--blue); }
 .linkedin-logo { width: 1.15em; height: 1.15em; margin-right: .25rem; vertical-align: -.2em; }
 
+.latest-post { display: flex; align-items: baseline; gap: var(--space-2) var(--space-6); margin-bottom: var(--space-8); padding: var(--space-4) 0; border-top: 1px solid var(--grid); border-bottom: 1px solid var(--grid); }
+.latest-post h2 { flex: none; margin: 0; line-height: inherit; font-family: var(--body); }
+.latest-post p { flex: 1; min-width: 50%; margin: 0; color: var(--muted); }
+
 .featured-post { margin-bottom: 2rem; }
 .featured-post > h2, .latest-content > h2 { margin-bottom: 1.3rem; }
 .latest-content { padding: 2rem 0 2.6rem; border-top: 1px solid var(--grid); }
@@ -161,6 +165,8 @@ h2 { margin: 0; font-size: clamp(2rem, 5vw, 3rem); line-height: 1.1; letter-spac
   .header-inner { align-items: flex-start; flex-direction: column; gap: .8rem; }
   nav { justify-content: flex-start; gap: .3rem 1rem; }
   .intro { padding: 4rem 0 2rem; }
+  .latest-post { flex-direction: column; }
+  .latest-post p { flex: none; }
   .featured-post-link { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 1rem; }
   .featured-post-copy h3 { font-size: 1.15rem; }
   .featured-post-copy > p:not(.card-kicker) { margin-bottom: .75rem; font-size: .95rem; }

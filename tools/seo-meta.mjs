@@ -51,6 +51,11 @@ const PAGES = {
     desc: 'Music projects by Ant Pulley: a jazz improvisation helper, a saxophone fingering chart, visualised saxophone solos and animated carol sing-alongs.',
     type: 'website',
   },
+  'blog/index.html': {
+    title: 'Blog — Ant Pulley | consult-ant',
+    desc: 'Ant Pulley’s blog, coming soon: posts on AI, visualisations, games and business intelligence, alongside a portfolio of apps, visuals and games.',
+    type: 'website',
+  },
 
   // Visualisations
   'visuals/bee_swarm/index.html': {
@@ -295,6 +300,7 @@ const SECTIONS = {
   educational: { name: 'Educational', genre: 'Educational web app' },
   games: { name: 'Games', genre: 'Browser game' },
   music: { name: 'Music', genre: 'Interactive music project' },
+  blog: { name: 'Blog', genre: 'Blog post' },
 };
 
 // Card links and data-published dates from each section index, keyed by page path.
@@ -328,14 +334,18 @@ function jsonLd(file, page, desc, ogTitle, url, image) {
       primaryImageOfPage: image, inLanguage: 'en-GB',
     });
   } else if (file === `${section}/index.html`) {
-    graph.push({
+    const collection = {
       '@type': 'CollectionPage', '@id': url + '#webpage', url, name: ogTitle, description: desc,
       isPartOf: { '@id': WEBSITE_ID }, author: { '@id': PERSON_ID }, image, inLanguage: 'en-GB',
-      mainEntity: {
+    };
+    // The blog has no cards, so it gets no item list.
+    if (cardsBySection[section].length) {
+      collection.mainEntity = {
         '@type': 'ItemList',
         itemListElement: cardsBySection[section].map((f, i) => ({ '@type': 'ListItem', position: i + 1, url: urlFor(f) })),
-      },
-    });
+      };
+    }
+    graph.push(collection);
     graph.push(crumb([['Home', BASE], [SECTIONS[section].name, url]]));
   } else {
     const work = {
