@@ -17,6 +17,7 @@
   <!-- seo:end -->
 <link rel="stylesheet" href="../../back-button.css"><script src="../../back-button.js" defer></script>
 <link rel="stylesheet" href="../../info-button.css"><script src="../../info-button.js" defer></script>
+<script src="../../fullscreen.js" defer></script>
 <style>
 :root{--bg:#d8d3c4;--fg:#1d1d1d;--gold:#f4d03f;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 @media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#1c1d20;--fg:#f2e9c9}}
@@ -66,8 +67,11 @@ canvas.gray{filter:grayscale(1) brightness(.75);transition:filter 1.2s}
 :is(#shop,#guide,#dev) .b{font-size:14px;padding:8px 12px;white-space:nowrap;font-family:'Arial Black',Impact,sans-serif}
 #bal{position:fixed;right:10px;bottom:calc(10px + env(safe-area-inset-bottom,0px));margin:0;background:#000c;color:#fff;font:12px/1.4 ui-monospace,monospace;padding:8px 10px;border:2px solid var(--gold);z-index:7;pointer-events:none;max-width:calc(100vw - 20px);white-space:pre-wrap}
 #snd{position:fixed;top:calc(12px + env(safe-area-inset-top,0px));right:64px;z-index:7;width:44px;height:44px;margin:0;padding:0;border-radius:50%;border:2px solid var(--gold);background:#000c;color:var(--gold);font:22px/1 'Arial Black',Impact,sans-serif;cursor:pointer;opacity:.6;box-shadow:0 4px 14px #0004}
-#snd:hover,#snd:focus-visible{opacity:1}
-#snd:focus-visible{outline:3px solid #fff;outline-offset:3px}
+#full{position:fixed;top:calc(12px + env(safe-area-inset-top,0px));right:116px;z-index:7;width:44px;height:44px;margin:0;padding:9px;border-radius:50%;border:2px solid var(--gold);background:#000c;color:var(--gold);cursor:pointer;opacity:.6;box-shadow:0 4px 14px #0004}
+#full svg{display:block}
+@media(max-width:560px){#full{top:calc(64px + env(safe-area-inset-top,0px));right:12px}}
+#snd:hover,#snd:focus-visible,#full:hover,#full:focus-visible{opacity:1}
+#snd:focus-visible,#full:focus-visible{outline:3px solid #fff;outline-offset:3px}
 #snd[aria-pressed=false]{color:#999;border-color:#999}
 #snd[aria-pressed=false]::after{content:'';position:absolute;left:8px;right:8px;top:50%;height:3px;background:#e74c3c;transform:rotate(-45deg)}
 @media(prefers-reduced-motion:reduce){#sq strong{animation:none}canvas.gray{transition:none}#toast{transition:none}}
@@ -85,6 +89,7 @@ canvas.gray{filter:grayscale(1) brightness(.75);transition:filter 1.2s}
 #gp .sw{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:8px;border:2px solid #000;vertical-align:-1px}
 #gp .pip{display:block;letter-spacing:0;margin-top:3px}
 #gmap{display:block;width:160px;height:160px;margin:10px 0 2px;border:3px solid #000}
+#ov [data-fullscreen]{background:transparent;color:var(--gold);border-color:var(--gold);font-size:14px;padding:6px 14px}
 #ov #devb{background:transparent;color:#ccc;border:2px solid #ccc;font-size:12px;padding:4px 12px}
 .dbtns{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
 #dev{width:min(480px,calc(100vw - 24px));max-height:calc(100vh - 24px);padding:16px}
@@ -126,6 +131,7 @@ canvas.gray{filter:grayscale(1) brightness(.75);transition:filter 1.2s}
   <form method="dialog"><button type="submit" class="site-info-close">Close</button></form>
 </dialog>
 <button type="button" id="snd" aria-label="Sound" aria-pressed="true" title="Sound on (M)"><span aria-hidden="true">&#9834;</span></button>
+<button type="button" id="full" data-fullscreen aria-label="Full screen" title="Full screen" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></button>
 <canvas id="c"></canvas>
 <div id="hud"><span id="sc">0</span><span id="st"></span><span id="hpb"><span id="hp"></span></span><span id="col"></span></div>
 <pre id="bal" hidden></pre><div id="hint"></div><div id="mi"></div><div id="toast"></div>
@@ -142,7 +148,7 @@ canvas.gray{filter:grayscale(1) brightness(.75);transition:filter 1.2s}
 <div class="dbtns"><button class="b" type="submit">Apply</button><button class="b devx" type="button">Cancel</button><button class="b" id="devfresh" type="button">Start fresh game</button></div></form></dialog>
 <dialog id="cut" aria-label="Story" tabindex="-1"><canvas id="cutc" aria-hidden="true"></canvas><div id="cutb"><p id="cutcap" aria-live="polite"><b id="cutwho"></b><span id="cutsay"></span></p><span id="cutp"></span><button class="b" id="cutn" type="button">Next</button><button class="b" id="cuts" type="button">Skip</button></div></dialog>
 <div id="tc"><div id="js"><div id="kn"></div></div><button class="b" id="ac">Hop</button></div>
-<div id="ov"><h1>Ant Theft Auto</h1><p id="ovp"></p><button id="go">Start</button><button id="new" hidden>Start a new colony</button><button id="devb" type="button">Dev tools</button></div>
+<div id="ov"><h1>Ant Theft Auto</h1><p id="ovp"></p><button id="go">Start</button><button id="new" hidden>Start a new colony</button><button type="button" data-fullscreen hidden>Full screen</button><button id="devb" type="button">Dev tools</button></div>
 <script>
 const cv=document.getElementById('c');let g=cv.getContext('2d');
 const W=4800,MG=12;

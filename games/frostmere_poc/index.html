@@ -18,6 +18,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="../../back-button.css"><script src="../../back-button.js" defer></script>
 <link rel="stylesheet" href="../../info-button.css"><script src="../../info-button.js" defer></script>
+<script src="../../fullscreen.js" defer></script>
 <style>
 *{box-sizing:border-box;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 html,body{margin:0;height:100%;background:#0a0d12;overflow:hidden;font-family:'Cinzel',Georgia,serif;color:#e8e2d0;touch-action:none}
@@ -58,6 +59,7 @@ canvas{display:block;width:100%;height:100%}
 #menu h2{font-size:13px;letter-spacing:.35em;margin:4px 0 18px;color:#b9a56a;font-weight:500}
 .btn{background:#1c222c;color:#f1ead2;border:1px solid #b9a56a;padding:12px 34px;font:inherit;font-size:16px;letter-spacing:.2em;cursor:pointer;border-radius:2px;pointer-events:auto}
 .btn:hover{background:#2c3646}
+.acts{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}
 .keys{font-size:12px;line-height:1.7;margin:16px 0;color:#c9c2aa;font-family:Georgia,serif;max-width:560px}
 .keys b{color:#e8c860;font-family:'Cinzel',serif}
 #pause,#dead,#journal{background:#000a}
@@ -109,14 +111,14 @@ canvas{display:block;width:100%;height:100%}
  <div class="keys"><b>WASD</b> move &nbsp;<b>Mouse</b> look &nbsp;<b>LMB/F</b> sword &nbsp;<b>RMB/C</b> fire spell &nbsp;<b>Shift</b> sprint &nbsp;<b>Space</b> jump<br>
  <b>E</b> talk / open &nbsp;<b>Q</b> health potion &nbsp;<b>R</b> magicka potion &nbsp;<b>Z</b> shout &nbsp;<b>V</b> camera &nbsp;<b>J</b> journal &nbsp;<b>M</b> mute<br>
  Speak to the Jarl in the village hall. Arrow keys look around if the mouse will not lock.<br>On touch screens: left stick moves, drag on the right side to look.</div>
- <button class="btn" id="startBtn">BEGIN</button>
+ <div class="acts"><button class="btn" id="startBtn">BEGIN</button><button type="button" class="btn" data-fullscreen="landscape" style="text-transform:uppercase" hidden>Full screen</button></div>
  <div id="loadmsg" style="margin-top:12px;font-size:12px;color:#b9a56a"></div>
 </div>
 <div id="pause" class="ov hidden"><h2 style="letter-spacing:.3em">PAUSED</h2>
  <div class="keys"><b>WASD</b> move &nbsp;<b>Mouse</b> look &nbsp;<b>LMB/F</b> sword &nbsp;<b>RMB/C</b> fire spell &nbsp;<b>Shift</b> sprint &nbsp;<b>Space</b> jump<br>
  <b>E</b> talk / open &nbsp;<b>Q</b> health potion &nbsp;<b>R</b> magicka potion &nbsp;<b>Z</b> shout &nbsp;<b>V</b> camera &nbsp;<b>J</b> journal &nbsp;<b>M</b> mute<br>
  Arrow keys look around if the mouse will not lock.</div>
- <button class="btn" id="resumeBtn">CLICK TO RESUME</button></div>
+ <div class="acts"><button class="btn" id="resumeBtn">CLICK TO RESUME</button><button type="button" class="btn" data-fullscreen="landscape" style="text-transform:uppercase" hidden>Full screen</button></div></div>
 <div id="dead" class="ov hidden"><h2>YOU DIED</h2><button class="btn" id="respawnBtn">RISE AGAIN</button></div>
 <div id="journal" class="ov hidden"><div class="in" id="jin"></div></div>
 <script type="module">
@@ -734,6 +736,7 @@ function requestLock(){if(IS_TOUCH||G.lockFailed)return;try{const p=canvas.reque
 document.addEventListener('pointerlockchange',()=>{G.locked=document.pointerLockElement===canvas;
  if(!G.locked&&G.state==='play'&&!G.lockFailed&&!IS_TOUCH){G.state='paused';$('pause').classList.remove('hidden')}});
 document.addEventListener('pointerlockerror',()=>{G.lockFailed=true;if(G.state==='paused'){resumeGame()}});
+for(const type of ['fullscreenchange','webkitfullscreenchange'])document.addEventListener(type,()=>{if(!document.fullscreenElement&&!document.webkitFullscreenElement&&G.state==='play'){G.state='paused';$('pause').classList.remove('hidden');if(document.pointerLockElement)document.exitPointerLock()}});
 function resumeGame(){$('pause').classList.add('hidden');G.state='play';requestLock()}
 $('resumeBtn').onclick=resumeGame;
 function look(dx,dy,s){player.yaw-=dx*s;player.pitch=clamp(player.pitch-dy*s,-1.45,1.45)}

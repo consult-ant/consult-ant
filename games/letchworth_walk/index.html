@@ -19,6 +19,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="../../back-button.css"><script src="../../back-button.js" defer></script>
 <link rel="stylesheet" href="../../info-button.css"><script src="../../info-button.js" defer></script>
+<script src="../../fullscreen.js" defer></script>
 <style>
 :root{--brick:#8c3a26;--brick-dk:#5e2416;--green:#2f5236;--green-dk:#1d3523;--cream:#f6efdf;--gold:#d8b56a;--ink:#1f2a22}
 *{box-sizing:border-box}
@@ -51,6 +52,8 @@ button:focus-visible,a:focus-visible{outline:3px solid var(--gold);outline-offse
  cursor:pointer;display:flex;align-items:center;justify-content:center;box-shadow:0 3px 10px rgba(0,0,0,.25);padding:0}
 .cb:hover{background:var(--brick-dk)}
 .cb[aria-pressed="false"]{background:rgba(31,42,34,.8)}
+[data-fullscreen][hidden]{display:none!important}
+.cb[data-fullscreen] svg{display:block;width:22px;height:22px;margin:auto}
 .cb small{font-size:11px;letter-spacing:.04em}
 #compass{position:absolute;right:14px;bottom:226px;width:58px;height:58px;border-radius:50%;border:2px solid var(--cream);background:rgba(31,42,34,.85);
  pointer-events:auto;cursor:pointer;padding:0;box-shadow:0 3px 10px rgba(0,0,0,.25)}
@@ -151,6 +154,7 @@ kbd{display:inline-block;min-width:22px;padding:1px 6px;border-radius:5px;border
     <button type="button" class="cb" id="routesBtn" aria-label="Walking routes (T)" title="Walking routes (T)"><small>WALK</small></button>
     <button type="button" class="cb" id="birdBtn" aria-label="Bird’s-eye view (B)" aria-pressed="false" title="Bird’s-eye view (B)"><small>BIRD</small></button>
     <button type="button" class="cb" id="helpBtn" aria-label="Controls help (H)" title="Help (H)">?</button>
+    <button type="button" class="cb" data-fullscreen aria-label="Full screen" title="Full screen" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></button>
   </div>
   <div id="tourBar" class="hidden" role="status"><span id="tourText"></span><button type="button" id="tourLook" hidden title="Look the way you are walking">Look ahead</button><button type="button" id="tourStop">Stop</button></div>
   <div id="card" class="empty" aria-live="polite"><h2 id="cardTitle"></h2><p id="cardText"></p></div>
@@ -176,7 +180,7 @@ kbd{display:inline-block;min-width:22px;padding:1px 6px;border-radius:5px;border
       <dt>Jump</dt><dd>Click a place or street label to go straight there.</dd>
       <dt>More</dt><dd><kbd>L</kbd> labels &middot; <kbd>P</kbd> places &middot; <kbd>T</kbd> routes &middot; <kbd>N</kbd> face north &middot; <kbd>R</kbd> reset view</dd>
     </dl>
-    <div class="actions"><button type="button" class="btn" id="startBtn" disabled>Loading&hellip;</button></div>
+    <div class="actions"><button type="button" class="btn" id="startBtn" disabled>Loading&hellip;</button><button type="button" class="btn btn-quiet" data-fullscreen hidden>Full screen</button></div>
     <div id="loadmsg" aria-live="polite"></div>
   </div>
 </div>
@@ -1051,7 +1055,7 @@ function closeIntro(){
 }
 $('startBtn').onclick=closeIntro;
 for(const id of['intro','places','routes'])$(id).addEventListener('keydown',e=>{
-  if(e.key!=='Tab')return;const f=[...$(id).querySelectorAll('button:not([disabled]),a[href]')];if(!f.length)return;
+  if(e.key!=='Tab')return;const f=[...$(id).querySelectorAll('button:not([disabled]):not([hidden]),a[href]')];if(!f.length)return;
   if(id==='intro')f.unshift(...document.querySelectorAll('.site-back,.site-info')); // the Back and info buttons stay in reach from the intro
   const first=f[0],last=f[f.length-1];
   if(e.shiftKey&&document.activeElement===first){e.preventDefault();last.focus()}else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus()}

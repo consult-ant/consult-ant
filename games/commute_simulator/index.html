@@ -19,6 +19,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="../../back-button.css"><script src="../../back-button.js" defer></script>
 <link rel="stylesheet" href="../../info-button.css"><script src="../../info-button.js" defer></script>
+<script src="../../fullscreen.js" defer></script>
 <style>
 :root{--navy:#1e2a4a;--navy-deep:#141c33;--red:#e1251b;--grey:#8c96a8;--amber:#ffb330;--paper:#f6f7fb;--ink:#14162b}
 *{box-sizing:border-box}
@@ -207,6 +208,7 @@ kbd{background:#fff;border:1px solid #c9cce0;border-bottom-width:2px;border-radi
     <p class="meta" id="timetable"></p>
     <div class="actions">
       <button type="submit" class="btn" id="start-btn">Go to the platform</button>
+      <button type="button" class="btn secondary" data-fullscreen hidden>Full screen</button>
       <span class="keys"><kbd>Space</kbd> pause · <kbd>1</kbd>–<kbd>6</kbd> speed · <kbd>S</kbd> skip ahead · <kbd>M</kbd> sound · <kbd>C</kbd> controls</span>
     </div>
   </form>
@@ -232,6 +234,7 @@ kbd{background:#fff;border:1px solid #c9cce0;border-bottom-width:2px;border-radi
   <label class="auto"><input type="checkbox" id="autoslow" checked> Slow down at stops</label>
   <label class="auto"><input type="checkbox" id="sound" checked> Sound</label>
   <label class="auto"><input type="checkbox" id="ann-pop" checked> Pop-up announcements</label>
+  <button type="button" class="ctl" data-fullscreen hidden>Full screen</button>
   <button type="button" class="ctl" id="menu-btn">New journey</button>
 </div>
 

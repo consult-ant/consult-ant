@@ -2794,6 +2794,7 @@ addEventListener('keydown', (e) => {
 addEventListener('keyup', (e) => keys.delete(e.code));
 addEventListener('blur', () => { keys.clear(); input.mouseFire = false; if (state.mode === 'play') pauseGame(); });
 document.addEventListener('visibilitychange', () => { if (document.hidden && state.mode === 'play') pauseGame(); });
+for (const type of ['fullscreenchange', 'webkitfullscreenchange']) document.addEventListener(type, () => { if (!document.fullscreenElement && !document.webkitFullscreenElement) pauseGame(); });
 const raycaster = new THREE.Raycaster(), ndc = new THREE.Vector2(), aimPlane = new THREE.Plane(V3(0, 1, 0), -0.9);
 function pointerToWorld(ev) {
   const r = canvas.getBoundingClientRect();

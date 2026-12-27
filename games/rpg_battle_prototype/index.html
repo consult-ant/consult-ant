@@ -27,6 +27,7 @@ html{scroll-padding-top:env(safe-area-inset-top,0px)}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.4 system-ui,-apple-system,"Segoe UI",sans-serif}
 main{max-width:640px;margin:0 auto;padding:52px 12px 12px}
 h1{font:600 20px/1.2 Georgia,"Times New Roman",serif;margin:4px 0 10px}
+.top{display:flex;justify-content:space-between;align-items:center;gap:8px}.top button{padding:8px 12px;font-size:14px}
 .order{display:flex;gap:6px;align-items:center;overflow-x:auto;padding:8px 2px 12px;min-height:56px}
 .order span{flex:none;padding:4px 10px;border-radius:999px;border:1px solid var(--line);background:var(--panel);font-size:13px;color:var(--mut);transition:transform .2s}
 .order span.now{transform:translateY(-4px) scale(1.1);border-color:var(--gold);color:var(--ink);font-weight:600;box-shadow:0 3px 0 var(--gold)}
@@ -65,11 +66,12 @@ button:focus-visible,.u.sel:focus-visible{outline:3px solid var(--gold);outline-
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 <link rel="stylesheet" href="../../back-button.css"><script src="../../back-button.js" defer></script>
+<script src="../../fullscreen.js" defer></script>
 </head>
 <body>
 <a class="site-back" href="../" aria-label="Back" style="--site-back-bg:var(--panel);--site-back-fg:var(--ink)"><span class="site-back__icon" aria-hidden="true">&larr;</span><span class="site-back__label" aria-hidden="true">Back</span></a>
 <main>
-<h1>Crossroads Ambush</h1>
+<div class="top"><h1>Crossroads Ambush</h1><button type="button" class="alt" data-fullscreen hidden>Full screen</button></div>
 <div id="app"></div>
 </main>
 <script>
