@@ -25,8 +25,8 @@ box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:en
 *{box-sizing:border-box}
 html,body{height:100%;margin:0;overflow:hidden}
 body{background:var(--bg);color:var(--fg);font-family:system-ui,-apple-system,"Segoe UI",sans-serif;display:flex;flex-direction:column;gap:8px;padding:10px}
-header{min-height:44px;padding-left:52px;display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:14px}
-header b{font-size:16px}
+header{min-height:44px;padding:0 52px;display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:14px}
+header b{font-size:16px}#score{white-space:nowrap}
 button{font:inherit;color:var(--fg);background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:6px 10px;cursor:pointer}
 button:active{background:var(--line)}
 #stage{flex:1;min-height:0}
@@ -89,10 +89,21 @@ canvas{width:100%;height:100%;object-fit:contain;image-rendering:pixelated;borde
 @keyframes fg{from{background-position:0 0,0 0}to{background-position:0 0,-200% 0}}
 </style>
 <link rel="stylesheet" href="../../back-button.css"><script src="../../back-button.js" defer></script>
+<link rel="stylesheet" href="../../info-button.css"><script src="../../info-button.js" defer></script>
 <script src="../../fullscreen.js" defer></script>
 </head>
 <body>
 <a class="site-back" href="../" aria-label="Back" style="--site-back-bg:var(--panel);--site-back-fg:var(--fg)"><span class="site-back__icon" aria-hidden="true">&larr;</span><span class="site-back__label" aria-hidden="true">Back</span></a>
+<button type="button" class="site-info" aria-label="How this page was built" aria-haspopup="dialog" aria-controls="site-info-dialog" aria-expanded="false" style="--site-info-bg:var(--panel);--site-info-fg:var(--fg)"><span aria-hidden="true">i</span></button>
+<dialog id="site-info-dialog" class="site-info-dialog" aria-labelledby="site-info-title" style="--site-info-panel:var(--panel);--site-info-fg:var(--fg);--site-info-edge:var(--line);--site-info-close-hover:var(--panel)">
+  <h2 id="site-info-title">How this page was built</h2>
+  <dl>
+    <dt>Version</dt><dd>v1.0</dd>
+    <dt>Idea</dt><dd>Ant Pulley</dd>
+    <dt>Build</dt><dd>Claude</dd>
+  </dl>
+  <form method="dialog"><button type="submit" class="site-info-close">Close</button></form>
+</dialog>
 <header><div><h1 style="display:inline;margin:0;font-size:16px">Little Realm</h1> <span class="hint">· arrows to walk · space to interact</span></div><span id="score">🪙 0 · 🎒 0</span><button type="button" data-fullscreen hidden>Full screen</button></header>
 <div id="stage"><canvas id="c" width="640" height="480"></canvas></div>
 <div id="msg">Find the chests!</div>
@@ -151,6 +162,7 @@ function openChest(){
 }
 function reset(){chests=chestsInit();gold=0;items=0;trollDead=false;goldOpen=false;hud();say('Chests refilled. Go find them!')}
 addEventListener('keydown',e=>{
+  if(document.getElementById('site-info-dialog').open)return;
   if(D[e.key]||e.key===' '){e.preventDefault()}
   if(e.key===' '&&!e.repeat)openChest();
   if(e.key==='r'||e.key==='R')reset();

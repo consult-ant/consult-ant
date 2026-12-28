@@ -25,7 +25,7 @@
 html{scroll-padding-top:env(safe-area-inset-top,0px)}
 *,*::before,*::after{box-sizing:inherit}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.4 system-ui,-apple-system,"Segoe UI",sans-serif}
-main{max-width:640px;margin:0 auto;padding:52px 12px 12px}
+main{max-width:640px;margin:0 auto;padding:62px 12px 12px}
 h1{font:600 20px/1.2 Georgia,"Times New Roman",serif;margin:4px 0 10px}
 .top{display:flex;justify-content:space-between;align-items:center;gap:8px}.top button{padding:8px 12px;font-size:14px}
 .order{display:flex;gap:6px;align-items:center;overflow-x:auto;padding:8px 2px 12px;min-height:56px}
@@ -66,10 +66,21 @@ button:focus-visible,.u.sel:focus-visible{outline:3px solid var(--gold);outline-
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 <link rel="stylesheet" href="../../back-button.css"><script src="../../back-button.js" defer></script>
+<link rel="stylesheet" href="../../info-button.css"><script src="../../info-button.js" defer></script>
 <script src="../../fullscreen.js" defer></script>
 </head>
 <body>
 <a class="site-back" href="../" aria-label="Back" style="--site-back-bg:var(--panel);--site-back-fg:var(--ink)"><span class="site-back__icon" aria-hidden="true">&larr;</span><span class="site-back__label" aria-hidden="true">Back</span></a>
+<button type="button" class="site-info" aria-label="How this page was built" aria-haspopup="dialog" aria-controls="site-info-dialog" aria-expanded="false" style="--site-info-bg:var(--panel);--site-info-fg:var(--ink)"><span aria-hidden="true">i</span></button>
+<dialog id="site-info-dialog" class="site-info-dialog" aria-labelledby="site-info-title" style="--site-info-panel:var(--panel);--site-info-fg:var(--ink);--site-info-edge:var(--line);--site-info-close-hover:var(--panel)">
+  <h2 id="site-info-title">How this page was built</h2>
+  <dl>
+    <dt>Version</dt><dd>v1.0</dd>
+    <dt>Idea</dt><dd>Ant Pulley</dd>
+    <dt>Build</dt><dd>Claude</dd>
+  </dl>
+  <form method="dialog"><button type="submit" class="site-info-close">Close</button></form>
+</dialog>
 <main>
 <div class="top"><h1>Crossroads Ambush</h1><button type="button" class="alt" data-fullscreen hidden>Full screen</button></div>
 <div id="app"></div>
