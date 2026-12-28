@@ -57,6 +57,16 @@ A sub page can show how it was built with the shared floating "i" button in the 
 
 Like the Back button, it is a translucent circle that becomes opaque on hover or focus. The dialog closes with Close, Esc or a click outside it. Theme the button with `--site-info-bg` and `--site-info-fg`, and the dialog with `--site-info-panel` (any background, including gradients), `--site-info-fg` and `--site-info-edge`.
 
+### Game versions
+
+Every game has an info button, and the first row of its dialog is the version number:
+
+```html
+<dt>Version</dt><dd>v1.0</dd>
+```
+
+v1.0 marks a game's first release, so every new game starts there. This row is the only place the number is kept.
+
 ## Full screen button
 
 A game can offer full screen with the shared `fullscreen.js`. Load it from the site root in the page head with `defer`, then add a button, styled as the game's own, to its menus:
