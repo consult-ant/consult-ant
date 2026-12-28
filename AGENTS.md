@@ -16,7 +16,7 @@ Claude Code: follow the `new-page` skill (`.claude/skills/new-page/SKILL.md`), w
 
 Before building a new sub page (app, game, Looker detail or visualisation), ask the user clarifying questions and wait for answers. Do not invent credits or content. At minimum confirm:
 
-- **Section**: which section it belongs to (`educational/`, `games/`, `looker/`, `music/`, `visuals/`), its folder and file name, and its title.
+- **Section**: which section it belongs to (`educational/`, `apps/`, `games/`, `looker/`, `music/`, `visuals/`), its folder and file name, and its title.
 - **Info button ("i")**: whether the page gets one (games always do, for the version number) and, if so, exactly what the "How this page was built" dialog lists. For example: Idea, Visual Design and Build, Data source, Images/assets, and who or what produced each.
 - **Theme**: the colors for the Back button (`--site-back-bg`, `--site-back-fg`) and the info button and dialog (`--site-info-bg`, `--site-info-fg`, `--site-info-panel`, `--site-info-edge`), or whether to take them from the page's own palette.
 - **Section index card**: the card text and the thumbnail image to add to the section's `index.html`.
@@ -31,7 +31,7 @@ Every new sub page must then:
 - Be added to `PAGES` in `tools/seo-meta.mjs` with its title, description and share image, then have `node tools/seo-meta.mjs`, `node tools/card-images.mjs` and `node tools/make-sitemap.mjs .` run, so it gets its search and sharing tags, sized card images and a sitemap entry.
 - Use a muted looping MP4 with a still poster for any animated demo, not a GIF.
 - Be added to its section's `index.html` as the first card (newest first), with a `data-published` UTC timestamp (`YYYY-MM-DDTHH:MM:SSZ`).
-- Be added to the matching category on the front page (`index.html`) as the first card, with the same text, thumbnail and `data-published` value, and paths relative to the site root. Each front-page category shows exactly two cards: remove the oldest one when adding a new one (it stays on the section index).
+- Be added to the matching category on the front page (`index.html`) as the first card, with the same text, thumbnail and `data-published` value, and paths relative to the site root. Each front-page category shows exactly two cards (one while its section only has one page): remove the oldest when adding a third (it stays on the section index).
 - Update the front page's static "Latest Content" fallback markup so it shows the two newest pages other than the one in Ant's Pick, newest first (see `DESIGN-SYSTEM.md`). `site.js` picks the two newest dated cards (skipping Ant's Pick) at runtime, but the static markup is what shows without JavaScript.
 - Leave the front page's "Ant's Pick" section alone unless the user asks to change it: it is hand-picked, not chosen by date.
 

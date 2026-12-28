@@ -32,7 +32,7 @@ Use `.card-status` as the first item in a `.project-card`, above the thumbnail, 
 
 ## Back button
 
-Every sub page (educational apps, games, Looker details, music pages and visualisations) uses the shared floating Back button instead of its own back link. Load `back-button.css` and `back-button.js` from the site root in the page head, then add:
+Every sub page (apps, educational apps, games, Looker details, music pages and visualisations) uses the shared floating Back button instead of its own back link. Load `back-button.css` and `back-button.js` from the site root in the page head, then add:
 
 ```html
 <a class="site-back" href="../" aria-label="Back"><span class="site-back__icon" aria-hidden="true">&larr;</span><span class="site-back__label" aria-hidden="true">Back</span></a>

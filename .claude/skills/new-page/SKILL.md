@@ -1,6 +1,6 @@
 ---
 name: new-page
-description: Add a new sub page to the consult-ant site (an educational app, game, Looker detail page, music page or visualisation), including its section index card, front-page card and Latest Content fallback. Use whenever the user asks to build, add or publish a new page, game, app, Looker example or visualisation on the site.
+description: Add a new sub page to the consult-ant site (an app, educational app, game, Looker detail page, music page or visualisation), including its section index card, front-page card and Latest Content fallback. Use whenever the user asks to build, add or publish a new page, game, app, Looker example or visualisation on the site.
 ---
 
 # Adding a new page to consult-ant
@@ -11,7 +11,7 @@ The rules live in `AGENTS.md` and `DESIGN-SYSTEM.md`; this skill is the order to
 
 Before writing any code, ask the user these questions and wait for answers. Do not invent credits, card text or content.
 
-1. **Section and location**: `educational/`, `games/`, `looker/`, `music/` or `visuals/`; the folder name; the page title. The page is `index.html` in its folder unless the user wants another file name. Folder and file names are lower case with no spaces (use `_` or `-`), because they become the page's URL.
+1. **Section and location**: `educational/`, `apps/`, `games/`, `looker/`, `music/` or `visuals/`; the folder name; the page title. The page is `index.html` in its folder unless the user wants another file name. Folder and file names are lower case with no spaces (use `_` or `-`), because they become the page's URL.
 2. **Info button ("i")**: yes or no (games always have one, so for a game only ask about the rows). If yes, exactly which rows the "How this page was built" dialog lists (for example Idea, Visual Design and Build, Data source, Images/assets) and who or what produced each.
 3. **Theme**: colours for the Back button (`--site-back-bg`, `--site-back-fg`) and, if there is one, the info button and dialog (`--site-info-bg`, `--site-info-fg`, `--site-info-panel`, `--site-info-edge`), or "take them from the page's own palette".
 4. **Section index card**: the kicker (e.g. `Interactive visualisation · 2026`), the one-sentence description, and the thumbnail image (file name and where it comes from).
@@ -107,7 +107,7 @@ In the root `index.html`, find the matching `section.category` under "Explore my
 - the same text, thumbnail and `data-published` value,
 - the title as an `h4`.
 
-Each category shows **exactly two** cards: remove the oldest one (it stays on the section index).
+Each category shows **exactly two** cards (one while its section only has one page): remove the oldest when adding a third (it stays on the section index).
 
 ## 6. Latest Content fallback
 

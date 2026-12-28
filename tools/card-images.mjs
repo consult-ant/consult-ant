@@ -6,7 +6,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 
 // How many card images per page load straight away (visible on first screen).
-const PAGES = { 'index.html': 1, 'visuals/index.html': 2, 'looker/index.html': 2, 'educational/index.html': 2, 'games/index.html': 2, 'music/index.html': 2 };
+const PAGES = { 'index.html': 1, 'visuals/index.html': 2, 'looker/index.html': 2, 'educational/index.html': 2, 'apps/index.html': 2, 'games/index.html': 2, 'music/index.html': 2 };
 
 function size(file) {
   const b = readFileSync(file);
