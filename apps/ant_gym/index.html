@@ -94,6 +94,8 @@ nav a[aria-current]{color:var(--link);box-shadow:inset 0 3px var(--link)}
 @media (display-mode:standalone){#bar{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.site-back,#bar .site-info{display:none}}
 /* The installed app has no title bar, so its info button is in Settings instead. */
 @media not (display-mode:standalone){#dlg .about{display:none}}
+.install{display:grid;gap:10px}.install ol{margin:0;padding-left:22px}.install h4{margin:0;font-size:16px}
+@media (display-mode:standalone){#dlg .install{display:none}}
 #dlg .site-info{position:static;opacity:1;box-shadow:none}
 #site-info-dialog:focus{outline:none}
 .foot{text-align:center;font-size:14px;color:var(--dim)}
@@ -390,6 +392,7 @@ D.settings=()=>{const c=cfg();return `<h2>Settings</h2><div class="pair">${inp('
   <div><p style="font-weight:500;font-size:15px;margin-bottom:6px">Weekly target, sessions</p><div class="chips wk">${[1,2,3,4,5,6,7].map(n=>btn('goal',n,'','data-n="'+n+'" aria-pressed="'+(stats().goal===n)+'"')).join('')}</div><p class="dim" style="margin-top:6px">Changing this counts from this week. Past weeks keep their old target.</p></div>
   <div class="row"><span class="grow">Sound when rest ends</span>${btn('sound',c.sound?'On':'Off','','aria-pressed="'+c.sound+'"')}</div>
   <section style="display:grid;gap:10px"><h3>Backup</h3><p class="dim">${db?'Synced to your Claude account and kept on this phone.':localOK?'Your log is saved on this device only and never sent anywhere. Save a backup now and then.':'This browser is not letting the app save. Save a backup before you close it.'}</p><div class="row">${btn('export','Save backup','grow')}${btn('import','Restore','grow')}</div><input type="file" id="file" accept=".json,application/json" hidden></section>
+  ${window.claude?'':`<section class="install"><h3>Install on your phone</h3><p class="dim">Adds an Ant Gym icon to your home screen. It opens full screen and works offline.</p><h4>Android, in Chrome</h4><ol><li>Tap the ⋮ menu.</li><li>Tap Add to Home screen or Install app.</li><li>Tap Install.</li></ol><h4>iPhone, in Safari</h4><ol><li>Tap Share, the square with an arrow. It may be in the ⋯ menu.</li><li>Tap Add to Home Screen.</li><li>If you see Open as Web App, leave it on. Tap Add.</li></ol><p class="dim">On iPhone the installed app keeps its own log. If you have already logged sessions in Safari, save a backup here and restore it in the app.</p></section>`}
   <div class="row about"><span class="grow">How this page was built</span><button type="button" class="site-info" aria-label="How this page was built" aria-haspopup="dialog" aria-controls="site-info-dialog" aria-expanded="false" style="--site-info-bg:#1b3fd0;--site-info-fg:#fff"><span aria-hidden="true">i</span></button></div>${btn('shut','Done','go')}`};
 
 /* ---------- actions ---------- */
