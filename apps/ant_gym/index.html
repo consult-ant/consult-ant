@@ -69,11 +69,13 @@ svg.a{display:block;width:100%;border-radius:10px}#dlg[data-k=shop] .win svg{max
 .key{display:flex;flex-wrap:wrap;gap:4px 16px;margin-top:10px;font-size:14px}
 .dot{display:inline-block;width:11px;height:15px;border-radius:3px;margin-right:6px;vertical-align:-2px;flex:none}
 .gym{background:#fff}.home{background:var(--red)}.run{background:var(--yel)}.tennis{background:var(--lime)}
+.k0{background:#a5abba}.k1{background:#ff8f2e}.k2{background:#ff86c2}.k3{background:#35c9b5}.k4{background:#bda4ff}.k5{background:#62c9ff}
 #main .in .dot.gym{background:#4f71f5}
 .item{border-top:1.5px solid var(--line);padding:14px 0;display:grid;gap:10px}
-.quick{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
-.quick button{min-height:76px;padding:8px 6px;line-height:1.2}
-.quick .r{background:var(--yel);color:#16130a}.quick .t{background:var(--lime);color:#121805}
+.quick{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-rows:1fr;gap:10px}
+/* One fixed text size for every button: long names wrap instead of shrinking. */
+.quick button{min-height:76px;padding:8px 6px;font-size:16px;line-height:1.2;overflow-wrap:break-word;hyphens:auto}
+.quick .act{color:#16130a}
 .big{min-height:56px;font-size:18px;width:100%}
 nav{display:grid;grid-template-columns:repeat(4,1fr);border-top:1.5px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0)}
 nav a{color:var(--dim);text-decoration:none;text-align:center;padding:8px 0 9px;font-size:14px;font-weight:600;min-height:54px}
@@ -87,14 +89,16 @@ nav a[aria-current]{color:var(--link);box-shadow:inset 0 3px var(--link)}
 <style>
 /* Title bar holding the site's Back button. It steps aside during a workout and in the installed app. */
 #bar{flex:none;height:66px;background:var(--blue);color:#fff;display:grid;place-items:center;border-bottom:1.5px solid #fff3}#bar h1{font-size:26px}
-#bar a.site-back{opacity:1}
-.working #bar{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.working .site-back{display:none}
-@media (display-mode:standalone){#bar{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.site-back{display:none}}
+#bar a.site-back,#bar .site-info{opacity:1}
+.working #bar{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.working :is(.site-back,#bar .site-info){display:none}
+@media (display-mode:standalone){#bar{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.site-back,#bar .site-info{display:none}}
+/* The installed app has no title bar, so its info button is in Settings instead. */
+@media not (display-mode:standalone){#dlg .about{display:none}}
 #dlg .site-info{position:static;opacity:1;box-shadow:none}
 #site-info-dialog:focus{outline:none}
 .foot{text-align:center;font-size:14px;color:var(--dim)}
 </style>
-<header id="bar"><a class="site-back" href="../" aria-label="Back" style="--site-back-bg:#1b3fd0;--site-back-fg:#fff"><span class="site-back__icon" aria-hidden="true">&larr;</span><span class="site-back__label" aria-hidden="true">Back</span></a><h1>Ant Gym</h1></header>
+<header id="bar"><a class="site-back" href="../" aria-label="Back" style="--site-back-bg:#1b3fd0;--site-back-fg:#fff"><span class="site-back__icon" aria-hidden="true">&larr;</span><span class="site-back__label" aria-hidden="true">Back</span></a><h1>Ant Gym</h1><button type="button" class="site-info" aria-label="How this page was built" aria-haspopup="dialog" aria-controls="site-info-dialog" aria-expanded="false" style="--site-info-bg:#1b3fd0;--site-info-fg:#fff"><span aria-hidden="true">i</span></button></header>
 <main id="main"></main>
 <style>
 #con{border-top:1.5px solid var(--line);background:var(--bg);padding-bottom:env(safe-area-inset-bottom,0)}
@@ -134,6 +138,7 @@ dialog>div{display:grid;gap:16px;grid-template-columns:minmax(0,1fr)}
 <dialog id="site-info-dialog" class="site-info-dialog" aria-labelledby="site-info-title" style="--site-info-panel:#1b3fd0;--site-info-fg:#fff;--site-info-edge:#ffd01f;--site-info-close-hover:#1b3fd0">
   <h2 id="site-info-title">How this page was built</h2>
   <dl>
+    <dt>Version</dt><dd>v1.0</dd>
     <dt>Idea</dt><dd>Ant Pulley</dd>
     <dt>Visual Design and Build</dt><dd>Claude</dd>
   </dl>
@@ -153,6 +158,7 @@ const fmtD=s=>day(s).toLocaleDateString('en-GB',{weekday:'short',day:'numeric',m
 const numOr=(v,d=null)=>{const n=parseFloat(String(v).replace(',','.'));return isFinite(n)&&n>=0?n:d};
 const pl=(n,w)=>n+' '+w+(n===1?'':'s');
 const DAYS=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'], TYPES={gym:'Gym',home:'Home',run:'Run',tennis:'Tennis'};
+const QMAX=5, ACTS=[{id:'run',name:'Run'},{id:'tennis',name:'Tennis'}], IDEAS=['Run','Tennis','Walk','Cycle','Swim','Yoga','Football','Hike','Climbing','Rowing','Pilates','Dance'];
 const EQ={run:'Cardio',bar:'Barbell',db:'Dumbbell',mc:'Machine or cable',bw:'Bodyweight'};
 const LIB=[['Run','run','mins'],['Treadmill run','run','mins'],['Back squat','bar'],['Front squat','bar'],['Deadlift','bar'],['Romanian deadlift','bar'],['Bench press','bar'],['Incline bench press','bar'],['Overhead press','bar'],['Barbell row','bar'],['Hip thrust','bar'],['Barbell curl','bar'],
 ['Dumbbell bench press','db'],['Incline dumbbell press','db'],['Dumbbell floor press','db'],['Dumbbell shoulder press','db'],['Dumbbell row','db'],['Goblet squat','db'],['Dumbbell Romanian deadlift','db'],['Dumbbell lunge','db'],['Bulgarian split squat','db'],['Dumbbell step-up','db'],['Lateral raise','db'],['Rear delt fly','db'],['Bicep curl','db'],['Hammer curl','db'],['Overhead tricep extension','db'],['Farmer carry','db','secs'],
@@ -179,11 +185,17 @@ const merge=(c,snap)=>{const got={};let ch=false;
   if(!snap.metadata?.fromCache){seen[c]=1;for(const id in S[c])if(!(got[id]>=S[c][id].u))push(c,id,300)}
   if(ch){local();if(!/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName)&&!$('#dlg').open)draw()}};
 const connect=async()=>{try{db=await window.claude?.use?.('db')}catch(e){}if(!db)return;for(const c of COL)try{db.collection(c).onSnapshot(s=>merge(c,s),e=>console.warn(e))}catch(e){console.warn(e)}};
-const cfg=()=>({rest:90,bar:20,sound:true,goals:[],...(S.meta.settings||{})});
+const cfg=()=>({rest:90,bar:20,sound:true,goals:[],acts:ACTS,...(S.meta.settings||{})});
 const A=()=>S.meta.active?.w||null;
 const saveA=w=>put('meta',{id:'active',u:S.meta.active?.u,w},700);
 
 /* ---------- lookups ---------- */
+// Quick log activities live in the settings. A removed one stays in the list with off:true, so its old sessions keep their name and colour.
+const acts=()=>cfg().acts, quick=()=>acts().filter(a=>!a.off).slice(0,QMAX);
+const typeName=t=>TYPES[t]||acts().find(a=>a.id===t)?.name;
+const typeCls=t=>{if(TYPES[t])return t;const c=acts().find(a=>a.id===t)?.c;return /^k[1-5]$/.test(c)?c:'k0'};
+const types=()=>{const o={gym:TYPES.gym,home:TYPES.home};for(const a of quick())o[a.id]=a.name;for(const s of sess())o[s.type]??=typeName(s.type)||s.name||'Other';return o};
+const legend=()=>Object.entries(types()).map(([k,v])=>`<span><span class="dot ${typeCls(k)}"></span>${esc(v)}</span>`).join('');
 const sess=()=>all('sessions').sort((a,b)=>b.date.localeCompare(a.date)||(b.at||0)-(a.at||0));
 const norm=s=>s.trim().toLowerCase();
 const lastFor=n=>{for(const s of sess())for(const e of exOf(s))if(norm(e.name)===norm(n)&&e.sets.length)return{s,sets:e.sets}};
@@ -273,12 +285,12 @@ V.today=()=>{const m=monday(new Date()),wk=DAYS.map((_,i)=>{const d=new Date(m);
   const ps=plans(),due=ps.filter(p=>p.days?.includes(ti)),rest=ps.filter(p=>!due.includes(p)),a=A();
   const card=p=>`<div class="item"><div class="row"><span class="dot ${p.type}"></span><h3 class="grow">${esc(p.name||'Untitled')}</h3>${btn('start','Start',due.includes(p)?'go':'','data-id="'+p.id+'"')}</div><p class="dim">${planLine(p)||'No exercises yet'}</p></div>`;
   return `<div class="top"><div><div class="row"><h2 class="t grow">This week</h2>${btn('settings','Settings')}</div><p>${ss.length?pl(ss.length,'session')+', '+dur(mins):'Nothing logged yet. Each session goes on the bar.'}</p>
-  <div class="bar" role="img" aria-label="${pl(ss.length,'session')} this week">${wk.map(d=>`<div>${ss.filter(s=>s.date===d).slice(0,3).map(s=>`<i class="${s.type}" style="height:${Math.min(100,Math.max(40,28+(s.mins||0)*.8))}px"></i>`).join('')}</div>`).join('')}</div>
+  <div class="bar" role="img" aria-label="${pl(ss.length,'session')} this week">${wk.map(d=>`<div>${ss.filter(s=>s.date===d).slice(0,3).map(s=>`<i class="${typeCls(s.type)}" style="height:${Math.min(100,Math.max(40,28+(s.mins||0)*.8))}px"></i>`).join('')}</div>`).join('')}</div>
   <div class="days">${DAYS.map((d,i)=>i===ti?`<b>${d}</b>`:`<span>${d}</span>`).join('')}</div>
-  <div class="key">${Object.entries(TYPES).map(([k,v])=>`<span><span class="dot ${k}"></span>${v}</span>`).join('')}</div>${antCard()}</div></div>
+  <div class="key">${legend()}</div>${antCard()}</div></div>
   <div class="in">${a?btn('resume','Resume '+esc(a.name),'go big'):''}
   ${ps.length?`<section>${due.length?`<h2 style="margin-bottom:10px">Planned for today</h2>${due.map(card).join('')}`:''}${rest.length?`<h2 style="margin:${due.length?14:0}px 0 10px">${due.length?'Other plans':'Pick a workout'}</h2>${rest.map(card).join('')}`:''}${ps.length<3?btn('toplans','Add another plan','text'):''}</section>`:tpls()}
-  <section style="display:grid;gap:10px"><h2>Quick log</h2><div class="quick">${btn('log','Run','r','data-t="run"')}${btn('log','Tennis','t','data-t="tennis"')}${btn('blank','Unplanned workout')}</div></section><p class="foot">© ${new Date().getFullYear()} Ant Pulley · consult-ant</p></div>`};
+  <section style="display:grid;gap:10px"><div class="row"><h2 class="grow">Quick log</h2>${btn('quick','Edit','text','aria-label="Edit quick log"')}</div><div class="quick">${quick().map(a=>btn('log',esc(a.name),'act '+typeCls(a.id),'data-t="'+esc(a.id)+'"')).join('')}${btn('blank','Unplanned workout','',`style="grid-column:span ${3-quick().length%3}"`)}</div></section><p class="foot">© ${new Date().getFullYear()} Ant Pulley · consult-ant</p></div>`};
 const tpls=()=>`<section><h2>Start from a plan</h2><p class="dim" style="margin:4px 0 12px">Add one and change anything in it, or make your own.</p>${TPL.map((p,i)=>`<div class="item"><div class="row"><span class="dot ${p.type}"></span><h3 class="grow">${p.name}</h3>${btn('tpl','Add','','data-i="'+i+'"')}</div><p class="dim">${planLine(p)}</p></div>`).join('')}${btn('newplan','Make my own plan','go big')}</section>`;
 V.plans=()=>{const ps=plans();return `<div class="in"><div class="row"><h2 class="t grow">Plans</h2>${ps.length?btn('newplan','New plan','go'):''}</div>${ps.length?`<div>${ps.map(p=>`<div class="item"><div class="row"><span class="dot ${p.type}"></span><h3 class="grow">${esc(p.name||'Untitled')}</h3><span class="dim">${(p.days||[]).slice().sort().map(d=>DAYS[d]).join(', ')}</span></div>
   <p class="dim">${p.ex.map(e=>esc(e.name)+' '+(e.unit==='mins'?(e.sets>1?e.sets+'×':'')+e.reps+' min':e.sets+'×'+e.reps+(e.unit==='secs'?'s':''))).join(', ')||'No exercises yet'}</p><div class="row">${btn('start','Start','go','data-id="'+p.id+'"')}${btn('edit','Edit','','data-id="'+p.id+'"')}${btn('copy','Duplicate','text','data-id="'+p.id+'"')}</div></div>`).join('')}</div>
@@ -306,15 +318,15 @@ const con=()=>{const w=A(),c=$('#con');c.hidden=!(view==='workout'&&w&&w.ex.leng
   c.innerHTML='<div>'+restB+(s&&(left||s.done)?`<div class="row"><b class="grow">${esc(e.name)}, set ${j+1} of ${e.sets.length}</b></div>
   ${e.unit==='mins'&&!s.done?`<div class="tm"><span class="num" id="tm">${clock(tmMs(s)/1000)}</span>${btn('tm',s.tm?.at?'Pause':s.tm?'Resume':'Start timer',s.tm?.at?'':'go')}</div>`:''}<div class="${e.unit==='mins'?'':'pair'}">${(e.unit==='mins'?[['r',s.tm?.at?'Target minutes':s.tm?'Minutes to log':'Target minutes, or type your time',1]]:[['w','Weight, kg',stepOf(e,w)],['r',e.unit==='secs'?'Seconds':'Reps',e.unit==='secs'?5:1]]).map(([k,l,st])=>`<div><span>${l}</span><div class="step">${btn('step','−','',`data-k="${k}" data-d="${-st}" aria-label="Less, ${l}"`)}<input id="in-${k}" data-b="set.${k}" ${NUM} aria-label="${l}" placeholder="–" value="${esc(s[k])}">${btn('step','+','',`data-k="${k}" data-d="${st}" aria-label="More, ${l}"`)}</div></div>`).join('')}</div>
   <div id="load">${e.eq==='bar'?load(s.w,cfg().bar):''}</div>${s.done?`<div class="pair">${btn('unlog','Undo set')}${btn('next','Next set','go')}</div>`:btn('logset',e.unit==='mins'?'Log '+(s.tm?'this time':'minutes'):'Log set',s.tm?.at||e.unit!=='mins'||s.tm?'go big':'big')}`:`<p><b>All sets done.</b></p>${btn('finish','Finish workout','go big')}`)+'</div>'};
-const histRow=s=>`<button class="hist" data-a="open" data-id="${s.id}"><span class="dot ${s.type}"></span><span class="grow"><b>${esc(s.name||TYPES[s.type])}</b><br><span class="dim">${fmtD(s.date)}${s.ex?', '+pl(s.ex.reduce((a,e)=>a+e.sets.length,0),'set'):''}${s.fmt?', '+esc(s.fmt):''}${s.score?', '+esc(s.score):''}${(n=>n?', '+pl(n,'new best'):'')(stats().pbs.filter(p=>p.id===s.id).length)}</span></span><span class="num" style="font-size:22px">${dur(s.mins||0)}</span></button>`;
+const histRow=s=>`<button class="hist" data-a="open" data-id="${s.id}"><span class="dot ${typeCls(s.type)}"></span><span class="grow"><b>${esc(s.name||typeName(s.type))}</b><br><span class="dim">${fmtD(s.date)}${s.ex?', '+pl(s.ex.reduce((a,e)=>a+e.sets.length,0),'set'):''}${s.fmt?', '+esc(s.fmt):''}${s.score?', '+esc(s.score):''}${(n=>n?', '+pl(n,'new best'):'')(stats().pbs.filter(p=>p.id===s.id).length)}</span></span><span class="num" style="font-size:22px">${dur(s.mins||0)}</span></button>`;
 const calendar=ss=>{const f=day(calM+'-01'),lead=(f.getDay()+6)%7,n=new Date(f.getFullYear(),f.getMonth()+1,0).getDate(),t=ymd(),by={};for(const s of ss)(by[s.date]??=[]).push(s);const ms=ss.filter(s=>s.date.startsWith(calM)),sel=calD&&by[calD]||[];
   return `<section style="display:grid;gap:10px"><div class="row">${btn('calmove','‹','','data-n="-1" aria-label="Previous month"')}<div class="grow" style="text-align:center"><h2>${f.toLocaleDateString('en-GB',{month:'long',year:'numeric'})}</h2><span class="dim">${pl(ms.length,'session')}${ms.length?', '+dur(ms.reduce((a,s)=>a+(s.mins||0),0)):''}</span></div>${btn('calmove','›','','data-n="1" aria-label="Next month" '+(calM>=t.slice(0,7)?'disabled style="opacity:.3"':''))}</div>
-  <div class="cal">${DAYS.map(d=>`<span class="dim">${d}</span>`).join('')}${'<span></span>'.repeat(lead)}${Array.from({length:n},(_,i)=>{const d=calM+'-'+String(i+1).padStart(2,'0'),l=by[d]||[];return `<button data-a="calday" data-d="${d}" class="${d===t?'now':''}" aria-pressed="${d===calD}" aria-label="${fmtD(d)}, ${pl(l.length,'session')}" ${d>t?'disabled':''}>${i+1}<span class="m">${l.slice(0,4).map(s=>`<span class="dot ${s.type}"></span>`).join('')}</span></button>`}).join('')}</div>
-  <div class="key">${Object.entries(TYPES).map(([k,v])=>`<span><span class="dot ${k}"></span>${v}</span>`).join('')}</div></section>
+  <div class="cal">${DAYS.map(d=>`<span class="dim">${d}</span>`).join('')}${'<span></span>'.repeat(lead)}${Array.from({length:n},(_,i)=>{const d=calM+'-'+String(i+1).padStart(2,'0'),l=by[d]||[];return `<button data-a="calday" data-d="${d}" class="${d===t?'now':''}" aria-pressed="${d===calD}" aria-label="${fmtD(d)}, ${pl(l.length,'session')}" ${d>t?'disabled':''}>${i+1}<span class="m">${l.slice(0,4).map(s=>`<span class="dot ${typeCls(s.type)}"></span>`).join('')}</span></button>`}).join('')}</div>
+  <div class="key">${legend()}</div></section>
   ${calD?`<section><h2 style="margin-bottom:8px">${fmtD(calD)}</h2>${sel.map(histRow).join('')||'<p class="dim" style="margin-bottom:10px">Nothing logged.</p>'}${btn('past','Add a session to this day','big','data-d="'+calD+'"')}</section>`:'<p class="dim">Tap a day to see or add sessions.</p>'}`};
-V.history=()=>{const ss=sess().filter(s=>filter==='all'||s.type===filter),g={};for(const s of ss)(g[ymd(monday(day(s.date)))]??=[]).push(s);
-  return `<div class="in"><div class="row"><h2 class="t grow">History</h2>${btn('past','Add past','go',hv==='cal'&&calD?'data-d="'+calD+'"':'')}</div><div class="pair">${btn('hview','List','','data-t="list" aria-pressed="'+(hv==='list')+'"')}${btn('hview','Calendar','','data-t="cal" aria-pressed="'+(hv==='cal')+'"')}</div><div class="chips">${[['all','All'],...Object.entries(TYPES)].map(([k,v])=>btn('filter',v,'','data-t="'+k+'" aria-pressed="'+(filter===k)+'"')).join('')}</div>
-  ${hv==='cal'?calendar(ss):ss.length?Object.entries(g).map(([m,l])=>`<section><div class="row" style="margin-bottom:8px"><h2 class="grow">Week of ${day(m).toLocaleDateString('en-GB',{day:'numeric',month:'short'})}</h2><span class="dim">${pl(l.length,'session')}, ${dur(l.reduce((a,s)=>a+(s.mins||0),0))}</span></div>${l.map(histRow).join('')}</section>`).join(''):`<p>${filter==='all'?'Finished workouts, runs and matches will appear here.':'No '+TYPES[filter].toLowerCase()+' sessions yet.'}</p>`}</div>`};
+V.history=()=>{const ty=types();if(!ty[filter])filter='all';const ss=sess().filter(s=>filter==='all'||s.type===filter),g={};for(const s of ss)(g[ymd(monday(day(s.date)))]??=[]).push(s);
+  return `<div class="in"><div class="row"><h2 class="t grow">History</h2>${btn('past','Add past','go',hv==='cal'&&calD?'data-d="'+calD+'"':'')}</div><div class="pair">${btn('hview','List','','data-t="list" aria-pressed="'+(hv==='list')+'"')}${btn('hview','Calendar','','data-t="cal" aria-pressed="'+(hv==='cal')+'"')}</div><div class="chips">${[['all','All'],...Object.entries(ty)].map(([k,v])=>btn('filter',esc(v),'','data-t="'+esc(k)+'" aria-pressed="'+(filter===k)+'"')).join('')}</div>
+  ${hv==='cal'?calendar(ss):ss.length?Object.entries(g).map(([m,l])=>`<section><div class="row" style="margin-bottom:8px"><h2 class="grow">Week of ${day(m).toLocaleDateString('en-GB',{day:'numeric',month:'short'})}</h2><span class="dim">${pl(l.length,'session')}, ${dur(l.reduce((a,s)=>a+(s.mins||0),0))}</span></div>${l.map(histRow).join('')}</section>`).join(''):`<p>${filter==='all'?'Finished workouts, runs and matches will appear here.':'No '+esc(TYPES[filter]?.toLowerCase()||ty[filter])+' sessions yet.'}</p>`}</div>`};
 V.progress=()=>{const names={};for(const s of sess())for(const e of exOf(s))names[norm(e.name)]??=e.name;const ks=Object.keys(names).sort();if(!ks.length)return `<div class="in"><h2 class="t">Progress</h2><p>Finish a workout or log a run and each exercise gets its own record here, with your best set and how the weight has moved.</p></div>`;
   if(!names[pexName])pexName=ks[0];const rows=[];for(const s of sess())for(const e of exOf(s))if(norm(e.name)===pexName&&e.sets.length){const top=e.sets.slice().sort((a,b)=>(b.w||0)-(a.w||0)||(b.r||0)-(a.r||0))[0];rows.push({s,e,top})}
   const val=r=>r.top.w||0,wt=rows.some(r=>r.top.w),mx=Math.max(1,...rows.map(r=>wt?val(r):r.top.r||0)),best=rows.slice().sort((a,b)=>val(b)-val(a)||(b.top.r||0)-(a.top.r||0))[0];
@@ -345,11 +357,12 @@ D.shop=()=>{const t=stats(),k=kit(),it=SHOP.find(x=>x.id===shopP),own=it&&it.id 
   ${it?`<div class="row"><b class="grow">${it.name}</b>${on?btn('take','Take off'):own?btn('wear','Wear','go'):it.price<=t.into?btn('buy','Buy for '+it.price+' XP','go'):`<span class="dim">${it.price-t.into} XP short</span>`}</div>${!own&&it.price>t.into&&t.lv<minLv(it.price)?`<p class="dim">You can save enough for this from level ${minLv(it.price)}. Your spendable XP starts again at each new level.</p>`:''}`:'<p class="dim">Tap anything to try it on. You can only spend XP from your current level, so your level never drops. Unspent XP counts towards the next one.</p>'}
   <div class="chips">${Object.entries(SLOTS).map(([a,b])=>btn('slot',b,'','data-t="'+a+'" aria-pressed="'+(shopS===a)+'"')).join('')}</div>
   <div class="shop">${SHOP.filter(x=>x.slot===shopS).map(x=>`<button data-a="try" data-id="${x.id}" aria-pressed="${shopP===x.id}">${ant(t.st,{...k.wear,[x.slot]:x.id})}<span>${x.name}</span><small>${k.wear[x.slot]===x.id?'Wearing':x.id in k.own?'Owned':x.price+' XP'}</small></button>`).join('')}</div>${btn('shut','Done','go')}`};
+const saveActs=q=>{const on=new Set(q.map(a=>a.id));put('meta',{...cfg(),id:'settings',acts:[...q,...acts().filter(a=>!on.has(a.id)).map(a=>({...a,off:true}))]});draw();dlg('quick')};
 const saveKit=o=>put('meta',{...(S.meta.ant||{}),id:'ant',...o});
 D.win=()=>{const t=stats(),w=form;return `<h2>${w.rank?'Your ant is now a '+t.rank.toLowerCase():w.up?'Level '+t.lv+' reached':w.wk?'Weekly target hit':w.pbs.length?(w.pbs.length>1?'New personal bests':'New personal best'):'Session saved'}</h2><div class="win">${ant(t.st)}<div class="row"><span class="num grow" style="font-size:30px">+${w.xp} XP</span><span>Level ${t.lv}</span></div>${xpBar(t)}<p>${t.need-t.into} XP to level ${t.lv+1}${w.plan?'. Includes 20 for completing your plan':''}</p></div>
   ${w.pbs.map(p=>`<div class="row"><span class="num" style="font-size:22px">★</span><span class="grow">${esc(p.name)}</span><span class="num" style="font-size:22px">${setTxt(p.set,p.unit)}</span></div>`).join('')}<p>${t.done>=t.goal?`${t.done} of ${t.goal} this week. ${streakTxt(t)}.`:`${t.done} of ${t.goal} sessions this week.`}</p>${btn('shut','Done','go big')}`};
-D.log=()=>{const f=form;return `<h2>${S.sessions[f.id]?'Edit '+TYPES[f.type].toLowerCase():f.type==='run'?'Log a run':'Log tennis'}</h2>
-  ${f.type==='run'&&!S.sessions[f.id]&&f.date===ymd()?btn('runlive','Start a run timer','go big')+'<p class="dim">Or log one you have already done:</p>':''}${inp('form.mins',f.mins,'Minutes',NUM)}<div class="chips">${(f.type==='run'?[20,30,45,60]:[60,90,120]).map(m=>btn('mins',m+' min','','data-m="'+m+'" aria-pressed="'+(+f.mins===m)+'"')).join('')}</div>
+D.log=()=>{const f=form,n=esc(TYPES[f.type]?.toLowerCase()||f.name||typeName(f.type)||'session');return `<h2>${S.sessions[f.id]?'Edit '+n:f.type==='run'?'Log a run':'Log '+n}</h2>
+  ${f.type==='run'&&!S.sessions[f.id]&&f.date===ymd()?btn('runlive','Start a run timer','go big')+'<p class="dim">Or log one you have already done:</p>':''}${inp('form.mins',f.mins,'Minutes',NUM)}<div class="chips">${(f.type==='tennis'?[60,90,120]:[20,30,45,60]).map(m=>btn('mins',m+' min','','data-m="'+m+'" aria-pressed="'+(+f.mins===m)+'"')).join('')}</div>
   ${f.type==='tennis'?`<div class="chips">${['Singles','Doubles','Practice'].map(x=>btn('fmt',x,'','data-v="'+x+'" aria-pressed="'+(f.fmt===x)+'"')).join('')}</div>${inp('form.score',f.score,'Score (optional)','placeholder="6-4 3-6 7-5"')}`:''}
   ${inp('form.date',f.date,'Date','type="date"')}${inp('form.note',f.note,'Note (optional)')}
   <div class="row">${S.sessions[f.id]?btn('delsess','Delete','danger'):btn('shut','Cancel')}${btn('savelog','Save','go grow')}</div>`};
@@ -357,7 +370,7 @@ D.session=()=>{const f=form,old=S.sessions[f.id];return `<h2>${old?'Edit workout
   <div class="pair">${inp('form.date',f.date,'Date',`type="date" max="${ymd()}"`)}${inp('form.mins',f.mins,'Minutes',NUM)}</div>
   ${f.ex.map((e,i)=>`<section style="display:grid;gap:8px"><div class="row"><h3 class="grow">${esc(e.name)}</h3>${btn('fexdel','Remove','text danger',`data-i="${i}" aria-label="Remove ${esc(e.name)}"`)}</div>${e.sets.map((s,j)=>`<div class="row"><span class="dim" style="width:14px">${j+1}</span>${e.unit==='mins'?'':`<input class="grow" aria-label="Set ${j+1} weight in kg" data-b="form.ex.${i}.sets.${j}.w" ${NUM} value="${esc(s.w)}" placeholder="–"><span>kg</span>`}<input class="grow" aria-label="Set ${j+1} ${e.unit}" data-b="form.ex.${i}.sets.${j}.r" ${NUM} value="${esc(s.r)}"><span>${e.unit==='mins'?'min':e.unit}</span>${btn('fsetdel','×','',`data-i="${i}" data-j="${j}" style="padding:0;width:44px;flex:none" aria-label="Remove set ${j+1}"`)}</div>`).join('')}${btn('fsetadd','Add set','text','data-i="'+i+'" style="justify-self:start"')}</section>`).join('')}
   ${btn('pick','Add exercise','','data-for="form"')}${inp('form.note',f.note,'Note (optional)')}<div class="row">${old?btn('delsess','Delete','danger'):btn('shut','Cancel')}${btn('savelog','Save','go grow')}</div>`};
-D.past=()=>{const d=form.date,ps=plans();return `<h2>Add a past session</h2>${inp('form.date',d,'Date',`type="date" max="${ymd()}"`)}<div class="pair">${btn('pastlog','Run','','data-t="run"')}${btn('pastlog','Tennis','','data-t="tennis"')}</div>
+D.past=()=>{const d=form.date,ps=plans();return `<h2>Add a past session</h2>${inp('form.date',d,'Date',`type="date" max="${ymd()}"`)}<div class="pair">${quick().map(a=>btn('pastlog',esc(a.name),'','data-t="'+esc(a.id)+'"')).join('')}</div>
   <h3>Workout</h3><div class="list">${ps.map(p=>`<button data-a="pastplan" data-id="${p.id}"><span><span class="dot ${p.type}"></span>${esc(p.name||'Untitled')}</span></button>`).join('')}<button data-a="pastplan"><span>Empty workout</span></button></div>${btn('shut','Close')}`};
 const pickList=q=>{const seenN={},home=(pickFor==='plan'?S.plans[edit]?.type:pickFor==='form'?form?.type:A()?.type)==='home',out=[];for(const s of sess())for(const e of s.ex||[])if(!LIB.some(l=>norm(l[0])===norm(e.name)))seenN[norm(e.name)]??=[e.name,e.eq,e.unit];
   for(const l of [...Object.values(seenN),...LIB])if((q||!home||/db|bw|run/.test(l[1]))&&norm(l[0]).includes(norm(q)))out.push(l);
@@ -369,11 +382,15 @@ const counts=s=>s.done||tmMs(s)>=1000;
 D.finish=()=>{const w=A(),n=w.ex.flatMap(e=>e.sets).filter(counts).length,t=w.ex.flatMap(e=>e.sets).length;return `<h2>Finish ${esc(w.name)}?</h2><p>${n} of ${pl(t,'set')} logged.${n<t?' Unlogged sets are left out.':''}</p>${inp('form.mins',form.mins,'Minutes',NUM)}${inp('form.note',form.note,'Note (optional)')}<div class="row">${btn('shut','Keep going')}${btn('finish!','Save workout','go grow',n?'':'disabled style="opacity:.4"')}</div>`};
 D.discard=()=>`<h2>Discard this workout?</h2><p>The sets you logged in it will be lost.</p><div class="row">${btn('shut','Keep it','grow')}${btn('discard!','Discard','danger grow')}</div>`;
 D.swap=()=>`<h2>${esc(A().name)} is still running</h2><p>Finish or discard it before starting another.</p>${btn('resume','Go to it','go')}${btn('shut','Close')}`;
+D.quick=()=>{const q=quick(),left=IDEAS.filter(n=>!q.some(a=>norm(a.name)===norm(n)));return `<h2>Edit quick log</h2><p class="dim">Choose up to ${QMAX} activities. Unplanned workout is always there too.</p>
+  <div>${q.map((a,i)=>`<div class="item"><div class="row"><span class="dot ${typeCls(a.id)}"></span><b class="grow" style="overflow-wrap:anywhere">${esc(a.name)}</b>${btn('qup','↑','',`data-i="${i}" aria-label="Move ${esc(a.name)} up" ${i?'':'disabled style="opacity:.3"'}`)}${btn('qdel','Remove','danger',`data-i="${i}" aria-label="Remove ${esc(a.name)}"`)}</div></div>`).join('')||'<p>No activities yet.</p>'}</div>
+  ${q.length<QMAX?`<section style="display:grid;gap:10px"><h3>Add an activity</h3><div class="chips">${left.map(n=>btn('qadd',n,'','data-n="'+n+'"')).join('')}</div><div class="row" style="align-items:end"><label class="grow">Or type your own<input id="qn" maxlength="18" autocomplete="off"></label>${btn('qown','Add','go')}</div></section>`:`<p class="dim">That’s all ${QMAX}. Remove one to add another.</p>`}
+  <p class="dim">Removing an activity keeps the sessions you have logged.</p>${btn('shut','Done','go')}`};
 D.settings=()=>{const c=cfg();return `<h2>Settings</h2><div class="pair">${inp('cfg.rest',c.rest,'Default rest, seconds',NUM)}${inp('cfg.bar',c.bar,'Bar weight, kg',NUM)}</div>
   <div><p style="font-weight:500;font-size:15px;margin-bottom:6px">Weekly target, sessions</p><div class="chips wk">${[1,2,3,4,5,6,7].map(n=>btn('goal',n,'','data-n="'+n+'" aria-pressed="'+(stats().goal===n)+'"')).join('')}</div><p class="dim" style="margin-top:6px">Changing this counts from this week. Past weeks keep their old target.</p></div>
   <div class="row"><span class="grow">Sound when rest ends</span>${btn('sound',c.sound?'On':'Off','','aria-pressed="'+c.sound+'"')}</div>
   <section style="display:grid;gap:10px"><h3>Backup</h3><p class="dim">${db?'Synced to your Claude account and kept on this phone.':localOK?'Your log is saved on this device only and never sent anywhere. Save a backup now and then.':'This browser is not letting the app save. Save a backup before you close it.'}</p><div class="row">${btn('export','Save backup','grow')}${btn('import','Restore','grow')}</div><input type="file" id="file" accept=".json,application/json" hidden></section>
-  <div class="row"><span class="grow">How this page was built</span><button type="button" class="site-info" aria-label="How this page was built" aria-haspopup="dialog" aria-controls="site-info-dialog" aria-expanded="false" style="--site-info-bg:#1b3fd0;--site-info-fg:#fff"><span aria-hidden="true">i</span></button></div>${btn('shut','Done','go')}`};
+  <div class="row about"><span class="grow">How this page was built</span><button type="button" class="site-info" aria-label="How this page was built" aria-haspopup="dialog" aria-controls="site-info-dialog" aria-expanded="false" style="--site-info-bg:#1b3fd0;--site-info-fg:#fff"><span aria-hidden="true">i</span></button></div>${btn('shut','Done','go')}`};
 
 /* ---------- actions ---------- */
 let ac;const beep=()=>{try{navigator.vibrate?.([250,100,250])}catch(e){}if(!cfg().sound||!ac)return;[0,.25].forEach(t=>{const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=880;g.gain.setValueAtTime(.25,ac.currentTime+t);g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+t+.2);o.connect(g).connect(ac.destination);o.start(ac.currentTime+t);o.stop(ac.currentTime+t+.2)})};
@@ -419,7 +436,15 @@ const ACT={
  'finish!'(){const w=A(),s={id:uid(),type:w.type,name:w.name,date:ymd(new Date(w.start)),at:Date.now(),mins:Math.round(numOr(form.mins,1)),note:form.note||'',ex:w.ex.map(e=>({name:e.name,eq:e.eq,unit:e.unit,sets:e.sets.filter(counts).map(x=>({w:x.w,r:!x.done&&x.tm?.at?tmMin(x):x.r}))})).filter(e=>e.sets.length)};if(w.planned&&w.ex.every(e=>e.sets.every(counts)))s.plan=true;if(s.type==='run'&&s.ex.every(e=>e.unit==='mins'))delete s.ex;const b=stats();put('sessions',s);saveA(null);shut();go('today');reward(b,s,true)},
  discard(){dlg('discard')},'discard!'(){saveA(null);shut();go('today')},
  runlive(){if(A())return dlg('swap');const m=numOr(form.mins,30)||30;shut();begin({name:'Run',type:'run',ex:[{name:'Run',eq:'run',unit:'mins',rest:0,sets:[{w:null,r:m,done:false,tm:{acc:0,at:Date.now()}}]}]})},
- log(d){const l=sess().find(s=>s.type===d.t);form={id:uid(),type:d.t,mins:l?.mins||(d.t==='run'?30:60),fmt:d.t==='tennis'?l?.fmt||'Singles':'',score:'',note:'',date:null};form.date=d.d||ymd();dlg('log')},
+ quick(){dlg('quick')},
+ qadd(d){const n=d.n.trim().slice(0,18),q=quick();if(!n)return toastIn('Type a name first.');if(q.length>=QMAX)return;if(q.some(a=>norm(a.name)===norm(n)))return toastIn(n+' is already on your quick log.');
+  const old=acts().find(a=>norm(a.name)===norm(n))||ACTS.find(a=>norm(a.name)===norm(n)),a=old?{...old}:{id:'a'+uid(),name:n};delete a.off;
+  if(!TYPES[a.id]&&(!a.c||q.some(x=>x.c===a.c)))a.c=['k1','k2','k3','k4','k5'].find(c=>!q.some(x=>x.c===c));
+  saveActs([...q,a])},
+ qown(){ACT.qadd({n:$('#qn').value})},
+ qup(d){const q=quick(),i=+d.i;if(!i)return;[q[i-1],q[i]]=[q[i],q[i-1]];saveActs(q)},
+ qdel(d){const q=quick();q.splice(+d.i,1);saveActs(q)},
+ log(d){const l=sess().find(s=>s.type===d.t);form={id:uid(),type:d.t,...(TYPES[d.t]?{}:{name:typeName(d.t)}),mins:l?.mins||(d.t==='tennis'?60:30),fmt:d.t==='tennis'?l?.fmt||'Singles':'',score:'',note:'',date:null};form.date=d.d||ymd();dlg('log')},
  mins(d){form.mins=+d.m;dlg('log')},fmt(d){form.fmt=d.v;dlg('log')},
  savelog(){const m=Math.round(numOr(form.mins,0));if(!m)return toastIn('Enter how many minutes it took.');if(!okDate())return;const old=S.sessions[form.id],b=stats(),o={...form,mins:m,at:old?.date===form.date?old.at:form.date===ymd()?Date.now():day(form.date).getTime()};if(o.ex){o.name=o.name.trim()||'Workout';o.ex=o.ex.map(e=>({...e,sets:e.sets.filter(x=>x.r>0)})).filter(e=>e.sets.length)}put('sessions',o);shut();if(!old&&o.date!==ymd()){calD=o.date;calM=o.date.slice(0,7);hv='cal';go('history')}else draw();if(old)toast('Changes saved');else reward(b,o,false)},
  past(d){form={date:d.d||ymd()};dlg('past')},
@@ -437,7 +462,7 @@ const ACT={
  import(){$('#file').click()}
 };
 const reward=(b,s,always)=>{const a=stats(),pbs=a.pbs.filter(p=>p.id===s.id),up=a.lv>b.lv,wk=s.date>=ymd(monday(new Date()))&&b.done<b.goal&&a.done>=a.goal,x=a.gross-b.gross;
-  if(always||up||wk||(pbs.length&&s.date===ymd())){form={xp:x,plan:s.plan,pbs,up,wk,rank:a.st>b.st};pickFor=null;dlg('win');if(up||pbs.length)chime()}else toast((s.name||TYPES[s.type])+' saved, +'+x+' XP')};
+  if(always||up||wk||(pbs.length&&s.date===ymd())){form={xp:x,plan:s.plan,pbs,up,wk,rank:a.st>b.st};pickFor=null;dlg('win');if(up||pbs.length)chime()}else toast((s.name||typeName(s.type))+' saved, +'+x+' XP')};
 const chime=()=>{if(cfg().sound)audio();try{navigator.vibrate?.(120)}catch(e){}if(!cfg().sound||!ac)return;[523,659,784].forEach((f,i)=>{const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+i*.12;o.type='triangle';o.frequency.value=f;g.gain.setValueAtTime(.2,t);g.gain.exponentialRampToValueAtTime(.001,t+.3);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+.3)})};
 const dlgFinish=()=>{const w=A(),runs=w.type==='run'&&w.ex.flatMap(e=>e.unit==='mins'?e.sets.filter(counts):[]).reduce((a,x)=>a+(!x.done&&x.tm?.at?tmMin(x):+x.r||0),0);form={mins:Math.max(1,Math.round(runs||(Date.now()-w.start)/60000)),note:''};dlg('finish')};
 const undoIn=(t,f)=>{const p=document.createElement('div');p.className='row';p.setAttribute('role','status');p.innerHTML=`<span class="grow">${esc(t)}</span><button>Undo</button>`;p.lastChild.onclick=f;$('#dlg .win').after(p)};
