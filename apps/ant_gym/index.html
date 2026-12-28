@@ -96,11 +96,14 @@ nav a[aria-current]{color:var(--link);box-shadow:inset 0 3px var(--link)}
 @media not (display-mode:standalone){#dlg .about{display:none}}
 .install{display:grid;gap:10px}.install ol{margin:0;padding-left:22px}.install h4{margin:0;font-size:16px}
 @media (display-mode:standalone){#dlg .install{display:none}}
+#upd{flex:none;display:flex;align-items:center;justify-content:center;gap:12px;background:var(--yel);color:#16130a;padding:4px 16px;font-weight:600}#upd button{background:#16130a;color:#fff}
+#upd[hidden],.working #upd{display:none}
 #dlg .site-info{position:static;opacity:1;box-shadow:none}
 #site-info-dialog:focus{outline:none}
 .foot{text-align:center;font-size:14px;color:var(--dim)}
 </style>
 <header id="bar"><a class="site-back" href="../" aria-label="Back" style="--site-back-bg:#1b3fd0;--site-back-fg:#fff"><span class="site-back__icon" aria-hidden="true">&larr;</span><span class="site-back__label" aria-hidden="true">Back</span></a><h1>Ant Gym</h1><button type="button" class="site-info" aria-label="How this page was built" aria-haspopup="dialog" aria-controls="site-info-dialog" aria-expanded="false" style="--site-info-bg:#1b3fd0;--site-info-fg:#fff"><span aria-hidden="true">i</span></button></header>
+<div id="upd" role="status" hidden></div>
 <main id="main"></main>
 <style>
 #con{border-top:1.5px solid var(--line);background:var(--bg);padding-bottom:env(safe-area-inset-bottom,0)}
@@ -496,7 +499,11 @@ const hot=window.claude?.hot;
 const boot=d=>{d=d||{};edit=d.edit||null;filter=d.filter||'all';hv=d.hv||hv;calM=d.calM||calM;calD=d.calM?d.calD:calD;draw();if(d.k&&D[d.k]){form=d.form;pickFor=d.pickFor;try{dlg(d.k)}catch(e){}}connect()};
 hot?.snapshot?.(()=>({edit,filter,form,pickFor,hv,calM,calD,k:$('#dlg').open?$('#dlg').dataset.k:null}));
 if(hot?.ready)hot.ready(boot);else boot(hot?.data);
-if(!window.claude&&'serviceWorker' in navigator&&/^https?:$/.test(location.protocol)){navigator.serviceWorker.register('sw.js').catch(()=>{});navigator.storage?.persist?.()}
+if(!window.claude&&'serviceWorker' in navigator&&/^https?:$/.test(location.protocol)){
+  // sw.js says when it has saved a newer page. A changed sw.js saves one too, and then takes over from the old one.
+  const sw=navigator.serviceWorker,ready=()=>{const u=$('#upd');if(!u.hidden)return;u.hidden=false;u.innerHTML='<span>New version ready</span><button type="button">Reload</button>';u.lastChild.onclick=()=>location.reload()};
+  sw.addEventListener('message',e=>{if(e.data==='new-version')ready()});if(sw.controller)sw.addEventListener('controllerchange',ready);
+  sw.register('sw.js').catch(()=>{});navigator.storage?.persist?.()}
 }
 </script>
 <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "1360dffe57804f1eba78f4a3256f47e8"}'></script><!-- End Cloudflare Web Analytics -->
