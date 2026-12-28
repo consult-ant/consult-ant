@@ -41,6 +41,11 @@ const PAGES = {
     desc: 'Educational web apps by Ant Pulley: an interactive periodic table, a 3D Solar System explorer linked to the school science curriculum, and spelling practice.',
     type: 'website',
   },
+  'apps/index.html': {
+    title: 'Apps — Ant Pulley | consult-ant',
+    desc: 'Apps by Ant Pulley, including Ant Gym: a workout planner and log for the gym, home, runs and tennis, with an ant that gets stronger as you train.',
+    type: 'website',
+  },
   'games/index.html': {
     title: 'Browser Games & 3D Prototypes — Ant Pulley | consult-ant',
     desc: 'Play browser games by Ant Pulley: a London commuter simulator, an ant colony adventure, a 3D snowy RPG, a brick builder, ant dungeons and walkable 3D towns.',
@@ -181,6 +186,13 @@ const PAGES = {
     image: 'educational/spelling_app/spelling-app-thumbnail.png',
   },
 
+  // Apps
+  'apps/ant_gym/index.html': {
+    title: 'Ant Gym — consult-ant',
+    desc: 'Plan gym and home workouts, log sets, runs and tennis, and level up an ant that gets stronger as you do. Installs on your phone and works offline.',
+    image: 'apps/ant_gym/ant-gym-thumbnail.jpg',
+  },
+
   // Games
   'games/ant_em_up/index.html': {
     title: 'Ant-em-up — consult-ant',
@@ -298,6 +310,7 @@ const SECTIONS = {
   visuals: { name: 'Data Visualisations', genre: 'Interactive data visualisation' },
   looker: { name: 'Looker', genre: 'Looker project' },
   educational: { name: 'Educational', genre: 'Educational web app' },
+  apps: { name: 'Apps', genre: 'Web app' },
   games: { name: 'Games', genre: 'Browser game' },
   music: { name: 'Music', genre: 'Interactive music project' },
   blog: { name: 'Blog', genre: 'Blog post' },

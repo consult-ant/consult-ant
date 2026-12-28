@@ -1,6 +1,6 @@
 ---
 name: new-page
-description: Add a new sub page to the consult-ant site (an educational app, game, Looker detail page, music page or visualisation), including its section index card, front-page card and Latest Content fallback. Use whenever the user asks to build, add or publish a new page, game, app, Looker example or visualisation on the site.
+description: Add a new sub page to the consult-ant site (an app, educational app, game, Looker detail page, music page or visualisation), including its section index card, front-page card and Latest Content fallback. Use whenever the user asks to build, add or publish a new page, game, app, Looker example or visualisation on the site.
 ---
 
 # Adding a new page to consult-ant
@@ -11,8 +11,8 @@ The rules live in `AGENTS.md` and `DESIGN-SYSTEM.md`; this skill is the order to
 
 Before writing any code, ask the user these questions and wait for answers. Do not invent credits, card text or content.
 
-1. **Section and location**: `educational/`, `games/`, `looker/`, `music/` or `visuals/`; the folder name; the page title. The page is `index.html` in its folder unless the user wants another file name. Folder and file names are lower case with no spaces (use `_` or `-`), because they become the page's URL.
-2. **Info button ("i")**: yes or no (games always have one, so for a game only ask about the rows). If yes, exactly which rows the "How this page was built" dialog lists (for example Idea, Visual Design and Build, Data source, Images/assets) and who or what produced each.
+1. **Section and location**: `educational/`, `apps/`, `games/`, `looker/`, `music/` or `visuals/`; the folder name; the page title. The page is `index.html` in its folder unless the user wants another file name. Folder and file names are lower case with no spaces (use `_` or `-`), because they become the page's URL.
+2. **Info button ("i")**: yes or no (games and pages in `apps/` always have one, so for those only ask about the rows). If yes, exactly which rows the "How this page was built" dialog lists (for example Idea, Visual Design and Build, Data source, Images/assets) and who or what produced each.
 3. **Theme**: colours for the Back button (`--site-back-bg`, `--site-back-fg`) and, if there is one, the info button and dialog (`--site-info-bg`, `--site-info-fg`, `--site-info-panel`, `--site-info-edge`), or "take them from the page's own palette".
 4. **Section index card**: the kicker (e.g. `Interactive visualisation · 2026`), the one-sentence description, and the thumbnail image (file name and where it comes from).
 5. **Viz mode** (for any page whose main content is a data visualisation, in any section): editorial (serious, analytical, journalistic) or playful (lighthearted, whimsical, game-like).
@@ -44,7 +44,7 @@ At the top of `<body>`, the Back button with the agreed colours and `href="../"`
 <a class="site-back" href="../" aria-label="Back" style="--site-back-bg:#...;--site-back-fg:#..."><span class="site-back__icon" aria-hidden="true">&larr;</span><span class="site-back__label" aria-hidden="true">Back</span></a>
 ```
 
-If it has an info button, the documented markup from `DESIGN-SYSTEM.md` ("Info button"), with exactly the rows the user gave. For a game, put `<dt>Version</dt><dd>v1.0</dd>` first, before those rows (v1.0 marks the first release):
+If it has an info button, the documented markup from `DESIGN-SYSTEM.md` ("Info button"), with exactly the rows the user gave. For a game or a page in `apps/`, put `<dt>Version</dt><dd>v1.0</dd>` first, before those rows (v1.0 marks the first release):
 
 ```html
 <button type="button" class="site-info" aria-label="How this page was built" aria-haspopup="dialog" aria-controls="site-info-dialog" aria-expanded="false" style="--site-info-bg:#...;--site-info-fg:#..."><span aria-hidden="true">i</span></button>
@@ -107,7 +107,7 @@ In the root `index.html`, find the matching `section.category` under "Explore my
 - the same text, thumbnail and `data-published` value,
 - the title as an `h4`.
 
-Each category shows **exactly two** cards: remove the oldest one (it stays on the section index).
+Each category shows **exactly two** cards (one while its section only has one page): remove the oldest when adding a third (it stays on the section index).
 
 ## 6. Latest Content fallback
 
@@ -155,8 +155,8 @@ grep -c 'static.cloudflareinsights.com/beacon.min.js' "$PAGE"       # must be 1
 tail -n 3 "$PAGE"                                                    # beacon just before </body>
 grep -c 'class="site-back"' "$PAGE"                                  # must be 1
 grep -o 'class="site-back" href="[^"]*"' "$PAGE"                     # href="../"
-grep -c 'id="site-info-dialog"' "$PAGE"                              # 1 with info button (always for a game), else 0
-grep -c '<dt>Version</dt><dd>v1.0</dd>' "$PAGE"                      # 1 for a game, else 0
+grep -c 'id="site-info-dialog"' "$PAGE"                              # 1 with info button (always for a game or app), else 0
+grep -c '<dt>Version</dt><dd>v1.0</dd>' "$PAGE"                      # 1 for a game or app, else 0
 grep -n '<folder>/' <section>/index.html index.html                  # card present in both
 ```
 

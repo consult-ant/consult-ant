@@ -32,7 +32,7 @@ Use `.card-status` as the first item in a `.project-card`, above the thumbnail, 
 
 ## Back button
 
-Every sub page (educational apps, games, Looker details, music pages and visualisations) uses the shared floating Back button instead of its own back link. Load `back-button.css` and `back-button.js` from the site root in the page head, then add:
+Every sub page (apps, educational apps, games, Looker details, music pages and visualisations) uses the shared floating Back button instead of its own back link. Load `back-button.css` and `back-button.js` from the site root in the page head, then add:
 
 ```html
 <a class="site-back" href="../" aria-label="Back"><span class="site-back__icon" aria-hidden="true">&larr;</span><span class="site-back__label" aria-hidden="true">Back</span></a>
@@ -57,15 +57,15 @@ A sub page can show how it was built with the shared floating "i" button in the 
 
 Like the Back button, it is a translucent circle that becomes opaque on hover or focus. The dialog closes with Close, Esc or a click outside it. Theme the button with `--site-info-bg` and `--site-info-fg`, and the dialog with `--site-info-panel` (any background, including gradients), `--site-info-fg` and `--site-info-edge`.
 
-### Game versions
+### Game and app versions
 
-Every game has an info button, and the first row of its dialog is the version number:
+Every game and every page in `apps/` has an info button, and the first row of its dialog is the version number:
 
 ```html
 <dt>Version</dt><dd>v1.0</dd>
 ```
 
-v1.0 marks a game's first release, so every new game starts there. This row is the only place the number is kept.
+v1.0 marks the first release, so every new game or app starts there. This row is the only place the number is kept.
 
 ## Full screen button
 
