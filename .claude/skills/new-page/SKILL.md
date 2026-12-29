@@ -142,6 +142,8 @@ Do not touch the **Ant's Pick** section (`.featured-post`) unless the user asks.
 
    `seo-meta.mjs` writes the block between `<!-- seo:start -->` and `<!-- seo:end -->` straight after `<title>`; it takes the publish date for the JSON-LD from the section card's `data-published`.
 
+3. For a game, an educational app or a page in `apps/`, make it installable on a phone: save `icon-192.png` and `icon-512.png` in its folder, add it to `APPS` in `tools/installable.mjs` and run `node tools/installable.mjs`. See "Install on a phone" in `DESIGN-SYSTEM.md`.
+
 ## 8. Check before finishing
 
 Run these and fix anything that fails:
@@ -149,6 +151,7 @@ Run these and fix anything that fails:
 ```bash
 PAGE=<section>/<folder>/index.html
 node tools/seo-meta.mjs --check                                      # 0 out of date, 0 problems
+node tools/installable.mjs --check                                   # up to date, no missing icons
 grep -c '<h1[ >]' "$PAGE"                                            # must be 1
 grep -c '<folder>/' sitemap.xml                                      # page listed (1)
 grep -c 'static.cloudflareinsights.com/beacon.min.js' "$PAGE"       # must be 1

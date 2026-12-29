@@ -26,6 +26,7 @@ Every new sub page must then:
 - Load `back-button.css` and `back-button.js` from the site root and include the shared `.site-back` link exactly as in `DESIGN-SYSTEM.md`, with `href="../"` (the section index).
 - If it is a game or a page in `apps/`, have an info button whose dialog starts with a `Version` row set to `v1.0`, which marks its first release (see "Game and app versions" in `DESIGN-SYSTEM.md`).
 - If it has an info button, load `info-button.css` and `info-button.js` and use the documented `.site-info` button and `#site-info-dialog` markup, with no one-off copies.
+- If it is a game, an educational app or a page in `apps/`, be installable on a phone: add its two icons and an `APPS` entry in `tools/installable.mjs`, then run `node tools/installable.mjs` (see "Install on a phone" in `DESIGN-SYSTEM.md`).
 - Include the Cloudflare Web Analytics beacon once, immediately before `</body>`.
 - Live at a lower-case URL with no spaces, normally `index.html` in its own folder, and have exactly one `<h1>`.
 - Be added to `PAGES` in `tools/seo-meta.mjs` with its title, description and share image, then have `node tools/seo-meta.mjs`, `node tools/card-images.mjs` and `node tools/make-sitemap.mjs .` run, so it gets its search and sharing tags, sized card images and a sitemap entry.
