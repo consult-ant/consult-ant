@@ -33,7 +33,9 @@
   outline-offset: 3px;
 }
 
-/* The installed app is on its own, so there is no site to go back to and nothing left to install. */
+/* The installed app is on its own, so there is no site to go back to and nothing left to install.
+   install-app.js adds .site-installed, which still applies when a game goes full screen. */
+.site-installed :is(a.site-back, .site-install) { display: none !important; }
 @media (display-mode: standalone) {
   a.site-back, .site-install { display: none !important; }
 }
