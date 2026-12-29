@@ -98,6 +98,13 @@ footer #pv,footer #nx{flex:0 0 auto;padding:0 16px}
 @keyframes mf2{0%,80%{opacity:1}100%{opacity:0}}
 @media(prefers-reduced-motion:reduce){#mt.on{animation:mf2 1.9s both}}
 </style><link rel="stylesheet" href="../../back-button.css"><script src="../../back-button.js" defer></script>
+<!-- install:start -->
+<meta name="theme-color" content="#1c2a4f">
+<meta name="apple-mobile-web-app-title" content="Spelling">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="stylesheet" href="../../install-app.css"><script src="../../install-app.js" data-saves defer></script>
+<!-- install:end -->
 </head>
 <body>
 <a class="site-back" href="../" aria-label="Back" style="--site-back-bg:var(--card);--site-back-fg:var(--ink)"><span class="site-back__icon" aria-hidden="true">&larr;</span><span class="site-back__label" aria-hidden="true">Back</span></a>
@@ -117,6 +124,7 @@ footer #pv,footer #nx{flex:0 0 auto;padding:0 16px}
 <button class="mode" data-m="match">Match<small>Pick the word that fits the meaning</small></button>
 <button class="mode" data-m="test">Full test<small>Write every word on the lines</small></button>
 </div>
+<div data-install-app style="margin-top:32px"></div>
 </main>
 <section id="prac" hidden>
 <header><button id="bk">Back</button><div id="ct"></div></header>

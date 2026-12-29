@@ -67,6 +67,22 @@ Every game and every page in `apps/` has an info button, and the first row of it
 
 v1.0 marks the first release, so every new game or app starts there. This row is the only place the number is kept.
 
+## Install on a phone
+
+Every game, every educational app and every page in `apps/` can be installed on a phone. Three shared files at the site root do the work:
+
+- `install-app.js` adds an "Install on your phone" section to the info dialog, with an Install button where the browser offers one and written steps for Android and iPhone. A page without an info dialog marks the place with an empty `<div data-install-app></div>`.
+- `install-app.css` styles that section from the dialog's `--site-info-*` colors, and hides it and the Back button in the installed app.
+- `install-sw.js` is the one service worker for all of them. Each page registers it for its own folder. It fetches the site's files from the network first and falls back to saved copies offline, so a release needs no cache version to be changed.
+
+To make a page installable:
+
+1. Save `icon-192.png` and `icon-512.png` in its folder: square, filling the canvas, with the subject inside the middle 80%.
+2. Add the folder to `APPS` in `tools/installable.mjs` with its name, short name and color. Set `saves` if it keeps progress in the browser, `landscape` if its Full screen button turns the phone, and `later` for any files it only loads part-way through.
+3. Run `node tools/installable.mjs`. It writes `manifest.webmanifest` and the head tags between `<!-- install:start -->` and `<!-- install:end -->`; edit the `APPS` entry, not the generated files. `--check` reports pages that are out of date.
+
+Leave `id` out of the manifests. Ant Gym (`apps/ant_gym/`) is separate: it has its own manifest and service worker, and its install steps are in Settings.
+
 ## Full screen button
 
 A game can offer full screen with the shared `fullscreen.js`. Load it from the site root in the page head with `defer`, then add a button, styled as the game's own, to its menus:
