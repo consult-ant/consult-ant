@@ -7,6 +7,8 @@
   var dialog = document.getElementById('site-info-dialog');
   var slot = document.querySelector('[data-install-app]');
   var installed = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+  // Full screen changes the display mode, so remember how the page was opened.
+  if (installed) document.documentElement.classList.add('site-installed');
 
   function addSection() {
     if (installed || !title || !(slot || dialog)) return;
