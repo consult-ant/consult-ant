@@ -369,11 +369,23 @@ addStylesheet('https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito
 await addStylesheet(new URL('game.css', import.meta.url).href);
 document.body.append(dialog);
 
+// Cloudflare Web Analytics only counts page views, so each opening loads a small hidden page
+// that carries the beacon. It shows in the reports as popup-opened.html.
+let counter = null;
+function countOpening() {
+  counter?.remove();
+  counter = document.createElement('iframe');
+  counter.hidden = true;
+  counter.src = new URL('popup-opened.html', import.meta.url).href;
+  document.body.append(counter);
+}
+
 export async function open(options = {}) {
   if (dialog.open) return;
   onClose = options.onClose ?? null;
   loadToday();
   show(won ? 'stats' : 'play');
   dialog.showModal();
+  countOpening();
   if (!won) el.board.focus({ preventScroll: true });
 }

@@ -183,10 +183,11 @@ When a post is published, edit this static markup: replace the paragraph with th
 
 ## Daily game
 
-The front page opens with one line for the daily game, Every Last Crumb, above the intro. Like the blog line it is not a card. Its button opens the game in a popup over the front page, so the game has no page, card, sitemap entry or install step of its own.
+The daily game, Every Last Crumb, sits at the top right of the front page, under the menu and beside the intro. On phones it drops below the intro. Both are inside `.home-top`. Like the blog line it is not a card. Its button opens the game in a popup over the front page, so the game has no page, card, sitemap entry or install step of its own.
 
 - `games/every_last_crumb/daily-button.js` sets the button to "Play today’s level", "Finish today’s level" or "View your stats", and loads the rest only when it is used.
 - `game.js` and `game.css` are the popup. It has its own theme, so every style is scoped to `.crumb`. The version number is in its Rules screen.
+- `popup-opened.html` counts openings. Cloudflare Web Analytics only records page views, so `game.js` loads this page, which carries the beacon, in a hidden frame each time the popup opens. Look for its path in the reports. It is `noindex` and stays out of the sitemap.
 - `store.js` keeps progress and stats in the visitor's browser.
 - `levels.js` is generated: run `node tools/every_last_crumb/make-levels.mjs`, never edit it by hand. It holds a year of levels from 28 December 2026 and then starts again. Raise `WEEKS` in the script to add more; existing levels stay the same.
 
