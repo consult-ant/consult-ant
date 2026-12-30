@@ -25,6 +25,8 @@
   <script src="seasonal/seasonal.js"></script>
   <link rel="stylesheet" href="chat-widget.css">
   <script src="chat-widget.js" defer></script>
+  <script type="module" src="games/every_last_crumb/daily-button.js"></script>
+  <noscript><style>.daily-game { display: none; }</style></noscript>
   <meta name="google-site-verification" content="MgrwQFRPU6m6Jx69Il3pmElm45t_Xxq6VXuWcNtuK5k" />
 </head>
 <body>
@@ -46,6 +48,12 @@
   </header>
 
   <main class="wrap">
+    <section class="daily-game" aria-labelledby="daily-game-title">
+      <h2 class="eyebrow" id="daily-game-title">Daily game</h2>
+      <p><strong>Every Last Crumb</strong> <span data-daily-game-note>Walk an ant over the whole cake. New level every day.</span></p>
+      <button type="button" class="button button--primary" data-daily-game aria-haspopup="dialog">Play today’s level</button>
+    </section>
+
     <section class="intro" aria-labelledby="intro-title">
       <p class="eyebrow">Portfolio</p>
       <h1 id="intro-title">Viz &amp; Tinker</h1>

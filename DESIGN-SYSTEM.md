@@ -181,6 +181,15 @@ The front page shows the latest blog post as one line of text between the intro 
 
 When a post is published, edit this static markup: replace the paragraph with the post's short tag line, and make the link the post's title, pointing straight to the post. Blog posts are not `.project-card`s, so `site.js` never adds them to Latest Content.
 
+## Daily game
+
+The front page opens with one line for the daily game, Every Last Crumb, above the intro. Like the blog line it is not a card. Its button opens the game in a popup over the front page, so the game has no page, card, sitemap entry or install step of its own.
+
+- `games/every_last_crumb/daily-button.js` sets the button to "Play today’s level", "Finish today’s level" or "View your stats", and loads the rest only when it is used.
+- `game.js` and `game.css` are the popup. It has its own theme, so every style is scoped to `.crumb`. The version number is in its Rules screen.
+- `store.js` keeps progress and stats in the visitor's browser.
+- `levels.js` is generated: run `node tools/every_last_crumb/make-levels.mjs`, never edit it by hand. It holds a year of levels from 28 December 2026 and then starts again. Raise `WEEKS` in the script to add more; existing levels stay the same.
+
 ## Front page: Ant's Pick and Latest Content
 
 Below the intro and the blog line, the front page has two highlight sections:

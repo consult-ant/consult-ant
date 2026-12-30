@@ -84,6 +84,12 @@ h1 { max-width: 15ch; margin: 0 0 1.1rem; font-size: clamp(2.8rem, 8vw, 5.7rem);
 .text-link span { display: inline-block; margin-left: .2rem; color: var(--blue); }
 .linkedin-logo { width: 1.15em; height: 1.15em; margin-right: .25rem; vertical-align: -.2em; }
 
+.daily-game { display: flex; align-items: center; gap: var(--space-2) var(--space-6); padding: var(--space-6) 0 var(--space-4); border-bottom: 1px solid var(--grid); }
+.daily-game h2 { flex: none; margin: 0; line-height: inherit; font-family: var(--body); }
+.daily-game p { flex: 1; margin: 0; color: var(--muted); }
+.daily-game strong { margin-right: var(--space-1); color: var(--ink); }
+.daily-game .button { flex: none; min-width: 11.5rem; }
+
 .latest-post { display: flex; align-items: baseline; gap: var(--space-2) var(--space-6); margin-bottom: var(--space-8); padding: var(--space-4) 0; border-top: 1px solid var(--grid); border-bottom: 1px solid var(--grid); }
 .latest-post h2 { flex: none; margin: 0; line-height: inherit; font-family: var(--body); }
 .latest-post p { flex: 1; min-width: 50%; margin: 0; color: var(--muted); }
@@ -165,6 +171,9 @@ h2 { margin: 0; font-size: clamp(2rem, 5vw, 3rem); line-height: 1.1; letter-spac
   .header-inner { align-items: flex-start; flex-direction: column; gap: .8rem; }
   nav { justify-content: flex-start; gap: .3rem 1rem; }
   .intro { padding: 4rem 0 2rem; }
+  .daily-game { flex-wrap: wrap; }
+  .daily-game p { flex: 1 0 100%; order: 1; }
+  .daily-game .button { margin-left: auto; }
   .latest-post { flex-direction: column; }
   .latest-post p { flex: none; }
   .featured-post-link { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 1rem; }
