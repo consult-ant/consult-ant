@@ -1,0 +1,120 @@
+/* Every Last Crumb: the popup opened by the front page's daily game button.
+   The game has its own picnic theme, so every rule is scoped to .crumb. */
+.crumb {
+  --blue: #2357d6;
+  --deep: #1a45b0;
+  --check: #2357d666;
+  --pink: #f8abc0;
+  --pink-walked: #ee7f9d;
+  --yellow: #ffe48f;
+  --yellow-walked: #fac94a;
+  --marzipan: #f6c23c;
+  --jam: #c0143f;
+  --ant: #2a120b;
+  --icing: #fffaf3;
+  color-scheme: light;
+  width: min(100vw - 16px, 440px);
+  max-width: none;
+  max-height: calc(100vh - 16px);
+  max-height: calc(100dvh - 16px);
+  margin: auto;
+  padding: 0;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  border: 0;
+  border-radius: 22px;
+  background: var(--blue);
+  color: #fff;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, .5);
+  font: 500 16px/1.4 Nunito, system-ui, sans-serif;
+}
+.crumb::backdrop { background: rgba(4, 10, 28, .72); }
+html:has(.crumb[open]) { overflow: hidden; }
+.crumb [hidden] { display: none !important; }
+.crumb h2, .crumb h3, .crumb__number, .crumb__figure { font-family: "Lilita One", Nunito, sans-serif; font-weight: 400; letter-spacing: 0; }
+.crumb h2 { margin: 0; font-size: clamp(1.5rem, 7vw, 1.9rem); line-height: 1.05; }
+.crumb h3 { margin: 0; font-size: 1.45rem; line-height: 1.1; }
+.crumb p { margin: 0; }
+
+.crumb button {
+  min-height: 44px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--deep);
+  color: #fff;
+  font: 800 1rem/1 Nunito, system-ui, sans-serif;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.crumb button:hover:not(:disabled) { background: #143888; }
+.crumb button.is-main { background: #fff; color: #1a3b96; }
+.crumb button.is-main:hover { background: #e4ecff; }
+.crumb button:disabled { opacity: .45; cursor: default; }
+.crumb :focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+.crumb__board:focus:not(:focus-visible) { outline: 0; }
+
+.crumb__top { display: grid; grid-template-columns: 1fr 44px; align-items: center; gap: 2px 8px; padding: 12px 12px 10px 18px; }
+.crumb button.crumb__close { padding: 0; font-size: 1.6rem; }
+.crumb__meta { grid-column: 1 / -1; font-weight: 700; font-size: .95rem; }
+.crumb__rule { grid-column: 1 / -1; padding-right: 6px; text-wrap: pretty; }
+
+.crumb__cloth {
+  display: grid;
+  place-items: center;
+  padding: 14px 16px;
+  background-color: #fff;
+  background-image: linear-gradient(90deg, var(--check) 50%, transparent 0), linear-gradient(var(--check) 50%, transparent 0);
+  background-position: 50% 0;
+  background-size: 44px 44px;
+}
+.crumb__board {
+  display: block;
+  width: min(100%, max(250px, 100vh - 330px));
+  width: min(100%, max(250px, 100dvh - 330px));
+  aspect-ratio: 1;
+  border-radius: 20px;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.crumb__number { text-anchor: middle; }
+.crumb__ant { transition: transform .09s linear; }
+.crumb__clue.is-ready { animation: crumb-beat .8s ease-in-out infinite alternate; transform-box: fill-box; transform-origin: center; }
+@keyframes crumb-beat { to { transform: scale(1.14); } }
+.crumb__board.is-won .crumb__square { animation: crumb-hop .5s ease-out both; animation-delay: calc(var(--i) * 28ms); transform-box: fill-box; transform-origin: center; }
+@keyframes crumb-hop { 40% { transform: translateY(-14%) scale(1.05); } }
+
+.crumb__foot { padding: 8px 16px 16px; }
+.crumb__message { display: grid; place-items: center; min-height: 48px; font-weight: 700; text-align: center; text-wrap: balance; }
+.crumb__keys { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 8px; }
+
+.crumb__panel { display: grid; gap: 16px; padding: 18px; background: var(--icing); color: var(--ant); }
+.crumb__panel :focus-visible { outline-color: var(--deep); }
+.crumb__figures { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 16px; margin: 0; }
+.crumb__figures div { display: flex; flex-direction: column-reverse; }
+.crumb__figures dt { font-weight: 700; line-height: 1.25; }
+.crumb__figures dd { margin: 0; }
+.crumb__figure { font-size: 2rem; line-height: 1; }
+.crumb__figures .is-hero { grid-column: 1 / -1; padding: 14px 16px; border-radius: 14px; background: var(--yellow); }
+.crumb__figures .is-hero .crumb__figure { color: var(--jam); font-size: 3.6rem; }
+.crumb__week { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; margin: 0; padding: 0; list-style: none; text-align: center; font-weight: 700; font-size: .85rem; }
+.crumb__week span { display: block; aspect-ratio: 1; margin-bottom: 4px; border: 2px dashed #cdb9a5; border-radius: 9px; }
+.crumb__week .is-solved span { border: 0; background: var(--pink); }
+.crumb__week .is-solved:nth-child(even) span { background: var(--yellow-walked); }
+.crumb__week svg { display: block; width: 100%; height: 100%; }
+.crumb__week .is-today { color: var(--jam); }
+.crumb__panel .crumb__keys button:not(.is-main) { background: var(--blue); }
+.crumb__panel button.is-main { background: var(--jam); color: #fff; }
+.crumb__panel button.is-main:hover { background: #9d0f33; }
+.crumb__share { width: 100%; padding: 10px; border: 2px solid var(--blue); border-radius: 12px; background: #fff; color: var(--ant); font: 700 1rem Nunito, sans-serif; resize: none; }
+
+.crumb__examples { display: grid; gap: 12px; margin: 0; padding: 0; list-style: none; }
+.crumb__examples li { display: grid; grid-template-columns: 92px 1fr; align-items: center; gap: 14px; }
+.crumb__examples svg { display: block; width: 92px; border-radius: 8px; }
+.crumb__version { font-size: .85rem; }
+
+@media (prefers-reduced-motion: reduce) {
+  .crumb *, .crumb { animation: none !important; transition: none !important; }
+}
