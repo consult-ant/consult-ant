@@ -2,7 +2,7 @@
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url>
     <loc>https://consult-ant.github.io/consult-ant/</loc>
-    <lastmod>2026-12-28</lastmod>
+    <lastmod>2026-12-30</lastmod>
   </url>
   <url>
     <loc>https://consult-ant.github.io/consult-ant/apps/ant_gym/</loc>
@@ -22,51 +22,55 @@
   </url>
   <url>
     <loc>https://consult-ant.github.io/consult-ant/educational/periodic_table/</loc>
-    <lastmod>2026-12-24</lastmod>
+    <lastmod>2026-12-29</lastmod>
   </url>
   <url>
     <loc>https://consult-ant.github.io/consult-ant/educational/solar_system/</loc>
-    <lastmod>2026-12-18</lastmod>
+    <lastmod>2026-12-29</lastmod>
   </url>
   <url>
     <loc>https://consult-ant.github.io/consult-ant/educational/spelling_app/</loc>
-    <lastmod>2026-12-18</lastmod>
+    <lastmod>2026-12-29</lastmod>
   </url>
   <url>
     <loc>https://consult-ant.github.io/consult-ant/games/ant_em_up/</loc>
-    <lastmod>2026-12-28</lastmod>
+    <lastmod>2026-12-29</lastmod>
+  </url>
+  <url>
+    <loc>https://consult-ant.github.io/consult-ant/games/ant_rider/</loc>
+    <lastmod>2026-12-31</lastmod>
   </url>
   <url>
     <loc>https://consult-ant.github.io/consult-ant/games/ant_theft_auto/</loc>
-    <lastmod>2026-12-28</lastmod>
+    <lastmod>2026-12-29</lastmod>
   </url>
   <url>
     <loc>https://consult-ant.github.io/consult-ant/games/brick_builder/</loc>
-    <lastmod>2026-12-28</lastmod>
+    <lastmod>2026-12-29</lastmod>
   </url>
   <url>
     <loc>https://consult-ant.github.io/consult-ant/games/colony_crawl_poc/</loc>
-    <lastmod>2026-12-28</lastmod>
+    <lastmod>2026-12-29</lastmod>
   </url>
   <url>
     <loc>https://consult-ant.github.io/consult-ant/games/commute_simulator/</loc>
-    <lastmod>2026-12-28</lastmod>
+    <lastmod>2026-12-29</lastmod>
   </url>
   <url>
     <loc>https://consult-ant.github.io/consult-ant/games/festive_walk/</loc>
-    <lastmod>2026-12-28</lastmod>
+    <lastmod>2026-12-29</lastmod>
   </url>
   <url>
     <loc>https://consult-ant.github.io/consult-ant/games/flying_ant_simulator/</loc>
-    <lastmod>2026-12-28</lastmod>
+    <lastmod>2026-12-29</lastmod>
   </url>
   <url>
     <loc>https://consult-ant.github.io/consult-ant/games/frostmere_poc/</loc>
-    <lastmod>2026-12-28</lastmod>
+    <lastmod>2026-12-29</lastmod>
   </url>
   <url>
     <loc>https://consult-ant.github.io/consult-ant/games/ice_rink/</loc>
-    <lastmod>2026-12-28</lastmod>
+    <lastmod>2026-12-29</lastmod>
   </url>
   <url>
     <loc>https://consult-ant.github.io/consult-ant/games/</loc>
@@ -74,15 +78,15 @@
   </url>
   <url>
     <loc>https://consult-ant.github.io/consult-ant/games/letchworth_walk/</loc>
-    <lastmod>2026-12-28</lastmod>
+    <lastmod>2026-12-29</lastmod>
   </url>
   <url>
     <loc>https://consult-ant.github.io/consult-ant/games/rpg_battle_prototype/</loc>
-    <lastmod>2026-12-28</lastmod>
+    <lastmod>2026-12-29</lastmod>
   </url>
   <url>
     <loc>https://consult-ant.github.io/consult-ant/games/rpg_map_demo/</loc>
-    <lastmod>2026-12-28</lastmod>
+    <lastmod>2026-12-29</lastmod>
   </url>
   <url>
     <loc>https://consult-ant.github.io/consult-ant/looker/build_your_own/</loc>

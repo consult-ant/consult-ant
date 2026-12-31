@@ -9,6 +9,7 @@
 // whole canvas, with the subject inside the middle 80% (phones cut them to a circle or rounded square).
 //
 // Ant Gym is not listed. It has its own manifest and service worker, with its install steps in Settings.
+// Nor is Ant Rider: its page links to the game on another site, which has its own manifest.
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 
 const START = '<!-- install:start -->';
