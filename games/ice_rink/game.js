@@ -1,9 +1,9 @@
 // Ice Rink: screens, saving, the main loop and the timing game. The rules are in rules.js, the
 // data in catalogue.js, and the drawing in skater.js, moves.js and rinks.js.
-import { TRICKS, TRICK, MAX_SET, SKIN, EYES, STARTER, HAIRCOL, OUTFITS, HAIR, SKATES, EXTRAS, RINKS, SHOP, byId } from './catalogue.js';
+import { TRICKS, TRICK, MAX_SET, SKIN, EYES, STARTER, HAIRCOL, OUTFITS, HAIR, SKATES, EXTRAS, SLOTS, TRAILS, RINKS, ROOM, LATEST, SHOP, byId } from './catalogue.js';
 import { drawSkater, STAND } from './skater.js';
 import { POSES, blend, ease, skating, standing, trickFrame, afterFrame, timing, poster } from './moves.js';
-import { drawRink, drawWeather, drawDressingRoom, forgetStrips, rinkCard } from './rinks.js';
+import { drawRink, drawWeather, drawDressingRoom, forgetStrips, rinkCard, roomCard } from './rinks.js';
 import { widths, grade, overall, starsFor, comboTimes, judge, judgeTotal, judgeBonus } from './rules.js';
 import { drawJudge } from './judges.js';
 import { sfx, music, hush, audience, isOn, setOn } from './audio.js';
@@ -25,7 +25,7 @@ const START = {
 };
 const cleanName = (s) => String(s ?? '').replace(/\s+/g, ' ').trim().slice(0, 12).trim();
 const free = (list) => list.filter((x) => !x.price).map((x) => x.id);
-const fresh = (who = 'girl') => ({ v: 1, name: '', who, stars: 0, look: { skin: 's2', eyes: 'e1', head: null, extra: null, ...START[who] }, own: Object.fromEntries(Object.keys(SHOP).map((k) => [k, []])), set: free(TRICKS), rink: 'local', shows: 0, best: 0, tries: 0 });
+const fresh = (who = 'girl') => ({ v: 1, name: '', who, stars: 0, look: { skin: 's2', eyes: 'e1', head: null, face: null, extra: null, trail: 'frost', ...START[who] }, room: Object.fromEntries(Object.entries(ROOM).map(([k, [, list]]) => [k, list[0].id])), own: Object.fromEntries(Object.keys(SHOP).map((k) => [k, []])), set: free(TRICKS), rink: 'local', shows: 0, best: 0, tries: 0 });
 // Rebuild from what was stored, keeping only things that make sense.
 function restore(raw) {
   let d; try { d = JSON.parse(raw); } catch { return null; }
@@ -34,9 +34,10 @@ function restore(raw) {
   s.name = cleanName(d.name); s.stars = num(d.stars); s.shows = num(d.shows); s.best = Math.min(40, Number.isFinite(d.best) ? Math.max(0, d.best) : 0); s.tries = num(d.tries);
   for (const k in SHOP) if (Array.isArray(d.own?.[k])) s.own[k] = SHOP[k].filter((x) => x.price && d.own[k].includes(x.id)).map((x) => x.id);
   const l = d.look || {}, has = (k, list, id) => list.some((x) => x.id === id && (!x.price || s.own[k].includes(id)));
-  for (const [f, k, list] of [['hair', 'hair', HAIR], ['hairCol', 'hairCol', HAIRCOL], ['outfit', 'outfit', OUTFITS], ['skates', 'skates', SKATES]]) if (has(k, list, l[f])) s.look[f] = l[f];
+  for (const [f, k, list] of [['hair', 'hair', HAIR], ['hairCol', 'hairCol', HAIRCOL], ['outfit', 'outfit', OUTFITS], ['skates', 'skates', SKATES], ['trail', 'trail', TRAILS]]) if (has(k, list, l[f])) s.look[f] = l[f];
   for (const [f, list] of [['skin', SKIN], ['eyes', EYES], ['starter', STARTER]]) if (list.some((x) => x.id === l[f])) s.look[f] = l[f];
-  for (const f of ['head', 'extra']) if (has('extra', EXTRAS.filter((x) => x.slot === f), l[f])) s.look[f] = l[f];
+  for (const f of SLOTS) for (const id of [l[f], l.extra]) if (!s.look[f] && has('extra', EXTRAS.filter((x) => x.slot === f), id)) s.look[f] = id;   // glasses were kept under extra in v1.0
+  for (const k in ROOM) if (has(k, SHOP[k], d.room?.[k])) s.room[k] = d.room[k];
   if (Array.isArray(d.set)) { const set = [...new Set(d.set)].filter((id) => has('trick', TRICKS, id)).slice(0, MAX_SET); if (set.length) s.set = set; }
   if (has('rink', RINKS, d.rink)) s.rink = d.rink;
   return s;
@@ -131,7 +132,7 @@ function updateShow(dt) {
 function update(dt) {
   T += dt; cheer = Math.max(0, cheer - dt * 0.45);
   if (mode === 'ice' && show) updateShow(dt);
-  if (mode === 'title' && !act) { demo.wait -= dt; if (demo.wait < 0) { const ids = ['bunny', 'waltz', 'spiral', 'salchow', 'layback', 'axel', 'swizzle', 'camel']; startTrick(ids[demo.i++ % ids.length]); demo.wait = 1.6; } }
+  if (mode === 'title' && !act) { demo.wait -= dt; if (demo.wait < 0) { const ids = ['bunny', 'eagle', 'waltz', 'biellmann', 'salchow', 'bauer', 'splitjump', 'layback', 'axel', 'camel']; startTrick(ids[demo.i++ % ids.length]); demo.wait = 1.6; } }
   let f;
   if (act) {
     act.t += dt; if (act.flash) act.flash.t += dt;
@@ -164,18 +165,30 @@ function skaterPicture(look, f, s) {
   const w = buf.width / V.dpr, h = buf.height / V.dpr, y0 = h - 60 * s; bctx.setTransform(V.dpr, 0, 0, V.dpr, 0, 0); bctx.clearRect(0, 0, w, h);
   drawSkater(bctx, look, f.pose, { ...f, air: 0, x: w / 2, y: y0, s, t: T, wind: clamp(speed * 0.5, 0, 0.6) * (f.spin ? 0.2 : 1), blink: blinkAt(T), calm: still.matches }); return { w, h, y0 };
 }
-const titleLook = { skin: 's4', eyes: 'e3', hair: 'puffs', hairCol: 'h1', outfit: 'sunset', skates: 'gold', starter: 'c1', head: null, extra: null };
+const titleLook = { skin: 's4', eyes: 'e3', hair: 'puffs', hairCol: 'h1', outfit: 'sunset', skates: 'gold', starter: 'c1', head: null, face: null, extra: null, trail: 'golden' };
 function drawIce() {
   const { W, H, u, s, ground, x, dpr } = V, rink = S ? S.rink : 'local', calm = still.matches, v = { W, H, u, ground, cam, t: T, calm, cheer, dpr, x };
   drawRink(ctx, rink, v);
   // the line the blade has cut
-  ctx.lineCap = 'round'; ctx.lineWidth = 2.6 * u; ctx.strokeStyle = 'rgba(255,255,255,.95)'; ctx.beginPath(); let on = false; for (const p of trail) { const px = x - (cam - p.at) * u; if (p.up) { on = false; continue; } ctx[on ? 'lineTo' : 'moveTo'](px, ground + 1.5 * u); on = true; } ctx.stroke();
-  const f = sk, air = (f.air || 0) * s, look = S ? S.look : titleLook, b = skaterPicture(look, f, s);
-  ctx.globalAlpha = 0.2; ctx.fillStyle = INK; ctx.beginPath(); ctx.ellipse(x, ground + 3 * u, (44 - f.air * 0.22) * s, (7.5 - f.air * 0.035) * s, 0, 0, 7); ctx.fill();
+  drawTrail(byId(TRAILS, (S ? S.look : titleLook).trail).id);
+  // low gravity on the moon; a small screen flattens the highest jumps so the skater stays in view
+  const float = byId(RINKS, rink).float || 1, room = clamp((ground / s - 212) / (94 * float), 0.3, 1);
+  const f = sk, air = (f.air || 0) * float * room * s, look = S ? S.look : titleLook, b = skaterPicture(look, f, s);
+  ctx.globalAlpha = 0.2; ctx.fillStyle = INK; ctx.beginPath(); ctx.ellipse(x, ground + 3 * u, Math.max(18, 44 - f.air * 0.22) * s, Math.max(3.5, 7.5 - f.air * 0.035) * s, 0, 0, 7); ctx.fill();
   ctx.save(); ctx.globalAlpha = 0.17; ctx.beginPath(); ctx.rect(0, ground, W, H); ctx.clip(); ctx.translate(x - b.w / 2, ground + b.y0 * 0.8 + air * 0.8 + 3 * u); ctx.scale(1, -0.8); ctx.drawImage(buf, 0, 0, b.w, b.h); ctx.restore();
   ctx.globalAlpha = 1; ctx.drawImage(buf, x - b.w / 2, ground - b.y0 - air, b.w, b.h);
   drawBits(); drawWeather(ctx, rink, v);
   if (mode === 'ice') { drawRing(); drawPop(); if (show && show.phase === 'intro') drawIntro(); }
+}
+function drawTrail(id) {
+  const { u, x, ground } = V, y = ground + 1.5 * u, cut = (dy, w, c) => { ctx.lineCap = 'round'; ctx.lineWidth = w * u; ctx.strokeStyle = c; ctx.beginPath(); let on = false; for (const p of trail) { const px = x - (cam - p.at) * u; if (p.up) { on = false; continue; } ctx[on ? 'lineTo' : 'moveTo'](px, y + dy * u); on = true; } ctx.stroke(); };
+  if (id === 'rainbow') { ['#ee6352', '#f3a83b', '#5fb48a', '#3c9ad6', '#8658b8'].forEach((c, i) => cut(i * 2.8 - 1.4, 3, c)); return; }
+  if (id === 'golden') { cut(0, 6, '#f0b32c'); cut(-0.6, 2, '#fff1b8'); return; }
+  if (id === 'rose') { cut(0, 6, '#ff6fa5'); cut(-0.6, 2, '#ffe0ec'); return; }
+  if (id !== 'stardust') return cut(0, 2.6, 'rgba(255,255,255,.95)');
+  cut(0, 5, 'rgba(183,155,255,.75)'); cut(0, 1.8, '#ffffff');
+  // a star every so often along the cut, fixed to the ice
+  const gap = 26; for (const [i, p] of trail.entries()) { const q = trail[i - 1]; if (!q || p.up || q.up || Math.floor(p.at / gap) === Math.floor(q.at / gap)) continue; const n = Math.floor(p.at / gap), k = still.matches ? 0.8 : 0.6 + 0.4 * Math.sin(T * 6 + n * 2.1); starShape(x - (cam - n * gap) * u, y + ((n * 7) % 5 - 2.5) * 3 * u, (4.5 + (n * 5) % 4) * k * u, n % 2 ? '#ffe37a' : '#ffffff'); }
 }
 function starShape(x, y, r, fill, line = 0) { ctx.beginPath(); for (let i = 0; i < 10; i++) { const a = (i / 10) * 2 * Math.PI - Math.PI / 2, q = i % 2 ? r * 0.46 : r; ctx.lineTo(x + Math.cos(a) * q, y + Math.sin(a) * q); } ctx.closePath(); if (line) { ctx.lineJoin = 'round'; ctx.lineWidth = line; ctx.strokeStyle = INK; ctx.stroke(); } ctx.fillStyle = fill; ctx.fill(); }
 function drawBits() {
@@ -257,28 +270,30 @@ const viewLook = () => ({ ...S.look, ...(tryOn || {}) });
 function trickPic(c, id, w, h, s, badge = true) {
   const g = pic(c, w, h), f = poster(id), t = TRICK[id];
   if (badge) { const col = { jump: '#ee8a6b', spin: '#7db7e0', glide: '#8ccaa4' }[t.kind]; g.beginPath(); g.arc(w / 2, h / 2, w / 2 - 3, 0, 7); g.fillStyle = col; g.fill(); g.lineWidth = 3; g.strokeStyle = INK; g.stroke(); g.beginPath(); g.arc(w / 2, h / 2, w / 2 - 8, 0, 7); g.setLineDash([5, 4]); g.lineWidth = 2; g.strokeStyle = '#fff6e6'; g.stroke(); g.setLineDash([]); }
-  const tall = { sit: 105, lunge: 150, camel: 150, spiral: 160, layback: 155, backflip: 130, swizzle: 185, salchow: 175, toeloop: 172, loop: 168, lutz: 170 }[id] || 200, dx = { layback: 16, camel: 14, spiral: 12, lunge: 4, sit: -22 }[id] || 0;
+  const tall = { sit: 105, lunge: 150, camel: 150, spiral: 160, layback: 155, backflip: 130, swizzle: 185, eagle: 190, bauer: 175, hydro: 92, splitjump: 118, biellmann: 214, flipjump: 172, salchow: 175, toeloop: 172, loop: 168, lutz: 170 }[id] || 200, dx = { layback: 16, camel: 14, spiral: 12, lunge: 4, sit: -22, hydro: 8, bauer: 14 }[id] || 0;
   drawSkater(g, S ? S.look : titleLook, f.pose, { ...f, air: 0, tucked: id === 'backflip' ? 1 : 0, x: w / 2 + dx * s, y: h / 2 + (tall / 2) * s, s, t: 1 });
-  if (badge && t.rot) { g.font = `800 17px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round'; g.lineWidth = 5; g.strokeStyle = INK; const n = { 0.5: '½', 1: '1', 1.5: '1½', 2.5: '2½' }[t.rot]; g.strokeText(n, 19, 24); g.fillStyle = '#ffe37a'; g.fillText(n, 19, 24); }
+  if (badge && t.rot) { g.font = `800 17px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round'; g.lineWidth = 5; g.strokeStyle = INK; const n = { 0.5: '½', 1: '1', 1.5: '1½', 2.5: '2½', 3.5: '3½' }[t.rot]; g.strokeText(n, 19, 24); g.fillStyle = '#ffe37a'; g.fillText(n, 19, 24); }
 }
 function itemPic(c, kind, x) {
   if (kind === 'trick') return trickPic(c, x.id, 100, 100, 0.4);
   if (kind === 'rink') { c.width = 480; c.height = 276; return rinkCard(c, x.id); }
   const g = pic(c, 112, 136), look = { ...S.look };
+  if (ROOM[kind]) return roomCard(g, kind, x.id, S.room, 112, 136);
   if (kind === 'outfit') {
     const long = !x.skirt, s = long ? 0.66 : 0.9, y0 = 36 + 150 * s; g.lineWidth = 3; g.lineCap = g.lineJoin = 'round'; g.strokeStyle = '#6b4129'; g.beginPath(); g.arc(56, 12, 6, Math.PI * 0.9, Math.PI * 2.4); g.lineTo(56, 27); g.moveTo(56, 27); g.lineTo(56 - 14 * s, 27 + 15 * s); g.moveTo(56, 27); g.lineTo(56 + 14 * s, 27 + 15 * s); g.stroke();
     drawSkater(g, { ...look, outfit: x.id }, { ...STAND, aL: [6, 24, 10, 20], aR: [6, 24, 10, 20] }, { x: 56, y: y0, s, yaw: -76, only: 'outfit', t: 1 });
   } else if (kind === 'skates') drawSkater(g, { ...look, skates: x.id }, { ...STAND, lL: [16, 4, 2, 3, 0], lR: [-6, 4, -8, 3, 0] }, { x: 45, y: 126, s: 1.75, yaw: -26, only: 'skates', t: 1 });
   else {
-    const face = kind === 'hair' || x.slot === 'head' || x.id === 'glasses', s = face ? 1.12 : 0.74, y0 = face ? 64 + 174 * s : 26 + 200 * s; g.beginPath(); g.ellipse(56, 68, 48, 62, 0, 0, 7); g.fillStyle = '#d7edf0'; g.fill(); g.save(); g.clip();
-    drawSkater(g, { ...look, extra: null, head: null, ...(kind === 'hair' ? { hair: x.id } : { [x.slot]: x.id }) }, POSES.idle, { x: 56, y: y0, s, yaw: face ? -62 : -70, t: 1 }); g.restore(); g.beginPath(); g.ellipse(56, 68, 48, 62, 0, 0, 7); g.lineWidth = 5; g.strokeStyle = '#8a5a3c'; g.stroke(); g.lineWidth = 1.5; g.strokeStyle = '#e4b57d'; g.stroke();
+    const face = kind === 'hair' || x.slot !== 'extra', low = x.id === 'warmers', s = face ? 1.12 : low ? 1.1 : 0.74, y0 = low ? 122 : face ? (['tophat', 'unicorn', 'bow'].includes(x.id) ? 80 : 64) + 174 * s : 26 + 200 * s; g.beginPath(); g.ellipse(56, 68, 48, 62, 0, 0, 7); g.fillStyle = '#d7edf0'; g.fill(); g.save(); g.clip();
+    drawSkater(g, { ...look, extra: null, head: null, face: null, ...(kind === 'hair' ? { hair: x.id } : { [x.slot]: x.id }) }, POSES.idle, { x: 56, y: y0, s, yaw: face ? -62 : x.id === 'cape' ? 70 : -70, t: 1 }); g.restore(); g.beginPath(); g.ellipse(56, 68, 48, 62, 0, 0, 7); g.lineWidth = 5; g.strokeStyle = '#8a5a3c'; g.stroke(); g.lineWidth = 1.5; g.strokeStyle = '#e4b57d'; g.stroke();
   }
 }
 
 // ---------- the dressing room ----------
-const TABS = [['outfit', 'Outfits', 'hang'], ['hair', 'Hair', 'mirrors'], ['skates', 'Skates', 'shelf'], ['extra', 'Extras', 'mirrors'], ['trick', 'Tricks', 'badges'], ['rink', 'Rinks', 'posters'], ['me', 'Me', '']];
+const TABS = [['outfit', 'Outfits', 'hang'], ['hair', 'Hair', 'mirrors'], ['skates', 'Skates', 'shelf'], ['extra', 'Extras', 'mirrors'], ['room', 'Room', 'mirrors'], ['trick', 'Tricks', 'badges'], ['rink', 'Rinks', 'posters'], ['me', 'Me', '']];
 let tab = 'outfit', sel = null, tryOn = null, turn = 0, demoT = 0;
-const wearing = (kind, x) => (kind === 'trick' ? S.set.includes(x.id) : kind === 'rink' ? S.rink === x.id : kind === 'extra' ? S.look[x.slot] === x.id : S.look[kind] === x.id);
+const wearing = (kind, x) => (kind === 'trick' ? S.set.includes(x.id) : kind === 'rink' ? S.rink === x.id : kind === 'extra' ? S.look[x.slot] === x.id : home(kind)[kind] === x.id);
+const home = (kind) => (ROOM[kind] ? S.room : S.look);    // where a choice is kept
 function openRoom() { show = null; hush(1); music('room'); go('room'); paintHud(); setTab(tab, false); $('roomh').focus(); say('Dressing room'); }
 function setTab(id, focus = true) {
   tab = id; sel = null; tryOn = null; const btns = $('tabs');
@@ -286,23 +301,27 @@ function setTab(id, focus = true) {
   for (const b of btns.children) { const on = b.id === 'tab-' + id; attr(b, { 'aria-selected': on }); b.tabIndex = on ? 0 : -1; if (on && focus) b.focus(); if (on) btns.scrollTo({ left: b.offsetLeft - 60 }); }
   attr($('shelf'), { 'aria-labelledby': 'tab-' + id }); $('shelf').scrollTop = 0; paintShelf(); paintBar();
 }
+const DYES = ['hairCol', 'trail'];                // shown as pots of colour
 function itemButton(kind, x) {
-  const c = attr(el('canvas'), { 'aria-hidden': 'true' }), nm = el('span', { className: 'nm', textContent: x.name }), b = el('button', { type: 'button', className: kind === 'hairCol' ? 'dye' : 'item' }); b.dataset.id = x.id; b.dataset.kind = kind;
-  if (kind === 'hairCol') { const d = el('span', { className: 'dot' }); d.style.setProperty('--c', x.c); b.append(d); b.title = x.name; }
+  const c = attr(el('canvas'), { 'aria-hidden': 'true' }), nm = el('span', { className: 'nm', textContent: x.name }), b = el('button', { type: 'button', className: DYES.includes(kind) ? 'dye' : 'item' }); b.dataset.id = x.id; b.dataset.kind = kind;
+  if (DYES.includes(kind)) { const d = el('span', { className: 'dot' }); d.style.setProperty('--c', x.css || x.c); b.append(d); b.title = x.name; }
   else { b.append(c, nm); if (kind === 'rink') nm.append(el('small', { textContent: x.desc })); itemPic(c, kind, x); }
   b.addEventListener('click', () => choose(kind, x)); return b;
 }
 function paintShelf() {
   const box = $('shelf'); box.replaceChildren(); if (tab === 'me') return paintMe(box);
-  if (tab === 'hair') { const d = el('div', { className: 'dyes' }, el('span', { className: 'lab', textContent: 'Colour' })), r = el('div', { className: 'row' }); for (const x of HAIRCOL) r.append(itemButton('hairCol', x)); d.append(r); box.append(d); }
+  if (tab === 'room') { for (const [k, [title, list]] of Object.entries(ROOM)) { const r = el('div', { className: 'rail mirrors' }); for (const x of list) r.append(itemButton(k, x)); box.append(attr(el('div', {}, attr(el('h3', { className: 'part', textContent: title }), { id: 'part-' + k }), r), { role: 'group', 'aria-labelledby': 'part-' + k })); } return paintTags(); }
+  const pots = { hair: ['hairCol', 'Colour', HAIRCOL], skates: ['trail', 'Trail on the ice', TRAILS] }[tab];
+  if (pots) { const d = el('div', { className: 'dyes' }, el('span', { className: 'lab', textContent: pots[1] })), r = el('div', { className: 'row' }); for (const x of pots[2]) r.append(itemButton(pots[0], x)); d.append(r); box.append(d); }
   if (tab === 'trick') box.append(el('p', { className: 'setline', id: 'setline' }));
-  const rail = el('div', { id: 'rail', className: TABS.find((t) => t[0] === tab)[2] }); for (const x of SHOP[tab]) rail.append(itemButton(tab, x)); box.append(rail); paintTags();
+  const rail = el('div', { className: 'rail ' + TABS.find((t) => t[0] === tab)[2] }); for (const x of SHOP[tab]) rail.append(itemButton(tab, x)); box.append(rail); paintTags();
 }
 function paintTags() {                       // prices, "On" ribbons and pressed states
   for (const b of $('shelf').querySelectorAll('[data-kind]')) {
     const kind = b.dataset.kind, x = SHOP[kind].find((q) => q.id === b.dataset.id), own = owns(kind, x), on = own && wearing(kind, x); attr(b, { 'aria-pressed': on }); b.classList.toggle('sel', !!sel && sel.x === x);
-    const label = own ? (on ? (kind === 'trick' ? 'in your six' : kind === 'rink' ? 'skating here' : 'wearing') : 'yours') : plural(x.price); attr(b, { 'aria-label': `${x.name}, ${label}` });
-    if (kind === 'hairCol') { b.querySelector('.pr')?.remove(); if (!own) b.append(el('span', { className: 'pr', textContent: `${x.price}★` })); continue; }
+    const label = own ? (on ? (kind === 'trick' ? 'in your six' : kind === 'rink' ? 'skating here' : ROOM[kind] ? 'in your room' : kind === 'trail' ? 'on your blades' : 'wearing') : 'yours') : plural(x.price); attr(b, { 'aria-label': `${x.name}, ${label}${!own && x.added === LATEST ? ', new' : ''}` });
+    if (DYES.includes(kind)) { b.querySelector('.pr')?.remove(); if (!own) b.append(el('span', { className: 'pr', textContent: `${x.price}★` })); continue; }
+    b.querySelector('.new')?.remove(); if (!own && x.added === LATEST) b.append(el('span', { className: 'new', textContent: 'New' }));
     b.querySelector('.tag')?.remove(); if (!own || on) b.append(el('span', { className: 'tag' + (own ? ' on' : S.stars >= x.price ? ' can' : ''), textContent: own ? (kind === 'trick' ? 'In' : 'On') : `${x.price} ★` }));
   }
   const l = $('setline'); if (l) l.textContent = `You can take ${MAX_SET} tricks onto the ice. In your six: ${S.set.map((id) => TRICK[id].name).join(', ')}.`;
@@ -314,13 +333,13 @@ function choose(kind, x) {
   paintTags(); paintBar(); if (!owns(kind, x)) say(`${x.name}. ${x.desc || ''} ${plural(x.price)}. ${S.stars >= x.price ? 'You can afford this.' : `You need ${x.price - S.stars} more.`}`);
 }
 function wear() {
-  const { kind, x } = sel; if (kind === 'extra') S.look[x.slot] = S.look[x.slot] === x.id ? null : x.id; else if (kind === 'rink') S.rink = x.id; else S.look[kind] = x.id;
+  const { kind, x } = sel; if (kind === 'extra') S.look[x.slot] = S.look[x.slot] === x.id ? null : x.id; else if (kind === 'rink') S.rink = x.id; else home(kind)[kind] = x.id;
   save(); if (kind !== 'rink') sfx('wear'); say(`${x.name}: ${wearing(kind, x) ? 'on' : 'off'}`);
 }
 function buy() {
   const { kind, x } = sel; if (owns(kind, x) || S.stars < x.price) return sfx('no');
   S.stars -= x.price; S.own[kind].push(x.id); tryOn = null; sfx('buy');
-  if (kind === 'trick') { if (S.set.length < MAX_SET) S.set.push(x.id); } else if (kind === 'extra') S.look[x.slot] = x.id; else if (kind === 'rink') S.rink = x.id; else S.look[kind] = x.id;
+  if (kind === 'trick') { if (S.set.length < MAX_SET) S.set.push(x.id); } else if (kind === 'extra') S.look[x.slot] = x.id; else if (kind === 'rink') S.rink = x.id; else home(kind)[kind] = x.id;
   save(); paintHud(); paintTags(); paintBar(true); say(`${x.name} is yours. ${plural(S.stars)} left.`);
 }
 function toggleTrick() {
@@ -329,9 +348,9 @@ function toggleTrick() {
 }
 function paintBar(focus = false) {
   const bar = $('bar'), words = el('div'), acts = el('div', { className: 'acts' }); bar.replaceChildren(words, acts); bar.hidden = tab === 'me'; if (bar.hidden) return;
-  if (!sel) { words.append(el('b', { textContent: { outfit: 'Try something on', hair: 'Pick a new style', skates: 'Choose your boots', extra: 'Finishing touches', trick: 'Learn a new trick', rink: 'Where will you skate?' }[tab] }), el('p', { textContent: { trick: 'Tap a badge to watch it. The number is how many turns a jump has.', rink: 'Tap a poster to skate there.' }[tab] || 'Tap anything to see it in the mirror. You only pay if you keep it.' })); return; }
+  if (!sel) { words.append(el('b', { textContent: { outfit: 'Try something on', hair: 'Pick a new style', skates: 'Choose your boots', extra: 'Finishing touches', room: 'Make it yours', trick: 'Learn a new trick', rink: 'Where will you skate?' }[tab] }), el('p', { textContent: { trick: 'Tap a badge to watch it. The number is how many turns a jump has.', rink: 'Tap a poster to skate there.', room: 'Tap anything to see it in place. You only pay if you keep it.' }[tab] || 'Tap anything to see it in the mirror. You only pay if you keep it.' })); return; }
   const { kind, x } = sel, own = owns(kind, x), btn = (t, fn, cls = '', off = false) => { const b = el('button', { type: 'button', className: 'btn small ' + cls, textContent: t, onclick: fn, disabled: off }); acts.append(b); return b; }; let first;
-  words.append(el('b', { textContent: x.name }), el('p', { textContent: kind === 'hairCol' ? 'Hair colour' : x.desc }));
+  words.append(el('b', { textContent: x.name }), el('p', { textContent: kind === 'hairCol' ? 'Hair colour' : kind === 'trail' ? 'The line your blades leave behind you' : x.desc }));
   if (!own) { const short = x.price - S.stars; first = short > 0 ? btn(`${short} more ★ needed`, null, '', true) : btn(`${kind === 'trick' ? 'Learn' : kind === 'rink' ? 'Unlock' : 'Buy'} for ${x.price} ★`, buy); if (tryOn) btn('Put it back', () => { tryOn = null; sel = null; sfx('tap'); paintTags(); paintBar(); }, 'plain'); }
   else if (kind === 'trick') { const inSet = S.set.includes(x.id), full = !inSet && S.set.length >= MAX_SET; first = btn(inSet ? 'Take out' : full ? 'Your six are full' : 'Add to my six', toggleTrick, inSet ? 'plain' : '', full || (inSet && S.set.length === 1)); }
   else if (kind === 'extra') first = btn(wearing(kind, x) ? 'Take off' : 'Put on', () => { wear(); paintTags(); paintBar(true); }, 'plain');
@@ -379,7 +398,7 @@ $('makerf').addEventListener('submit', (e) => {
 });
 
 function drawRoom() {
-  const r = V.room, calm = still.matches, look = mode === 'maker' ? made.look : viewLook(), s = r.u * 1.36, v = { ...r, t: T, calm };
+  const r = V.room, calm = still.matches, look = mode === 'maker' ? made.look : viewLook(), s = r.u * 1.36, v = { ...r, t: T, calm, dpr: V.dpr, room: S && mode === 'room' ? { ...S.room, ...(tryOn || {}) } : undefined };
   let f = standing(calm ? 0 : T);
   if (mode === 'room' && sel && sel.kind === 'trick') { const id = sel.x.id, m = timing(id), a = demoT - m.end, loop = m.end + 1.9; f = a < 0 ? trickFrame(id, demoT, calm) : afterFrame(id, 'perfect', a) || f; f = { ...f, air: (f.air || 0) * 0.8 }; if (demoT > loop) demoT = 0; } else f = { ...f, yaw: f.yaw - turn, mood: tryOn ? 'open' : 'smile' };
   ctx.save(); ctx.beginPath(); ctx.rect(0, 0, r.W, r.H + 2); ctx.clip();

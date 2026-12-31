@@ -3,7 +3,7 @@
 // lower half; legs end with how far the toes are pointed (0 flat on the ice, 1 pointed).
 import { TRICK } from './catalogue.js';
 
-const P0 = { lean: 0, roll: 0, arch: 0, twist: 0, hp: 0, ht: 0 };
+const P0 = { lean: 0, roll: 0, arch: 0, twist: 0, hp: 0, ht: 0, out: 0 };   // out: feet turned out, 1 is heel to heel
 const pose = (o) => ({ ...P0, ...o });
 const stand = { lL: [6, 3, -6, 3, 0], lR: [6, 3, -6, 3, 0] };
 
@@ -20,6 +20,9 @@ export const POSES = {
   swizOut: pose({ lean: 12, hp: -8, aL: [10, 88, 12, 96], aR: [10, 88, 12, 96], lL: [24, 30, -16, 26, 0], lR: [24, 30, -16, 26, 0] }),
   lunge: pose({ lean: 4, arch: -14, hp: -6, aL: [18, 86, 20, 92], aR: [-10, 92, -14, 100], lL: [84, 4, -6, 3, 0], lR: [-44, 6, -84, 4, 1] }),
   spiral: pose({ lean: 74, arch: -22, hp: -40, aL: [-50, 66, -56, 70], aR: [122, 34, 128, 30], lL: [8, 2, -5, 2, 0], lR: [-116, 8, -118, 7, 1] }),
+  eagle: pose({ lean: 2, arch: -14, hp: 2, out: 1, aL: [6, 94, 2, 102], aR: [6, 94, 2, 102], lL: [4, 30, -4, 30, 0], lR: [4, 30, -4, 30, 0] }),
+  bauer: pose({ lean: 0, roll: 4, arch: -17, hp: -3, out: 1, aL: [0, 100, -8, 116], aR: [10, 84, 6, 80], lL: [22, 52, -22, 2, 0], lR: [-6, 50, -6, 50, 0] }),
+  hydro: pose({ lean: 66, roll: 0, arch: 10, hp: -44, aL: [104, 34, 44, 12], aR: [-60, 74, -64, 78], lL: [112, 8, -50, 4, 0], lR: [-70, 26, -74, 24, 1] }),
   // take-offs
   hopUp: pose({ lean: 4, arch: -4, aL: [50, 30, 80, 24], aR: [-40, 34, -24, 30], lL: [-14, 4, -26, 4, 0.8], lR: [72, 5, 36, 5, 0.7] }),
   step: pose({ lean: 12, arch: -6, hp: -6, aL: [-46, 34, -30, 30], aR: [-46, 34, -30, 30], lL: [34, 3, -26, 3, 0], lR: [-34, 8, -54, 8, 0.8] }),
@@ -31,6 +34,7 @@ export const POSES = {
   // in the air
   tight: pose({ lean: 0, arch: -2, hp: 2, ht: -14, aL: [30, 14, 96, -46], aR: [34, 14, 104, -46], lL: [10, -7, -4, -7, 1], lR: [3, -1, -8, -2, 1] }),
   split: pose({ lean: 2, arch: -8, aL: [40, 62, 60, 60], aR: [-10, 78, 6, 84], lL: [-46, 8, -58, 8, 1], lR: [56, 6, 36, 5, 0.9] }),
+  splits: pose({ lean: 16, arch: 4, hp: -12, aL: [40, 62, 50, 58], aR: [40, 62, 50, 58], lL: [40, 76, 40, 82, 1], lR: [40, 76, 40, 82, 1] }),
   tuck: pose({ lean: 38, arch: 20, hp: 4, aL: [66, 18, 74, 2], aR: [66, 18, 74, 2], lL: [122, 7, -10, 5, 0.6], lR: [126, 7, -8, 5, 0.6] }),
   // spins
   spinOpen: pose({ lean: 0, aL: [10, 84, 16, 92], aR: [10, 84, 16, 92], lL: [6, 7, -6, 6, 0], lR: [6, 7, -6, 6, 0] }),
@@ -40,6 +44,7 @@ export const POSES = {
   sit: pose({ lean: 50, arch: 12, hp: -40, aL: [56, 12, 66, 2], aR: [56, 12, 66, 2], lL: [98, 6, -44, 3, 0], lR: [86, 8, 82, 5, 0.75] }),
   camel: pose({ lean: 78, arch: -14, hp: -44, aL: [34, 74, 38, 78], aR: [-34, 74, -38, 78], lL: [7, 2, -5, 2, 0], lR: [-100, 5, -102, 5, 1] }),
   layback: pose({ lean: -20, arch: -36, hp: -22, aL: [118, 48, 172, -6], aR: [118, 48, 172, -6], lL: [16, 2, -10, 2, 0], lR: [-22, 26, -92, 14, 1] }),
+  biellmann: pose({ lean: 14, arch: -24, hp: 6, aL: [194, 18, 200, -14], aR: [194, 18, 200, -14], lL: [6, 2, -5, 2, 0], lR: [-160, 0, -187, -8, 1] }),
   // landings, good and bad
   land: pose({ lean: 22, arch: -12, hp: -14, aL: [14, 84, 18, 92], aR: [-8, 86, -4, 94], lL: [-56, 14, -66, 13, 1], lR: [36, 3, -26, 3, 0] }),
   landUp: pose({ lean: 10, arch: -12, hp: -4, aL: [12, 92, 14, 104], aR: [-6, 94, -4, 106], lL: [-44, 14, -56, 13, 1], lR: [14, 3, -12, 3, 0] }),
@@ -52,7 +57,7 @@ export const POSES = {
 };
 
 // Skating along, the head turns a little to the crowd.
-for (const k of ['strokeA', 'strokeB', 'lunge', 'spiral', 'step', 'hopUp', 'split', 'camel', 'land', 'crouch', 'slip', 'sitIce', 'wobA', 'wobB', 'swizIn', 'swizOut']) POSES[k].ht = -20;
+for (const k of ['strokeA', 'strokeB', 'lunge', 'spiral', 'step', 'hopUp', 'split', 'camel', 'land', 'crouch', 'slip', 'sitIce', 'wobA', 'wobB', 'swizIn', 'swizOut', 'splits', 'hydro']) POSES[k].ht = -20;
 
 // ---------- blending ----------
 const lerp = (a, b, t) => a + (b - a) * t;
@@ -92,8 +97,11 @@ const JUMP = {
   toeloop: { pre: 0.62, air: 0.62, h: 52, from: 'reachL', up: 'tight', hold: 'tight', back: 1 },
   loop: { pre: 0.62, air: 0.64, h: 54, from: 'sitEdge', up: 'tight', hold: 'tight', back: 1 },
   lutz: { pre: 0.74, air: 0.66, h: 60, from: 'reach', up: 'tight', hold: 'tight', back: 1 },
+  flipjump: { pre: 0.66, air: 0.64, h: 57, from: 'reach', up: 'tight', hold: 'tight', back: 1 },
+  splitjump: { pre: 0.58, air: 0.62, h: 54, from: 'reach', up: 'splits', hold: 'splits', back: 1, forwards: 1 },
   axel: { pre: 0.56, air: 0.72, h: 66, from: 'step', up: 'kick', hold: 'tight' },
   daxel: { pre: 0.56, air: 0.84, h: 82, from: 'step', up: 'kick', hold: 'tight' },
+  taxel: { pre: 0.56, air: 0.94, h: 94, from: 'step', up: 'kick', hold: 'tight' },
   backflip: { pre: 0.66, air: 0.8, h: 84, from: 'crouch', up: 'joy', hold: 'tuck', back: 1 },
 };
 const SPIN = {
@@ -102,8 +110,10 @@ const SPIN = {
   sit: { gap: 0.85, a: 'oneOpen', b: 'sit', rate: 1.8 },
   camel: { gap: 0.82, a: 'camel', b: 'camel', rate: 1.5 },
   layback: { gap: 0.8, a: 'oneOpen', b: 'layback', rate: 1.6 },
+  biellmann: { gap: 0.8, a: 'camel', b: 'biellmann', rate: 1.7 },
 };
-const GLIDE = { swizzle: { len: 1.9 }, lunge: { len: 1.6 }, spiral: { len: 1.7 } };
+const GLIDE = { swizzle: { len: 1.9 }, lunge: { len: 1.6 }, spiral: { len: 1.7, yaw: -20 }, eagle: { len: 1.7, yaw: -78 }, bauer: { len: 1.7, yaw: -72 }, hydro: { len: 1.7, yaw: -26 } };
+const toStep = (id) => id === 'bunny' || !!JUMP[id]?.forwards;    // jumps that land going forwards
 
 export function timing(id) {
   if (JUMP[id]) { const j = JUMP[id], land = j.pre + j.air; return { marks: [land], ring: Math.min(1.15, land), end: land }; }
@@ -117,17 +127,17 @@ export function trickFrame(id, t, calm = false) {
   if (JUMP[id]) {
     const j = JUMP[id], tr = TRICK[id], y0 = j.back ? BACK - 360 : FWD + 14, u = (t - j.pre) / j.air;
     // forwards take-offs land backwards; backwards take-offs land backwards too, whole turns on
-    const y1 = tr.rot === 0 ? (j.back ? y0 : FWD) : j.back ? y0 + 360 * tr.rot : BACK - 8 + 360 * Math.floor(tr.rot);
+    const y1 = j.forwards ? FWD : tr.rot === 0 ? (j.back ? y0 : FWD) : j.back ? y0 + 360 * tr.rot : BACK - 8 + 360 * Math.floor(tr.rot);
     if (u < 0) {
       const k = t / j.pre, p = keys(k, [[0, Q.strokeA], [0.4, j.back ? Q.back : Q.strokeA], [0.8, Q[j.from]], [1, blend(Q[j.from], Q.crouch, id === 'backflip' ? 0.9 : 0.3)]]);
       return { ...base, pose: p, yaw: lerp(FWD, y0, ease(j.back ? k / 0.5 : k)), speed: 1.15 };
     }
     if (u <= 1) {
-      const p = keys(u, [[0, blend(Q[j.from], Q.crouch, 0.2)], [0.16, Q[j.up]], [0.34, Q[j.hold]], [0.72, Q[j.hold]], [1, id === 'backflip' ? Q.crouch : id === 'bunny' ? Q.step : Q.land]]);
+      const p = keys(u, [[0, blend(Q[j.from], Q.crouch, 0.2)], [0.16, Q[j.up]], [0.34, Q[j.hold]], [0.72, Q[j.hold]], [1, id === 'backflip' ? Q.crouch : toStep(id) ? Q.step : Q.land]]);
       const r = tr.rot ? clamp((u - 0.04) / 0.92) : 0, tw = tr.rot * 360 / j.air / 360;
       return { ...base, pose: p, yaw: lerp(y0, y1, tr.rot ? r * 0.72 + ease(r) * 0.28 : u), air: j.h * 4 * u * (1 - u), flip: tr.flip ? 360 * ease(clamp((u - 0.05) / 0.88)) : 0, spin: tr.rot ? tw * 1.1 : 0, tucked: tr.flip ? ease(Math.min(u, 1 - u) * 5) : 0, lift: (0.5 - u) * -1.6, speed: 1.2, mood: u > 0.25 && u < 0.8 ? 'open' : 'focus' };
     }
-    return { ...base, pose: id === 'backflip' ? Q.crouch : id === 'bunny' ? Q.step : Q.land, yaw: y1, speed: 1.1 };
+    return { ...base, pose: id === 'backflip' ? Q.crouch : toStep(id) ? Q.step : Q.land, yaw: y1, speed: 1.1 };
   }
   if (SPIN[id]) {
     const s = SPIN[id], end = 0.5 + s.gap * 3, k = clamp(t / 0.5), rate = calm ? 0.6 : s.rate, u = Math.max(0, t - 0.25);
@@ -139,7 +149,7 @@ export function trickFrame(id, t, calm = false) {
   const g = GLIDE[id], k = t / g.len;
   if (id === 'swizzle') { const w = 0.5 - 0.5 * Math.cos(clamp(k) * Math.PI * 6); return { ...base, pose: blend(blend(Q.strokeA, Q.swizIn, clamp(t / 0.25)), Q.swizOut, w), yaw: FWD - 14, speed: 1.05 + w * 0.2, mood: 'smile' }; }
   const deep = Q[id];
-  return { ...base, pose: keys(t, [[0, Q.strokeA], [0.5, deep], [g.len + 0.3, deep]]), yaw: lerp(FWD, id === 'spiral' ? -20 : FWD, clamp(t * 3)), speed: 1.25, mood: 'smile' };
+  return { ...base, pose: keys(t, [[0, Q.strokeA], [0.5, deep], [g.len + 0.3, deep]]), yaw: lerp(FWD, g.yaw ?? FWD, ease(t * 2.2)), speed: 1.25, mood: 'smile' };
 }
 
 // After the ring: what the result looks like. Returns null when it is over.
@@ -156,13 +166,13 @@ export function afterFrame(id, result, t) {
     const k = Math.sin(t * 17) * 0.5 + 0.5, p = blend(Q.wobA, Q.wobB, k);
     return { ...b, yaw: lerp(last.yaw, yEnd, ease((t - 0.35) / 0.45)), pose: blend(blend(last.pose, p, clamp(t / 0.12)), home, ease((t - 0.6) / 0.25)), speed: 0.7, mood: t < 0.6 ? 'oops' : 'smile' };
   }
-  const hold = result === 'perfect' ? 0.55 : 0.28, top = jump && id !== 'bunny' && id !== 'backflip' ? Q.landUp : Q.joy;
+  const hold = result === 'perfect' ? 0.55 : 0.28, top = jump && !toStep(id) && id !== 'backflip' ? Q.landUp : Q.joy;
   return { ...b, yaw: lerp(last.yaw, yEnd, ease((t - hold) / (dur - hold))), pose: keys(t, [[0, last.pose], [0.2, result === 'perfect' || !jump ? top : blend(last.pose, Q.landUp, 0.5)], [hold, top], [dur, home]]), speed: 0.6 + clamp(t) * 0.6, mood: result === 'perfect' ? 'joy' : 'open' };
 }
 // The frame that sums up a trick, for buttons and badges.
 export function poster(id) {
-  const own = { salchow: ['edge', 206], toeloop: ['reachL', 200], loop: ['sitEdge', 212], lutz: ['reach', 200], axel: ['kick', -22], daxel: ['tight', -72] }[id];   // each jump by its take-off
-  if (own) return { pose: POSES[own[0]], yaw: own[1], air: 0, flip: 0, spin: id === 'daxel' ? 2 : 0, mood: 'open' };
+  const own = { salchow: ['edge', 206], toeloop: ['reachL', 200], loop: ['sitEdge', 212], lutz: ['reach', 200], axel: ['kick', -22], daxel: ['tight', -72], taxel: ['tight', -72], flipjump: ['reach', 152], splitjump: ['splits', -84] }[id];   // each jump by its take-off
+  if (own) return { pose: POSES[own[0]], yaw: own[1], air: 0, flip: 0, spin: id === 'daxel' || id === 'taxel' ? 2 : 0, mood: 'open' };
   if (JUMP[id]) { const j = JUMP[id], f = trickFrame(id, j.pre + j.air * 0.48); return { ...f, yaw: { waltz: -28, bunny: -20, backflip: -24 }[id], flip: id === 'backflip' ? 150 : 0, mood: 'open' }; }
-  const f = trickFrame(id, SPIN[id] ? 0.5 + SPIN[id].gap * 2 : id === 'swizzle' ? 0.32 : 1); return { ...f, yaw: { twofoot: -90, onefoot: -78, sit: -24, camel: -14, layback: -16, swizzle: -86, lunge: -24, spiral: -14 }[id], mood: 'smile' };
+  const f = trickFrame(id, SPIN[id] ? 0.5 + SPIN[id].gap * 2 : id === 'swizzle' ? 0.32 : 1); return { ...f, yaw: { twofoot: -90, onefoot: -78, sit: -24, camel: -14, layback: -16, swizzle: -86, lunge: -24, spiral: -14, biellmann: -14, eagle: -86, bauer: -80, hydro: -24 }[id], mood: 'smile' };
 }

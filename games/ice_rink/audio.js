@@ -1,5 +1,5 @@
 // Ice Rink sound. Everything is played live with the Web Audio API, so there are no audio files:
-// four short original tunes and the noises of the rink. Browsers only allow sound after a tap or
+// six short original tunes and the noises of the rink. Browsers only allow sound after a tap or
 // key press, so nothing plays until then. Switching sound off is remembered.
 const KEY = 'ice-rink-sound';
 let ctx = null, out, mus, fx, white, on = true, song = null, step = 0, next = 0, cheer = 0;
@@ -25,6 +25,14 @@ const SONGS = {
   arena: { bpm: 472, bar: 16, chords: chords('A2 E4 A4 C5|F2 F4 A4 C5|C3 E4 G4 C5|G2 D4 G4 B4|A2 E4 A4 C5|F2 F4 A4 C5|G2 D4 G4 B4|E3 E4 G#4 B4'),
     tune: line('E5 . . E5 . . G5 . A5 . . . G5 . E5 . | C5 . . C5 . . E5 . F5 . . . . . . . | G5 . . G5 . . E5 . G5 . . . C6 . . . | B5 . . A5 . . G5 . D5 . . . . . . . | E5 . . E5 . . G5 . A5 . . . C6 . . . | A5 . . G5 . . F5 . C6 . . . A5 . . . | B5 . . D6 . . B5 . G5 . . . B5 . . . | G#5 . . . B5 . . . E6 . . . . . . .'),
     lead: ['sawtooth', 0.045, 0.3], comp: ['sawtooth', 0.014, [4, 12]], bass: [0, 6, 8, 14], drums: true },
+  // a lazy calypso under the sea
+  reef: { bpm: 372, bar: 8, chords: chords('F2 A4 C5 F5|Bb2 Bb4 D5 F5|C3 G4 Bb4 E5|F2 A4 C5 F5|D3 A4 D5 F5|G2 Bb4 D5 G5|C3 G4 Bb4 E5|F2 A4 C5 F5'),
+    tune: line('C6 . . A5 . . F5 . | G5 . A5 . . Bb5 . . | G5 . . E5 . . C5 . | A5 . G5 . F5 . . . | F5 . . A5 . . D6 . | D6 . C6 . . Bb5 . . | E5 . . G5 . . Bb5 . | A5 . . F5 . . . .'),
+    lead: ['sine', 0.13, 0.5], comp: ['triangle', 0.03, [2, 5, 7]], bass: [0, 3, 6], bell: true, brush: true },
+  // drifting, with an echo of a space film
+  moon: { bpm: 264, bar: 8, chords: chords('E2 G4 B4 F#5|C3 G4 B4 E5|A2 E4 A4 C5|D3 F#4 A4 D5|E2 G4 B4 F#5|C3 G4 B4 E5|F2 A4 C5 E5|B2 F#4 B4 D#5'),
+    tune: line('E5 . . . B5 . . . | A5 . G5 . . . E5 . | C6 . . . B5 . A5 . | F#5 . . . . . . . | E5 . . . B5 . . . | D6 . C6 . . . G5 . | A5 . . . C6 . E6 . | D#6 . . . B5 . . .'),
+    lead: ['triangle', 0.1, 1.1], comp: ['sine', 0.035, [2, 4, 6]], bass: [0, 5], jingle: [4] },
   // pottering about in the dressing room
   room: { bpm: 216, bar: 8, chords: chords('F2 A3 C4 E4|D3 A3 C4 F4|G2 Bb3 D4 F4|C3 Bb3 E4 G4|F2 A3 C4 E4|Bb2 Bb3 D4 F4|G2 Bb3 D4 F4|C3 Bb3 E4 G4'),
     tune: line('. . A4 . C5 . . E5 | . D5 . . C5 . A4 . | . . Bb4 . D5 . . F5 | . E5 . . . . . . | . . A4 . C5 . . E5 | . F5 . . D5 . Bb4 . | . . G4 . Bb4 . D5 . | C5 . . . . . . .'),

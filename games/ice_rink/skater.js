@@ -54,8 +54,8 @@ export function skeleton(p) {
     J['a' + k] = add(J['k' + k], sd, BONES.shin);
     // the foot: flat on the ice at 0, toes pointed along the shin at 1
     const fw = norm(cross(cross(sd, [1, 0.001, 0]), sd)), flat = norm([1, 0, s * 0.28]);
-    const pointed = norm(add([sd[0] * 0.8, sd[1] * 0.8, sd[2] * 0.8], fw, 0.6));
-    const fd = norm(mixv(flat, pointed, l[4]));
+    const turned = norm(mixv(flat, [0.12, 0, s], p.out || 0)), pointed = norm(add([sd[0] * 0.8, sd[1] * 0.8, sd[2] * 0.8], fw, 0.6));
+    const fd = norm(mixv(turned, pointed, l[4]));
     const sole = norm(add(sd, fd, -(sd[0] * fd[0] + sd[1] * fd[1] + sd[2] * fd[2])));
     J['f' + k] = { fd, sole, sd };
     J['b' + k] = add(add(J['a' + k], sole, 14), fd, 3);
@@ -84,7 +84,7 @@ export function drawSkater(ctx, look, pose, o) {
   const outfit = byId(OUTFITS, look.outfit), top = outfit.top, starter = byId(STARTER, look.starter).c;
   const col = (c) => (c === 'starter' ? starter : c);
   const skin = byId(SKIN, look.skin).c, hairC = byId(HAIRCOL, look.hairCol).c, skate = byId(SKATES, look.skates);
-  const extra = look.extra, headwear = look.head;
+  const extra = look.extra, headwear = look.head, paint = look.face;   // paint: glasses and face paint
   const fc = cos(flip), fs = sin(flip), mid = 14;   // somersaults turn about the waist
   // a joint, or any point in the body's own space, to [screen x, screen y, nearness]
   const P = (v) => {
@@ -138,6 +138,11 @@ export function drawSkater(ctx, look, pose, o) {
     capsule(P(add(heel, f.sole, 2.2)), 2.8, P(add(toe, f.sole, 1.6)), 2.6); ink(); fill(skate.sole);
     limb([[pc, 6, pa, 5.4, c], [pa, 5.4, ph, 4.6, c], [ph, 4.4, pt, 4, c], [pa, 5, pt, 3.6, c]]);
     if (skate.stripe) { const q = P(add(add(a, f.fd, -2), f.sole, 0)), r = P(add(add(a, f.fd, 5), f.sole, 6.5)); ctx.beginPath(); ctx.moveTo(...q); ctx.lineTo(...r); ctx.lineWidth = 2.6; ctx.strokeStyle = skate.stripe; ctx.stroke(); }
+    if (skate.pat) {
+      const spot = (u, g, h, side) => { const q = P(add(add(add(at(a, kn, u), f.fd, g), f.sole, h), w, side)); return q; };
+      if (skate.pat === 'stripes') for (const [u, h] of [[0.27, 0], [0.13, 0], [0, 3]]) { const q = spot(u, -4, h, 0), r = spot(u, 1.5, h + 1.5, 0); ctx.beginPath(); ctx.moveTo(q[0], q[1]); ctx.lineTo(r[0], r[1]); ctx.lineWidth = 2; ctx.strokeStyle = skate.mark; ctx.stroke(); }
+      else for (const [u, g, h, r] of [[0.25, -1.5, 0, 1.9], [0.09, 0.5, 0, 1.6], [0, -1.5, 5, 1.8], [0, 6, 6, 1.6]]) { const q = spot(u, g, h, 0); if (skate.pat === 'stars') star([q[0], q[1], 1], r * 1.5, skate.mark); else ball(q, r, skate.mark, false); }
+    }
     // laces up the front, where they can be seen
     const front = V(f.fd), rows = [[0.27, 0], [0.13, 0], [0, 1], [0, 5]], rb = ['#e8505b', '#f3a83b', '#3fae73', '#4a86d8'];
     if (front[2] > -0.55) rows.forEach(([u, g], i) => {
@@ -148,22 +153,27 @@ export function drawSkater(ctx, look, pose, o) {
     if (skate.fluff) { const puff = []; for (let i = 0; i < 8; i++) puff.push(P(add(add(cuff, f.fd, cos(i * PI / 4) * 5), w, sin(i * PI / 4) * 5))); for (const q of puff) ball(q, 3.2, skate.fluff); for (const q of puff) ball(q, 3.2, skate.fluff, false); ball(P(cuff), 5, skate.fluff, false); }
   }
   function drawLeg(k, far) {
-    const h = J['h' + k], kn = J['k' + k], a = J['a' + k], bare = legs.type === 'tights';
-    let c = legs.skin ? shade(skin, 0.06) : col(legs.c); if (far) c = shade(c, -far);
+    const h = J['h' + k], kn = J['k' + k], a = J['a' + k], bare = legs.type !== 'trousers', shorts = legs.type === 'shorts';
+    let c = legs.skin || shorts ? shade(skin, 0.06) : col(legs.c); if (far) c = shade(c, -far);
     const ph = P(h), pk = P(kn), pa = P(a);
     if (bare) {
-      if (!only) { limb([[ph, 7.4, pk, 5.6, c], [pk, 5.7, pa, 4.4, c]]); drawSkate(k, far); }
+      if (!only) { limb([[ph, 7.4, pk, 5.6, c], [pk, 5.7, pa, 4.4, c]]); if (shorts) { const q = P(at(a, kn, 0.72)); limb([[q, 5.9, q, 5.9, '#ffffff']]); limb([[P(at(a, kn, 0.63)), 5.9, pa, 4.9, far ? shade(legs.sock, -far) : legs.sock]]); } drawSkate(k, far); }
+      if (shorts) { const cs = far ? shade(legs.c, -far) : legs.c, m = P(at(h, kn, 0.52)); limb([[ph, 8.2, m, 8, cs]]); ctx.beginPath(); ctx.moveTo(ph[0], ph[1] + 4); ctx.lineTo(m[0], m[1] + 6); ctx.lineWidth = 2.2; ctx.strokeStyle = legs.stripe; ctx.stroke(); }
     } else {
       if (!only) drawSkate(k, far);
       const hem = P(at(a, kn, legs.slim ? 0.2 : 0.02)), r = legs.slim ? 5.6 : 7.4;
       limb([[ph, 7.6, pk, 6.5, c], [pk, 6.5, hem, r, c]]);
       if (legs.stripe) { ctx.beginPath(); ctx.moveTo(ph[0], ph[1] + 6); ctx.lineTo(...pk); ctx.lineTo(...hem); ctx.lineWidth = 2.4; ctx.strokeStyle = legs.stripe; ctx.stroke(); }
     }
+    if (extra === 'warmers' && !only) {     // chunky knitted bands from the calf to the boot
+      const q = [0.78, 0.6, 0.42, 0.24, 0.08].map((u) => P(at(a, kn, u))), tint = (x) => (far ? shade(x, -far) : x);
+      for (let i = 0; i < 4; i++) { capsule(q[i], 6.9 + i * 0.35, q[i + 1], 7.2 + i * 0.35); ink(); } for (let i = 0; i < 4; i++) { capsule(q[i], 6.9 + i * 0.35, q[i + 1], 7.2 + i * 0.35); fill(tint(['#ff7fa8', '#ffe08a', '#6fd0c4', '#ff7fa8'][i])); }
+    }
   }
 
   // ---------- arms ----------
   function drawArm(k, far) {
-    const S = P(J['s' + k]), E = P(J['e' + k]), W = P(J['w' + k]), tc = col(top.c);
+    const S = P(J['s' + k]), E = P(J['e' + k]), W = P(J['w' + k]), tc = col(top.sleeveC || top.c);
     const c = shade(skin, far ? -0.12 : 0), cl = far ? shade(tc, -0.14) : tc;
     const hand = P(add(J['w' + k], norm(add(J['w' + k], J['e' + k], -1)), 6)), glove = extra === 'gloves';
     if (!only) { if (glove) { limb([[W, 4, hand, 4.8, far ? '#c43f63' : '#e0527a']]); } else limb([[W, 3, hand, 3.7, c]]); }
@@ -232,12 +242,18 @@ export function drawSkater(ctx, look, pose, o) {
   function details() {
     const m = top.mark, d = top.detail;
     if (d === 'bands') { ring(1.1, 5, m); ring(2.5, 5, m); ring(3.6, 5, m); }
-    if (d === 'belly') { patch([[0, -45], [1, -42], [2, -42], [3, -38], [4, -26], [4, 26], [3, 38], [2, 42], [1, 42], [0, 45]], m); for (const l of [0.8, 1.8, 2.7, 3.5]) ring(l, 1.1, shade(m, -0.28), -44, 44); }
+    if (d === 'belly') { patch([[0, -45], [1, -42], [2, -42], [3, -38], [4, -26], [4, 26], [3, 38], [2, 42], [1, 42], [0, 45]], m); if (!top.plain) for (const l of [0.8, 1.8, 2.7, 3.5]) ring(l, 1.1, shade(m, -0.28), -44, 44); }
     if (d === 'feathers') for (let l = 0.6; l < 4; l += 0.62) for (let a = -180; a < 180; a += 30) { const p = surf(l, a + (Math.round(l / 0.62) % 2) * 15); if (seen(p)) { ctx.beginPath(); ctx.arc(p[0], p[1], 3.4, 0.2, PI - 0.2); ctx.lineWidth = 1; ctx.strokeStyle = m; ctx.stroke(); } }
     if (d === 'flakes') for (const [l, a, r] of [[3.2, 28, 3.4], [2.3, -22, 2.6], [1.2, 24, 3], [3.6, -50, 2.2], [3, 160, 3.6], [1.8, 200, 3], [2, 80, 2.8], [2.6, -90, 2.8]]) { const p = surf(l, a); if (seen(p)) flake(p, r, m); }
     if (d === 'stars') for (const [l, a, r] of [[3.4, 40, 2.6], [2.4, 30, 1.8], [1.4, 44, 2.4], [3.1, -46, 2], [1.2, -40, 2.2], [3.2, 170, 3], [2, 200, 2.2], [1.3, 150, 2.4], [2.6, 95, 2], [2.4, -95, 2.2]]) { const p = surf(l, a); if (seen(p)) star(p, r, m); }
+    if (d === 'seeds') for (let l = 0.7; l < 4; l += 0.75) for (let a = -180; a < 180; a += 36) { const p = surf(l, a + (Math.round(l / 0.75) % 2) * 18); if (seen(p)) { ctx.beginPath(); ctx.ellipse(p[0], p[1], 1 * p[2], 1.7, 0, 0, 7); fill(m); } }
+    if (d === 'scales') for (let l = 3.7; l > 0; l -= 0.5) for (let a = -180; a < 180; a += 26) { const p = surf(l, a + (Math.round(l / 0.5) % 2) * 13); if (seen(p)) { ctx.beginPath(); ctx.arc(p[0], p[1], 3.5, 0, PI); ctx.lineWidth = 1.2; ctx.strokeStyle = m; ctx.globalAlpha = 0.75; ctx.stroke(); ctx.globalAlpha = 1; } }
+    if (d === 'pocket') { patch([[0.3, -46], [1.5, -34], [1.5, 34], [0.3, 46]], shade(col(top.c), -0.14)); const p = surf(3.05, 0); if (seen(p)) { const w = p[2]; ctx.beginPath(); ctx.moveTo(p[0], p[1] + 4.6); ctx.bezierCurveTo(p[0] - 8 * w, p[1] - 1, p[0] - 4 * w, p[1] - 6, p[0], p[1] - 2); ctx.bezierCurveTo(p[0] + 4 * w, p[1] - 6, p[0] + 8 * w, p[1] - 1, p[0], p[1] + 4.6); fill(m); } }
+    if (d === 'kit') { for (const a of [-72, -36, 36, 72, 108, 252]) line([[0, a], [1, a], [2, a], [3, a], [4, a]], 2.6, m); for (const [a, size] of [[180, 15], [0, 0]]) { const p = surf(2.7, a); if (size && p[2] > 0.25) { ctx.save(); ctx.translate(p[0], p[1]); const dn = V(J.u2); ctx.rotate(atan2(dn[0], -dn[1])); ctx.scale(p[2], 1); ctx.font = '800 15px Grandstander, "Trebuchet MS", sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = m; ctx.fillText('10', 0, 0); ctx.restore(); } } const b = surf(3.3, 26); if (seen(b)) star(b, 3, '#ffd23f'); }
+    if (d === 'bolt') { const p = surf(2.9, 0); if (p[2] > 0.1) { const w = p[2]; ball([p[0], p[1]], 0.1, m, false); ctx.beginPath(); ctx.ellipse(p[0], p[1], 8 * w, 8, 0, 0, 7); fill('#ffffff'); path([[2, -7], [-5, 1.4], [-0.6, 1.4], [-2.4, 7.2], [5, -1.8], [0.6, -1.8]].map(([x, y]) => [p[0] + x * w, p[1] + y])); ctx.lineWidth = 1.2; ctx.strokeStyle = INK; ctx.stroke(); fill('#ffb81f'); } ring(0.7, 4, m); }
     if (top.shirt) patch([[2, -3], [3.2, -20], [4.6, -40], [5, 0], [4.6, 40], [3.2, 20], [2, 3]], top.shirt);
     if (d === 'studs') { line([[0.3, 0], [2, 0]], 1.4, m); for (const a of [-1, 1]) for (const l of [2.7, 3.3, 3.9]) { const p = surf(l, a * (14 + (l - 2) * 13)); if (seen(p)) ball(p, 1.1, m, false); } ring(0.4, 3.4, '#1f1b26'); const b = surf(0.4, 0); if (seen(b)) ball(b, 2.4, m, false); }
+    if (d === 'waistcoat') { for (const l of [0.7, 1.4]) { const p = surf(l, 0); if (seen(p)) ball(p, 1.2, m, false); } }
     if (d === 'zip') line([[0, 0], [1, 0], [2, 0], [3, 0], [4, 0], [5, 0]], 1.6, top.trim);
     if (d === 'badge') { const p = surf(3.3, 30); if (seen(p)) { ball(p, 3.4, m, false); star(p, 2.6, '#fff'); } ring(1.2, 3.2, top.trim); patch([[2, -20], [2.7, -20], [2.7, 20], [2, 20]], '#8b98ad'); const a = surf(2.35, -9), b = surf(2.35, 9); if (seen(a)) ball(a, 1.4, '#e8505b', false); if (seen(b)) ball(b, 1.4, '#5cc9a0', false); }
     if (top.sash) line([[4.6, -50], [3.6, -28], [2.6, 0], [1.6, 26], [0.6, 50]], 4, top.sash);
@@ -253,6 +269,28 @@ export function drawSkater(ctx, look, pose, o) {
   function spikes() {
     if (!top.spikes) return;
     for (const l of [0.6, 1.5, 2.4, 3.3, 4.2]) { const a = surf(l - 0.35, 180), b = surf(l + 0.35, 180), c = surf(l, 180, 1.95); path([a, c, b]); ink(); fill(top.spikes); }
+  }
+  function leaves() {                         // a collar of pointed leaves
+    if (top.detail === 'waistcoat') { const p = surf(4.5, 0, 1.15); if (p[2] > -0.1) { for (const d of [-1, 1]) { const w = d * 7 * max(0.35, p[2]); path([[p[0], p[1]], [p[0] + w, p[1] - 3.6], [p[0] + w, p[1] + 3.6]]); ink(0.7); fill('#b8323c'); } ball(p, 1.9, '#8d232d'); } }
+    if (top.leaves) for (let a = -180; a < 180; a += 36) { const q = [surf(4.75, a - 17, 1.1), surf(3.75, a, 1.16), surf(4.75, a + 17, 1.1)]; if (q[1][2] > 0) { path(q); ink(0.6); fill(top.leaves); } }
+  }
+  function hood() {                           // a hood lying down the back
+    if (!top.hood) return; const c = P(add(add(J.neck, J.front, -7), J.u2, -1)), w = 6 + 7 * abs(V(J.side)[0]);
+    ctx.beginPath(); ctx.ellipse(c[0], c[1], w, 8.5, 0, 0, 7); ink(); fill(top.hood); ctx.beginPath(); ctx.ellipse(c[0], c[1] - 3, w * 0.66, 3.6, 0, 0, PI); ctx.lineWidth = 1.2; ctx.strokeStyle = shade(top.hood, -0.35); ctx.stroke();
+  }
+  // a cape hangs from the shoulders: two panels, folded down the middle, thrown out by speed and spins
+  const capeC = extra === 'cape' ? '#6a3fa0' : top.cape;
+  function cape() {
+    if (!capeC) return;
+    const back = [-J.front[0], -J.front[1], -J.front[2]], spread = clamp(abs(spin) / 2, 0, 1), N = 8, L = [], M = [], Rr = [];
+    const down = norm(add(add(add([-fs, -fc, 0], back, 0.3 + spread * 0.9), [1, 0, 0], -(o.wind || 0) * 1.1), [0, 1, 0], (o.lift || 0) * 0.55));
+    for (let i = 0; i <= N; i++) {
+      const u = i / N, c = add(add(add(J.neck, J.u2, -4), back, 6 + sin(u * PI) * 2), down, u * 60), w = lerp(10.5, 21 + spread * 9, u) + (i ? sin(t * 5 + i) * 0.7 : 0), put = (v) => { const q = P(v); q[1] = min(q[1], -2); return q; };
+      L.push(put(add(add(c, J.side, -w), back, -u * 3))); M.push(put(add(c, back, 5 * u + sin(t * 6 + i * 0.9) * u * 1.6))); Rr.push(put(add(add(c, J.side, w), back, -u * 3)));
+    }
+    const inside = V(J.front)[2] > 0, tone = (k) => shade(capeC, inside ? k - 0.24 : k), a = L.concat([...M].reverse()), b = M.concat([...Rr].reverse());
+    path(a); ink(); path(b); ink(); path(a); fill(tone(-0.12)); path(b); fill(tone(-0.02));
+    if (extra === 'cape' && !inside) for (const [i, k, r] of [[2, 0.5, 2.4], [4, 0.3, 3], [5, 0.7, 2.2], [7, 0.45, 3.2]]) for (const S2 of [L, Rr]) { const q = mixv([...M[i]], S2[i], k); star([q[0], q[1], clamp(abs(S2[i][0] - M[i][0]) / 14, 0.3, 1)], r, '#f3c74e'); }
   }
   function neck() {
     if (top.neck === 'high') { limb([[P(add(J.neck, J.u2, -3)), 6.6, P(add(J.neck, J.u2, 3.5)), 5.4, col(top.c)]]); const a = P(add(J.neck, J.u2, 4)); limb([[a, 5.2, a, 5.2, top.trim]]); }
@@ -271,7 +309,7 @@ export function drawSkater(ctx, look, pose, o) {
       const quads = [];
       const pt = (i, end) => {
         const a = (i / N) * 2 * PI, wob = sin(a * 3 + t * 5) * (1 - sp) * 0.8 + sway * -cos(a) * 1.5;
-        const edge = k.style === 'petal' ? abs(sin(a * 5)) * 3.6 : k.style === 'tutu' ? (i % 2) * 1.6 : 0;
+        const edge = k.style === 'petal' ? abs(sin(a * 5)) * 3.6 : k.style === 'tutu' ? (i % 2) * 1.6 : k.style === 'flame' ? [0, 5, 9, 4, 1][i % 5] : 0;
         const l = end ? (len + edge * scal) * (1 - sp * 0.42) - lift * 5 : 0, r = end ? (8.6 + flare * (0.55 + sp * 0.75) + wob + max(0, lift) * 5) * rmul : 1;
         const q = add(start, axis, l);
         return end ? P(add(add(q, f1, cos(a) * r * 0.94), a2, sin(a) * r)) : P(add(add(q, f1, cos(a) * 8.6), a2, sin(a) * 9.8));
@@ -280,6 +318,11 @@ export function drawSkater(ctx, look, pose, o) {
       quads.sort((a, b) => a[0] - b[0]);
       for (const [, q] of quads) { path(q); ink(); }
       for (const [, q, i] of quads) { const base = front ? cc : shade(cc, -0.22), cf = i % 3 === 0 ? shade(base, -0.1) : base; path(q); fill(cf); ctx.lineWidth = 0.7; ctx.strokeStyle = cf; ctx.stroke(); }
+      if (jewels && k.style === 'tartan') for (const [, q, i] of quads) {
+        const seg = (p, r, w, c3) => { ctx.beginPath(); ctx.moveTo(p[0], p[1]); ctx.lineTo(r[0], r[1]); ctx.lineWidth = w; ctx.strokeStyle = c3; ctx.stroke(); };
+        for (const u of [0.38, 0.76]) seg(mixv(q[0], q[1], u), mixv(q[3], q[2], u), 3, k.line); if (i % 3 === 0) seg(q[0], q[1], 2.2, k.line);
+        for (const u of [0.56, 0.93]) seg(mixv(q[0], q[1], u), mixv(q[3], q[2], u), 1, k.line2); if (i % 3 === 1) seg(q[0], q[1], 0.9, k.line2);
+      }
       // gems sewn down the panels, biggest at the hem
       if (jewels && front && gems) for (const [, q, i] of quads) for (const [k, r, every, off] of [[0.84, 2.3, 2, 0], [0.5, 1.7, 4, 1]]) if (i % every === off) {
         const a = mixv(q[0], q[1], k), b = mixv(q[3], q[2], k), wide = hypot(b[0] - a[0], b[1] - a[1]) / 3.6; gem([(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, min(1, wide)], r, jewel(i + off), i + off * 7);
@@ -313,7 +356,7 @@ export function drawSkater(ctx, look, pose, o) {
     const rim = []; for (let i = 0; i <= 30; i++) { const a = A + (sweep * i) / 30; rim.push(warp(cos(a), sin(a), k)); }
     path(best.concat(rim)); if (line) ink(); fill(c);
   }
-  const hatOn = headwear === 'bobble', style = look.hair;
+  const hatOn = headwear === 'bobble' || headwear === 'tophat', style = look.hair;
   const jag = (az, n, d) => abs(sin((az * n * D) / 2)) * d;
   // the edge of the hair for each style: a height above which there is hair
   // read off a list of [angle from the nose, height]
@@ -328,7 +371,7 @@ export function drawSkater(ctx, look, pose, o) {
     tousled: (a) => crop(a) - (abs(a) < 58 ? jag(a + 20, 9, 13) - a * 0.06 : 0),
     spiky: (a) => crop(a) + 3 - (abs(a) < 58 ? jag(a, 12, 8) : 0),
     ponytail: (a) => updo(a) - (abs(a) < 58 ? abs(a - 16) * 0.12 : 0),
-    bun: updo, puffs: updo, plaits: centre2, bob: bobbed,
+    bun: updo, puffs: updo, spacebuns: updo, mohawk: (a) => crop(a) + (abs(a) < 58 ? 4 : 0), braid: (a) => updo(a) - (abs(a) < 58 ? abs(a + 14) * 0.12 : 0), locs: (a) => waved(a) - 6, plaits: centre2, bob: bobbed,
     waves: (a) => waved(a) - (abs(a) < 46 ? abs(a + 18) * 0.3 : 0),
     curls: (a) => curly(a) - (abs(a) < 56 ? jag(a, 14, 6) : 0),
   };
@@ -360,6 +403,9 @@ export function drawSkater(ctx, look, pose, o) {
   if (!only) {
     if (style === 'ponytail') loose.push([strand(180, hatOn ? -10 : 26, 42, 5, 2, { out: 0.25 }), (q) => { ribbon(q, hairC); const m = q[1]; ball(m, 3.4, starter); }]);
     if (style === 'plaits') for (const s2 of [-1, 1]) loose.push([strand(s2 * 112, -34, 40, 5, 3, { out: 0.18 }), (q) => { for (let i = 1; i < q.length; i++) ball(q[i], q.w(i), i % 2 ? hairC : shade(hairC, -0.07)); const e = q[q.length - 1]; ball(e, 3, starter); }]);
+    if (style === 'spacebuns') for (const s2 of [-1, 1]) loose.push([strand(s2 * 96, hatOn ? -14 : 50, 1, 8, 8, { k: 1.34 }), (q) => { const c = q[0]; ball(c, 8.6, hairC); ctx.lineWidth = 1.2; ctx.strokeStyle = hairDark; for (const r of [5.4, 2.4]) { ctx.beginPath(); ctx.arc(c[0], c[1], r, 0.4, 4.4); ctx.stroke(); } }]);
+    if (style === 'braid') loose.push([strand(180, hatOn ? -16 : 14, 62, 6.4, 3.6, { out: 0.14 }), (q) => { for (const pass of [0, 1]) for (let i = 0; i < q.length; i++) for (const d of [-1, 1]) { const p = [q[i][0] + d * q.w(i) * 0.42, q[i][1] + (d > 0 ? 2.4 : 0)]; if (pass) ball(p, q.w(i) * 0.78, d > 0 ? hairC : shade(hairC, -0.1), false); else { ctx.beginPath(); ctx.arc(p[0], p[1], q.w(i) * 0.78, 0, 7); ink(); } } const e = q[q.length - 1]; ball([e[0], e[1] + 3], 3.2, starter); }]);
+    if (style === 'locs') for (const az of [180, 158, -158, 136, -136, 116, -116, 98, -98]) loose.push([strand(az, -12, abs(az) < 100 ? 30 : 36, 3.2, 2.7, { out: 0.06, k: 0.94 }), (q) => { ribbon(q, abs(az) % 4 ? hairC : shade(hairC, 0.08)); const e = q[q.length - 1]; ball(e, 2.7, '#f0b32c'); }]);
     if (style === 'waves') loose.push([strand(180, -5, 52, 6, 5, { out: 0.02, k: 0.8 }), (q) => drape(q, 13, 1.4)]);
     if (style === 'bob') loose.push([strand(180, -10, 22, 7, 8, { out: 0.02, k: 0.6 }), (q) => drape(q, 12, 0)]);
     if (style === 'bun' ) { const n = strand(180, hatOn ? -20 : 52, 1, 8, 8, { k: 1.28 }); loose.push([n, (q) => { ball(q[0], 8.6, hairC); ctx.beginPath(); ctx.arc(q[0][0], q[0][1], 5, 0.4, 3.6); ctx.lineWidth = 1.2; ctx.strokeStyle = hairDark; ctx.stroke(); }]); }
@@ -370,6 +416,8 @@ export function drawSkater(ctx, look, pose, o) {
   function face() {
     const vis = (p, m = 0.12) => p[2] > m, mood = o.mood || 'smile', blink = o.blink || mood === 'joy';
     const eyeC = byId(EYES, look.eyes).c;
+    if (paint === 'starface') { const p = on(25, -3, 0.97); if (vis(p, 0.15)) { star(p, 11.5, '#c98a1b', 5, 0.52); star(p, 10.4, '#ffd04a', 5, 0.52); } for (const [a, e, r] of [[46, -26, 2.4], [36, -36, 1.7], [-30, 30, 1.8], [-42, -26, 2.2]]) { const q = on(a, e, 0.98); if (vis(q, 0.2)) star(q, r * 1.2, '#ff8fc0', 4, 0.35); } }
+    if (paint === 'freckles') for (const s2 of [-1, 1]) for (const [a, e] of [[12, -16], [20, -20], [28, -15], [35, -21], [19, -12]]) { const q = on(s2 * a, e, 0.98); if (vis(q, 0.2)) { ctx.beginPath(); ctx.arc(q[0], q[1], 0.95, 0, 7); fill(shade(skin, -0.42)); } }
     for (const s2 of [-1, 1]) {
       const c = on(s2 * 38, -25, 0.96); if (vis(c, 0.2)) { ctx.globalAlpha = 0.32; ctx.beginPath(); ctx.ellipse(c[0], c[1], 3.6 * c[2], 2.4, 0, 0, 7); fill('#e2566a'); ctx.globalAlpha = 1; }
       const e = on(s2 * 25, -3, 0.95), w = clamp(e[2], 0, 1);
@@ -397,10 +445,21 @@ export function drawSkater(ctx, look, pose, o) {
       else if (mood === 'open' || mood === 'joy') { ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.quadraticCurveTo(m2[0], m2[1] + open, b[0], b[1]); ctx.closePath(); ctx.lineWidth = 1.4; ctx.strokeStyle = INK; ctx.stroke(); fill('#7a2338'); ctx.save(); ctx.clip(); ctx.fillStyle = '#fff'; ctx.fillRect(min(a[0], b[0]), min(a[1], b[1]) - 0.6, abs(a[0] - b[0]), 2); ctx.beginPath(); ctx.arc(mc[0], mc[1] + 4.4, 2.8, 0, 7); fill('#ef7d8c'); ctx.restore(); }
       else { ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.quadraticCurveTo(m2[0], m2[1] + (mood === 'focus' ? -3 : 1.5), b[0], b[1]); ctx.lineWidth = 1.6; ctx.strokeStyle = '#7a2338'; ctx.stroke(); }
     }
-    if (extra === 'glasses') { ctx.lineWidth = 1.7; ctx.strokeStyle = '#7b3f9c'; for (const s2 of [-1, 1]) { const e = on(s2 * 25, -3, 1.03); if (e[2] > 0.1) { ctx.beginPath(); ctx.ellipse(e[0], e[1], 6.4 * clamp(e[2] + 0.1, 0.25, 1), 6.4, 0, 0, 7); ctx.fillStyle = 'rgba(225,243,255,.28)'; ctx.fill(); ctx.stroke(); } const p = on(s2 * 45, -1, 1.03), q = on(s2 * 88, 0, 1.03); if (p[2] > 0) { ctx.beginPath(); ctx.moveTo(p[0], p[1]); ctx.lineTo(q[0], q[1]); ctx.stroke(); } } const a = on(-9, 0, 1.05), b = on(9, 0, 1.05); if (a[2] > 0 && b[2] > 0) { ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke(); } }
+    if (paint === 'whiskers') {
+      const n = on(0, -16, 1.08); if (vis(n, 0.1)) { ctx.beginPath(); ctx.ellipse(n[0], n[1], 2.9 * max(0.5, n[2]), 2.2, 0, 0, 7); ink(0.6); fill('#f4789a'); }
+      ctx.lineWidth = 1.5; ctx.strokeStyle = shade(skin, skin === '#5d3626' || skin === '#8a5434' ? 0.75 : -0.72); for (const s2 of [-1, 1]) for (const d of [-1, 0, 1]) { const p = on(s2 * 28, -23 - d * 3, 0.98), q = on(s2 * 58, -22 - d * 9, 1); if (vis(p, 0.05) && vis(q, -0.1)) { ctx.beginPath(); ctx.moveTo(p[0], p[1]); ctx.lineTo(q[0], q[1]); ctx.stroke(); } }
+    }
+    if (paint === 'shades') {
+      ctx.strokeStyle = '#231a2c'; const a = on(-12, 3, 1.05), b = on(12, 3, 1.05); if (a[2] > 0 && b[2] > 0) { ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.lineWidth = 2.4; ctx.stroke(); }
+      for (const s2 of [-1, 1]) {
+        const p = on(s2 * 42, 2, 1.03), q = on(s2 * 88, 0, 1.03); if (p[2] > 0) { ctx.beginPath(); ctx.moveTo(p[0], p[1]); ctx.lineTo(q[0], q[1]); ctx.lineWidth = 2.4; ctx.stroke(); }
+        const e = on(s2 * 25, -2, 1.03), w = 7.4 * clamp(e[2] + 0.1, 0.2, 1); if (e[2] > 0.05) { ctx.beginPath(); ctx.moveTo(e[0] - w, e[1] - 5); ctx.lineTo(e[0] + w, e[1] - 5); ctx.quadraticCurveTo(e[0] + w * 1.05, e[1] + 6.4, e[0], e[1] + 6.4); ctx.quadraticCurveTo(e[0] - w * 1.05, e[1] + 6.4, e[0] - w, e[1] - 5); ctx.closePath(); fill('#2b2136'); ctx.lineWidth = 1.6; ctx.stroke(); ctx.beginPath(); ctx.moveTo(e[0] - w * 0.55, e[1] + 1); ctx.lineTo(e[0] - w * 0.05, e[1] - 3); ctx.lineWidth = 1.6; ctx.save(); ctx.strokeStyle = '#b9a8e8'; ctx.stroke(); ctx.restore(); }
+      }
+    }
+    if (paint === 'glasses') { ctx.lineWidth = 1.7; ctx.strokeStyle = '#7b3f9c'; for (const s2 of [-1, 1]) { const e = on(s2 * 25, -3, 1.03); if (e[2] > 0.1) { ctx.beginPath(); ctx.ellipse(e[0], e[1], 6.4 * clamp(e[2] + 0.1, 0.25, 1), 6.4, 0, 0, 7); ctx.fillStyle = 'rgba(225,243,255,.28)'; ctx.fill(); ctx.stroke(); } const p = on(s2 * 45, -1, 1.03), q = on(s2 * 88, 0, 1.03); if (p[2] > 0) { ctx.beginPath(); ctx.moveTo(p[0], p[1]); ctx.lineTo(q[0], q[1]); ctx.stroke(); } } const a = on(-9, 0, 1.05), b = on(9, 0, 1.05); if (a[2] > 0 && b[2] > 0) { ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke(); } }
   }
   function ears() {
-    if (['bob', 'waves', 'curls'].includes(style) || headwear === 'muffs') return;
+    if (['bob', 'waves', 'curls', 'locs'].includes(style) || headwear === 'muffs') return;
     for (const s2 of [-1, 1]) { const e = on(s2 * 92, -8, 1.0); if (e[2] > -0.35) { ctx.beginPath(); ctx.ellipse(e[0], e[1], 3 + 1.2 * max(0, e[2]), 4.6, 0, 0, 7); if (e[2] < 0.5) ink(); fill(skin); ctx.beginPath(); ctx.arc(e[0], e[1], 2, -1.4, 1.6); ctx.lineWidth = 1; ctx.strokeStyle = shade(skin, -0.3); ctx.stroke(); } }
   }
   function hats() {
@@ -419,6 +478,24 @@ export function drawSkater(ctx, look, pose, o) {
       for (const s2 of [-1, 1]) { const p = on(s2 * 92, -6, 1.08 * big); if (p[2] > -0.5) { ball(p, 6.8, '#f07fae'); ball([p[0] - 1.4, p[1] - 1.6], 2.6, '#f9b3cf', false); } }
     }
     if (headwear === 'cat') for (const s2 of [-1, 1]) { const a = on(s2 * 90, 30, 1.06 * big), b = on(s2 * 88, 76, 1.06 * big), c = on(s2 * 86, 56, 1.62 * big), d = on(s2 * 58, 52, 1.06 * big), e = on(s2 * 124, 52, 1.06 * big); path([a, c, b]); ink(); path([d, c, e]); ink(); path([a, c, b]); fill('#4b3f52'); path([d, c, e]); fill('#4b3f52'); const f = mixv(a, b, 0.5), g = (p) => mixv(f, p, 0.55); if (lf[2] > 0.1) { path([g(a), g(c), g(b)]); fill('#f4a0b8'); } }
+    if (headwear === 'bow') {
+      const p = on(18, 74, 1.17 * big), w = 15 * max(0.45, abs(lr[0]) * 0.6 + 0.4), c = '#e5447f';
+      for (const d of [-1, 1]) { ctx.beginPath(); ctx.moveTo(p[0], p[1]); ctx.quadraticCurveTo(p[0] + d * w * 0.6, p[1] - 13, p[0] + d * w, p[1] - 8); ctx.quadraticCurveTo(p[0] + d * w * 1.2, p[1] + 1, p[0] + d * w * 0.95, p[1] + 7); ctx.quadraticCurveTo(p[0] + d * w * 0.5, p[1] + 7, p[0], p[1]); ctx.closePath(); ink(); fill(c); ctx.beginPath(); ctx.moveTo(p[0] + d * 3, p[1] - 0.6); ctx.lineTo(p[0] + d * w * 0.62, p[1] - 3.4); ctx.moveTo(p[0] + d * 3, p[1] + 1); ctx.lineTo(p[0] + d * w * 0.6, p[1] + 2.4); ctx.lineWidth = 1.2; ctx.strokeStyle = shade(c, -0.35); ctx.stroke(); }
+      ball(p, 3.8, shade(c, 0.2));
+    }
+    if (headwear === 'tophat') {
+      const c = '#352a45', b = on(0, 90, 0.86 * big), tp = on(0, 90, 2.02 * big), z = abs(lu[2]), over = lu[2] > 0.12;
+      const brim = () => { ctx.beginPath(); ctx.ellipse(b[0], b[1], 22 * big, 22 * z * big + 3, 0, 0, 7); ink(); fill(shade(c, -0.15)); };
+      const tube = (k1, k2) => { const p = mixv(b, tp, k1), q = mixv(b, tp, k2), r1 = lerp(13.4, 15.4, k1) * big, r2 = lerp(13.4, 15.4, k2) * big; ctx.beginPath(); ctx.moveTo(p[0] - r1, p[1]); ctx.lineTo(q[0] - r2, q[1]); ctx.ellipse(q[0], q[1], r2, r2 * z + 0.6, 0, PI, 0); ctx.lineTo(p[0] + r1, p[1]); ctx.ellipse(p[0], p[1], r1, r1 * z + 0.6, 0, 0, PI); ctx.closePath(); };
+      if (!over) { tube(0, 1); ink(); fill(c); tube(0.08, 0.34); fill('#e5447f'); brim(); } else { brim(); tube(0, 1); ink(); fill(c); tube(0.08, 0.34); fill('#e5447f'); ctx.beginPath(); ctx.ellipse(tp[0], tp[1], 15.4 * big, 15.4 * z * big + 0.6, 0, 0, 7); ink(0.6); fill(shade(c, 0.12)); }
+    }
+    if (headwear === 'unicorn') {
+      ctx.beginPath(); let up = false; for (let a = -100; a <= 100; a += 8) { const p = on(a, 56 - abs(a) * 0.3, 1.1 * big); if (p[2] > -0.05) { ctx[up ? 'lineTo' : 'moveTo'](p[0], p[1]); up = true; } else up = false; } ctx.lineWidth = 5; ctx.strokeStyle = INK; ctx.stroke(); ctx.lineWidth = 2.8; ctx.strokeStyle = '#f6a5c8'; ctx.stroke();
+      for (const s2 of [-1, 1]) { const q = [on(s2 * 46, 48, 1.06 * big), on(s2 * 58, 62, 1.5 * big), on(s2 * 96, 54, 1.06 * big)]; const q2 = [on(s2 * 72, 36, 1.06 * big), q[1], on(s2 * 72, 72, 1.06 * big)]; path(q); ink(); path(q2); ink(); path(q); fill('#fffaf4'); path(q2); fill('#fffaf4'); }
+      const tip = on(0, 66, 2.15 * big), l = on(-22, 58, 1.08 * big), r = on(22, 58, 1.08 * big), fr = on(0, 48, 1.08 * big), bk = on(0, 76, 1.08 * big), sides = [[l, tip, r], [fr, tip, bk]];
+      for (const q of sides) { path(q); ink(); } for (const q of sides) { path(q); fill('#ffe9b8'); }
+      const [e1, e2] = hypot(l[0] - r[0], l[1] - r[1]) > hypot(fr[0] - bk[0], fr[1] - bk[1]) ? [l, r] : [fr, bk]; ctx.lineWidth = 1.4; ctx.strokeStyle = '#e59a4e'; for (const k of [0.15, 0.38, 0.6]) { const a = mixv(e1, tip, k), b = mixv(e2, tip, k + 0.12); ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke(); }
+    }
     if (headwear === 'flowers') for (let i = 0; i < 12; i++) { const p = on(i * 30, 36 - 8 * cos(i * 30 * D) * -1, 1.1 * big); if (p[2] > -0.12) { const c = ['#f26d85', '#fffaf0', '#f3b93f'][i % 3]; const lf1 = on(i * 30 + 15, 34 + 8 * cos(i * 30 * D), 1.1 * big); if (lf1[2] > 0) ball(lf1, 2.4, '#4d9a5a'); for (const pass of [0, 1]) for (let j = 0; j < 5; j++) { const a = (j / 5) * 2 * PI; ctx.beginPath(); ctx.arc(p[0] + cos(a) * 2.5, p[1] + sin(a) * 2.5, 2.1, 0, 7); if (pass) fill(c); else ink(0.8); } ball(p, 1.5, c === '#f3b93f' ? '#a8552a' : '#f3b93f', false); } }
     if (headwear === 'tiara') {
       const c = '#f2c14b', base = [], tips = []; for (let a = -76; a <= 76; a += 4) { const p = on(a, 44 - abs(a) * 0.12, 1.1 * big), spike = Math.pow(abs(cos((a * 7.1 * D) / 2)), 2) * (26 - abs(a) * 0.2), q = on(a, 47 - abs(a) * 0.12 + spike, 1.16 * big + spike * 0.005); if (p[2] > 0) { base.push(p); tips.push(q); } }
@@ -431,14 +508,18 @@ export function drawSkater(ctx, look, pose, o) {
       const cones = [[0, 50], [52, 54], [-52, 54], [0, 88], [108, 52], [-108, 52], [180, 62], [146, 26], [-146, 26], [180, 14]].map(([a, e]) => { const tp = on(a, e + 8, 1.5); const w = 24 / max(0.45, cos(e * D)); return [[on(a - w, e, 1), tp, on(a + w, e, 1)], [on(a, e - 24, 1), tp, on(a, e + 24, 1)]]; }).flat();
       for (const c of cones) { path(c); ink(); } for (const c of cones) { path(c); fill(hairC); }
     }
+    if (style === 'mohawk' && !hatOn) {       // a crest of spikes from the brow to the nape
+      const fins = [[0, 60], [0, 74], [0, 88], [180, 78], [180, 62], [180, 44], [180, 26], [180, 8]].map(([a, e]) => { const tp = on(a, e + (a ? -4 : 6), 1.72 - (a && e < 40 ? 0.22 : 0)); return [[on(a, e - 13, 1), tp, on(a, e + 13, 1)], [on(a - 13 / max(0.3, cos(e * D)), e, 1), tp, on(a + 13 / max(0.3, cos(e * D)), e, 1)]]; }).flat();
+      above(edge, k, '#' + [1, 3, 5].map((i) => Math.round(lerp(parseInt(skin.slice(i, i + 2), 16), parseInt(hairC.slice(i, i + 2), 16), 0.55)).toString(16).padStart(2, '0')).join('')); for (const c of fins) { path(c); ink(); } for (const c of fins) { path(c); fill(hairC); }
+    }
     if (style === 'tousled' && !hatOn) for (const [a, e, l] of [[10, 62, 1.3], [-50, 66, 1.27], [70, 66, 1.3], [160, 60, 1.28], [-150, 58, 1.26]]) { const b1 = on(a - 34, e - 12, 1), b2 = on(a + 34, e - 4, 1), tp = on(a + 22, e + 2, l); path([b1, tp, b2]); ink(); fill(hairC); }
     if (style === 'curls') { above(edge, 1.04, hairDark, false); above((a) => edge(a) + 4, k, hairC, false); }
-    else above(edge, k, hairC);
+    else if (style !== 'mohawk' || hatOn) above(edge, k, hairC);
     if (style === 'spiky' && !hatOn) { ctx.lineWidth = 1.1; ctx.strokeStyle = hairDark; for (const [a, e] of [[28, 44], [-28, 44], [0, 58], [90, 48], [-90, 48], [180, 34], [150, 60], [-150, 60]]) { const b1 = on(a - 9, e, 1.06), b2 = on(a + 9, e, 1.06), tp = on(a, e + 15, 1.12); if (tp[2] > 0.1) { ctx.beginPath(); ctx.moveTo(b1[0], b1[1]); ctx.lineTo(tp[0], tp[1]); ctx.lineTo(b2[0], b2[1]); ctx.stroke(); } } }
     // a shine across the crown, and a parting where there is one
-    ctx.beginPath(); let onp = false; for (let a = -60; a <= 60; a += 6) { const p = on(a, 62 - abs(a) * 0.12, k); if (p[2] > 0.1) { ctx[onp ? 'lineTo' : 'moveTo'](p[0], p[1]); onp = true; } } ctx.lineWidth = 2.4; ctx.strokeStyle = hairLight; ctx.globalAlpha = 0.7; ctx.stroke(); ctx.globalAlpha = 1;
+    if (style === 'mohawk' && !hatOn) return; ctx.beginPath(); let onp = false; for (let a = -60; a <= 60; a += 6) { const p = on(a, 62 - abs(a) * 0.12, k); if (p[2] > 0.1) { ctx[onp ? 'lineTo' : 'moveTo'](p[0], p[1]); onp = true; } } ctx.lineWidth = 2.4; ctx.strokeStyle = hairLight; ctx.globalAlpha = 0.7; ctx.stroke(); ctx.globalAlpha = 1;
     if (style === 'bob') for (const a of [-34, -12, 12, 34]) { const p = on(a, 24, k), q = on(a, 40, k); if (p[2] > 0.1) { ctx.beginPath(); ctx.moveTo(p[0], p[1]); ctx.lineTo(q[0], q[1]); ctx.lineWidth = 1; ctx.strokeStyle = hairDark; ctx.stroke(); } }
-    if (style === 'plaits' || style === 'puffs') { ctx.beginPath(); let q0 = false; for (let e = 44; e <= 130; e += 8) { const p = e <= 90 ? on(0, e, k) : on(180, 180 - e, k); if (p[2] > 0) { ctx[q0 ? 'lineTo' : 'moveTo'](p[0], p[1]); q0 = true; } } ctx.lineWidth = 1.1; ctx.strokeStyle = hairDark; ctx.stroke(); }
+    if (style === 'plaits' || style === 'puffs' || style === 'spacebuns') { ctx.beginPath(); let q0 = false; for (let e = 44; e <= 130; e += 8) { const p = e <= 90 ? on(0, e, k) : on(180, 180 - e, k); if (p[2] > 0) { ctx[q0 ? 'lineTo' : 'moveTo'](p[0], p[1]); q0 = true; } } ctx.lineWidth = 1.1; ctx.strokeStyle = hairDark; ctx.stroke(); }
     if (style === 'curls') { ctx.lineWidth = 1.1; ctx.strokeStyle = hairDark; for (let a = -170; a < 180; a += 34) for (const e of [36, 60]) { const p = on(a + e, e + 6, k); if (p[2] > 0.15 && e > edge(a + e > 180 ? a + e - 360 : a + e)) { ctx.beginPath(); ctx.arc(p[0], p[1], 2.6, a, a + 4); ctx.stroke(); } } }
   }
   function headAll() {
@@ -471,7 +552,7 @@ export function drawSkater(ctx, look, pose, o) {
   if (only === 'skates') { drawSkate('L', 0.1); drawSkate('R', 0); }
   else {
     const backToUs = V(J.front)[2] < 0;
-    if (extra === 'wings' && !backToUs && !only) wings();
+    if (!backToUs) { cape(); if (extra === 'wings' && !only) wings(); hood(); }
     const armZ = (k) => (P(J['e' + k])[2] + P(J['w' + k])[2]) / 2 - P(J.chest)[2], behind = ['L', 'R'].filter((k) => armZ(k) < -5), infront = ['L', 'R'].filter((k) => armZ(k) >= -5).sort((a, b) => armZ(a) - armZ(b));
     const legZ = (k) => (P(J['k' + k])[2] * 2 + P(J['a' + k])[2]), order = legZ('L') < legZ('R') ? ['L', 'R'] : ['R', 'L'];
     behind.forEach((k) => drawArm(k, true));
@@ -479,8 +560,8 @@ export function drawSkater(ctx, look, pose, o) {
     skirt(false);
     const gap = Math.round(clamp((legZ(order[1]) - legZ(order[0])) / 36, 0, 1) * 7) * 0.02;   // the far leg is darker
     drawLeg(order[0], gap); drawLeg(order[1], 0);
-    if (!only) { const high = V(J.u2)[2] < -0.3; if (high) headAll(); neck(); torso(); if (V(J.front)[2] <= -0.35) spikes(); skirt(true); if (top.neck === 'collar') neck(); if (extra === 'scarf') scarf(); if (extra === 'wings' && backToUs) wings(); if (!high) headAll(); }
-    else { torso(); skirt(true); neck(); }
+    if (!only) { const high = V(J.u2)[2] < -0.3; if (high) headAll(); neck(); torso(); leaves(); if (V(J.front)[2] <= -0.35) spikes(); skirt(true); if (top.neck === 'collar') neck(); if (extra === 'scarf') scarf(); if (backToUs) { hood(); cape(); if (extra === 'wings') wings(); } if (!high) headAll(); }
+    else { torso(); skirt(true); neck(); leaves(); }
     infront.forEach((k) => drawArm(k, false));
   }
   ctx.restore();
