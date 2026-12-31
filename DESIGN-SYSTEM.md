@@ -81,7 +81,7 @@ To make a page installable:
 2. Add the folder to `APPS` in `tools/installable.mjs` with its name, short name and color. Set `saves` if it keeps progress in the browser, `landscape` if its Full screen button turns the phone, and `later` for any files it only loads part-way through.
 3. Run `node tools/installable.mjs`. It writes `manifest.webmanifest` and the head tags between `<!-- install:start -->` and `<!-- install:end -->`; edit the `APPS` entry, not the generated files. `--check` reports pages that are out of date.
 
-Leave `id` out of the manifests. Ant Gym (`apps/ant_gym/`) is separate: it has its own manifest and service worker, and its install steps are in Settings.
+Leave `id` out of the manifests. Ant Gym (`apps/ant_gym/`) is separate: it has its own manifest and service worker, and its install steps are in Settings. Ant Rider (`games/ant_rider/`) is separate too: that page only introduces the game and links to it at `https://ant-rider.pages.dev/`, which has its own manifest, so the page is not in `APPS`.
 
 ## Full screen button
 

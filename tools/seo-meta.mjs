@@ -194,6 +194,11 @@ const PAGES = {
   },
 
   // Games
+  'games/ant_rider/index.html': {
+    title: 'Ant Rider — consult-ant',
+    desc: 'Race ants on the backs of ladybirds, beetles and grasshoppers through a garden, a pond, a vegetable patch and a shed.',
+    image: 'games/ant_rider/ant-rider-thumbnail.jpg',
+  },
   'games/ant_em_up/index.html': {
     title: 'Ant-em-up — consult-ant',
     desc: 'Ant takes on Ladybird in a one-on-one fight on a neon rooftop, with acid sprays, shell rolls and a stampeding colony.',
