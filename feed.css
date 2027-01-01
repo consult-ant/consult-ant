@@ -1,0 +1,14 @@
+/* Styles feed.xml for visitors who open it in a browser. Feed readers ignore it.
+   The colors match the tokens in style.css, which an XML file can't share. */
+rss { display: block; min-height: 100vh; background: #0f172a; color: #f8fafc; color-scheme: dark; font: 1.0625rem/1.55 "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif; }
+channel { display: block; max-width: 44rem; margin: 0 auto; padding: 2.5rem 1.25rem; }
+channel > title { display: block; font-size: 2rem; font-weight: 700; line-height: 1.2; }
+channel > description { display: block; margin-top: .5rem; color: #cbd5e1; }
+channel > description::after { content: "This is an RSS feed. To subscribe, copy this page’s address into a feed reader such as Feedly or Inoreader, and new pages will show up there."; display: block; margin: 1.5rem 0 2rem; padding: 1rem; border: 1px solid #38bdf8; border-radius: .5rem; background: #1e293b; color: #f8fafc; }
+channel > link, language, lastBuildDate, guid { display: none; }
+item { display: block; padding: 1.25rem 0; border-top: 1px solid #334155; }
+item > title { display: block; font-size: 1.2rem; font-weight: 700; }
+item > description { display: block; }
+item > pubDate, item > category { display: inline; color: #cbd5e1; font-size: .9rem; }
+item > category::before { content: " · "; }
+item > link { display: block; color: #7dd3fc; font-size: .9rem; overflow-wrap: anywhere; }

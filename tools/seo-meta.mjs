@@ -399,6 +399,8 @@ function block(file, page, desc) {
     START,
     `<meta name="description" content="${attr(desc)}">`,
     `<link rel="canonical" href="${url}">`,
+    // Lets feed readers find the feed from the front page and section indexes.
+    ...(page.type === 'website' ? [`<link rel="alternate" type="application/rss+xml" title="${SITE}" href="${BASE}feed.xml">`] : []),
     `<meta property="og:type" content="${page.type || 'article'}">`,
     `<meta property="og:site_name" content="${SITE}">`,
     `<meta property="og:title" content="${attr(ogTitle)}">`,

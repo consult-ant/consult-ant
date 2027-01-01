@@ -176,6 +176,15 @@ The site is served by GitHub Pages at `https://consult-ant.github.io/consult-ant
 - **Moving a page.** GitHub Pages has no server redirects, so leave a redirect page at the old address: a canonical link to the new URL, `<meta http-equiv="refresh" content="0; url=...">`, a `location.replace(...)` fallback, a link to the new page and the analytics beacon (see `visuals/hot_air_balloons/The Great Balloon Registry.html`). Use `git mv` and commit the move before adding the redirect page, so git keeps the page's history.
 - **Unpublished files.** `_config.yml` keeps the Markdown docs and `tools/` off the site; add any new non-site files there. `_redirects` only works on Cloudflare Pages and has no effect on GitHub Pages.
 
+## RSS feed
+
+Visitors can subscribe to new pages with any feed reader, using `feed.xml` at the site root. `node tools/make-feed.mjs` builds it from the section index cards that have a `data-published` date, plus the blog posts listed in `POSTS` in that script, and keeps the 30 newest. Rerun it after adding a page or post, or changing a card; never edit `feed.xml` by hand.
+
+- Portfolio pages link to it as "Subscribe (RSS)" in the footer, and the front page also links to it from the blog line.
+- `tools/seo-meta.mjs` adds the tag that lets feed readers find it to the front page and section indexes.
+- `feed.css` styles it for visitors who open it in a browser, and tells them how to subscribe.
+- A page's address identifies it in the feed, so moving a page shows it to subscribers as new.
+
 ## Blog line
 
 The front page shows the latest blog post as one line of text between the intro and Ant's Pick. It is deliberately not a card: no thumbnail, background or box. Until the first post it is a placeholder that links to the blog page (`blog/`):
@@ -185,10 +194,11 @@ The front page shows the latest blog post as one line of text between the intro 
   <h2 class="eyebrow" id="latest-post-title">Blog</h2>
   <p>Coming soon: Posts on AI, Visualisations, Games and Business Intelligence</p>
   <a class="text-link" href="blog/">Visit the blog <span aria-hidden="true">→</span></a>
+  <a class="text-link" href="feed.xml">Subscribe (RSS)</a>
 </section>
 ```
 
-When a post is published, edit this static markup: replace the paragraph with the post's short tag line, and make the link the post's title, pointing straight to the post. Blog posts are not `.project-card`s, so `site.js` never adds them to Latest Content.
+When a post is published, edit this static markup: replace the paragraph with the post's short tag line, and make the link the post's title, pointing straight to the post. Blog posts are not `.project-card`s, so `site.js` never adds them to Latest Content. Keep the Subscribe link, and add the post to `POSTS` in `tools/make-feed.mjs` so subscribers get it (see "RSS feed").
 
 ## Daily game
 
