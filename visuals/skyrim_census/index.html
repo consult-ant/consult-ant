@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Skyrim Census — consult-ant</title>
+  <!-- seo:start -->
+  <meta name="description" content="All 2,629 characters of Skyrim, counted: explore them by map, race, skill and stats, or ask AI Ant, who has read the whole ledger.">
+  <link rel="canonical" href="https://consult-ant.github.io/consult-ant/visuals/skyrim_census/">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="consult-ant">
+  <meta property="og:title" content="Skyrim Census">
+  <meta property="og:description" content="All 2,629 characters of Skyrim, counted: explore them by map, race, skill and stats, or ask AI Ant, who has read the whole ledger.">
+  <meta property="og:url" content="https://consult-ant.github.io/consult-ant/visuals/skyrim_census/">
+  <meta property="og:image" content="https://consult-ant.github.io/consult-ant/visuals/skyrim_census/skyrim-census-thumbnail.jpg">
+  <meta property="og:locale" content="en_GB">
+  <meta name="twitter:card" content="summary_large_image">
+  <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"CreativeWork","@id":"https://consult-ant.github.io/consult-ant/visuals/skyrim_census/#work","url":"https://consult-ant.github.io/consult-ant/visuals/skyrim_census/","name":"Skyrim Census","headline":"Skyrim Census","description":"All 2,629 characters of Skyrim, counted: explore them by map, race, skill and stats, or ask AI Ant, who has read the whole ledger.","genre":"Interactive data visualisation","image":"https://consult-ant.github.io/consult-ant/visuals/skyrim_census/skyrim-census-thumbnail.jpg","inLanguage":"en-GB","author":{"@id":"https://consult-ant.github.io/consult-ant/#person"},"isPartOf":{"@id":"https://consult-ant.github.io/consult-ant/#website"},"datePublished":"2026-12-31T19:46:00Z"},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://consult-ant.github.io/consult-ant/"},{"@type":"ListItem","position":2,"name":"Data Visualisations","item":"https://consult-ant.github.io/consult-ant/visuals/"},{"@type":"ListItem","position":3,"name":"Skyrim Census","item":"https://consult-ant.github.io/consult-ant/visuals/skyrim_census/"}]}]}</script>
+  <!-- seo:end -->
+<link rel="icon" href="../../ap-monogram-parametric-sliceFavicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700&family=Metamorphous&family=Vollkorn:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../back-button.css">
+<script src="../../back-button.js" defer></script>
+<link rel="stylesheet" href="../../info-button.css">
+<script src="../../info-button.js" defer></script>
+<link rel="stylesheet" href="../../chat-widget.css">
+<link rel="stylesheet" href="skyrim-census.css">
+<script src="../../chat-widget.js" defer data-launcher="none" data-path="/census" data-storage-key="skyrim-census-chat" data-title="Ask the clerk" data-avatar="ai-ant-clerk.jpg" data-placeholder="Ask about the people of Skyrim…" data-pending="Leafing through the ledger…" data-greeting="I’m an AI version of Ant, and clerk of the census. I counted all 2,629 of them, so you may as well ask me something."></script>
+<script src="census-data.js" defer></script>
+<script src="map.js" defer></script>
+<script src="skyrim-census.js" defer></script>
+</head>
+<body>
+<a class="site-back" href="../" aria-label="Back" style="--site-back-bg:#0b0f12;--site-back-fg:#d5d8da"><span class="site-back__icon" aria-hidden="true">&larr;</span><span class="site-back__label" aria-hidden="true">Back</span></a>
+<button type="button" class="site-info" aria-label="How this page was built" aria-haspopup="dialog" aria-controls="site-info-dialog" aria-expanded="false" style="--site-info-bg:#0b0f12;--site-info-fg:#d5d8da"><span aria-hidden="true">i</span></button>
+<dialog id="site-info-dialog" class="site-info-dialog" aria-labelledby="site-info-title" style="--site-info-panel:#0f1518;--site-info-fg:#e4e6e7;--site-info-edge:#70787d;--site-info-close-hover:#0f1518">
+  <h2 id="site-info-title">How this page was built</h2>
+  <dl>
+    <dt>Idea and original Tableau viz</dt><dd>Ant Pulley (#GamesNightViz Level 2)</dd>
+    <dt>Visual Design and Build</dt><dd>Claude</dd>
+    <dt>Data</dt><dd><a href="https://en.uesp.net/wiki/Skyrim:NPCs">UESP</a>, cross-checked with <a href="https://skyrimcommands.com/npcs">skyrimcommands.com</a> and the <a href="https://elderscrolls.fandom.com/wiki/Console_Commands_(Skyrim)/Characters">Elder Scrolls Fandom wiki</a></dd>
+    <dt>Chat agent</dt><dd>Claude</dd>
+    <dt>Please note</dt><dd>Skyrim and The Elder Scrolls belong to Bethesda. This is an unofficial fan project.</dd>
+  </dl>
+  <form method="dialog"><button type="submit" class="site-info-close">Close</button></form>
+</dialog>
+
+<div class="page" id="page">
+<header class="top" id="top">
+  <canvas id="scene" aria-hidden="true"></canvas>
+  <div class="aurora" aria-hidden="true"><i></i><i></i><i></i></div>
+  <canvas id="snow" aria-hidden="true"></canvas>
+  <div class="title">
+    <h1>Skyrim Census</h1>
+    <p class="subtitle">Year 201 of the 4th Era</p>
+  </div>
+  <div class="tally">
+    <p class="surveyed"><strong id="total"></strong> <span id="total-words">NPCs surveyed</span></p>
+    <button type="button" class="about" id="about" aria-label="Information, key and map" aria-expanded="false" aria-controls="info"><span class="about-open" aria-hidden="true">i</span><span class="about-close" aria-hidden="true">X</span></button>
+  </div>
+  <dl class="facts" id="facts"></dl>
+  <p class="hint"><span class="hint-keys">Click any bar, skill or colour key to filter the whole census. Click it again to clear it, or hold Ctrl or Cmd to pick several.</span><span class="hint-touch">Tap any bar, skill or colour key to filter the whole census. Tap it again to clear it.</span> Each section’s <svg class="hint-icon" viewBox="0 0 46 24" role="img" aria-label="options"><path d="M1 12H17M29 12H45"/><circle cx="23" cy="12" r="3.2"/></svg> icon opens its filters and options.</p>
+</header>
+
+<div class="bar-top" id="bar" role="region" aria-label="Filters">
+  <div class="chips" id="chips"></div>
+  <p class="count" id="count" aria-live="polite"></p>
+  <button type="button" class="plain" id="clear-filters" disabled>Clear</button>
+  <button type="button" class="plain" id="find-person">Find a person</button>
+</div>
+
+<main>
+<div id="info" class="info" hidden>
+  <section aria-labelledby="info-about"><h2 id="info-about">Info</h2><div class="rule" aria-hidden="true"></div>
+    <p>Skyrim is a role-playing computer game developed by Bethesda as part of the Elder Scrolls series.</p>
+    <p>This dashboard allows you to explore the Non-Player Characters (NPCs) present throughout Skyrim.</p>
+  </section>
+  <section aria-labelledby="info-how"><h2 id="info-how">How to use</h2><div class="rule" aria-hidden="true"></div>
+    <p>Each section of the dashboard allows you to configure what is shown in its chart. Any filter you choose applies to every section.</p>
+    <p>You can display the options for each section using the buttons described below.</p>
+    <ul class="how">
+      <li><svg viewBox="0 0 46 24" aria-hidden="true"><path d="M1 12H17M29 12H45"/><circle cx="23" cy="12" r="3.2"/></svg><span>Options are hidden (click to show)</span></li>
+      <li><svg viewBox="0 0 46 24" aria-hidden="true"><path d="M1.5 12Q23-9 44.5 12Q23 33 1.5 12Z"/><circle class="iris" cx="23" cy="12" r="8"/><circle cx="23" cy="12" r="2.2"/></svg><span>Options are shown (click to hide)</span></li>
+    </ul>
+  </section>
+  <section aria-labelledby="info-key"><h2 id="info-key">Key</h2><div class="rule" aria-hidden="true"></div><div class="keys" id="keys"></div></section>
+  <section aria-labelledby="info-map"><h2 id="info-map" tabindex="-1">Interactive map</h2><div class="rule" aria-hidden="true"></div>
+    <p>This map shows the main locations within Skyrim. Click on a location to see its population’s details.</p>
+    <div class="map-row">
+      <div class="stage map-stage" id="map-stage">
+        <div class="zoom"><button type="button" data-zoom="in" aria-label="Zoom in">+</button><button type="button" data-zoom="out" aria-label="Zoom out">&minus;</button><button type="button" data-zoom="reset" aria-label="Show the whole map">&#9671;</button></div>
+      </div>
+      <div class="words" id="place-words" aria-live="polite"></div>
+    </div>
+  </section>
+</div>
+<div id="main">
+  <section id="map" class="band" aria-labelledby="map-title">
+    <div class="label"><button type="button" class="eye" aria-expanded="false" aria-controls="map-options" aria-label="Location filters and options"><svg viewBox="0 0 46 24" aria-hidden="true"><g class="eye-shut"><path d="M1 12H17M29 12H45"/><circle cx="23" cy="12" r="3.2"/></g><g class="eye-open"><path d="M1.5 12Q23-9 44.5 12Q23 33 1.5 12Z"/><circle class="iris" cx="23" cy="12" r="8"/><circle cx="23" cy="12" r="2.2"/></g></svg></button><h2 id="map-title">Location</h2></div>
+    <div class="options" id="map-options"><div class="options-box"></div></div><div class="bracket" aria-hidden="true"><i></i><b></b><i></i></div>
+    <div class="charts"><div class="list-box" id="map-list"></div></div>
+    <div class="words" id="map-words"></div>
+  </section>
+
+  <section id="races" class="band" aria-labelledby="races-title">
+    <div class="label"><button type="button" class="eye" aria-expanded="false" aria-controls="races-options" aria-label="Race filters and options"><svg viewBox="0 0 46 24" aria-hidden="true"><g class="eye-shut"><path d="M1 12H17M29 12H45"/><circle cx="23" cy="12" r="3.2"/></g><g class="eye-open"><path d="M1.5 12Q23-9 44.5 12Q23 33 1.5 12Z"/><circle class="iris" cx="23" cy="12" r="8"/><circle cx="23" cy="12" r="2.2"/></g></svg></button><h2 id="races-title">Race</h2></div>
+    <div class="options" id="races-options"><div class="options-box"></div></div><div class="bracket" aria-hidden="true"><i></i><b></b><i></i></div>
+    <div class="charts"><div class="list-box" id="races-list"></div></div>
+    <div class="words" id="races-words"></div>
+  </section>
+
+  <section id="skills" class="band" aria-labelledby="skills-title">
+    <div class="label"><button type="button" class="eye" aria-expanded="false" aria-controls="skills-options" aria-label="Skills filters and options"><svg viewBox="0 0 46 24" aria-hidden="true"><g class="eye-shut"><path d="M1 12H17M29 12H45"/><circle cx="23" cy="12" r="3.2"/></g><g class="eye-open"><path d="M1.5 12Q23-9 44.5 12Q23 33 1.5 12Z"/><circle class="iris" cx="23" cy="12" r="8"/><circle cx="23" cy="12" r="2.2"/></g></svg></button><h2 id="skills-title">Skills</h2></div>
+    <div class="options" id="skills-options"><div class="options-box"></div></div><div class="bracket" aria-hidden="true"><i></i><b></b><i></i></div>
+    <div class="charts">
+      <div class="tools"><h3>People with each skill</h3><div id="skills-key"></div></div>
+      <div class="tree" id="tree"></div>
+      <p class="tiny" id="tree-tiny"></p>
+    </div>
+    <div class="words" id="skills-words"></div>
+  </section>
+
+  <section id="stats" class="band" aria-labelledby="stats-title">
+    <div class="label"><button type="button" class="eye" aria-expanded="false" aria-controls="stats-options" aria-label="Stats filters and options"><svg viewBox="0 0 46 24" aria-hidden="true"><g class="eye-shut"><path d="M1 12H17M29 12H45"/><circle cx="23" cy="12" r="3.2"/></g><g class="eye-open"><path d="M1.5 12Q23-9 44.5 12Q23 33 1.5 12Z"/><circle class="iris" cx="23" cy="12" r="8"/><circle cx="23" cy="12" r="2.2"/></g></svg></button><h2 id="stats-title">Stats</h2></div>
+    <div class="options" id="stats-options"><div class="options-box"></div></div><div class="bracket" aria-hidden="true"><i></i><b></b><i></i></div>
+    <div class="charts">
+      <div class="stage chart-stage" id="stats-stage">
+        <canvas id="scatter" role="img" aria-label="Scatter chart"></canvas>
+        <div class="zoom"><button type="button" data-zoom="in" aria-label="Zoom in">+</button><button type="button" data-zoom="out" aria-label="Zoom out">&minus;</button><button type="button" data-zoom="reset" aria-label="Show the whole chart">&#9671;</button></div>
+      </div>
+    </div>
+    <div class="words" id="stats-words"></div>
+  </section>
+</div>
+</main>
+
+<footer class="credit"><p>#GamesNightViz Level 2. Data: uesp.net and skyrimcommands.com</p><p>Ant Pulley. An unofficial fan project.</p></footer>
+<div class="frame" aria-hidden="true"><b></b><b></b><b></b><b></b><i></i><i></i><i></i><i></i></div>
+</div>
+
+<div class="tip" id="tip" aria-hidden="true" hidden></div>
+
+<button type="button" class="clerk" id="clerk" aria-label="Ask the clerk, AI Ant"><span class="clerk-face"><img src="ai-ant-clerk.jpg" alt="" width="76" height="76"></span><span class="clerk-label" aria-hidden="true">Ask the clerk</span></button>
+<a class="swap" href="../skyrim_moot/">Switch to The Moot</a>
+<button type="button" class="sound" id="sound" aria-pressed="false" aria-label="Sound"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z" fill="currentColor"/><path class="sound-on" d="M16 8q3 4 0 8M18.5 5.5q5 6.5 0 13" fill="none" stroke="currentColor" stroke-width="1.8"/><path class="sound-off" d="M16.5 9.5l5 5m0-5l-5 5" stroke="currentColor" stroke-width="1.8"/></svg></button>
+
+<div class="banner" id="banner" role="status"></div>
+
+<dialog id="people" class="panel panel--tall" aria-labelledby="people-title">
+  <h2 id="people-title">The people</h2>
+  <label class="search">Name <input type="search" id="people-search" autocomplete="off" spellcheck="false"></label>
+  <p id="people-count" aria-live="polite"></p>
+  <div class="people-scroll"><table><thead><tr><th scope="col">Name</th><th scope="col">Race</th><th scope="col">Location</th><th scope="col">Level</th><th scope="col">Health</th><th scope="col">Magicka</th><th scope="col">Stamina</th></tr></thead><tbody id="people-rows"></tbody></table></div>
+  <form method="dialog" class="panel-foot"><button class="solid">Close</button></form>
+</dialog>
+
+<dialog id="sheet" class="panel sheet" aria-labelledby="sheet-name"><div id="sheet-body"></div></dialog>
+<noscript><p class="noscript">The census needs JavaScript to open its ledger.</p></noscript>
+<!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "1360dffe57804f1eba78f4a3256f47e8"}'></script><!-- End Cloudflare Web Analytics -->
+</body>
+</html>

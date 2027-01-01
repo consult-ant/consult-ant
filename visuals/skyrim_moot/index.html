@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>The Moot: Skyrim Census — consult-ant</title>
+  <!-- seo:start -->
+  <meta name="description" content="All 2,629 people in the Skyrim Census, one torch each. Ask where they live, how strong they are or who would marry you, and watch the crowd move to answer.">
+  <link rel="canonical" href="https://consult-ant.github.io/consult-ant/visuals/skyrim_moot/">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="consult-ant">
+  <meta property="og:title" content="The Moot: Skyrim Census">
+  <meta property="og:description" content="All 2,629 people in the Skyrim Census, one torch each. Ask where they live, how strong they are or who would marry you, and watch the crowd move to answer.">
+  <meta property="og:url" content="https://consult-ant.github.io/consult-ant/visuals/skyrim_moot/">
+  <meta property="og:image" content="https://consult-ant.github.io/consult-ant/visuals/skyrim_moot/skyrim-moot-thumbnail.jpg">
+  <meta property="og:locale" content="en_GB">
+  <meta name="twitter:card" content="summary_large_image">
+  <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"CreativeWork","@id":"https://consult-ant.github.io/consult-ant/visuals/skyrim_moot/#work","url":"https://consult-ant.github.io/consult-ant/visuals/skyrim_moot/","name":"The Moot: Skyrim Census","headline":"The Moot: Skyrim Census","description":"All 2,629 people in the Skyrim Census, one torch each. Ask where they live, how strong they are or who would marry you, and watch the crowd move to answer.","genre":"Interactive data visualisation","image":"https://consult-ant.github.io/consult-ant/visuals/skyrim_moot/skyrim-moot-thumbnail.jpg","inLanguage":"en-GB","author":{"@id":"https://consult-ant.github.io/consult-ant/#person"},"isPartOf":{"@id":"https://consult-ant.github.io/consult-ant/#website"}},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://consult-ant.github.io/consult-ant/"},{"@type":"ListItem","position":2,"name":"Data Visualisations","item":"https://consult-ant.github.io/consult-ant/visuals/"},{"@type":"ListItem","position":3,"name":"The Moot: Skyrim Census","item":"https://consult-ant.github.io/consult-ant/visuals/skyrim_moot/"}]}]}</script>
+  <!-- seo:end -->
+<link rel="icon" href="../../ap-monogram-parametric-sliceFavicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Grenze+Gotisch:wght@400;600&family=IM+Fell+English:ital@0;1&family=Jost:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../back-button.css">
+<script src="../../back-button.js" defer></script>
+<link rel="stylesheet" href="../../info-button.css">
+<script src="../../info-button.js" defer></script>
+<link rel="stylesheet" href="../../chat-widget.css">
+<link rel="stylesheet" href="skyrim-moot.css">
+<script src="../../chat-widget.js" defer data-launcher="none" data-path="/census?page=moot" data-storage-key="skyrim-census-chat" data-title="Ask the clerk" data-avatar="../skyrim_census/ai-ant-clerk.jpg" data-placeholder="Ask about the people of Skyrim…" data-pending="Leafing through the ledger…" data-greeting="I’m an AI version of Ant, and clerk of the census. I counted all 2,629 of them, so you may as well ask me something."></script>
+<script src="../skyrim_census/census-data.js" defer></script>
+<script src="../skyrim_census/map.js" defer></script>
+<script src="skyrim-moot.js" defer></script>
+</head>
+<body>
+<a class="site-back" href="../" aria-label="Back" style="--site-back-bg:#14122a;--site-back-fg:#f3e6d0"><span class="site-back__icon" aria-hidden="true">&larr;</span><span class="site-back__label" aria-hidden="true">Back</span></a>
+<button type="button" class="site-info" aria-label="How this page was built" aria-haspopup="dialog" aria-controls="site-info-dialog" aria-expanded="false" style="--site-info-bg:#14122a;--site-info-fg:#f3e6d0"><span aria-hidden="true">i</span></button>
+<dialog id="site-info-dialog" class="site-info-dialog" aria-labelledby="site-info-title" style="--site-info-panel:#14122a;--site-info-fg:#f3e6d0;--site-info-edge:#8d83b5;--site-info-close-hover:#14122a">
+  <h2 id="site-info-title">How this page was built</h2>
+  <dl>
+    <dt>Original census and Tableau viz</dt><dd>Ant Pulley (#GamesNightViz Level 2)</dd>
+    <dt>Idea, Visual Design and Build</dt><dd>Claude</dd>
+    <dt>Data</dt><dd><a href="https://en.uesp.net/wiki/Skyrim:NPCs">UESP</a>, cross-checked with <a href="https://skyrimcommands.com/npcs">skyrimcommands.com</a> and the <a href="https://elderscrolls.fandom.com/wiki/Console_Commands_(Skyrim)/Characters">Elder Scrolls Fandom wiki</a></dd>
+    <dt>Chat agent</dt><dd>Claude</dd>
+    <dt>Please note</dt><dd>Skyrim and The Elder Scrolls belong to Bethesda. This is an unofficial fan project.</dd>
+  </dl>
+  <form method="dialog"><button type="submit" class="site-info-close">Close</button></form>
+</dialog>
+<a class="swap" href="../skyrim_census/">Switch to the dashboard</a>
+
+<main>
+  <div class="stage" id="stage">
+    <canvas class="land" aria-hidden="true"></canvas>
+    <canvas class="land" aria-hidden="true"></canvas>
+    <canvas id="torches" role="img" aria-label="2,629 torches on a snowy plain at night"></canvas>
+    <div id="labels"></div>
+    <div class="plate" id="plate" aria-hidden="true" hidden></div>
+    <div class="shouting" id="shouting" aria-hidden="true"></div>
+  </div>
+  <p class="says" id="says" aria-live="polite"></p>
+  <section class="talk" id="talk" aria-labelledby="title">
+    <h1 id="title">The Moot</h1>
+    <p class="sub">Everyone in the Skyrim Census, called to one field. One person, one torch.</p>
+    <h2 class="unseen">Ask the crowd</h2>
+    <ul class="lines" id="lines"></ul>
+    <div class="tools">
+      <label for="light">Light only</label><select id="light"></select>
+      <label for="find">Find</label><div class="find"><input type="search" id="find" placeholder="Lydia, for instance" autocomplete="off" spellcheck="false"><ul id="found"></ul></div>
+      <p id="lit" aria-live="polite"></p>
+    </div>
+    <button type="button" class="shout" id="shout" aria-keyshortcuts="z">Fus Ro Dah<kbd aria-hidden="true">Z</kbd></button>
+  </section>
+</main>
+<button type="button" class="clerk" id="clerk" aria-label="Ask the clerk, AI Ant"><span class="clerk-face"><img src="../skyrim_census/ai-ant-clerk.jpg" alt="" width="76" height="76"></span><span class="clerk-label" aria-hidden="true">Ask the clerk</span></button>
+<dialog class="note" id="note" aria-labelledby="note-name"></dialog>
+<noscript><p class="noscript">The crowd needs JavaScript to gather.</p></noscript>
+<!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "1360dffe57804f1eba78f4a3256f47e8"}'></script><!-- End Cloudflare Web Analytics -->
+</body>
+</html>

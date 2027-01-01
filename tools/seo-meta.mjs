@@ -63,6 +63,17 @@ const PAGES = {
   },
 
   // Visualisations
+  'visuals/skyrim_census/index.html': {
+    title: 'Skyrim Census — consult-ant',
+    desc: 'All 2,629 characters of Skyrim, counted: explore them by map, race, skill and stats, or ask AI Ant, who has read the whole ledger.',
+    image: 'visuals/skyrim_census/skyrim-census-thumbnail.jpg',
+  },
+  // No card of its own: it opens from the Skyrim Census page.
+  'visuals/skyrim_moot/index.html': {
+    title: 'The Moot: Skyrim Census — consult-ant',
+    desc: 'All 2,629 people in the Skyrim Census, one torch each. Ask where they live, how strong they are or who would marry you, and watch the crowd move to answer.',
+    image: 'visuals/skyrim_moot/skyrim-moot-thumbnail.jpg',
+  },
   'visuals/bee_swarm/index.html': {
     title: 'Bee Swarm — consult-ant',
     desc: 'More than 250 British bee species in one swarm, all drawn to the same scale: find the giants, the loners, the cuckoos and the bees that live underground.',
