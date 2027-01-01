@@ -1,0 +1,88 @@
+/* The Moot: torchlight on blue snow. Words are set like the game's own talk menu, people's details like a note off a tavern wall. */
+:root {
+  --night: #0e0d20; --dusk: #14122a; --snow: #cfd3ee; --bone: #f3e6d0; --ember: #ffb35c; --cloth: #7c1f22; --cloth-dark: #541316;
+  --talk: Jost, 'Century Gothic', sans-serif; --carved: 'Grenze Gotisch', 'Times New Roman', serif; --pen: 'IM Fell English', Georgia, serif;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { margin: 0; height: 100%; }
+body { background: var(--night); color: var(--bone); font: 400 1.05rem/1.35 var(--talk); overflow: hidden; }
+h1, h2, p, ul, dl, dd { margin: 0; padding: 0; } ul { list-style: none; }
+button, select, input { font: inherit; color: inherit; } button { cursor: pointer; }
+:focus-visible { outline: 3px solid #9fd8ff; outline-offset: 2px; }
+.unseen { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+
+.stage { position: fixed; inset: 0; overflow: hidden; }
+.stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.land { opacity: 0; transition: opacity 1.1s; } .land.on { opacity: 1; }
+.quake { animation: quake .6s linear; } @keyframes quake { 0%, 100% { translate: 0; } 15% { translate: -11px 7px; } 30% { translate: 10px -8px; } 45% { translate: -8px -5px; } 60% { translate: 6px 5px; } 80% { translate: -3px 2px; } }
+
+/* ---- What you can ask ---- */
+.talk { position: fixed; inset: 0 auto 0 0; width: 372px; padding: 66px 30px 20px 34px; display: flex; flex-direction: column; overflow-y: auto; scrollbar-width: none; background: linear-gradient(90deg, #0b0a1aee 55%, #0b0a1a00); }
+h1 { font: 400 4.6rem/.85 var(--carved); color: var(--bone); letter-spacing: -.01em; }
+.sub { margin: 10px 0 16px; max-width: 27ch; color: var(--snow); }
+.lines button { position: relative; width: 100%; min-height: 35px; padding: 4px 8px 4px 22px; border: 0; background: none; text-align: left; font-size: 1.18rem; line-height: 1.15; letter-spacing: .01em; color: #fff; }
+.lines button.asked { color: #aaa6c6; } /* the game greys out what you've already asked */
+.lines button:hover { color: var(--ember); }
+.lines button[aria-pressed=true] { color: var(--ember); } .lines button[aria-pressed=true]::before { content: ''; position: absolute; left: 3px; top: 50%; width: 9px; height: 9px; translate: 0 -50%; rotate: 45deg; background: var(--ember); }
+.tools { display: grid; grid-template-columns: auto 1fr; gap: 7px 12px; align-items: center; margin-top: 14px; padding-top: 14px; border-top: 1px solid #8d83b566; }
+select, input { width: 100%; min-height: 36px; padding: 3px 9px; border: 1px solid #8d83b5; border-radius: 0; background: var(--dusk); color: var(--bone); } input::placeholder { color: #aaa6c6; opacity: 1; }
+#lit { grid-column: 2; min-height: 1.35em; color: var(--snow); font-size: 1rem; } #lit strong { color: var(--ember); font-weight: 600; } #lit button { margin-left: 8px; padding: 2px 0; border: 0; background: none; color: var(--bone); text-decoration: underline; text-underline-offset: 3px; }
+.find { position: relative; } #found { position: absolute; z-index: 3; left: 0; right: 0; bottom: 100%; background: var(--dusk); } #found:not(:empty) { border: 1px solid #8d83b5; }
+#found button { width: 100%; min-height: 34px; padding: 3px 10px; border: 0; background: none; text-align: left; } #found button:hover { background: #2b2750; } #found p { padding: 6px 10px; }
+.shout { position: relative; align-self: start; margin-top: 12px; padding: 7px 16px 10px; border: 0; background: none; font: 600 2rem/1 var(--carved); color: #bfe6ff; text-shadow: 0 0 16px #58b6ff; transition: letter-spacing .25s; margin-left: -16px; }
+.shout:hover { letter-spacing: .06em; color: #fff; } .shout kbd { margin-left: 12px; padding: 1px 7px; border: 1px solid #8fa9c9; font: 500 .9rem/1.3 var(--talk); vertical-align: 5px; text-shadow: none; }
+.shouting { position: absolute; inset: 0; display: grid; place-items: center; padding-left: 340px; pointer-events: none; } .shouting b { grid-area: 1 / 1; font: 600 clamp(6rem, 22vw, 17rem)/1 var(--carved); color: #eaf7ff; text-shadow: 0 0 30px #58b6ff, 0 0 90px #58b6ff; opacity: 0; animation: word .55s ease-out both; } .shouting b:nth-child(2) { animation-delay: .24s; } .shouting b:nth-child(3) { animation-delay: .48s; animation-duration: 1s; }
+@keyframes word { 0% { opacity: 0; scale: .5; } 25% { opacity: 1; scale: 1; } 100% { opacity: 0; scale: 1.7; } }
+
+/* ---- What they say: subtitles ---- */
+.says { position: fixed; z-index: 2; left: 380px; right: 134px; bottom: 26px; margin: auto; max-width: 62ch; min-height: 2.6em; display: grid; align-items: end; justify-content: center; text-align: center; font-size: 1.28rem; line-height: 1.3; color: #fff; text-shadow: 0 1px 3px #000, 0 0 12px #000, 0 0 3px #000; text-wrap: balance; }
+
+/* ---- Banners and other labels on the field ---- */
+#labels > * { position: absolute; translate: -50% 0; white-space: nowrap; transition: opacity .5s; animation: up .6s .55s both; } @keyframes up { from { opacity: 0; transform: translateY(8px); } }
+.banner { display: flex; align-items: baseline; gap: 7px; padding: 3px 13px 9px; border: 0; background: linear-gradient(var(--cloth), var(--cloth-dark)); color: var(--bone); font: 400 1.22rem/1.1 var(--carved); clip-path: polygon(0 0, 100% 0, 100% 100%, 50% calc(100% - 6px), 0 100%); }
+.banner b { font: 500 .95rem/1 var(--talk); } .banner:is(button):hover { background: #a32c2c; } .banner[aria-pressed=true] { background: var(--ember); color: #2a0d08; } .banner:focus-visible { clip-path: none; }
+.place { padding: 0 4px; min-height: 24px; border: 0; background: none; color: #fff; font: 500 .98rem/1.1 var(--talk); text-shadow: 0 0 4px #000, 0 0 9px #000, 0 1px 2px #000; } .place b { color: var(--ember); font-weight: 600; } .place:is(button):hover, .place[aria-pressed=true] { color: var(--ember); text-decoration: underline; text-underline-offset: 3px; } .place--town { font-size: .88rem; }
+.mark { translate: 0 -100% !important; padding: 0 0 2px; border-bottom: 1px dashed #cfd3ee99; color: #fff; font-size: .98rem; line-height: 1.15; text-shadow: 0 0 4px #000, 0 0 8px #000; } .mark b { font-weight: 600; color: var(--ember); }
+.who { translate: 0 -50% !important; padding: 2px 4px; border: 0; background: none; color: #fff; font-size: .98rem; line-height: 1.1; text-shadow: 0 0 4px #000, 0 0 8px #000; text-align: left; } .who:hover { color: var(--ember); }
+
+/* ---- One person ---- */
+.plate { position: absolute; z-index: 4; translate: -50% calc(-100% - 16px); padding: 3px 14px 5px; pointer-events: none; text-align: center; white-space: nowrap; background: linear-gradient(90deg, transparent, #0b0a1ae6 18%, #0b0a1ae6 82%, transparent); font-size: 1.12rem; } .plate small { display: block; font-size: .92rem; color: var(--snow); }
+.note { position: fixed; z-index: 6; inset: 84px 26px auto auto; margin: 0; width: min(330px, calc(100vw - 24px)); max-height: calc(100dvh - 110px); overflow: auto; padding: 24px 26px 20px; border: 0; rotate: 1.2deg; color: #2a1a0c; background: radial-gradient(circle at 50% 12px, #1b1310 0 4px, transparent 5px), radial-gradient(ellipse at 88% 96%, #8a623055, transparent 46%), radial-gradient(ellipse at 6% 30%, #8a623044, transparent 40%), #dcc595; clip-path: polygon(1% 1%, 24% 0, 52% 1%, 99% 0, 100% 38%, 99% 71%, 100% 98%, 71% 99%, 43% 98%, 18% 100%, 0 99%, 1% 54%); font: 400 1.08rem/1.32 var(--pen); color-scheme: light; }
+.note h2 { font: 400 1.75rem/1.05 var(--pen); } .note .kind { font-style: italic; margin: 2px 0 10px; }
+.note dl { display: grid; grid-template-columns: auto 1fr; gap: 1px 14px; } .note dt { font-style: italic; } .note .wide { margin-top: 8px; } .note a { color: #6b1513; }
+.note form { display: flex; justify-content: space-between; align-items: center; margin-top: 12px; } .note button { min-height: 36px; padding: 3px 14px; border: 1px solid #2a1a0c; background: none; } .note button:hover { background: #2a1a0c; color: #f3e6d0; } .note :focus-visible { outline-color: #0b4f86; }
+
+.swap { position: fixed; z-index: 5; top: 12px; right: 66px; display: flex; align-items: center; min-height: 44px; padding: 4px 18px; border: 2px solid var(--bone); border-radius: 22px; background: var(--dusk); color: var(--bone); font: 500 1rem/1.1 var(--talk); text-decoration: none; } .swap:hover { background: var(--bone); color: var(--dusk); }
+
+/* ---- The clerk, and the shared chat panel dressed for the page (it doesn't load style.css) ---- */
+.clerk { position: fixed; z-index: 5; right: 14px; bottom: 14px; display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 0; border: 0; background: none; }
+.clerk-face { width: 72px; height: 72px; border: 2px solid var(--ember); border-radius: 50%; overflow: hidden; box-shadow: 0 0 14px #ffb04a99, 0 0 42px #f2701c77; transition: box-shadow .25s; } .clerk img { display: block; width: 100%; height: 100%; }
+.clerk:hover .clerk-face { box-shadow: 0 0 20px #ffb04a, 0 0 64px #f2701caa; } .clerk-label { font: 500 1.05rem/1.2 var(--talk); color: #fff; text-shadow: 0 0 4px #000, 0 0 9px #000, 0 1px 2px #000; } .clerk:hover .clerk-label { color: var(--ember); }
+.chatting .clerk { visibility: hidden; }
+.site-chat { --paper: var(--dusk); --panel: #2b2750; --ink: var(--bone); --grid: #8d83b5; --blue: var(--ember); --muted: var(--snow); --sage: #9fd8ff; --body: var(--talk); --head: var(--carved); border-radius: 0; right: 14px; bottom: 14px; }
+.site-chat__title { font-weight: 400; font-size: 1.7rem; line-height: 1; } .site-chat :is(.site-chat__msg, .site-chat__input) { border-radius: 0; }
+.site-chat .button { min-height: 44px; padding: 6px 13px; border: 1px solid #8d83b5; background: none; color: var(--bone); } .site-chat .button:hover { border-color: var(--ember); color: var(--ember); } .site-chat .button--primary { background: var(--cloth); } .site-chat .button--primary:hover { background: #a32c2c; color: #fff; } .site-chat .button:disabled { opacity: .55; }
+.starters { display: flex; flex-direction: column; align-items: flex-start; } .starters button { min-height: 38px; padding: 5px 8px; border: 0; background: none; text-align: left; font-size: 1.1rem; line-height: 1.2; color: #fff; } .starters button:hover { color: var(--ember); }
+/* The field makes room for the chat if there is enough of it; otherwise the chat covers its right side. */
+@media (min-width: 901px) { .chatting .note { right: auto; left: 392px; } }
+@media (min-width: 1060px) { .chatting .says { right: calc(25rem + 20px); } }
+@media (min-width: 1280px) { .chatting .stage { right: 25rem; } .chatting .note { left: auto; right: calc(25rem + 26px); } }
+.noscript { position: fixed; inset: 50% 0 auto; text-align: center; }
+
+@media (max-height: 800px) and (min-width: 901px) { .talk { padding-top: 60px; } h1 { font-size: 3.5rem; } .sub { margin: 6px 0 8px; } .lines button { min-height: 31px; font-size: 1.1rem; } .tools { margin-top: 8px; padding-top: 10px; } .shout { margin-top: 2px; } }
+/* ---- Phones and small tablets: the field on top, the talk beneath ---- */
+@media (max-width: 900px) {
+  html, body { height: auto; } body { overflow: auto; }
+  main { display: flex; flex-direction: column; }
+  .stage { position: sticky; top: 0; height: 54svh; min-height: 350px; } .shouting { padding: 0; }
+  .says { position: sticky; top: max(54svh, 350px); inset-inline: 0; bottom: auto; width: 100%; max-width: none; min-height: 5.2em; align-items: center; padding: 8px 14px; background: var(--night); font-size: 1.08rem; border-bottom: 1px solid #8d83b566; }
+  .talk { position: static; width: auto; padding: 12px 18px 96px; background: var(--night); overflow: visible; } h1 { font-size: 2.7rem; } .sub { max-width: none; margin: 6px 0 8px; } .lines button { min-height: 44px; } select, input { min-height: 44px; font-size: 1rem; } #found button { min-height: 44px; } .shout kbd { display: none; }
+  .banner { font-size: .95rem; padding: 2px 7px 6px; gap: 4px; } .banner b { font-size: .8rem; } .place { font-size: .82rem; } .place--town { display: none; } .mark { font-size: .8rem; } .who { font-size: .84rem; }
+  .note { inset: auto 12px 12px; margin: auto; max-height: 70dvh; } .swap { font-size: .95rem; padding: 4px 14px; }
+  .clerk { right: 10px; bottom: calc(10px + env(safe-area-inset-bottom)); } .clerk-face { width: 60px; height: 60px; } .clerk-label { display: none; }
+  /* The field shrinks to what is left above the chat, so the people it lights stay in view. */
+  body { --chat: min(100dvh - 12px, max(56dvh, 20rem)); } .site-chat { right: 6px; left: 6px; bottom: 6px; width: auto; height: var(--chat); } .chatting .stage { height: calc(100dvh - var(--chat) - 12px); min-height: 200px; } .chatting .note { z-index: 2147482600; inset: 8px 12px auto; max-height: 46dvh; }
+}
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } .shouting { display: none; } }

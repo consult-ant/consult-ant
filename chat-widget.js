@@ -5,33 +5,41 @@
 // A page that opens the chat its own way (the Festive Walk's Ant character) loads the script with
 // data-launcher="none": the avatar button is left out, and the page calls window.siteChat.open()
 // and listens for the "site-chat:close" event on document.
+// A page with its own agent (the Skyrim Census) can also set data-path (the Worker route), data-storage-key,
+// data-title, data-greeting, data-placeholder, data-pending and data-avatar. Each answer is announced with a
+// "site-chat:reply" event on document, whose detail.actions lists any changes the agent wants the page to make.
 (function () {
   'use strict';
 
   var LOCAL = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
-  var ENDPOINT = LOCAL ? 'http://localhost:8787' : 'https://consult-ant-chat.consult-ant.workers.dev';
-  var STORAGE_KEY = 'consult-ant-chat';
+  var SCRIPT = document.currentScript;
+  var ENDPOINT = (LOCAL ? 'http://localhost:8787' : 'https://consult-ant-chat.consult-ant.workers.dev') + setting('path', '');
+  var STORAGE_KEY = setting('storage-key', 'consult-ant-chat');
   var MAX_CHARS = 1000; // matches the Worker's limit
-  var GREETING = 'Ask me about the projects on this site, how they were built, or what I’m working on.';
-  // Links in replies keep their label only for these hosts: this site, wherever it's served from, and my LinkedIn.
-  var TRUSTED_HOSTS = ['consult-ant.github.io', 'linkedin.com', 'www.linkedin.com', location.hostname];
+  var TITLE = setting('title', 'Ask AI Ant');
+  var GREETING = setting('greeting', 'Ask me about the projects on this site, how they were built, or what I’m working on.');
+  // Links in replies keep their label only for these hosts: this site, wherever it's served from, my LinkedIn,
+  // and the wiki behind the Skyrim Census.
+  var TRUSTED_HOSTS = ['consult-ant.github.io', 'linkedin.com', 'www.linkedin.com', 'en.uesp.net', location.hostname];
   var GENERIC_ERROR = 'Something went wrong. Please try again.';
 
-  var SCRIPT = document.currentScript;
   var LAUNCHER = !(SCRIPT && SCRIPT.getAttribute('data-launcher') === 'none');
   var history = loadHistory();
   var returnFocus = null;
   var busy = false;
+  var actions = []; // what the latest answer asked the page to do
 
   // ---- Markup -------------------------------------------------------------
   // The avatar sits beside this script at the site root, whatever the page's depth.
-  var AVATAR = new URL('assets/ai-ant-cartoon.jpg', (SCRIPT && SCRIPT.src) || location.href).href;
+  var AVATAR = setting('avatar', '')
+    ? new URL(setting('avatar', ''), location.href).href
+    : new URL('assets/ai-ant-cartoon.jpg', (SCRIPT && SCRIPT.src) || location.href).href;
 
   var toggle = el('button', {
     type: 'button',
     class: 'site-chat-toggle',
-    'aria-label': 'Ask AI Ant',
-    title: 'Ask AI Ant',
+    'aria-label': TITLE,
+    title: TITLE,
     'aria-expanded': 'false',
     'aria-controls': 'site-chat-panel'
   });
@@ -47,7 +55,7 @@
   });
 
   var header = el('div', { class: 'site-chat__header' });
-  var title = el('h2', { id: 'site-chat-title', class: 'site-chat__title' }, 'Ask AI Ant');
+  var title = el('h2', { id: 'site-chat-title', class: 'site-chat__title' }, TITLE);
   var resetButton = el('button', { type: 'button', class: 'button button--quiet' }, 'New chat');
   var closeButton = el('button', { type: 'button', class: 'button button--quiet', 'aria-label': 'Close chat' }, '✕');
   var headerAvatar = el('img', { class: 'site-chat__avatar', src: AVATAR, alt: '', width: '40', height: '40', decoding: 'async' });
@@ -63,7 +71,7 @@
     class: 'site-chat__input',
     rows: '1',
     maxlength: String(MAX_CHARS),
-    placeholder: 'Ask about my projects…'
+    placeholder: setting('placeholder', 'Ask about my projects…')
   });
   var sendButton = el('button', { type: 'submit', class: 'button button--primary' }, 'Send');
   form.append(label, input, sendButton);
@@ -80,7 +88,9 @@
   window.siteChat = {
     open: openChat,
     close: function () { if (!panel.hidden) closeChat(); },
-    isOpen: function () { return !panel.hidden; }
+    isOpen: function () { return !panel.hidden; },
+    // Asks a question for the visitor, such as one of a page's suggestions.
+    ask: function (question) { if (!busy) { openChat(); ask(question); } }
   };
 
   // ---- Behaviour ----------------------------------------------------------
@@ -144,7 +154,7 @@
 
     history.push({ role: 'user', content: question });
     addMessage('user', question);
-    var bubble = addMessage('assistant', 'Thinking…');
+    var bubble = addMessage('assistant', setting('pending', 'Thinking…'));
     bubble.classList.add('site-chat__msg--pending');
 
     try {
@@ -158,6 +168,7 @@
       history.push({ role: 'assistant', content: reply });
       saveHistory();
       announcer.textContent = reply;
+      document.dispatchEvent(new CustomEvent('site-chat:reply', { detail: { actions: actions } }));
     } catch (error) {
       // Drop the unanswered question so the conversation stays valid, and offer it back for a retry.
       history.pop();
@@ -177,6 +188,7 @@
   // or a newline-delimited JSON stream.
   async function streamReply(onText) {
     var response;
+    actions = [];
     try {
       response = await fetch(ENDPOINT, {
         method: 'POST',
@@ -200,6 +212,7 @@
       if (data && data.error) throw new Error(data.error);
       var whole = data && typeof data.reply === 'string' ? data.reply.trim() : '';
       if (!whole) throw new Error(GENERIC_ERROR);
+      if (Array.isArray(data.actions)) actions = data.actions;
       onText(whole);
       return whole;
     }
@@ -360,6 +373,10 @@
   }
 
   // ---- Helpers ------------------------------------------------------------
+  function setting(name, fallback) {
+    return (SCRIPT && SCRIPT.getAttribute('data-' + name)) || fallback;
+  }
+
   function el(tag, attributes, text) {
     var node = document.createElement(tag);
     Object.keys(attributes || {}).forEach(function (name) {
