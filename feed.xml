@@ -1,0 +1,282 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<?xml-stylesheet type="text/css" href="feed.css"?>
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:media="http://search.yahoo.com/mrss/">
+  <channel>
+    <title>consult-ant</title>
+    <link>https://consult-ant.github.io/consult-ant/</link>
+    <description>New data visualisations, games, apps, music and Looker projects by Ant Pulley.</description>
+    <language>en-gb</language>
+    <lastBuildDate>Thu, 31 Dec 2026 19:46:00 GMT</lastBuildDate>
+    <atom:link href="https://consult-ant.github.io/consult-ant/feed.xml" rel="self" type="application/rss+xml"/>
+    <item>
+      <title>Skyrim Census</title>
+      <link>https://consult-ant.github.io/consult-ant/visuals/skyrim_census/</link>
+      <guid isPermaLink="true">https://consult-ant.github.io/consult-ant/visuals/skyrim_census/</guid>
+      <pubDate>Thu, 31 Dec 2026 19:46:00 GMT</pubDate>
+      <category>Data Visualisations</category>
+      <description>All 2,629 characters of Skyrim, counted: explore them by map, race, skill and stats, or ask AI Ant, who has read the whole ledger.</description>
+      <media:content url="https://consult-ant.github.io/consult-ant/visuals/skyrim_census/skyrim-census-thumbnail.jpg" medium="image" type="image/jpeg"/>
+    </item>
+    <item>
+      <title>Ant Rider</title>
+      <link>https://consult-ant.github.io/consult-ant/games/ant_rider/</link>
+      <guid isPermaLink="true">https://consult-ant.github.io/consult-ant/games/ant_rider/</guid>
+      <pubDate>Thu, 31 Dec 2026 08:13:35 GMT</pubDate>
+      <category>Games</category>
+      <description>Race ants on the backs of ladybirds, beetles and grasshoppers through a garden, a pond, a vegetable patch and a shed.</description>
+      <media:content url="https://consult-ant.github.io/consult-ant/games/ant_rider/ant-rider-thumbnail.jpg" medium="image" type="image/jpeg"/>
+    </item>
+    <item>
+      <title>Ant Gym</title>
+      <link>https://consult-ant.github.io/consult-ant/apps/ant_gym/</link>
+      <guid isPermaLink="true">https://consult-ant.github.io/consult-ant/apps/ant_gym/</guid>
+      <pubDate>Mon, 28 Dec 2026 21:09:50 GMT</pubDate>
+      <category>Apps</category>
+      <description>Plan gym and home workouts, log sets, runs and tennis, and level up an ant that gets stronger as you do.</description>
+      <media:content url="https://consult-ant.github.io/consult-ant/apps/ant_gym/ant-gym-thumbnail.jpg" medium="image" type="image/jpeg"/>
+    </item>
+    <item>
+      <title>Ant-em-up</title>
+      <link>https://consult-ant.github.io/consult-ant/games/ant_em_up/</link>
+      <guid isPermaLink="true">https://consult-ant.github.io/consult-ant/games/ant_em_up/</guid>
+      <pubDate>Sat, 26 Dec 2026 23:00:18 GMT</pubDate>
+      <category>Games</category>
+      <description>Ant takes on Ladybird in a one-on-one fight on a neon rooftop, with acid sprays, shell rolls and a stampeding colony.</description>
+      <media:content url="https://consult-ant.github.io/consult-ant/games/ant_em_up/ant-em-up-thumbnail.jpg" medium="image" type="image/jpeg"/>
+    </item>
+    <item>
+      <title>Flying Ant Simulator</title>
+      <link>https://consult-ant.github.io/consult-ant/games/flying_ant_simulator/</link>
+      <guid isPermaLink="true">https://consult-ant.github.io/consult-ant/games/flying_ant_simulator/</guid>
+      <pubDate>Fri, 25 Dec 2026 00:02:26 GMT</pubDate>
+      <category>Games</category>
+      <description>Take off as a young queen ant, learn to fly in a giant back garden, and survive Flying Ant Day.</description>
+      <media:content url="https://consult-ant.github.io/consult-ant/games/flying_ant_simulator/flying-ant-simulator-thumbnail.jpg" medium="image" type="image/jpeg"/>
+    </item>
+    <item>
+      <title>Periodic Table Explorer</title>
+      <link>https://consult-ant.github.io/consult-ant/educational/periodic_table/</link>
+      <guid isPermaLink="true">https://consult-ant.github.io/consult-ant/educational/periodic_table/</guid>
+      <pubDate>Thu, 24 Dec 2026 16:30:47 GMT</pubDate>
+      <category>Educational</category>
+      <description>Explore all 118 elements: click any one to zoom in on its key facts, uses and discovery.</description>
+      <media:content url="https://consult-ant.github.io/consult-ant/educational/periodic_table/periodic-table-thumbnail.jpg" medium="image" type="image/jpeg"/>
+    </item>
+    <item>
+      <title>Bee Swarm</title>
+      <link>https://consult-ant.github.io/consult-ant/visuals/bee_swarm/</link>
+      <guid isPermaLink="true">https://consult-ant.github.io/consult-ant/visuals/bee_swarm/</guid>
+      <pubDate>Thu, 24 Dec 2026 13:53:23 GMT</pubDate>
+      <category>Data Visualisations</category>
+      <description>More than 250 British bee species in one swarm, all drawn to the same scale: find the giants, the loners, the cuckoos and the bees that live underground.</description>
+      <media:content url="https://consult-ant.github.io/consult-ant/visuals/bee_swarm/bee-swarm-thumbnail.jpg" medium="image" type="image/jpeg"/>
+    </item>
+    <item>
+      <title>Ice Rink</title>
+      <link>https://consult-ant.github.io/consult-ant/games/ice_rink/</link>
+      <guid isPermaLink="true">https://consult-ant.github.io/consult-ant/games/ice_rink/</guid>
+      <pubDate>Wed, 23 Dec 2026 14:46:04 GMT</pubDate>
+      <category>Games</category>
+      <description>Land spins and jumps to earn stars, then spend them on new tricks, outfits, skates and hairstyles in the dressing room.</description>
+      <media:content url="https://consult-ant.github.io/consult-ant/games/ice_rink/ice-rink-thumbnail.jpg" medium="image" type="image/jpeg"/>
+    </item>
+    <item>
+      <title>Vinyl</title>
+      <link>https://consult-ant.github.io/consult-ant/visuals/vinyl/</link>
+      <guid isPermaLink="true">https://consult-ant.github.io/consult-ant/visuals/vinyl/</guid>
+      <pubDate>Mon, 21 Dec 2026 22:42:03 GMT</pubDate>
+      <category>Data Visualisations</category>
+      <description>Five letters, five charts: how the record fell, came back and overtook the CD.</description>
+      <media:content url="https://consult-ant.github.io/consult-ant/visuals/vinyl/vinyl-thumbnail.jpg" medium="image" type="image/jpeg"/>
+    </item>
+    <item>
+      <title>Tennis Serves and Spin</title>
+      <link>https://consult-ant.github.io/consult-ant/visuals/tennis_serves/</link>
+      <guid isPermaLink="true">https://consult-ant.github.io/consult-ant/visuals/tennis_serves/</guid>
+      <pubDate>Sun, 20 Dec 2026 12:34:52 GMT</pubDate>
+      <category>Data Visualisations</category>
+      <description>Flat, slice, kick, topspin-slice and the underarm: watch each serve’s flight, spin and bounce in slow motion, then open the 3D court and look round it.</description>
+      <media:content url="https://consult-ant.github.io/consult-ant/visuals/tennis_serves/tennis-serves-thumbnail.jpg" medium="image" type="image/jpeg"/>
+    </item>
+    <item>
+      <title>Brick Builder</title>
+      <link>https://consult-ant.github.io/consult-ant/games/brick_builder/</link>
+      <guid isPermaLink="true">https://consult-ant.github.io/consult-ant/games/brick_builder/</guid>
+      <pubDate>Sat, 19 Dec 2026 14:47:23 GMT</pubDate>
+      <category>Games</category>
+      <description>Snap together studded bricks in 3D: pick a brick type, a colour and a baseplate, then orbit, pan and zoom around your build.</description>
+      <media:content url="https://consult-ant.github.io/consult-ant/games/brick_builder/brick-builder-thumbnail.jpg" medium="image" type="image/jpeg"/>
+    </item>
+    <item>
+      <title>Mutant Perspectives</title>
+      <link>https://consult-ant.github.io/consult-ant/visuals/x_men/x_men.html</link>
+      <guid isPermaLink="true">https://consult-ant.github.io/consult-ant/visuals/x_men/x_men.html</guid>
+      <pubDate>Fri, 18 Dec 2026 08:17:30 GMT</pubDate>
+      <category>Data Visualisations</category>
+      <description>Eight mutants, heroes and villains, across two decades of X-Men films: tap each one to set off their power and see the saga from their side.</description>
+      <media:content url="https://consult-ant.github.io/consult-ant/visuals/x_men/x-men-thumbnail.jpg" medium="image" type="image/jpeg"/>
+    </item>
+    <item>
+      <title>Animatronic Reindeer Choir</title>
+      <link>https://consult-ant.github.io/consult-ant/music/animatronic_reindeer_choir/animatronic_reindeer_choir.html</link>
+      <guid isPermaLink="true">https://consult-ant.github.io/consult-ant/music/animatronic_reindeer_choir/animatronic_reindeer_choir.html</guid>
+      <pubDate>Thu, 17 Dec 2026 20:06:43 GMT</pubDate>
+      <category>Music</category>
+      <description>Four animatronic reindeer sing whole Christmas carols in four-part harmony, with the lyrics word by word and a live tracker for each part.</description>
+      <media:content url="https://consult-ant.github.io/consult-ant/music/animatronic_reindeer_choir/reindeer-choir-thumbnail.jpg" medium="image" type="image/jpeg"/>
+    </item>
+    <item>
+      <title>Six Saxophones After Midnight</title>
+      <link>https://consult-ant.github.io/consult-ant/music/sax_solos/</link>
+      <guid isPermaLink="true">https://consult-ant.github.io/consult-ant/music/sax_solos/</guid>
+      <pubDate>Mon, 14 Dec 2026 22:16:36 GMT</pubDate>
+      <category>Music</category>
+      <description>Put one of six saxophone greats in the spotlight to see how fast they play, how far each note jumps and which chord notes they land on, across 71 transcribed solos.</description>
+      <media:content url="https://consult-ant.github.io/consult-ant/music/sax_solos/sax-solos-thumbnail.jpg" medium="image" type="image/jpeg"/>
+    </item>
+    <item>
+      <title>Solar System Explorer</title>
+      <link>https://consult-ant.github.io/consult-ant/educational/solar_system/</link>
+      <guid isPermaLink="true">https://consult-ant.github.io/consult-ant/educational/solar_system/</guid>
+      <pubDate>Sun, 13 Dec 2026 11:10:16 GMT</pubDate>
+      <category>Educational</category>
+      <description>Fly around the Sun, planets, moons and dwarf planets in 3D, with facts linked to the school science curriculum.</description>
+      <media:content url="https://consult-ant.github.io/consult-ant/educational/solar_system/solar_system-thumbnail.jpg" medium="image" type="image/jpeg"/>
+    </item>
+    <item>
+      <title>Star Songs Constellation</title>
+      <link>https://consult-ant.github.io/consult-ant/visuals/star_songs/star_songs.html</link>
+      <guid isPermaLink="true">https://consult-ant.github.io/consult-ant/visuals/star_songs/star_songs.html</guid>
+      <pubDate>Sat, 12 Dec 2026 22:35:47 GMT</pubDate>
+      <category>Data Visualisations</category>
+      <description>Fourteen songs with ‘Star’ in the title become 3D star systems, orbited by their cover versions at a distance set by how many years later each one came.</description>
+      <media:content url="https://consult-ant.github.io/consult-ant/visuals/star_songs/star-songs-thumbnail.jpg" medium="image" type="image/jpeg"/>
+    </item>
+    <item>
+      <title>Ant's Commute Simulator</title>
+      <link>https://consult-ant.github.io/consult-ant/games/commute_simulator/</link>
+      <guid isPermaLink="true">https://consult-ant.github.io/consult-ant/games/commute_simulator/</guid>
+      <pubDate>Fri, 11 Dec 2026 16:38:43 GMT</pubDate>
+      <category>Games</category>
+      <description>Ride real weekday commuter timetables into and out of London on ten lines, from Thameslink and Southern to c2c, Chiltern and GWR, as a chibi ant, with delays, red signals, breakdowns and British weather.</description>
+      <media:content url="https://consult-ant.github.io/consult-ant/games/commute_simulator/commute-simulator-thumbnail.jpg" medium="image" type="image/jpeg"/>
+    </item>
+    <item>
+      <title>Colony Crawl – Ant Dungeon Proof of Concept</title>
+      <link>https://consult-ant.github.io/consult-ant/games/colony_crawl_poc/</link>
+      <guid isPermaLink="true">https://consult-ant.github.io/consult-ant/games/colony_crawl_poc/</guid>
+      <pubDate>Thu, 10 Dec 2026 09:56:57 GMT</pubDate>
+      <category>Games</category>
+      <description>Choose one of four ant heroes and fight through a small isometric dungeon of beetles, wasps and termites, collecting keys, food and treasure.</description>
+      <media:content url="https://consult-ant.github.io/consult-ant/games/colony_crawl_poc/colony-crawl-thumbnail.jpg" medium="image" type="image/jpeg"/>
+    </item>
+    <item>
+      <title>Ant Theft Auto</title>
+      <link>https://consult-ant.github.io/consult-ant/games/ant_theft_auto/</link>
+      <guid isPermaLink="true">https://consult-ant.github.io/consult-ant/games/ant_theft_auto/</guid>
+      <pubDate>Wed, 09 Dec 2026 12:49:14 GMT</pubDate>
+      <category>Games</category>
+      <description>Grow the ant colony from one small ant: quest for the Queen, unlock new parts of the garden and dig new rooms in the anthill.</description>
+      <media:content url="https://consult-ant.github.io/consult-ant/games/ant_theft_auto/ant-theft-auto-thumbnail.jpg" medium="image" type="image/jpeg"/>
+    </item>
+    <item>
+      <title>Sankey Pankey: Westerosi Entanglements</title>
+      <link>https://consult-ant.github.io/consult-ant/visuals/sankey_pankey/sankey_pankey.html</link>
+      <guid isPermaLink="true">https://consult-ant.github.io/consult-ant/visuals/sankey_pankey/sankey_pankey.html</guid>
+      <pubDate>Tue, 08 Dec 2026 21:46:44 GMT</pubDate>
+      <category>Data Visualisations</category>
+      <description>Trace the alliances, affairs and doomed romances of Westeros from first spark to final body count, couple by couple.</description>
+      <media:content url="https://consult-ant.github.io/consult-ant/visuals/sankey_pankey/sankey-pankey-thumbnail.jpg" medium="image" type="image/jpeg"/>
+    </item>
+    <item>
+      <title>Gallery Walk</title>
+      <link>https://consult-ant.github.io/consult-ant/looker/gallery_walk/</link>
+      <guid isPermaLink="true">https://consult-ant.github.io/consult-ant/looker/gallery_walk/</guid>
+      <pubDate>Tue, 08 Dec 2026 18:09:54 GMT</pubDate>
+      <category>Looker</category>
+      <description>Building an example of a Gallery Walk within Looker with a bit of an 'Expo' feel.</description>
+      <media:content url="https://consult-ant.github.io/consult-ant/looker/gallery_walk/gallery-walk-thumbnail.jpg" medium="image" type="image/jpeg"/>
+    </item>
+    <item>
+      <title>Jazz Improv Helper</title>
+      <link>https://consult-ant.github.io/consult-ant/music/jazz_improv/</link>
+      <guid isPermaLink="true">https://consult-ant.github.io/consult-ant/music/jazz_improv/</guid>
+      <pubDate>Sun, 06 Dec 2026 23:08:00 GMT</pubDate>
+      <category>Music</category>
+      <description>Snap a photo of a chord chart, or type the changes, and see which scales and target notes to play over each chord, transposed for your instrument.</description>
+      <media:content url="https://consult-ant.github.io/consult-ant/music/jazz_improv/jazz-improv-thumbnail.png" medium="image" type="image/png"/>
+    </item>
+    <item>
+      <title>Saxophone Fingering Chart</title>
+      <link>https://consult-ant.github.io/consult-ant/music/sax_fingering/</link>
+      <guid isPermaLink="true">https://consult-ant.github.io/consult-ant/music/sax_fingering/</guid>
+      <pubDate>Sun, 06 Dec 2026 20:20:00 GMT</pubDate>
+      <category>Music</category>
+      <description>Click a note on the stave to see its fingering on soprano, alto, tenor or baritone sax, with alternates and altissimo.</description>
+      <media:content url="https://consult-ant.github.io/consult-ant/music/sax_fingering/sax-fingering-thumbnail.png" medium="image" type="image/png"/>
+    </item>
+    <item>
+      <title>The Elf Choir: Carol of the Bells</title>
+      <link>https://consult-ant.github.io/consult-ant/music/carol_of_the_bells/elf_choir_carol_of_the_bells.html</link>
+      <guid isPermaLink="true">https://consult-ant.github.io/consult-ant/music/carol_of_the_bells/elf_choir_carol_of_the_bells.html</guid>
+      <pubDate>Sun, 06 Dec 2026 11:39:18 GMT</pubDate>
+      <category>Music</category>
+      <description>A colour-coded elf choir sings Leontovych’s Shchedryk in four parts, with a sing-along score you can follow bar by bar or see whole.</description>
+      <media:content url="https://consult-ant.github.io/consult-ant/music/carol_of_the_bells/elf-choir-thumbnail.jpg" medium="image" type="image/jpeg"/>
+    </item>
+    <item>
+      <title>A Walk Round Letchworth Garden City</title>
+      <link>https://consult-ant.github.io/consult-ant/games/letchworth_walk/</link>
+      <guid isPermaLink="true">https://consult-ant.github.io/consult-ant/games/letchworth_walk/</guid>
+      <pubDate>Fri, 04 Dec 2026 23:08:32 GMT</pubDate>
+      <category>Games</category>
+      <description>A stylised isometric model of Letchworth town centre. Walk round Broadway, the gardens and the shops, and turn and zoom the camera.</description>
+      <media:content url="https://consult-ant.github.io/consult-ant/games/letchworth_walk/letchworth-walk-thumbnail.png" medium="image" type="image/png"/>
+    </item>
+    <item>
+      <title>Looker Learning Game</title>
+      <link>https://consult-ant.github.io/consult-ant/looker/learning_game/</link>
+      <guid isPermaLink="true">https://consult-ant.github.io/consult-ant/looker/learning_game/</guid>
+      <pubDate>Fri, 04 Dec 2026 20:28:10 GMT</pubDate>
+      <category>Looker</category>
+      <description>Coding a fun looker learning challenge in Looker Data Apps</description>
+      <media:content url="https://consult-ant.github.io/consult-ant/looker/learning_game/learning-game-share.jpg" medium="image" type="image/jpeg"/>
+    </item>
+    <item>
+      <title>A Festive Walk Round My Portfolio</title>
+      <link>https://consult-ant.github.io/consult-ant/games/festive_walk/</link>
+      <guid isPermaLink="true">https://consult-ant.github.io/consult-ant/games/festive_walk/</guid>
+      <pubDate>Thu, 03 Dec 2026 19:48:50 GMT</pubDate>
+      <category>Games</category>
+      <description>Walk round Ant’s Festive Village at the North Pole, where every building is a section of my portfolio, and open the pages inside.</description>
+      <media:content url="https://consult-ant.github.io/consult-ant/games/festive_walk/festive-walk-thumbnail.jpg" medium="image" type="image/jpeg"/>
+    </item>
+    <item>
+      <title>Frostmere – 3D RPG Proof of Concept</title>
+      <link>https://consult-ant.github.io/consult-ant/games/frostmere_poc/</link>
+      <guid isPermaLink="true">https://consult-ant.github.io/consult-ant/games/frostmere_poc/</guid>
+      <pubDate>Wed, 02 Dec 2026 12:57:45 GMT</pubDate>
+      <category>Games</category>
+      <description>A 3D snowy RPG world: explore the village, enter the houses, hunt wolves, raid a bandit camp and face a dragon.</description>
+      <media:content url="https://consult-ant.github.io/consult-ant/games/frostmere_poc/frostmere-thumbnail.jpg" medium="image" type="image/jpeg"/>
+    </item>
+    <item>
+      <title>Keepers of the Rock</title>
+      <link>https://consult-ant.github.io/consult-ant/visuals/lighthouses/keepers_of_the_rock_uk_ireland_3d_lighthouse_diorama.html</link>
+      <guid isPermaLink="true">https://consult-ant.github.io/consult-ant/visuals/lighthouses/keepers_of_the_rock_uk_ireland_3d_lighthouse_diorama.html</guid>
+      <pubDate>Tue, 01 Dec 2026 23:00:11 GMT</pubDate>
+      <category>Data Visualisations</category>
+      <description>Fly around 253 lighthouses and harbour lights of Britain and Ireland, flashing in their real light patterns, with shipwrecks and keepers at work.</description>
+      <media:content url="https://consult-ant.github.io/consult-ant/visuals/lighthouses/lighthouses-thumbnail.jpg" medium="image" type="image/jpeg"/>
+    </item>
+    <item>
+      <title>Is Final Fantasy VII the best Final Fantasy?</title>
+      <link>https://consult-ant.github.io/consult-ant/visuals/final_fantasy_7/</link>
+      <guid isPermaLink="true">https://consult-ant.github.io/consult-ant/visuals/final_fantasy_7/</guid>
+      <pubDate>Mon, 30 Nov 2026 21:21:49 GMT</pubDate>
+      <category>Data Visualisations</category>
+      <description>Weigh sales, reviews and staying power to crown the best Final Fantasy, then explore the party, materia and a playable battle.</description>
+      <media:content url="https://consult-ant.github.io/consult-ant/visuals/final_fantasy_7/ff7-thumbnail.png" medium="image" type="image/png"/>
+    </item>
+  </channel>
+</rss>

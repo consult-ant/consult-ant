@@ -138,6 +138,7 @@ Do not touch the **Ant's Pick** section (`.featured-post`) unless the user asks.
    node tools/seo-meta.mjs          # title, description, canonical, Open Graph, JSON-LD
    node tools/card-images.mjs       # card image sizes and lazy loading
    node tools/make-sitemap.mjs .    # sitemap.xml
+   node tools/make-feed.mjs         # feed.xml, from the section card
    ```
 
    `seo-meta.mjs` writes the block between `<!-- seo:start -->` and `<!-- seo:end -->` straight after `<title>`; it takes the publish date for the JSON-LD from the section card's `data-published`.
@@ -154,6 +155,7 @@ node tools/seo-meta.mjs --check                                      # 0 out of 
 node tools/installable.mjs --check                                   # up to date, no missing icons
 grep -c '<h1[ >]' "$PAGE"                                            # must be 1
 grep -c '<folder>/' sitemap.xml                                      # page listed (1)
+grep -c '<guid.*<folder>/' feed.xml                                    # in the RSS feed (1)
 grep -c 'static.cloudflareinsights.com/beacon.min.js' "$PAGE"       # must be 1
 tail -n 3 "$PAGE"                                                    # beacon just before </body>
 grep -c 'class="site-back"' "$PAGE"                                  # must be 1
